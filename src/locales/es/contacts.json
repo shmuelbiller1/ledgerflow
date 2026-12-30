@@ -293,5 +293,14 @@
   "openingDocumentsDialog.monthFirst": "Primero el mes (12/31/2026)",
   "openingDocumentsDialog.dayFirst": "Primero el día (31/12/2026)",
   "openingDocumentsDialog.creditsLeftOut": "Líneas con saldo a favor omitidas: {count}. Introdúcelas como notas de crédito o los totales diferirán en ese importe.",
-  "partyDetailView.openStatement": "Abrir extracto de cuenta"
+  "partyDetailView.openStatement": "Abrir extracto de cuenta",
+  "partyModal.pasteCustomerText": "Pega el texto de la factura, pedido o correo (opcional)",
+  "partyModal.proposeDetails": "Proponer datos",
+  "partyModal.noCustomerNameInText": "El texto no da el nombre del cliente. Escríbelo arriba en el campo del nombre.",
+  "partyModal.proposalCheck": "Revisa los datos propuestos y pulsa Guardar cliente una vez. Aún no se guarda nada.",
+  "partyModal.otherNames": "Otros nombres en documentos y correos (alias)",
+  "partyModal.otherNamesHint": "Nombres usados en documentos, correos o extractos, separados por comas",
+  "partyModal.possibleExistingCustomer": "Puede que ya exista este cliente: {names}. Vuelve para elegirlo o guárdalo como un cliente diferente.",
+  "partyModal.saveDifferentCustomer": "Es otro cliente — guardarlo",
+  "partyModal.goBack": "Volver"
 }

@@ -23,6 +23,8 @@ import type { ContactPerson } from '../../lib/contacts';
 import { contactsWords } from '../../locales/areas/contacts';
 import { shellWords } from '../../locales/areas/shell-words';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { findPartyMatches, parseAliases, proposePartyFromText, type PartyProposal } from '../../lib/partyProposal';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 
 /**
  * Add or edit a customer or vendor (one form for both sides): name, email, phone, address, status,
@@ -109,8 +111,11 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
   const currencyText = useArea(currencyDefaultText);
   const customerGroups = normalizeCustomerGroups(useAuthStore(s => s.getCurrentWorkspace()?.customerGroups)); // CC-11
   const namedRates = withholdingRatesOf(useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles)); // CA-18
+  const savedAliases = Array.isArray(initial?.metadata?.aliases)
+    ? (initial!.metadata!.aliases as unknown[]).filter((a): a is string => typeof a === 'string').join(', ') : '';
   const blank = () => ({
     documentDefaults: documentDefaultsOf(initial),
+    aliases: savedAliases,
     name: initial?.name || '', email: initial?.email || '', phone: initial?.phone || '', address: initial?.address || '',
     status: (initial?.status === 'inactive' ? 'inactive' : 'active') as 'active' | 'inactive',
     category: initial?.category || 'Standard', currency: initial?.currency || '', groupId: initial?.groupId || '', tags: (initial?.tags || []).join(', '),
@@ -125,12 +130,33 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
     contacts: (initial?.contacts || []).map(p => ({ ...p, rowKey: crypto.randomUUID() })) as Array<ContactPerson & { rowKey: string }>,
   });
   const [form, setForm] = useState(blank);
+  const [sourceText, setSourceText] = useState('');
+  const [proposal, setProposal] = useState<PartyProposal | null>(null);
+  const [proposalQuestion, setProposalQuestion] = useState<string | null>(null);
+  const [duplicates, setDuplicates] = useState<Array<{ id: string; name: string }>>([]);
   const [loadedFor, setLoadedFor] = useState<Party | null | undefined>(initial);
   if (initial !== loadedFor) {
     // another contact opened in the same form: start from its values
     setLoadedFor(initial);
     setForm(blank());
+    setProposal(null);
+    setProposalQuestion(null);
+    setDuplicates([]);
   }
+  // Step 7: propose the customer's details from the text of an invoice, order or email. Empty fields only.
+  const proposeDetails = () => {
+    const p = proposePartyFromText(sourceText, side);
+    setProposal(p);
+    const next = { ...form };
+    if (!form.name.trim() && p.name) next.name = p.name;
+    if (!form.email.trim() && p.email) next.email = p.email;
+    if (!form.phone.trim() && p.phone) next.phone = p.phone;
+    if (!form.address.trim() && p.address) next.address = p.address;
+    if (!form.aliases.trim() && p.aliases.length) next.aliases = p.aliases.join(', ');
+    if (!form.vatNumber.trim() && p.taxNumber) next.vatNumber = p.taxNumber;
+    setForm(next);
+    setProposalQuestion(p.name ? null : t('partyModal.noCustomerNameInText'));
+  };
   const set = (fields: Partial<ReturnType<typeof blank>>) => setForm(f => ({ ...f, ...fields }));
   const setPerson = (i: number, fields: Partial<ContactPerson>) => set({ contacts: form.contacts.map((p, n) => (n === i ? { ...p, ...fields } : p)) });
 
@@ -147,8 +173,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
   const { dialogProps, titleId } = useDialog(guardedClose, isOpen);
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveParty = (skipDuplicateCheck = false) => {
     // "required" lets a name of only spaces through; spaces around an email would break sending
     if (!form.name.trim()) { showFieldError('partyName', t('partyModal.enterNameNotJustSpaces')); return; }
     const party: Party = { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), status: form.status };
@@ -193,6 +218,23 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
       party.metadata = metadata;
     }
     if (contacts.length || (editing && initial?.contacts?.length)) party.contacts = contacts;
+    const aliases = parseAliases(form.aliases);
+    const hadAliases = Array.isArray(initial?.metadata?.aliases);
+    if (aliases.length || hadAliases) {
+      const base = party.metadata || profileMetadata(initial?.metadata, side) || {};
+      party.metadata = { ...base, ...(aliases.length ? { aliases } : { aliases: null }) };
+    }
+    // Step 7: before a second customer is made, name the existing one it may be.
+    if (!editing && !skipDuplicateCheck && side === 'customer') {
+      const matches = findPartyMatches(useLedgerStore.getState().customers, {
+        name: party.name, email: party.email, aliases, taxNumber: form.vatNumber,
+      });
+      if (matches.length) {
+        setDuplicates(matches.map(match => ({ id: match.party.id, name: String(match.party.name || match.party.id) })));
+        return;
+      }
+    }
+    setDuplicates([]);
     if (saving) return;
     setSaving(true);
     try {
@@ -210,6 +252,10 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
       setSaving(false);
     }
   };
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveParty(false);
+  };
 
   const currencies = [...new Set([workspaceCurrency, ...(form.currency ? [form.currency] : []), ...COMMON_CURRENCIES])];
 
@@ -224,6 +270,20 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
         </div>
 
         <form ref={formRef} onSubmit={handleSubmit} className="p-6 space-y-4">
+          {!editing && side === 'customer' && (
+            <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
+              <label htmlFor="party-source-text" className="block text-xs font-semibold text-[var(--text)]">{t('partyModal.pasteCustomerText')}</label>
+              <textarea id="party-source-text" rows={3} maxLength={4000} dir="auto" value={sourceText} onChange={e => setSourceText(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
+              <button type="button" className="btn-tonal min-h-11 px-3 text-sm" disabled={!sourceText.trim()} onClick={proposeDetails}>{t('partyModal.proposeDetails')}</button>
+              {proposalQuestion && <p role="alert" className="text-sm text-[var(--neg)]">{proposalQuestion}</p>}
+              {proposal && !proposalQuestion && (
+                <p role="status" className="text-xs text-[var(--muted)]">
+                  {t('partyModal.proposalCheck')}{" "}
+                  {[proposal.name, proposal.email, proposal.phone, proposal.aliases.join(', ')].filter(Boolean).join(' · ')}
+                </p>
+              )}
+            </div>
+          )}
           <div>
             <Labelled labelClassName={labelClass} label={side === 'customer' ? t('partyModal.customerName') : t('partyModal.vendorName')}>
               <input name="partyName" type="text" required value={form.name} onChange={e => set({ name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
@@ -375,6 +435,11 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
               <input type="text" value={form.tags} onChange={e => set({ tags: e.target.value })} placeholder={t('partyModal.wholesalePriority')} className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
+          <div>
+            <Labelled labelClassName={labelClass} label={t('partyModal.otherNames')}>
+              <input type="text" value={form.aliases} onChange={e => set({ aliases: e.target.value })} placeholder={t('partyModal.otherNamesHint')} className={['input-field', field].filter(Boolean).join(' ')} />
+            </Labelled>
+          </div>
 
           <DocumentDefaultsEditor side={side} value={form.documentDefaults} onChange={documentDefaults => set({ documentDefaults })} />
           <fieldset className="space-y-2">
@@ -417,6 +482,16 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             }}
             onDismiss={onDismissSaveFailure}
           />
+
+          {duplicates.length > 0 && (
+            <div role="alert" className="space-y-2 rounded-lg border border-[var(--line)] p-3 text-sm">
+              <p>{t('partyModal.possibleExistingCustomer', { names: duplicates.map(d => d.name).join(', ') })}</p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <button type="button" className="btn-tonal min-h-11 px-3" onClick={() => setDuplicates([])}>{t('partyModal.goBack')}</button>
+                <button type="button" className="btn-primary min-h-11 px-3" onClick={() => { setDuplicates([]); saveParty(true); }}>{t('partyModal.saveDifferentCustomer')}</button>
+              </div>
+            </div>
+          )}
 
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg">{t('mergePartyDialog.cancel')}</button>
