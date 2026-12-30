@@ -13,7 +13,7 @@
 import crypto from 'node:crypto';
 import express from 'express';
 import { z } from 'zod';
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { isUnresolved, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
@@ -128,11 +128,12 @@ function handoffView(handoff: HandoffState, rows: HandoffEvidenceRecord[], now: 
   };
 }
 
-async function requireSourceGrantActive(db: Firestore, evidence: HandoffEvidenceRecord, now: number): Promise<void> {
-  const grant = (await db.collection(AGENT_GRANTS_COLLECTION).doc(evidence.grantId).get()).data() as AgentGrantRecord | undefined;
+async function requireSourceGrantActive(db: Firestore, evidence: HandoffEvidenceRecord, now: number, tx?: Transaction): Promise<void> {
+  const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(evidence.grantId);
+  const grant = ((tx ? await tx.get(ref) : await ref.get())).data() as AgentGrantRecord | undefined;
   if (!grant) throw new AgentGrantRefused('The connected app grant no longer exists', 401, 'AGENT_GRANT_NOT_FOUND');
   if (grant.workspaceId !== evidence.workspaceId) throw new AgentGrantRefused('The connected app grant no longer exists', 401, 'AGENT_GRANT_NOT_FOUND');
-  await assertAgentGrantUsable(db, { grantId: grant.id, workspaceId: grant.workspaceId, personId: grant.personId, tokenVersion: grant.tokenVersion, now });
+  await assertAgentGrantUsable(db, { grantId: grant.id, workspaceId: grant.workspaceId, personId: grant.personId, tokenVersion: grant.tokenVersion, now }, tx);
 }
 
 async function proposalStepOf(db: Firestore, evidence: HandoffEvidenceRecord): Promise<{ sandboxId: string; step: StoredStep } | null> {
@@ -426,7 +427,7 @@ export async function claimHandoffItem(
     }
     if (actor.uid !== handoff.toUid) throw new AgentGrantRefused('This handoff belongs to another accountant', 403, 'FORBIDDEN');
     if (evidence.preparingIn?.includes(handoff.projection?.sandboxId ?? '')) throw new AgentGrantRefused('This item is still being handed over. Try again in a moment.', 409, 'HANDOFF_ACTIVE');
-    await requireSourceGrantActive(db, evidence, now);
+    await requireSourceGrantActive(db, evidence, now, tx);
     const current = evidence.decisionClaim;
     if (current && Date.parse(current.expiresAt) > now) {
       if (current.claimantId !== actor.uid) {
@@ -559,7 +560,7 @@ export async function prepareHandoffAction(
       // Pressing Accept or Reject is the claim: the review page needs no step before it.
       const claim: HandoffDecisionClaim = held ?? { id: `claim_${crypto.randomUUID()}`, handoffId: fresh.handoff.id, evidenceId: row.id, claimantId: actor.uid, at, expiresAt: at, state: 'active' };
       try {
-        await requireSourceGrantActive(db, fresh, now);
+        await requireSourceGrantActive(db, fresh, now, tx);
       } catch (error) {
         if (error instanceof AgentGrantRefused) throw new CommandRefusal(error.message, error.status, error.code, error.details);
         throw error;

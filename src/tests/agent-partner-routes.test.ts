@@ -814,9 +814,14 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     }, { 'Idempotency-Key': `pool-evidence-key-${index}` })));
     assert.deepEqual(evidence.map(result => result.status), Array(8).fill(201), evidence.map(result => result.text).join(' | '));
     const evidenceIds = evidence.map(result => (result.json as { evidenceId: string }).evidenceId);
+    // Four connections are busy, so a proposal that checks out a second connection has none left:
+    // every request must finish on the one connection it already holds.
+    const blockers = await Promise.all(Array.from({ length: 4 }, () => db.pool.connect()));
     const proposals = await Promise.all(evidenceIds.map((evidenceId, index) => api(base, 'POST', '/api/v1/agent/v1/proposals/bill', token, {
       evidenceId, accountId: `${ws}_exp`,
-    }, { 'Idempotency-Key': `pool-proposal-key-${index}` })));
+    }, { 'Idempotency-Key': `pool-proposal-key-${index}` }))).finally(() => {
+      for (const client of blockers) client.release();
+    });
     assert.deepEqual(proposals.map(result => result.status), Array(8).fill(201), proposals.map(result => result.text).join(' | '));
     assert.equal(new Set(proposals.map(result => (result.json as { stepId: string }).stepId)).size, 8, 'each evidence gets one distinct draft step');
     assert.equal(new Set(proposals.map(result => (result.json as { sandboxId: string }).sandboxId)).size, 1, 'parallel proposals share one review sandbox');
