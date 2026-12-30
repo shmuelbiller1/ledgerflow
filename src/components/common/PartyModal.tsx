@@ -51,6 +51,9 @@ export interface PartyFields {
   tags?: string[];
   contacts?: ContactPerson[];
   balanceCents?: number;
+  taxNumber?: string;
+  paymentTerms?: string;
+  bankDetails?: { accountName?: string; accountNumber?: string; routingCode?: string };
   /** P-11, P-12: `documentLanguage` and `documentTerms`, the language and their own terms on their documents; T-05 `taxExemption` */
   metadata?: Record<string, unknown>;
 }
@@ -116,6 +119,9 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
   const blank = () => ({
     documentDefaults: documentDefaultsOf(initial),
     aliases: savedAliases,
+    taxNumber: initial?.taxNumber || '', paymentTerms: initial?.paymentTerms || '',
+    bankAccountName: initial?.bankDetails?.accountName || '', bankAccountNumber: initial?.bankDetails?.accountNumber || '',
+    bankRoutingCode: initial?.bankDetails?.routingCode || '',
     name: initial?.name || '', email: initial?.email || '', phone: initial?.phone || '', address: initial?.address || '',
     status: (initial?.status === 'inactive' ? 'inactive' : 'active') as 'active' | 'inactive',
     category: initial?.category || 'Standard', currency: initial?.currency || '', groupId: initial?.groupId || '', tags: (initial?.tags || []).join(', '),
@@ -153,9 +159,17 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
     if (!form.phone.trim() && p.phone) next.phone = p.phone;
     if (!form.address.trim() && p.address) next.address = p.address;
     if (!form.aliases.trim() && p.aliases.length) next.aliases = p.aliases.join(', ');
-    if (!form.vatNumber.trim() && p.taxNumber) next.vatNumber = p.taxNumber;
+    if (side === 'customer') {
+      if (!form.vatNumber.trim() && p.taxNumber) next.vatNumber = p.taxNumber;
+    } else {
+      if (!form.taxNumber.trim() && p.taxNumber) next.taxNumber = p.taxNumber;
+      if (!form.paymentTerms.trim() && p.paymentTerms) next.paymentTerms = p.paymentTerms;
+      if (!form.bankAccountName.trim() && p.bankDetails?.accountName) next.bankAccountName = p.bankDetails.accountName;
+      if (!form.bankAccountNumber.trim() && p.bankDetails?.accountNumber) next.bankAccountNumber = p.bankDetails.accountNumber;
+      if (!form.bankRoutingCode.trim() && p.bankDetails?.routingCode) next.bankRoutingCode = p.bankDetails.routingCode;
+    }
     setForm(next);
-    setProposalQuestion(p.name ? null : t('partyModal.noCustomerNameInText'));
+    setProposalQuestion(p.name ? null : t(side === 'customer' ? 'partyModal.noCustomerNameInText' : 'partyModal.noVendorNameInText'));
   };
   const set = (fields: Partial<ReturnType<typeof blank>>) => setForm(f => ({ ...f, ...fields }));
   const setPerson = (i: number, fields: Partial<ContactPerson>) => set({ contacts: form.contacts.map((p, n) => (n === i ? { ...p, ...fields } : p)) });
@@ -218,17 +232,30 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
       party.metadata = metadata;
     }
     if (contacts.length || (editing && initial?.contacts?.length)) party.contacts = contacts;
+    if (side === 'vendor') {
+      if (form.taxNumber.trim() || (editing && initial?.taxNumber)) party.taxNumber = form.taxNumber.trim();
+      if (form.paymentTerms.trim() || (editing && initial?.paymentTerms)) party.paymentTerms = form.paymentTerms.trim();
+      const bankDetails = {
+        ...(form.bankAccountName.trim() ? { accountName: form.bankAccountName.trim() } : {}),
+        ...(form.bankAccountNumber.trim() ? { accountNumber: form.bankAccountNumber.trim() } : {}),
+        ...(form.bankRoutingCode.trim() ? { routingCode: form.bankRoutingCode.trim() } : {}),
+      };
+      if (Object.keys(bankDetails).length || (editing && initial?.bankDetails)) party.bankDetails = bankDetails;
+    }
     const aliases = parseAliases(form.aliases);
     const hadAliases = Array.isArray(initial?.metadata?.aliases);
     if (aliases.length || hadAliases) {
       const base = party.metadata || profileMetadata(initial?.metadata, side) || {};
       party.metadata = { ...base, ...(aliases.length ? { aliases } : { aliases: null }) };
     }
-    // Step 7: before a second customer is made, name the existing one it may be.
-    if (!editing && !skipDuplicateCheck && side === 'customer') {
-      const matches = findPartyMatches(useLedgerStore.getState().customers, {
-        name: party.name, email: party.email, aliases, taxNumber: form.vatNumber,
-      });
+    // Steps 7 and 8: before a second contact is made, name the existing one it may be.
+    if (!editing && !skipDuplicateCheck) {
+      const matches = side === 'customer'
+        ? findPartyMatches(useLedgerStore.getState().customers, { name: party.name, email: party.email, aliases, taxNumber: form.vatNumber })
+        : findPartyMatches(useLedgerStore.getState().vendors, {
+          name: party.name, email: party.email, aliases, taxNumber: form.taxNumber,
+          ...(party.bankDetails ? { bankDetails: party.bankDetails } : {}),
+        });
       if (matches.length) {
         setDuplicates(matches.map(match => ({ id: match.party.id, name: String(match.party.name || match.party.id) })));
         return;
@@ -270,16 +297,17 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
         </div>
 
         <form ref={formRef} onSubmit={handleSubmit} className="p-6 space-y-4">
-          {!editing && side === 'customer' && (
+          {!editing && (
             <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
-              <label htmlFor="party-source-text" className="block text-xs font-semibold text-[var(--text)]">{t('partyModal.pasteCustomerText')}</label>
+              <label htmlFor="party-source-text" className="block text-xs font-semibold text-[var(--text)]">{t(side === 'customer' ? 'partyModal.pasteCustomerText' : 'partyModal.pasteVendorText')}</label>
               <textarea id="party-source-text" rows={3} maxLength={4000} dir="auto" value={sourceText} onChange={e => setSourceText(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
               <button type="button" className="btn-tonal min-h-11 px-3 text-sm" disabled={!sourceText.trim()} onClick={proposeDetails}>{t('partyModal.proposeDetails')}</button>
               {proposalQuestion && <p role="alert" className="text-sm text-[var(--neg)]">{proposalQuestion}</p>}
               {proposal && !proposalQuestion && (
                 <p role="status" className="text-xs text-[var(--muted)]">
-                  {t('partyModal.proposalCheck')}{" "}
-                  {[proposal.name, proposal.email, proposal.phone, proposal.aliases.join(', ')].filter(Boolean).join(' · ')}
+                  {t(side === 'customer' ? 'partyModal.proposalCheck' : 'partyModal.proposalCheckVendor')}{" "}
+                  {[proposal.name, proposal.email, proposal.phone, proposal.taxNumber, proposal.paymentTerms,
+                    proposal.bankDetails?.accountNumber, proposal.aliases.join(', ')].filter(Boolean).join(' · ')}
                 </p>
               )}
             </div>
@@ -440,6 +468,29 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
               <input type="text" value={form.aliases} onChange={e => set({ aliases: e.target.value })} placeholder={t('partyModal.otherNamesHint')} className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
+          {side === 'vendor' && (
+            <div className="space-y-3 rounded-lg border border-[var(--line)] p-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Labelled labelClassName={labelClass} label={t('partyModal.vendorTaxNumber')}>
+                  <input type="text" maxLength={100} value={form.taxNumber} onChange={e => set({ taxNumber: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+                <Labelled labelClassName={labelClass} label={t('partyModal.vendorPaymentTerms')}>
+                  <input type="text" maxLength={100} value={form.paymentTerms} onChange={e => set({ paymentTerms: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Labelled labelClassName={labelClass} label={t('partyModal.vendorBankAccountName')}>
+                  <input type="text" maxLength={200} value={form.bankAccountName} onChange={e => set({ bankAccountName: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+                <Labelled labelClassName={labelClass} label={t('partyModal.vendorBankAccountNumber')}>
+                  <input type="text" maxLength={200} value={form.bankAccountNumber} onChange={e => set({ bankAccountNumber: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+                <Labelled labelClassName={labelClass} label={t('partyModal.vendorBankRoutingCode')}>
+                  <input type="text" maxLength={100} value={form.bankRoutingCode} onChange={e => set({ bankRoutingCode: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                </Labelled>
+              </div>
+            </div>
+          )}
 
           <DocumentDefaultsEditor side={side} value={form.documentDefaults} onChange={documentDefaults => set({ documentDefaults })} />
           <fieldset className="space-y-2">
@@ -485,10 +536,10 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
 
           {duplicates.length > 0 && (
             <div role="alert" className="space-y-2 rounded-lg border border-[var(--line)] p-3 text-sm">
-              <p>{t('partyModal.possibleExistingCustomer', { names: duplicates.map(d => d.name).join(', ') })}</p>
+              <p>{t(side === 'customer' ? 'partyModal.possibleExistingCustomer' : 'partyModal.possibleExistingVendor', { names: duplicates.map(d => d.name).join(', ') })}</p>
               <div className="flex flex-wrap justify-end gap-2">
                 <button type="button" className="btn-tonal min-h-11 px-3" onClick={() => setDuplicates([])}>{t('partyModal.goBack')}</button>
-                <button type="button" className="btn-primary min-h-11 px-3" onClick={() => { setDuplicates([]); saveParty(true); }}>{t('partyModal.saveDifferentCustomer')}</button>
+                <button type="button" className="btn-primary min-h-11 px-3" onClick={() => { setDuplicates([]); saveParty(true); }}>{t(side === 'customer' ? 'partyModal.saveDifferentCustomer' : 'partyModal.saveDifferentVendor')}</button>
               </div>
             </div>
           )}

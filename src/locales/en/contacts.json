@@ -302,5 +302,15 @@
   "partyModal.otherNamesHint": "Names used on papers, emails or bank lines, separated by commas",
   "partyModal.possibleExistingCustomer": "This may be an existing customer: {names}. Go back to choose it, or save this as a different customer.",
   "partyModal.saveDifferentCustomer": "This is a different customer — save it",
-  "partyModal.goBack": "Go back"
+  "partyModal.goBack": "Go back",
+  "partyModal.pasteVendorText": "Paste the supplier bill, email or bank line text (optional)",
+  "partyModal.noVendorNameInText": "The text does not give the vendor name. Type it in Vendor Name.",
+  "partyModal.proposalCheckVendor": "Check the proposed details, then press Save Vendor once. Nothing is saved yet.",
+  "partyModal.vendorTaxNumber": "Tax number (as on their papers)",
+  "partyModal.vendorPaymentTerms": "Payment terms (as on their papers)",
+  "partyModal.vendorBankAccountName": "Bank account name",
+  "partyModal.vendorBankAccountNumber": "Bank account number",
+  "partyModal.vendorBankRoutingCode": "Bank routing code",
+  "partyModal.possibleExistingVendor": "These existing vendors could be this one: {names}. Choose the right one, or save this as a different vendor.",
+  "partyModal.saveDifferentVendor": "This is a different vendor — save it"
 }

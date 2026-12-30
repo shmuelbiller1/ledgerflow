@@ -302,5 +302,15 @@
   "partyModal.otherNamesHint": "שמות שמופיעים במסמכים, מיילים או תנועות בנק, מופרדים בפסיקים",
   "partyModal.possibleExistingCustomer": "ייתכן שזה לקוח קיים: {names}. חזרו לבחור אותו, או שמרו אותו כלקוח אחר.",
   "partyModal.saveDifferentCustomer": "זה לקוח אחר — שמירה",
-  "partyModal.goBack": "חזרה"
+  "partyModal.goBack": "חזרה",
+  "partyModal.pasteVendorText": "הדבקו את טקסט חשבונית הספק, המייל או תנועת הבנק (לא חובה)",
+  "partyModal.noVendorNameInText": "הטקסט לא נותן את שם הספק. הקלידו אותו בשדה שם הספק.",
+  "partyModal.proposalCheckVendor": "בדקו את הפרטים המוצעים ולחצו שמירת ספק פעם אחת. עדיין לא נשמר דבר.",
+  "partyModal.vendorTaxNumber": "מספר מס (לפי המסמכים שלהם)",
+  "partyModal.vendorPaymentTerms": "תנאי תשלום (לפי המסמכים שלהם)",
+  "partyModal.vendorBankAccountName": "שם החשבון בבנק",
+  "partyModal.vendorBankAccountNumber": "מספר חשבון בנק",
+  "partyModal.vendorBankRoutingCode": "קוד ניתוב בנק",
+  "partyModal.possibleExistingVendor": "ייתכן שאחד הספקים הקיימים הוא זה: {names}. בחרו את הנכון, או שמרו אותו כספק אחר.",
+  "partyModal.saveDifferentVendor": "זה ספק אחר — שמירה"
 }

@@ -12,6 +12,10 @@ export interface PartyProposal {
   address?: string;
   /** a tax or VAT number written on the paper */
   taxNumber?: string;
+  /** how the vendor's papers state payment terms, as written (for example Net 30) */
+  paymentTerms?: string;
+  /** the bank details written on the bill or bank line */
+  bankDetails?: { accountName?: string; accountNumber?: string; routingCode?: string };
   /** other names the paper uses for this contact */
   aliases: string[];
 }
@@ -26,6 +30,10 @@ const ALIAS_LABELS = ['also known as', 'trading as', 'a/k/a', 'aka', 'dba', 'ope
 const PHONE_LABELS = ['phone', 'tel', 'telephone', 'mobile', 'phone number'];
 const ADDRESS_LABELS = ['address', 'billing address'];
 const TAX_LABELS = ['vat', 'vat number', 'vat/dealer number', 'tax id', 'tax number', 'tax registration'];
+const TERMS_LABELS = ['terms', 'payment terms'];
+const ACCOUNT_NAME_LABELS = ['account name', 'bank account name'];
+const ACCOUNT_NUMBER_LABELS = ['account number', 'account no', 'account no.', 'iban'];
+const ROUTING_LABELS = ['routing code', 'routing', 'sort code'];
 
 const clean = (value: string) => value.trim().replace(/\s+/g, ' ');
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
@@ -69,12 +77,19 @@ function readText(text: string, side: Side): PartyProposal {
   const phone = labelValue(text, PHONE_LABELS);
   const address = labelValue(text, ADDRESS_LABELS);
   const taxNumber = labelValue(text, TAX_LABELS);
+  const paymentTerms = side === 'vendor' ? labelValue(text, TERMS_LABELS) : '';
+  const accountName = side === 'vendor' ? labelValue(text, ACCOUNT_NAME_LABELS) : '';
+  const accountNumber = side === 'vendor' ? labelValue(text, ACCOUNT_NUMBER_LABELS) : '';
+  const routingCode = side === 'vendor' ? labelValue(text, ROUTING_LABELS) : '';
+  const bankDetails = { ...(accountName ? { accountName } : {}), ...(accountNumber ? { accountNumber } : {}), ...(routingCode ? { routingCode } : {}) };
   return {
     ...(parsedName.name ? { name: parsedName.name } : {}),
     ...(parsedName.email || email ? { email: parsedName.email || email } : {}),
     ...(phone ? { phone } : {}),
     ...(address ? { address } : {}),
     ...(taxNumber ? { taxNumber } : {}),
+    ...(paymentTerms ? { paymentTerms } : {}),
+    ...(Object.keys(bankDetails).length ? { bankDetails } : {}),
     aliases,
   };
 }
@@ -82,7 +97,7 @@ function readText(text: string, side: Side): PartyProposal {
 /** A customer or vendor proposed from an invoice, order, supplier bill, email or bank line text. */
 export function proposePartyFromText(text: string, side: Side): PartyProposal {
   if (!text || !text.trim()) return { aliases: [] };
-  return side === 'vendor' ? { aliases: [] } : readText(text, side);
+  return readText(text, side);
 }
 
 export interface PartyMatchInput {

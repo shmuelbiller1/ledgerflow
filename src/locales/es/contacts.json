@@ -302,5 +302,15 @@
   "partyModal.otherNamesHint": "Nombres usados en documentos, correos o extractos, separados por comas",
   "partyModal.possibleExistingCustomer": "Puede que ya exista este cliente: {names}. Vuelve para elegirlo o guárdalo como un cliente diferente.",
   "partyModal.saveDifferentCustomer": "Es otro cliente — guardarlo",
-  "partyModal.goBack": "Volver"
+  "partyModal.goBack": "Volver",
+  "partyModal.pasteVendorText": "Pega el texto de la factura del proveedor, correo o extracto bancario (opcional)",
+  "partyModal.noVendorNameInText": "El texto no da el nombre del proveedor. Escríbelo arriba en el campo del nombre.",
+  "partyModal.proposalCheckVendor": "Revisa los datos propuestos y pulsa Guardar proveedor una vez. Aún no se guarda nada.",
+  "partyModal.vendorTaxNumber": "Número fiscal (según sus documentos)",
+  "partyModal.vendorPaymentTerms": "Condiciones de pago (según sus documentos)",
+  "partyModal.vendorBankAccountName": "Nombre de la cuenta bancaria",
+  "partyModal.vendorBankAccountNumber": "Número de cuenta bancaria",
+  "partyModal.vendorBankRoutingCode": "Código de ruta bancaria",
+  "partyModal.possibleExistingVendor": "Estos proveedores existentes podrían ser este: {names}. Elige el correcto o guárdalo como un proveedor diferente.",
+  "partyModal.saveDifferentVendor": "Es otro proveedor — guardarlo"
 }
