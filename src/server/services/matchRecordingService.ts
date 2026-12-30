@@ -55,14 +55,14 @@ export const mayRecordAlone = (match: BankLineMatch, on: RecordMatchesSwitch): m
   match.verdict === 'clear' && match.documents.length === 1 && !!match.line.accountId && match.homeCents !== null && match.homeCents <= (on.askAboveCents ?? 0);
 
 /** One match, recorded once: the bank line's id is the key, so a second worker or a second day changes nothing. */
-export async function recordMatchAlone(db: Firestore, workspaceId: string, on: Required<RecordMatchesSwitch>, match: Certain, rates: ReadRates = new Map()): Promise<{ recorded: RecordedMatch } | { refused: string }> {
+export async function recordMatchAlone(db: Firestore, workspaceId: string, on: Required<RecordMatchesSwitch>, match: Certain, rates: ReadRates = new Map(), worldScope?: string): Promise<{ recorded: RecordedMatch } | { refused: string }> {
   const { line, documents: [doc] } = match;
   const definition: typeof bankLinePayCommand = {
     ...bankLinePayCommand,
     roles: OWNERS,
     async handler(ctx, tx, input) {
       const lineRef = await stillTheSame(ctx, tx, on, line, match.homeCents!);
-      const { matches } = await findBankLineMatches(ctx.db, workspaceId, ctx.workspace, { saving: { tx, amountCents: line.amountCents }, rates });
+      const { matches } = await findBankLineMatches(ctx.db, workspaceId, ctx.workspace, { saving: { tx, amountCents: line.amountCents }, rates, ...(worldScope ? { worldScope } : {}) });
       const now = matches.find(match => match.line.id === line.id);
       if (!now?.documents.some(({ kind, id }) => kind === doc.kind && id === doc.id)) throw stop(`The ${doc.kind} changed`);
       if (!mayRecordAlone(now, on)) throw stop(UNSURE);
@@ -86,7 +86,7 @@ export async function recordMatchAlone(db: Firestore, workspaceId: string, on: R
 }
 
 /** One line an approved rule covers, recorded once under the same key as a payment would be, so never both. */
-export async function recordByRuleAlone(db: Firestore, workspaceId: string, on: Required<RecordMatchesSwitch>, found: RuledBankLine): Promise<{ transactionId: string } | { refused: string }> {
+export async function recordByRuleAlone(db: Firestore, workspaceId: string, on: Required<RecordMatchesSwitch>, found: RuledBankLine, worldScope?: string): Promise<{ transactionId: string } | { refused: string }> {
   const { line, rule, suggestion } = found;
   const cents = Math.abs(line.amountCents);
   const definition: typeof bankLineSplitCommand = {
@@ -95,7 +95,7 @@ export async function recordByRuleAlone(db: Firestore, workspaceId: string, on: 
     async handler(ctx, tx) {
       const lineRef = await stillTheSame(ctx, tx, on, line, cents);
       // a rule changed, paused, deleted or no longer approved since this line was looked at stops it
-      const { ruled } = await findBankLineMatches(ctx.db, workspaceId, ctx.workspace, { saving: { tx, amountCents: line.amountCents } });
+      const { ruled } = await findBankLineMatches(ctx.db, workspaceId, ctx.workspace, { saving: { tx, amountCents: line.amountCents }, ...(worldScope ? { worldScope } : {}) });
       const now = ruled.find(each => each.line.id === line.id);
       if (now?.rule.id !== rule.id || now.suggestion.accountId !== suggestion.accountId) throw stop('The rule was changed');
       if (!mayRecordByRule(now, on, ctx.workspace)) throw stop(UNSURE);
@@ -130,42 +130,60 @@ export async function recordByRuleAlone(db: Firestore, workspaceId: string, on: 
 
 export interface MatchRecordingRun { workspaces: number; recorded: number; asked: number; refused: number; errors: number }
 
+/** One set of books, inside the owner's limits. The daily round calls this without its own notices. */
+export async function recordClearMatchesForWorkspace(
+  db: Firestore,
+  workspaceId: string,
+  data: Record<string, unknown>,
+  options: { notify?: boolean; worldScope?: string } = {},
+): Promise<MatchRecordingRun> {
+  const run: MatchRecordingRun = { workspaces: 0, recorded: 0, asked: 0, refused: 0, errors: 0 };
+  const home = bookCurrencyFrom(data as never) ?? '';
+  const on = recordMatchesOn(data as never, home);
+  // the person who said yes must still be an owner of these books
+  if (booksAtRest(data) || automationStopped(data) || !on || workspaceRole(data as never, on.byUid) !== 'owner') return run;
+  run.workspaces = 1;
+  try {
+    const rates: ReadRates = new Map();
+    const { matches, ruled, unmatched } = await findBankLineMatches(db, workspaceId, data, { rates, ...(options.worldScope ? { worldScope: options.worldScope } : {}) });
+    const certain = matches.filter((match): match is Certain => mayRecordAlone(match, on));
+    const byRule = ruled.filter(found => mayRecordByRule(found, on, data));
+    run.asked += matches.length - certain.length + ruled.length - byRule.length + unmatched.length;
+    const done: Array<{ match: Certain; recorded: RecordedMatch }> = [];
+    for (const match of certain.slice(0, A_DAY)) {
+      const answer = await recordMatchAlone(db, workspaceId, on, match, rates, options.worldScope);
+      if ('recorded' in answer) done.push({ match, recorded: answer.recorded });
+      else run.refused++;
+    }
+    const doneByRule: RuledBankLine[] = [];
+    for (const found of byRule.slice(0, A_DAY - done.length)) {
+      const answer = await recordByRuleAlone(db, workspaceId, on, found, options.worldScope);
+      if ('transactionId' in answer) doneByRule.push(found);
+      else run.refused++;
+    }
+    run.recorded += done.length + doneByRule.length;
+    if (options.notify !== false) {
+      if (done.length) await tell(db, workspaceId, done.map(({ match }) => match));
+      if (doneByRule.length) await tellByRule(db, workspaceId, home, doneByRule);
+    }
+  } catch (error) {
+    run.errors++;
+    console.error(`[matchRecording] failed for workspace ${workspaceId}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return run;
+}
+
 export async function recordClearMatches(db: Firestore): Promise<MatchRecordingRun> {
   const run: MatchRecordingRun = { workspaces: 0, recorded: 0, asked: 0, refused: 0, errors: 0 };
   const rows = await db.readRows<{ id: string; data: Record<string, unknown> }>(
     `select id, data from ${db.tableSource('workspaces')} where data->'scheduledWorkflows'->$1->>'enabled' = 'true' order by id`, [RECORD_MATCHES]);
   for (const { id: workspaceId, data } of rows) {
-    const home = bookCurrencyFrom(data as never) ?? '';
-    const on = recordMatchesOn(data, home);
-    // the person who said yes must still be an owner of these books
-    if (booksAtRest(data) || automationStopped(data) || !on || workspaceRole(data as never, on.byUid) !== 'owner') continue;
-    run.workspaces++;
-    try {
-      const rates: ReadRates = new Map();
-      const { matches, ruled } = await findBankLineMatches(db, workspaceId, data, { rates });
-      const certain = matches.filter((match): match is Certain => mayRecordAlone(match, on));
-      const byRule = ruled.filter(found => mayRecordByRule(found, on, data));
-      run.asked += matches.length - certain.length + ruled.length - byRule.length;
-      const done: Array<{ match: Certain; recorded: RecordedMatch }> = [];
-      for (const match of certain.slice(0, A_DAY)) {
-        const answer = await recordMatchAlone(db, workspaceId, on, match, rates);
-        if ('recorded' in answer) done.push({ match, recorded: answer.recorded });
-        else run.refused++;
-      }
-      const doneByRule: RuledBankLine[] = [];
-      for (const found of byRule.slice(0, A_DAY - done.length)) {
-        const answer = await recordByRuleAlone(db, workspaceId, on, found);
-        if ('transactionId' in answer) doneByRule.push(found);
-        else run.refused++;
-      }
-      run.recorded += done.length + doneByRule.length;
-      if (done.length) await tell(db, workspaceId, done.map(({ match }) => match));
-      if (doneByRule.length) await tellByRule(db, workspaceId, home, doneByRule);
-    } catch (error) {
-      // one set of books must not stop the others
-      run.errors++;
-      console.error(`[matchRecording] failed for workspace ${workspaceId}: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    const one = await recordClearMatchesForWorkspace(db, workspaceId, data);
+    run.workspaces += one.workspaces;
+    run.recorded += one.recorded;
+    run.asked += one.asked;
+    run.refused += one.refused;
+    run.errors += one.errors;
   }
   return run;
 }

@@ -20,7 +20,8 @@ export function registerTelemetryRoutes(app: express.Express, _ctx: ServerContex
 
       const db = getDb();
       const rawData = parsed.data;
-      const errorId = rawData.id || `err_${randomUUID()}`;
+      const requestedId = typeof rawData.id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(rawData.id) ? rawData.id : '';
+      const errorId = requestedId || `err_${randomUUID()}`;
       const authUser = (req as AuthenticatedRequest).user;
 
       const sanitizedMessage = SecurityService.scrubPII(rawData.message).slice(0, 2000);
@@ -70,7 +71,7 @@ export function registerTelemetryRoutes(app: express.Express, _ctx: ServerContex
       if (rawData.ticketId) record.ticketId = rawData.ticketId;
 
       try {
-        await db.collection("errorLogs").doc(errorId).set(record);
+        await db.collection("errorLogs").doc(errorId).create(record);
       } catch (dbErr) {
         console.warn("[Telemetry] Error doc persistence bypassed due to sandbox constraint:", errorMessage(dbErr));
       }

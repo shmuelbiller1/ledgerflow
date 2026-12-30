@@ -169,6 +169,9 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
       assert.equal(formerCreator.status, 403, 'the removed creator no longer passes workspace membership/owner checks');
     } finally {
       await workspaceRef.update({ uid: originalWorkspace.uid, members: originalWorkspace.members, roles: originalWorkspace.roles });
+      // Re-issue the keys the removal revoked so the tests after this one can use them.
+      fullKey = await makeApiKey(ctx.db, `lf_id_${ctx.wsA}_full`, ctx.wsA, ctx.uids.ownerA, [...API_KEY_SCOPE_IDS]);
+      readKey = await makeApiKey(ctx.db, `lf_id_${ctx.wsA}_read`, ctx.wsA, ctx.uids.ownerA, API_KEY_SCOPE_IDS.filter(scope => scope.startsWith('read:')));
     }
   });
 
@@ -199,6 +202,26 @@ describePostgresEs256('SEC-2e: persisted wrong-object and parent-child HTTP refu
     });
     assert.equal(newPaidBill.status, 409, newPaidBill.text);
     assert.equal((await ctx.db.collection('bills').doc(id('forged-paid-bill')).get()).exists, false);
+  });
+
+  it('refuses another workspace\'s party on estimates, plain records and payments, and writes nothing', async () => {
+    const ctx = getCtx();
+    const { createApp } = await import('../../server');
+    await withServer(createApp, async base => {
+      const attempts: Array<[string, Record<string, unknown>]> = [
+        ['estimate.save', { number: id('est-foreign'), customerId: id('cust-b'), customerName: 'Client', date: '2026-11-10', expiryDate: '2026-12-10', amountCents: 15000, currency: TEST_CURRENCY }],
+        ['record.save', { collection: 'projects', id: id('project-foreign'), data: { name: 'Job', customerId: id('cust-b') } }],
+        ['record.save', { collection: 'projects', id: id('project-foreign-vendor'), data: { name: 'Job two', vendorId: id('vend-b') } }],
+        ['payment.receive', { amountCents: 15000, paymentDate: '2026-11-15', cashAccountId: id('cash-a'), offsetAccountId: id('ar-a'), customerId: id('cust-b'), paymentMethod: 'bank_transfer', allocations: [] }],
+      ];
+      for (const [name, input] of attempts) {
+        const before = await snapshot();
+        const result = await request(base, 'POST', `/api/v1/commands/${name}`, ctx.tokens.ownerA, { workspaceId: ctx.wsA, input });
+        assert.ok([400, 403, 404, 409].includes(result.status), `${name}: ${result.status} ${result.text}`);
+        assert.match(result.text, /another workspace|not found|not in the selected workspace|referenced party/i, `${name}: ${result.text}`);
+        assert.deepEqual(await snapshot(), before, name);
+      }
+    });
   });
 
   it('does not let a permitted local child acquire a foreign customer, vendor, transaction or attachment parent', async () => {

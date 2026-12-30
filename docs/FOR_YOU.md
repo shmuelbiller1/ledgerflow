@@ -12,7 +12,35 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-29 (Cross-currency transfer question added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
+
+- [ ] **Choose how often the daily round can run.** Vercel's Hobby plan allows one cron run a day. The current safe default changes `/api/cron/round` to one run a day at 11:00 UTC (6am New York time); a workspace's daily round runs at the next daily check, so a time chosen later in the day waits for the next day's check.
+  - **Keep one round a day (current safe default):** the deployment stays valid on Vercel Hobby, and each workspace gets at most one round a day, at the daily check.
+  - **Upgrade the Vercel plan to allow more than one cron run a day, and return to every 15 minutes:** `/api/cron/round` checks every 15 minutes again, so each workspace's round runs close to the time chosen in its books' time zone. We change the schedule in `vercel.json` and `src/server/jobs/jobRegistry.ts` back to every 15 minutes, and the Vercel plan cost changes.
+
+## 29 Dec — Search in Russian, Arabic and Japanese (#1620 SF-57)
+
+The migration `20261229030000_search_fold_unicode_and_crm_grants.sql` rebuilds the stored search text of existing rows in bounded batches, and any index on the fold function. Rows written before it are found after it. No decision is needed.
+
+## 30 Dec — invoice number and notes settings (#2107): applied
+
+`20261229050000_workspace_invoice_settings` was applied to the live database after the merge and checked: the three new business settings can be saved. Nothing for you to do.
+
+## 30 Dec — database function permissions (#2101): applied
+
+`20261229040000_revoke_trigger_function_execute` was applied to the live database after the merge and checked: browser roles can no longer call the three guard functions, and their triggers are still on. Nothing for you to do.
+
+## 30 Dec — search folding and sales leads/deals (#2075): applied
+
+`20261229030000_search_fold_unicode_and_crm_grants` was applied to the live database after the merge and checked: signed-in browsers can no longer write leads or deals, stored search text is rebuilt, and accented and Cyrillic words fold as expected. Nothing for you to do.
+
+## 29 Dec — database updates for the email inbox (#1965): applied
+
+`20261229010000_email_inbox` and `20261229020000_email_address_aliases` were applied to the live database after the merge and checked:
+four new tables, row security on, no browser access. Nothing existing changed. Receiving email stays off until
+`RESEND_INBOUND_WEBHOOK_SECRET` is set.
 
 ## 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573)
 
@@ -134,6 +162,26 @@ Wording is yours, so nothing changes until you answer.
 - [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
 
 *Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
+
+## 27 Dec — Email inbox (K-35): decisions the owner has not made yet
+
+The inbox is built with these defaults; say the word and any of them changes. Nothing here blocks the work.
+
+- [ ] **How long is received email kept?** *Default chosen: until the workspace is deleted — no automatic purge in this build.*
+  Say a period (for example 13 months, or 7 years to match the books) and a purge job will be added.
+- [ ] **Limits per plan?** *Default chosen: the same for every plan — up to 10 files per email, each up to 5.9 MB, PDFs and
+  pictures only; kept files count toward the plan's normal document storage. HTML and SVG are refused, and a file over the
+  limit is refused with a message the reader can see.* Say if a plan should get more, less, or none.
+- [ ] **Price?** *Default chosen: no separate price. Receiving uses the existing Resend account; sending replies uses the
+  existing mail setup.*
+- [ ] **Flood limit.** *Default chosen: one address may deliver at most 60 emails in an hour (a technical safety limit,
+  counted in the database). Past that, deliveries are recorded with the reason but not read in, so nobody can fill the
+  inbox by knowing the address. Say a different number and it changes in one place.*
+- [ ] **Who may read the inbox besides owner, accountant and bookkeeper?** *Default chosen: nobody. A viewer gets nothing,
+  and the address itself can be changed only by the owner.* Say if a named role should be added.
+- [ ] **Live setup (needs you, when ready):** point the receiving subdomain's mail routing at Resend receiving, then set
+  `RESEND_INBOUND_DOMAIN` and `RESEND_INBOUND_WEBHOOK_SECRET` (the "email received" webhook) in Vercel. Until then the
+  inbox screen stays off and says so. The migration `20261229010000_email_inbox.sql` applies only after its PR merges.
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
@@ -316,7 +364,7 @@ people import a bank file and upload their receipts.
 1. **Name and domain.** Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have
    the trade mark searched before you buy the domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
    Then add the domain in Vercel and Supabase, and set `APP_URL` in Vercel to `https://<your domain>`.
-2. **Email.** `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.
+2. **Email.** Follow `docs/EMAIL_SETUP.md`: add the domain at the mail service and its DNS lines, set `EMAIL_FROM` and either `RESEND_API_KEY` or the SMTP settings (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_PORT`) in Vercel, and use the same sender in Supabase for sign-up, new password and email change. Check that SPF, DKIM and DMARC pass on the platform owner's **Email sending** page, then press **Send me a test**.
    You decided on 27 Dec that connected apps may prepare emails to customers; each goes out only after you approve it.
    Create the support mailbox that `src/config/brand.ts` names, because people are told to write to it.
 3. **Plans people pay for.** `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to
@@ -328,11 +376,13 @@ people import a bank file and upload their receipts.
    paid plan, with exactly the amounts in `src/lib/plans.ts`: the app recognises a changed plan by its price.
 4. **Customers paying invoices online** (can come later). Turn on Stripe Connect. Add a second webhook, for events on
    connected accounts, to `https://<your domain>/api/webhooks/stripe` with `account.updated`,
-   `account.application.deauthorized`, `payout.paid` and `payout.failed`. Put its signing secret in Vercel as
+   `account.application.deauthorized`, `payout.paid`, `payout.failed`, `checkout.session.completed`,
+   `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`. Put its signing secret in Vercel as
    `STRIPE_CONNECT_WEBHOOK_SECRET`. A business connects its own Stripe account and chooses its bank account in
    Settings → Get paid online (built in #1575). Try it once in Stripe's sandbox before the first real payment. For now it is offered
-   to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. You also still decide who
-   pays the card fee (#1423 CR-D1).
+   to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. Online invoice payments are now
+   direct charges on the business's connected Stripe account, so Stripe takes its card fee from that business, not from
+   LedgerFlow. The books record the real fee from Stripe's charge; no fee is worked out here from a rate.
 5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
 6. **Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec).** Flo now goes through Arena, which is fine while there
    are only made-up books. The terms of Arena's API allow it to train its own AI on what is sent (16 Dec 2026, section 5.3), and it limits how
@@ -351,6 +401,18 @@ people import a bank file and upload their receipts.
 
 A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this. The same goes for
 Plaid's free sandbox, which has made-up banks.
+
+## Online card fees (#1423 CR-D1): one question for you
+
+Built with the safe default: online invoice payments are direct charges on each business's own Stripe account, and
+Stripe takes its card fee from that business, not from LedgerFlow. The books record the real amount Stripe took from
+the charge; no fee is guessed from a rate. Businesses with an old connected account where Stripe bills its fees to
+LedgerFlow are not allowed to take online payments until they reconnect a new account (there are no live payments yet).
+
+- [ ] **May a business add the card fee as an extra line to its customer's invoice?** Some places forbid or cap card
+  fees, and the US does not allow them on debit cards. **Default until you decide and a lawyer checks: no customer
+  fee line; the business pays Stripe's fee.** Building that choice needs the local rules checked first. The sandbox
+  proof with Stripe test keys also waits for you.
 
 ## Before inviting testers — a few minutes on the live site (needs you)
 
@@ -376,7 +438,7 @@ Everything works today with the defaults below. Answer with the number and a wor
 
 ## After you buy the domain (waiting, your decision of 16 Dec)
 
-- Email sending: `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails. Until then invoices and reminders cannot be emailed, and Supabase sends only a few sign-up emails an hour.
+- Email sending: follow `docs/EMAIL_SETUP.md` — the mail service, the DNS lines for SPF, DKIM and DMARC, Vercel (`EMAIL_FROM` plus `RESEND_API_KEY` or `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_PORT` on 587 or 465), and the same sender in Supabase for sign-up, new password and email change. Never port 25 and never a mail server of our own. Until then invoices and reminders cannot be emailed, and Supabase sends only a few sign-up emails an hour.
 - Passkeys: turn them on in Supabase → Authentication with that domain.
 - Two-step login on by default: your decision of 21 Dec is to wait until LedgerFlow can send its own email and texts.
 
@@ -495,3 +557,18 @@ These are built with the default shown. Say so if you want one changed. The full
 ## 29 Dec — Explain-the-books tools: findings cap (#1958)
 
 - [ ] **How many findings should `check-the-books` show?** The tool now shows at most 100 findings and says in `findingsNotShown` how many it left out; the summary counts all findings. **Safe default used now:** keep the cap at 100. Tell me if you want a different number or every finding.
+
+## 29 Dec — Email that goes out by itself: what email may be used for, and own mailboxes (needs you)
+
+- [x] **What email may be used for now.** Invoices, reminders, receipts, statements and remittance letters; the platform owner's test message; and security news by email: a new device, a new password, two-step sign-in switched off, and a new app connected. These security emails never contain a link that asks for a password. Supabase sends sign-up, new password and email change messages. Example: a reminder for Alder & Birch Joinery Ltd shows the state **Sent**, **Arrived** or **Bounced** on the invoice for its `$125.00 USD` invoice.
+- [ ] **Sign-in codes by email as a second step.** Not built. **Safe default used now:** the authenticator app stays as the second step; email is not a sign-in code. Whoever can open the mailbox can already reset the password, so an emailed code protects little. Tell me if you want emailed sign-in codes anyway.
+- [ ] **Each business sending from its own mailbox (later step).** Not built. Now every business sends with its own name from the platform's verified address, and replies go to the business (its saved reply-to address, else the owner's sign-in email). **Safe default used now:** one platform sender domain; a business cannot connect its own mailbox or SMTP server yet. **Question:** should a business later connect its own mailbox or mail service to send invoices and reminders from its own address? Tell me if yes, and whether every plan or only paid plans should have it.
+- [ ] **Price, limits and retention (not guessed).** No mail-service price, monthly email allowance or mail-log retention time is set by this work. **Safe default used now:** keep the existing plan email allowance and existing `emailEvents` logging; choose the mail service and its plan yourself, with no paid plan assumed. The platform page shows the last 10 failures, each SMTP step waits up to 20 seconds, and the domain DNS check waits up to 2.5 seconds per lookup. Tell me if you want different numbers or a retention time for email logs and failures.
+- [ ] **Keys and passwords.** Mail service keys, SMTP user and password stay in the server environment only and are never shown on the platform page or in chat. The page shows only whether sending is on, the sender address, the domain check results, the test button and the last failures in plain words.
+
+## 29 Dec — The daily round: Flo's cost and defaults (#daily-round)
+
+- [ ] **What a round by Flo costs.** A round that Flo runs is shown in Settings → Schedule as up to **15 AI credits** each time (the same reserved turn amount as one Flo answer). A connected AI's round uses no AI credits, and the scheduled round runs by plain code with no AI credits either. **Safe default used now:** show “up to 15 AI credits” before the owner turns the round on. Tell me if a Flo round should have a different price or show the actual usage after it runs.
+- [ ] **Who runs the scheduled round.** The timer runs the same plain-code round as the connected-AI door, in the owner's name, with no model and no credits; the “by Flo” note is a cost disclosure for a Flo-triggered round. **Safe default used now:** keep the scheduled timer on plain code and charge no credits. Tell me if the timed round should instead be a Flo model turn.
+- [ ] **Default time and days before the owner changes them.** The toggle starts off. When an owner turns it on, the screen starts at **07:00** local time and **Monday to Friday** in the books' time zone, and the owner can change both. **Safe default used now:** keep 07:00 Monday–Friday until changed. Tell me if another starting choice is better.
+- [ ] **How Flo runs the daily round now.** In Flo chat, asking to run the daily round shows a card that says a Flo round uses up to **15 AI credits**. Nothing runs until the person presses **Run now**; that button runs the same shared `runRoundForWorkspace` with trigger `flo`. **Safe default used now:** keep the card and the button as the confirmation step, so the price is always said before a Flo round starts. Tell me if Flo should run it right after the first request without the button, or use a different price.

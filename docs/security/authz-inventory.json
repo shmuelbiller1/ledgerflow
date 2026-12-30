@@ -94,6 +94,10 @@
       "path": "/api/cron/daily"
     },
     {
+      "method": "GET",
+      "path": "/api/cron/round"
+    },
+    {
       "method": "POST",
       "path": "/api/csp-report"
     },
@@ -284,6 +288,14 @@
     {
       "method": "POST",
       "path": "/api/v1/admin/audit-logs/export"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/email-sending"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/email-sending/test"
     },
     {
       "method": "GET",
@@ -552,6 +564,10 @@
     {
       "method": "GET",
       "path": "/api/v1/agent/v1/capabilities"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/agent/v1/daily-round"
     },
     {
       "method": "POST",
@@ -1623,6 +1639,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/attachments/:attachmentId/cleaned-copy"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/audit-chain/verify"
     },
     {
@@ -1728,6 +1748,46 @@
     {
       "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/daily-round/run"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/address"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/address"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/address"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/conversations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/conversations/:conversationId"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/conversations/:conversationId/links"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/conversations/:conversationId/reply"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/messages/:messageId/attachments/:attachmentId/refetch"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/email-inbox/messages/:messageId/html"
     },
     {
       "method": "POST",
@@ -2207,6 +2267,10 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/setup-plan/pending/:pendingId/answers"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/setup-plan/pending/:pendingId/approve"
     },
     {
@@ -2332,6 +2396,10 @@
     {
       "method": "POST",
       "path": "/api/webhooks/:provider"
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/resend-inbound"
     },
     {
       "method": "GET",
@@ -2521,7 +2589,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -2548,7 +2616,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -3871,7 +3939,7 @@
         "scope": "workspace",
         "risk": "normal",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -3898,7 +3966,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -8084,7 +8152,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": true,
@@ -8110,7 +8178,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": true,
@@ -10329,6 +10397,33 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_setupplananswers#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_workspace_setupplananswers",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "741cf7a41a2f0a0e6f00d81d16b0a6e1527f20abedeef9f1841443bd1e13b7ec",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "workspace.setupplananswers",
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_standardcosting#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_standardcosting",
@@ -10744,7 +10839,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "setNewPassword",
-      "fingerprint": "99e2f8da49dab795fcb2ad27aea359249c4ab7d31ba15ffee1f5c03267f7dde4",
+      "fingerprint": "4f256040c97d88fb3cbfa4ab010914a8ee27063daf655c904bd1ceb5cba85b05",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10754,7 +10849,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "signInWithEmailAndPassword",
-      "fingerprint": "5285df252d0ce07cea54bbe043c8e53e168ab44571231c1303e366075dfbb3de",
+      "fingerprint": "af3d38a8e77b816e680d1650e78dba559532b52344bbf980aa730284c2da8f1c",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -13791,7 +13886,7 @@
       "kind": "command",
       "operation": "chartaccount.create",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "574dd70c3c740eb0c720e738aac5b87dbbdede6a6319be14ae228eaffa2903e8",
+      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13817,7 +13912,7 @@
       "kind": "command",
       "operation": "chartaccount.delete",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "574dd70c3c740eb0c720e738aac5b87dbbdede6a6319be14ae228eaffa2903e8",
+      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13843,7 +13938,7 @@
       "kind": "command",
       "operation": "chartaccount.register",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "574dd70c3c740eb0c720e738aac5b87dbbdede6a6319be14ae228eaffa2903e8",
+      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13870,7 +13965,7 @@
       "kind": "command",
       "operation": "chartaccount.update",
       "source": "src/server/commands/chartAccounts.ts",
-      "fingerprint": "574dd70c3c740eb0c720e738aac5b87dbbdede6a6319be14ae228eaffa2903e8",
+      "fingerprint": "3a77a494b7a8ad7c8946d76e989a0f93d5ad1f44c845ad30f07a3e56b7171d1a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14511,6 +14606,32 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/defaultRegistry.ts:workspace.setupplananswers#1",
+      "kind": "command",
+      "operation": "workspace.setupplananswers",
+      "source": "src/server/commands/defaultRegistry.ts",
+      "fingerprint": "babad02bc7035eac8d464a5892ef8ddb1e4988c7bd81b8e047dbd19ad1bd952e",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionaxes#1",
       "kind": "command",
       "operation": "workspace.dimensionaxes",
@@ -14809,7 +14930,7 @@
       "kind": "command",
       "operation": "bill.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14836,7 +14957,7 @@
       "kind": "command",
       "operation": "bill.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14863,7 +14984,7 @@
       "kind": "command",
       "operation": "bill.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14890,7 +15011,7 @@
       "kind": "command",
       "operation": "creditnote.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14917,7 +15038,7 @@
       "kind": "command",
       "operation": "creditnote.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14944,7 +15065,7 @@
       "kind": "command",
       "operation": "creditnote.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14971,7 +15092,7 @@
       "kind": "command",
       "operation": "invoice.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14998,7 +15119,7 @@
       "kind": "command",
       "operation": "invoice.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15025,7 +15146,7 @@
       "kind": "command",
       "operation": "invoice.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15052,7 +15173,7 @@
       "kind": "command",
       "operation": "vendorcredit.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15079,7 +15200,7 @@
       "kind": "command",
       "operation": "vendorcredit.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15106,7 +15227,7 @@
       "kind": "command",
       "operation": "vendorcredit.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "93cc2b44fc4a80f2a7db5ea596c2830924551fe14487da60be7739efe26b2c55",
+      "fingerprint": "59def10db856139b0132451f9060ca2c7ef6a0a706a14470e3f048ec359785ce",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15267,7 +15388,7 @@
       "kind": "command",
       "operation": "estimate.convert",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
+      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15294,7 +15415,7 @@
       "kind": "command",
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
+      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15321,7 +15442,7 @@
       "kind": "command",
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
+      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15348,7 +15469,7 @@
       "kind": "command",
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "9f8bbfa85e553d04a4f255a7e8d8d967d2c6bc4aa61be50d5aa7108a825d758f",
+      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16080,7 +16201,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "edca13edd3368ca88ce9726a53662def46d0042f518c694c77d67b89b73e003b",
+      "fingerprint": "0774501d9de19f97e592b0b87ae8d30ad0ee9e3cd4765079d9ab5bd6d1c8edd1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16107,7 +16228,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "edca13edd3368ca88ce9726a53662def46d0042f518c694c77d67b89b73e003b",
+      "fingerprint": "0774501d9de19f97e592b0b87ae8d30ad0ee9e3cd4765079d9ab5bd6d1c8edd1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16188,7 +16309,7 @@
       "kind": "command",
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
-      "fingerprint": "24a4963495abe8e5a33744a457594e5a25e29566feea589e1fcf9729dd2ff7cc",
+      "fingerprint": "bf63b38f2ae8980bd1df7b4380bcae150024852879738e8314e8739eb5a50acb",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16215,7 +16336,7 @@
       "kind": "command",
       "operation": "journal.bulk",
       "source": "src/server/commands/ledgerBulk.ts",
-      "fingerprint": "bcd1c8a4cef78630414365f73416aba80db3139a7d5f0b23b3338e344b92dd09",
+      "fingerprint": "7cb38700c5467bf68695f03f6dcd80e6bf0a0217f2d327366c98faf9b60d7076",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16317,7 +16438,7 @@
       "kind": "command",
       "operation": "numbering.update",
       "source": "src/server/commands/numbering.ts",
-      "fingerprint": "5a5393b5336f0d7ede0433064e38d19818f91745b9f87f078d58103811eae201",
+      "fingerprint": "0313bcbe2675349daf38a66f12ace8017472469f49ee12264c13a4e2b3d54b33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16818,7 +16939,7 @@
       "kind": "command",
       "operation": "record.delete",
       "source": "src/server/commands/plainRecords.ts",
-      "fingerprint": "8641428406de7a548ba54caa09550175ecf4ce3e7e0734e0fe40b0242d7d94a8",
+      "fingerprint": "b8ad655c87cb4c3ed0658476b04b1660a8d179906a4baa3562d4e2b235aa0c80",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16845,7 +16966,7 @@
       "kind": "command",
       "operation": "record.save",
       "source": "src/server/commands/plainRecords.ts",
-      "fingerprint": "8641428406de7a548ba54caa09550175ecf4ce3e7e0734e0fe40b0242d7d94a8",
+      "fingerprint": "b8ad655c87cb4c3ed0658476b04b1660a8d179906a4baa3562d4e2b235aa0c80",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17377,7 +17498,7 @@
       "kind": "command",
       "operation": "workspace.scheduledwork",
       "source": "src/server/commands/scheduledWork.ts",
-      "fingerprint": "788e454e7308c756db5ccf0255e7aaaf09be08db1105703b227a8b8357c1b6e8",
+      "fingerprint": "89fc4d60e709b0e27ee2d23b457baa8c6b37d4b66ce0e86e05d26512dfd34cc6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18399,7 +18520,7 @@
       "kind": "command",
       "operation": "workspace.addmember",
       "source": "src/server/commands/workspaceApi.ts",
-      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
+      "fingerprint": "f8fc8d3a1b3896f3f0016010ab7588d3a314421fafa19af313732c94947e3770",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18424,7 +18545,7 @@
       "kind": "command",
       "operation": "workspace.apicreate",
       "source": "src/server/commands/workspaceApi.ts",
-      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
+      "fingerprint": "f8fc8d3a1b3896f3f0016010ab7588d3a314421fafa19af313732c94947e3770",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -18449,7 +18570,7 @@
       "kind": "command",
       "operation": "workspace.removemember",
       "source": "src/server/commands/workspaceApi.ts",
-      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
+      "fingerprint": "f8fc8d3a1b3896f3f0016010ab7588d3a314421fafa19af313732c94947e3770",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18474,7 +18595,7 @@
       "kind": "command",
       "operation": "workspace.restorebackup",
       "source": "src/server/commands/workspaceApi.ts",
-      "fingerprint": "66848c07f3a105691ea3e1dfadfef065db865a7a1c21bb95430e8d5012027fdf",
+      "fingerprint": "f8fc8d3a1b3896f3f0016010ab7588d3a314421fafa19af313732c94947e3770",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18499,7 +18620,7 @@
       "kind": "command",
       "operation": "account.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18509,7 +18630,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -18525,7 +18646,7 @@
       "kind": "command",
       "operation": "account.mergepreview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18535,7 +18656,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -18551,7 +18672,7 @@
       "kind": "command",
       "operation": "contact.delete",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18562,7 +18683,7 @@
         "scope": "workspace",
         "risk": "normal",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -18578,7 +18699,7 @@
       "kind": "command",
       "operation": "contact.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18588,7 +18709,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -18604,7 +18725,7 @@
       "kind": "command",
       "operation": "estimate.signlink",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18631,7 +18752,7 @@
       "kind": "command",
       "operation": "journaltemplate.remove",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18658,7 +18779,7 @@
       "kind": "command",
       "operation": "journaltemplate.save",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18685,7 +18806,7 @@
       "kind": "command",
       "operation": "portal.linkcreate",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18712,7 +18833,7 @@
       "kind": "command",
       "operation": "portal.linkrevoke",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18739,7 +18860,7 @@
       "kind": "command",
       "operation": "reportschedule.preview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18765,7 +18886,7 @@
       "kind": "command",
       "operation": "reportschedule.send",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18791,7 +18912,7 @@
       "kind": "command",
       "operation": "security.twoperson",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18800,7 +18921,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": true,
@@ -18816,7 +18937,7 @@
       "kind": "command",
       "operation": "security.twostep",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18825,7 +18946,7 @@
         "scope": "workspace",
         "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": true,
@@ -18841,7 +18962,7 @@
       "kind": "command",
       "operation": "workspace.branding",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18867,7 +18988,7 @@
       "kind": "command",
       "operation": "workspace.brandingprofiles",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "9187069ae79fe8bf763473299633d4a0677d17ce92e591b066eea621752a6f7c",
+      "fingerprint": "0fae17439cc46a5700bbe92864a93bf6a99c7beea7153875d1e561810a7596ca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19099,7 +19220,7 @@
       "kind": "command",
       "operation": "workspace.settings",
       "source": "src/server/commands/workspaceSettingsPanel.ts",
-      "fingerprint": "fa00682d245b681db2ce246228896f63787bfb8ab7e23c26edacdcde3b218fc8",
+      "fingerprint": "e5db58a13e5c214c8bbd475f607ba5faf3e9815adc7a5649c5f0b8559ae4cb4f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19158,6 +19279,20 @@
         "id": "'daily'",
         "path": "'/api/cron/daily'",
         "schedule": "'10 6 * * *'"
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "cron-endpoint:src/server/jobs/jobRegistry.ts:'round'#1",
+      "kind": "cron-endpoint",
+      "source": "src/server/jobs/jobRegistry.ts",
+      "operation": "'round'",
+      "fingerprint": "69a06631633bde2e3cd420bb9f20b8adfec757f2eb07cce6f131b6c8c36a65dc",
+      "policy": "job-privileged",
+      "details": {
+        "id": "'round'",
+        "path": "'/api/cron/round'",
+        "schedule": "'0 11 * * *'"
       },
       "evidence": "SOURCE_PATTERN"
     },
@@ -21022,6 +21157,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/email-inbox'#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/workspaceRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/email-inbox'",
+      "fingerprint": "ac484c21765872903aabab56f32807639afc8a40309d7d8cf361e565dca000a6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/email-inbox'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper'])",
+          "emailInboxRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/emails'#1",
       "kind": "express-mount",
       "source": "src/server/routes/workspaceRoutes.ts",
@@ -22016,6 +22173,183 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:app.post '/api/webhooks/resend-inbound'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "app.post '/api/webhooks/resend-inbound'",
+      "fingerprint": "e58ef736eb1fd6732e6d8cb906366c1d3bb5ee08d9d9da3d0a617da06da208fe",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/webhooks/resend-inbound'",
+        "middleware": [
+          "plaidWebhookLimiter",
+          "express.raw({ type: '*/*', limit: '512kb' })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.get '/address'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.get '/address'",
+      "fingerprint": "65eb26475134b4b72c22310d9c3b16a701bdd7b771c092e4b18a00bab02e1d05",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/address'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.get '/conversations'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.get '/conversations'",
+      "fingerprint": "10cdb399acc0038534f48da225c598d10c57a7ed9bc425e5ce9cb04ae1c84006",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/conversations'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.get '/conversations/:conversationId'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.get '/conversations/:conversationId'",
+      "fingerprint": "9a6c08e8c0212dd42bb64b2d3e7f3eded1f21af057f02984c1c75d5180a03415",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/conversations/:conversationId'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.get '/messages/:messageId/html'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.get '/messages/:messageId/html'",
+      "fingerprint": "2c19f46852d51f8c72bcf26131d342317fd6bdd669ea015afee97ac89243f7f1",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/messages/:messageId/html'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.patch '/address'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.patch '/address'",
+      "fingerprint": "998efe283c6451c0cc9bca63acd4008ef5faf8c4589e25c3f83390ed78c54036",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/address'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "requireOwner"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.patch '/conversations/:conversationId/links'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.patch '/conversations/:conversationId/links'",
+      "fingerprint": "451590592f6f879affc4c8d30cf6c6243488beaad49865cef5014d7e3b2e2a23",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/conversations/:conversationId/links'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.post '/address'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.post '/address'",
+      "fingerprint": "221fcb47f8bbab250f4d60069ef291b931c57742ac41bbd9d850507907bf0d95",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/address'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "requireOwner"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.post '/conversations/:conversationId/reply'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.post '/conversations/:conversationId/reply'",
+      "fingerprint": "bdabdf93f8877150a521c50c2a8936ddce15720d73084ea2795478c77ef37226",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/conversations/:conversationId/reply'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/areas/email/server/emailInboxRoutes.ts:emailInboxRouter.post '/messages/:messageId/attachments/:attachmentId/refetch'#1",
+      "kind": "express-route",
+      "source": "src/areas/email/server/emailInboxRoutes.ts",
+      "operation": "emailInboxRouter.post '/messages/:messageId/attachments/:attachmentId/refetch'",
+      "fingerprint": "7c65501de300a5401dd01c5619a15ea2af63f1f6dbbfb7a72ec2bdbe38b78017",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/messages/:messageId/attachments/:attachmentId/refetch'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/areas/payroll/routes/payRunRoutes.ts:payRunRouter.delete '/:payRunId'#1",
       "kind": "express-route",
       "source": "src/areas/payroll/routes/payRunRoutes.ts",
@@ -22039,7 +22373,7 @@
       "kind": "express-route",
       "source": "src/areas/payroll/routes/payRunRoutes.ts",
       "operation": "payRunRouter.get '/:payRunId/payslips/:employeeId'",
-      "fingerprint": "d7d439241a685483002fef7942d1bc873bb012270c30a7b3316cd7559d3577b0",
+      "fingerprint": "3185391cb6b68d706d10758967251dc1833560799ffc60a54f0be95a90aaeb8d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -23765,6 +24099,26 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/email-sending\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "operation": "app.get \"/api/v1/admin/email-sending\"",
+      "fingerprint": "b52036ff042ffb76ad5c97a13fda55d4088d51efe1be4395a4297eb48590e029",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "\"/api/v1/admin/email-sending\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
@@ -23876,6 +24230,27 @@
       "details": {
         "method": "POST",
         "pathExpression": "\"/api/v1/admin/audit-logs/export\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin",
+          "requireAdminStepUp"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/email-sending/test\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "operation": "app.post \"/api/v1/admin/email-sending/test\"",
+      "fingerprint": "8589f35025a3a0688a9ae3c77af2a14aa7428b5fcc5caecc2bb6a8ca6562a98e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/admin/email-sending/test\"",
         "middleware": [
           "authenticate",
           "requireAdmin",
@@ -24455,6 +24830,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/agentRoutes.ts:app.post '/api/v1/workspaces/:workspaceId/daily-round/run'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "app.post '/api/v1/workspaces/:workspaceId/daily-round/run'",
+      "fingerprint": "e59db484e0a40f6ba648d0e9ae66e692103a7a94b1ec6ed26fcc2a97ada19815",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/daily-round/run'",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(LEDGER_WRITER_ROLES)"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/agentRoutes.ts:app.post PARTNER_OAUTH_REGISTER_ENDPOINT#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
@@ -24535,7 +24932,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "surface.get '/setup'",
-      "fingerprint": "7dc42462ac9bf9399e6bfc7886c4d16d09b8fae7c5e7a6ca69faca1d2deaa057",
+      "fingerprint": "0890f27d3cc3f48f455a485e37dead0c1d558cb41c28e0420b48efac45cf494d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24684,6 +25081,23 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/daily-round'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/daily-round'",
+      "fingerprint": "c44c52d66606ade976b184d9aa95899bee01a5a3f44a0981abc42d9afcc0cdb9",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/daily-round'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/drafts'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
@@ -24824,7 +25238,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "surface.post '/setup'",
-      "fingerprint": "d2438d444e0a157ce431c1c66208be6b7db9af5de32817cf0646013260944962",
+      "fingerprint": "160939be44d7a6f2c597840d9b015764743b2619ecefddc6f72033592d8d0e1e",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -25245,6 +25659,23 @@
         "guardCallCandidates": [
           "executeCommand"
         ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/attachmentRoutes.ts:attachmentRouter.get '/:attachmentId/cleaned-copy'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/attachmentRoutes.ts",
+      "operation": "attachmentRouter.get '/:attachmentId/cleaned-copy'",
+      "fingerprint": "b23046a59056b18cde12eb822c78cbea19093a8055a37297eb91d1f79d33b8a6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:attachmentId/cleaned-copy'",
+        "middleware": [],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -26621,7 +27052,7 @@
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
       "operation": "emailWebhookRouter.post '/'",
-      "fingerprint": "03cc42dfb1773eef56adb4889d4f274a68580a8e88a065f94c9e838499c3e88a",
+      "fingerprint": "4492854ca1924c66542ae714c94a24f08e4d86b2ed11e231dd776ea683bf56b7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28507,7 +28938,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/create_link_token\"",
-      "fingerprint": "eb5de99e87430cce8fd399324d70daea1805f454a9c97459fb43d0d5119ca5b0",
+      "fingerprint": "6108015b2b3cf76664b5032ee741b3fd7443d45beff3884e2bc2433c0f2c106d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28529,7 +28960,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/disconnect\"",
-      "fingerprint": "18d8ec07c22a2384937400b05d84ffc608fd53ff18bd3913df961db3b77ddff7",
+      "fingerprint": "5cd8af1040f5a633a128e4a20446ed196dffd159b81d006decef3ae235e91661",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28552,7 +28983,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/exchange_public_token\"",
-      "fingerprint": "44983fc11509a290b2d867adff486b9fca9fe42d5b4b7165996a1d34054e2e22",
+      "fingerprint": "5ae88c3b93c0bfcaf6922f41f25dfa8938c20236047dc7865975ed58dc7f57c7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28594,7 +29025,7 @@
       "kind": "express-route",
       "source": "src/server/routes/plaidRoutes.ts",
       "operation": "plaidRouter.post \"/sync\"",
-      "fingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
+      "fingerprint": "baa6105018aff7953bde03b9b16b4a75fe70ce01d18e31a2596c6a18ca4e1794",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28774,7 +29205,7 @@
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "publicInvoiceRouter.get '/:token'",
-      "fingerprint": "557bcd33b367af2f833e80addd21921495062287c0e7c29bd0e23678ee9e1280",
+      "fingerprint": "77e8f6ed117132b488029c069c20f38541ff8919377243c322d7a32c9eeb0448",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -28793,7 +29224,7 @@
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "publicInvoiceRouter.post '/:token/pay'",
-      "fingerprint": "903cae5eaf02a03b492b049d3a1c3203d11aa4df23aa49e7c0999e2c03b40d08",
+      "fingerprint": "ee5294338a6bb6911737eedfd5978012f9f29854e1d5c335d5bd56ec7415afed",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28909,7 +29340,7 @@
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
       "operation": "reportRouter.get \"/balance-sheet\"",
-      "fingerprint": "7a62c026de5a9e7a57e7d2ac6b8399fd127929661bd98eae8e1d9c4fa52c2c04",
+      "fingerprint": "3cb981edffc9bf54193e887f259c09dee1f5cd4dcc2e0e95bf5811c4900b463d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -30309,13 +30740,13 @@
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.get '/pending'",
-      "fingerprint": "d5f4058591eb875285f75028299a671ac5ebc5d90115aa9ebd8693e9a52048e7",
+      "fingerprint": "77c7d077bb199395a164bf9a5314ef2a63f49a2850baa79f440642ee09c1a8f0",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/pending'",
         "middleware": [
-          "guarded(async (req, res) => { await setupPerson(live, req); const workspaceId = String((req.params as Record<string, string>).workspaceId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: unknown[] } | undefined; res.json({ status: 'success', pending: (doc?.pending ?? []).filter(p => !(p as { approvedAt?: string }).approvedAt) }); })"
+          "guarded(async (req, res) => { await setupPerson(live, req); const workspaceId = String((req.params as Record<string, string>).workspaceId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<Record<string, unknown> & { id: string; approvedAt?: string; grantId?: string }> } | undefined; const pending = (doc?.pending ?? []).filter(p => !p.approvedAt).map(p => { const { grantId, ...row } = p; return { ...row, revision: pendingPlanRevision(p as unknown as PendingSetupPlan), connectedAi: Boolean(grantId) }; }); res.json({ status: 'success', pending }); })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -30328,13 +30759,13 @@
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.get '/pending/:pendingId'",
-      "fingerprint": "a4ca50fc5b2b425feefacc95d501bd1e81e22882cf0c9b51e79f0ea332c0a742",
+      "fingerprint": "b4849f65337f8046194793829a06473a48f5f56337d8e47c9328d47624991215",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/pending/:pendingId'",
         "middleware": [
-          "guarded(async (req, res) => { const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string; plan: SetupPlan; preview?: Record<string, unknown> }> } | undefined; const pending = (doc?.pending ?? []).find(p => p.id === pendingId); if (!pending) throw new CommandRefusal('No such setup plan is waiting for approval', 404, 'NOT_FOUND'); if (pending.approvedAt) throw new CommandRefusal('This setup plan was already approved', 409, 'ALREADY_APPROVED'); const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, pending.plan); const preview = { ...pending.preview, ...(repairPreview ? { repairPreview } : {}) }; res.json({ status: 'success', pending: { ...pending, preview, ...(repairPreview ? { repairPreview } : {}) } }); })"
+          "guarded(async (req, res) => { const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const doc = (await live.collection('setupPlanSaves').doc(workspaceId).get()).data() as { pending?: Array<{ id: string; approvedAt?: string; grantId?: string; plan: SetupPlan; preview?: Record<string, unknown> }> } | undefined; const pending = (doc?.pending ?? []).find(p => p.id === pendingId); if (!pending) throw new CommandRefusal('No such setup plan is waiting for approval', 404, 'NOT_FOUND'); if (pending.approvedAt) throw new CommandRefusal('This setup plan was already approved', 409, 'ALREADY_APPROVED'); const repairPreview = await repairPreviewFor(live, workspaceId, user.uid, pending.plan); const preview = { ...pending.preview, ...(repairPreview ? { repairPreview } : {}) }; const { grantId, ...visible } = pending; res.json({ status: 'success', pending: { ...visible, revision: pendingPlanRevision(pending as PendingSetupPlan), connectedAi: Boolean(grantId), preview, ...(repairPreview ? { repairPreview } : {}) } }); })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -30420,17 +30851,38 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.post '/pending/:pendingId/answers'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/setupPlanRoutes.ts",
+      "operation": "router.post '/pending/:pendingId/answers'",
+      "fingerprint": "a552fb0702be0460a8623bdf926b18ff1976321866c502e324358db37e711923",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/pending/:pendingId/answers'",
+        "middleware": [
+          "guarded(async (req, res) => { const parsed = answersBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send answers to the questions in this plan', 400, 'INVALID_INPUT'); const { workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); await executeCommand(req, res, { definition: setupPlanAnswersCommand, workspaceId, input: { pendingId, answers: parsed.data.answers, ...(parsed.data.revision ? { revision: parsed.data.revision } : {}) }, formatResponse: setupAnswerResponse, }, { getDb: () => live }); })"
+        ],
+        "guardCallCandidates": [
+          "executeCommand"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/setupPlanRoutes.ts:router.post '/pending/:pendingId/approve'#1",
       "kind": "express-route",
       "source": "src/server/routes/setupPlanRoutes.ts",
       "operation": "router.post '/pending/:pendingId/approve'",
-      "fingerprint": "f02214da9fd643df0248543049b6d46a0f208a2a6467321857e3d8324fd628f6",
+      "fingerprint": "abb33cc75c902c8ae23014eafc560808f4d8f1aeeb7f0a0dc51544a58d232d6a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/pending/:pendingId/approve'",
         "middleware": [
-          "guarded(async (req, res) => { const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const result = await approvePendingSetupPlan(live, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, workspaceId, pendingId); res.json({ status: 'success', ...result }); })"
+          "guarded(async (req, res) => { const parsed = approveBody.safeParse(req.body); if (!parsed.success) throw new CommandRefusal('Send the plan revision you reviewed', 400, 'INVALID_INPUT'); const { user, workspaceId } = await setupPerson(live, req); const pendingId = String((req.params as Record<string, string>).pendingId ?? ''); const result = await approvePendingSetupPlan(live, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, workspaceId, pendingId, parsed.data.revision); res.json({ status: 'success', ...result }); })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -30644,7 +31096,7 @@
       "kind": "express-route",
       "source": "src/server/routes/telemetryRoutes.ts",
       "operation": "app.post \"/api/v1/telemetry/errors\"",
-      "fingerprint": "8ccffefec2e7d11b0e531779fa4a4f3e322981ae1faa4b1bf12ed47cc3d67723",
+      "fingerprint": "f5b88d727a7f37506b3098404a850d089a0fd43a3cf57e1769692525391aa568",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31809,6 +32261,45 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "outbound-call-candidate:src/areas/email/server/emailInboxProvider.ts:safeFetch#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/email/server/emailInboxProvider.ts",
+      "operation": "safeFetch",
+      "fingerprint": "6222457b33740638a75047153fc4adf96ed0d359ca01ebc2e3a6d5042715c2d7",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/email/server/emailInboxProvider.ts:safeFetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/email/server/emailInboxProvider.ts",
+      "operation": "safeFetch",
+      "fingerprint": "4f84a40ffa35b4d452c938e86efbc223278a87ac5786c2ee92beaf0559dc95f1",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "direct",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/areas/email/server/emailInboxProvider.ts:safeFetch#3",
+      "kind": "outbound-call-candidate",
+      "source": "src/areas/email/server/emailInboxProvider.ts",
+      "operation": "safeFetch",
+      "fingerprint": "0f943ffe9cbc28efb65928163e2087d8ceac95467aecb0d01399ca21e72ab2ae",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "outbound-call-candidate:src/areas/platform/server/quickBooksClient.ts:safeFetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/areas/platform/server/quickBooksClient.ts",
@@ -32060,10 +32551,10 @@
       "kind": "outbound-call-candidate",
       "source": "src/lib/db/auth.ts",
       "operation": "fetch",
-      "fingerprint": "d12f2f892f74a6c5c4f604caba897e35584759532be97460ab8662adfc693d59",
+      "fingerprint": "56dfe5acea9e47377b9e24f78d3247dec8a571869de4f9d9e1f03517ec96c684",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "'/api/v1/auth/password-sign-in'",
+        "targetExpression": "path",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
@@ -32580,10 +33071,10 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
       "operation": "stripe.accounts.create",
-      "fingerprint": "19fd703342cb1d506c2421d7924a56d7fde659278e13bf66ed61f1960f0f0c0f",
+      "fingerprint": "ac84722d637b8c40a17e5fc1c3afcbb85cf6c2e1221ba7421bee27886fa62229",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ type: 'express', country, ...(input.businessEmail ? { email: input.businessEmail } : {}), capabilities: { card_payments: { requested: true }, transfers: { requested: true } }, metadata: { workspaceId: input.workspaceId }, }",
+        "targetExpression": "{ ...baseAccount, capabilities: attempts[i] }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
@@ -32840,7 +33331,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
       "operation": "stripe.checkout.sessions.create",
-      "fingerprint": "54b097e0430061d87ebde7c73ed7ea2bc4428651874f58dafc55963f7f376474",
+      "fingerprint": "8cf04a6aca00b9aeb6ba9e64c48b5fb221ec3153b7b6a9aaa3cb5ed8f1b02140",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "params",
@@ -33152,7 +33643,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
       "operation": "safeFetch",
-      "fingerprint": "0878d0df98e2bcad39acd7871c5308ebba30f5b6a518eedf84c56631cc73b5b9",
+      "fingerprint": "1c1e5eba2efbd76a0d3b6743c7523aff05374b8787796c352eda425dab9c2a13",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.resend.com/emails'",
@@ -33165,10 +33656,10 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
       "operation": "safeFetch",
-      "fingerprint": "3a7accbf0372e2b3973f17e759549174fec14b0dde21fda1dd2aa838f0362bb2",
+      "fingerprint": "31ae17e1308c588049c701da4809c21d5c4b48de2322718a0b378fb7848f88ab",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "'https://api.postmarkapp.com/email'",
+        "targetExpression": "`https://api.resend.com/emails/${encodeURIComponent(body.id)}`",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
@@ -33178,7 +33669,20 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
       "operation": "safeFetch",
-      "fingerprint": "e26061dce668932562cfe8642680ca2420b64fbf3ac8419c0eeb672fef8eecde",
+      "fingerprint": "0ab0813e38db75734a577f6d8f8b67ec4f6cb3c99a5023d3a831f53b8b475d06",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "'https://api.postmarkapp.com/email'",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#4",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/services/mailer.ts",
+      "operation": "safeFetch",
+      "fingerprint": "92c3f798f7348e99dfbf6b17968cfd72923b87e79d12aec6f11bcea4af2ffcb6",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.sendgrid.com/v3/mail/send'",
@@ -33347,7 +33851,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/server/utils/safeFetch.ts",
       "operation": "transport.request",
-      "fingerprint": "08d2f6e4c27161cb493ec0d8565e43895b499c9554744143564615ed8606de9a",
+      "fingerprint": "0518efc0ef1a2e8bd5d8ba3be22e25fa9a156da8ac212556ed297181aa685567",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "pinnedRequestOptions(target, method, headers)",
@@ -33435,6 +33939,20 @@
         "id": "'bookAlerts'",
         "cron": "'daily'",
         "run": "runDailyBookAlerts"
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'dailyRound'#1",
+      "kind": "scheduled-job",
+      "source": "src/server/jobs/jobRegistry.ts",
+      "operation": "'dailyRound'",
+      "fingerprint": "4c7d2143519f89d582670c3711506fc1c11f5b34e56065b528707f58797bd274",
+      "policy": "job-privileged",
+      "details": {
+        "id": "'dailyRound'",
+        "cron": "'round'",
+        "run": "runDailyRoundJob"
       },
       "evidence": "SOURCE_PATTERN"
     },
@@ -35303,6 +35821,19 @@
       "source": "supabase/migrations/20261228060000_search_trigram_indexes.sql",
       "operation": "public.lf_search_text",
       "fingerprint": "e0822f7373ef4995ee7ea7c6e7390adb6b64378c3fd5d5480b96399ffcab3f40",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261229030000_search_fold_unicode_and_crm_grants.sql:public.lf_search_fold#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261229030000_search_fold_unicode_and_crm_grants.sql",
+      "operation": "public.lf_search_fold",
+      "fingerprint": "d06fee6233603be58493eed93d07ffdc31b7eea2af06d708ad2fd3d18a5213a3",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

@@ -33,6 +33,7 @@ import { partnerReportToSupport, partnerSupportReportInput } from '../services/a
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { requestPartnerFileUpload } from '../../areas/connect-ai/server';
 import { importPartnerBankStatement } from '../../areas/banking/server/partnerBankImport';
+import { runRoundForWorkspace } from '../../areas/assistant/server/dailyRound';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { PARTNER_API_BASE, PARTNER_CONTRACT_VERSION, PARTNER_MCP_TOOL_NAMES, PARTNER_REPORTS, type PartnerBookRead, type PartnerReportName } from '../../lib/agentPartnerContract';
 
@@ -143,6 +144,7 @@ const setupPrepareInput = z.object({
   sampleLines: setupSampleLinesSchema,
   oldAccounts: setupOldAccountsSchema,
   keep: z.boolean().optional(),
+  pendingId: z.string().trim().min(1).max(200).optional().describe('The id of the waiting plan whose answers you read, to replace that same pending setup with the new plan.'),
 }).strict();
 
 const BOOK_READ_TOOLS: ReadonlyArray<{ name: string; read: PartnerBookRead; description: string }> = [
@@ -232,6 +234,11 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
     inputSchema: toolSchema(partnerPrepareInput.extend({ idempotencyKey: z.string().min(8).max(120).optional() })),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, {
+    name: 'ledgerflow_daily_round',
+    description: 'Run the daily round now, at the connected AI\'s own time: fetch connected sources, read new files, match bank lines, record what is clear inside the owner\'s limits, prepare the rest and look at month end. One call answers with the one message: what was done since this connection\'s last round and the few questions left, each with a proposed answer. It uses no AI credits and no model. A failing source is named and does not stop the rest; a stopped round resumes where it stopped and never repeats finished work. Does nothing while the owner stopped automatic work or the books are at rest.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, {
     name: 'ledgerflow_record',
     description: 'Record work this connection prepared, by its draftId, after the person approved it in this app. Only works when the owner turned on recording what you approve in this app and the work is inside the owner’s limits; send the revision from ledgerflow_prepare. If anything changed in between it is refused with the current effect (DRAFT_CHANGED): show it again. Work outside the limits waits as a draft (OUTSIDE_LIMITS) with reviewUrl for the person. Entries are marked through this connection, never as a person’s approval.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['draftId', 'revision'], properties: { draftId: { type: 'string', maxLength: 100 }, revision: { type: 'string', minLength: 1, maxLength: 200 } } } as unknown as Tool['inputSchema'],
@@ -244,12 +251,12 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
   });
   if (allowed('setup.prepare')) tools.push({
     name: 'ledgerflow_setup_read',
-    description: 'Read first when these books are not set up yet or the business is changing. Returns the one setup instruction text (the same one the setup window and Flo use), what is already set up, what is missing, and any plan waiting for a person. Uses no AI credits and never saves by itself.',
+    description: 'Read first when these books are not set up yet or the business is changing. Returns the one setup instruction text (the same one the setup window and Flo use), what is already set up, what is missing, and any plan waiting for a person, with its questions and any answers the person sent back to this connection. When answers wait on a pending plan, write a new plan that uses them and send it with that pendingId. Uses no AI credits and never saves by itself.',
     inputSchema: { type: 'object', additionalProperties: false, properties: {} },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, {
     name: 'ledgerflow_setup_prepare',
-    description: 'Check and try a setup plan you wrote yourself from the setup instructions: returns problems in words you can act on, where real or usual lines would go, and one small report cut by the new labels. With keep true (the default when there are no problems) the plan waits for an owner or accountant to approve it: this tool never saves a setup by itself and uses no AI credits. Send the same plan again with the same keep after fixing problems.',
+    description: 'Check and try a setup plan you wrote yourself from the setup instructions: returns problems in words you can act on, where real or usual lines would go, and one small report cut by the new labels. With keep true (the default when there are no problems) the plan waits for an owner or accountant to approve it: this tool never saves a setup by itself and uses no AI credits. Send the same plan again with the same keep after fixing problems. To replace the waiting plan whose questions the person answered, send the new plan with pendingId: one prepare call returns the same setup id.',
     inputSchema: toolSchema(setupPrepareInput),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   });
@@ -333,23 +340,36 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
       return { status: 'success', ...result, correlationId };
     }
     case 'ledgerflow_setup_read': {
-      const result = await runPartnerOperation(db, context, 'setup.prepare', async () => ({ ...await readSetupState(db, context.workspaceId), instructions: SETUP_INSTRUCTIONS }), { now });
+      const result = await runPartnerOperation(db, context, 'setup.prepare', async () => ({ ...await readSetupState(db, context.workspaceId, { grantId: context.grant.id, clientName: context.client.name }), instructions: SETUP_INSTRUCTIONS }), { now });
       return { status: 'success', ...result, correlationId };
     }
     case 'ledgerflow_setup_prepare': {
       const parsed = setupPrepareInput.safeParse(args);
       if (!parsed.success) throw new AgentGrantRefused('Send a setup plan in the plan shape', 400, 'INVALID_INPUT', parsed.error.issues);
-      const { plan, sampleLines = [], oldAccounts = [], keep } = parsed.data;
+      const { plan, sampleLines = [], oldAccounts = [], keep, pendingId } = parsed.data;
       const result = await runPartnerOperation(db, context, 'setup.prepare', async () => {
         const preview = setupPlanPreviewShape(plan, sampleLines, oldAccounts as OldAccount[]);
         if (!preview.ready || keep === false) return { ready: preview.ready, problems: preview.problems, preview, pending: false };
-        const pending = await preparePendingSetupPlan(db, { workspaceId: context.workspaceId, uid: context.personId, clientName: context.client.name, plan, sampleLines: [...sampleLines], oldAccounts: oldAccounts as OldAccount[] });
+        const pending = await preparePendingSetupPlan(db, { workspaceId: context.workspaceId, uid: context.personId, clientName: context.client.name, grantId: context.grant.id, ...(pendingId ? { pendingId } : {}), plan, sampleLines: [...sampleLines], oldAccounts: oldAccounts as OldAccount[] });
         return { ready: true, ...pending };
       }, { now });
       return { status: 'success', ...result, correlationId };
     }
     case 'ledgerflow_ask':
       return { status: 'success', ...await runPartnerOperation(db, context, 'drafts.prepare', () => partnerAskQuestions(db, context, args, now), { now }), correlationId };
+    case 'ledgerflow_daily_round':
+      return { status: 'success', ...await runPartnerOperation(db, context, 'drafts.prepare', async () => {
+        const outcome = await runRoundForWorkspace(db, context.workspaceId, {
+          trigger: 'connected-ai', actorUid: context.personId, now: new Date(now),
+        });
+        if (outcome.status === 'skipped') throw new AgentGrantRefused(outcome.message, 409, outcome.reason === 'stopped' ? 'AUTOMATION_STOPPED' : 'INVALID_INPUT');
+        if (outcome.status === 'stopped') throw new AgentGrantRefused(outcome.message, 409, 'AUTOMATION_STOPPED');
+        return {
+          roundId: outcome.summary.roundId, since: outcome.summary.since,
+          message: outcome.summary.message, questions: outcome.summary.questions,
+          failures: outcome.summary.failures, steps: outcome.summary.steps,
+        };
+      }, { now, requires: ['books.read'] }), correlationId };
     case 'ledgerflow_record': {
       const draftId = typeof args.draftId === 'string' ? args.draftId : '';
       const payload = { revision: typeof args.revision === 'string' ? args.revision : '' };

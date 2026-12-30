@@ -15,13 +15,27 @@ import { addDaysYMD } from '../../lib/fiscalCalendar';
 
 const ALREADY_EXISTS = 6;
 
-/** the next time a "M H * * *" schedule (UTC) is due, strictly after `now` */
+/** the next time a "M H * * *" or minute-step "star-slash/N * * * *" schedule (UTC) is due, strictly after `now` */
 export function nextRunAfter(schedule: string, now: Date): Date {
   const fields = schedule.trim().split(/\s+/);
+  if (fields.length !== 5 || !fields.slice(2).every(f => f === '*')) {
+    throw new Error(`only minute-step or daily "M H * * *" schedules can run on the standalone timer, not "${schedule}"`);
+  }
+  const stepMatch = /^\*\/(\d{1,2})$/.exec(fields[0]);
+  if (stepMatch && fields[1] === '*') {
+    const step = Number(stepMatch[1]);
+    if (!Number.isInteger(step) || step < 1 || step > 59) {
+      throw new Error(`invalid minute step on the standalone timer: "${schedule}"`);
+    }
+    let due = new Date(Math.ceil(now.getTime() / 60_000) * 60_000);
+    if (due.getTime() <= now.getTime()) due = new Date(due.getTime() + 60_000);
+    const minuteOf = (at: Date) => Math.floor(at.getTime() / 60_000) % 60;
+    for (let i = 0; i < 60 && minuteOf(due) % step !== 0; i++) due = new Date(due.getTime() + 60_000);
+    return due;
+  }
   const [minute, hour] = fields.map(Number);
-  const daily = fields.length === 5 && fields.slice(2).every(f => f === '*')
-    && Number.isInteger(minute) && minute >= 0 && minute < 60 && Number.isInteger(hour) && hour >= 0 && hour < 24;
-  if (!daily) throw new Error(`only daily "M H * * *" schedules can run on the standalone timer, not "${schedule}"`);
+  const daily = Number.isInteger(minute) && minute >= 0 && minute < 60 && Number.isInteger(hour) && hour >= 0 && hour < 24;
+  if (!daily) throw new Error(`only minute-step or daily "M H * * *" schedules can run on the standalone timer, not "${schedule}"`);
   const at = (day: string) => new Date(`${day}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00Z`);
   const today = now.toISOString().slice(0, 10);
   const due = at(today);

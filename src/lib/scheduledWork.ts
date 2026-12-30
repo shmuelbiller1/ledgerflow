@@ -7,16 +7,31 @@ export type ScheduledWork = (typeof SCHEDULED_WORK)[number];
  * invoice or bill is recorded without asking. It has its own place on the screen and always an amount above which it asks.
  */
 export const RECORD_MATCHES = 'recordMatches';
-export type SwitchedWork = ScheduledWork | typeof RECORD_MATCHES;
+/** The one round that brings the daily work together at an owner-chosen time (SETUP-FILES-ROUND part 3). */
+export const DAILY_ROUND = 'dailyRound';
+export type SwitchedWork = ScheduledWork | typeof RECORD_MATCHES | typeof DAILY_ROUND;
 
 /** One switch: who last turned it, and when. Prepared bills are made in that person's name, from files added after it. */
 export interface ScheduledWorkSwitch { enabled?: boolean; byUid?: string; at?: string }
 export interface RecordMatchesSwitch extends ScheduledWorkSwitch { askAboveCents?: number; currency?: string }
+export interface DailyRoundSwitch extends ScheduledWorkSwitch {
+  /** local wall-clock time HH:MM in the books' time zone */
+  time?: string;
+  /** days of the week, 0 = Sunday .. 6 = Saturday */
+  days?: number[];
+  /** the books' time zone when the owner chose the time */
+  timezone?: string;
+}
 /** A recording switch may also carry an optional day total (E14/E16). */
 export interface RecordMatchesSwitchWithDaily extends RecordMatchesSwitch { askAbovePerDayCents?: number }
 /** The owner's stop for everything that works by itself (#1470 H04, H06). It turns nothing off: whatever was on goes on when it ends. */
 export const ALL_STOPPED = 'allStopped';
-export type ScheduledWorkflows = Partial<Record<ScheduledWork | typeof ALL_STOPPED, ScheduledWorkSwitch>> & { [RECORD_MATCHES]?: RecordMatchesSwitch };
+export type ScheduledWorkflows = Partial<Record<ScheduledWork | typeof ALL_STOPPED | typeof DAILY_ROUND, ScheduledWorkSwitch>> & {
+  [RECORD_MATCHES]?: RecordMatchesSwitch;
+  [DAILY_ROUND]?: DailyRoundSwitch;
+  /** internal to the round service: unfinished steps and the last message, kept with the switches */
+  dailyRoundState?: unknown;
+};
 
 /** The one question every assistant, app and nightly job asks before it does something by itself in these books. */
 export function automationStopped(workspace: { scheduledWorkflows?: unknown } | null | undefined): boolean {

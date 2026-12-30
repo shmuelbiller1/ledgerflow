@@ -12,10 +12,25 @@ import { prepareDraftStep, stepCommand, stepRisk } from './sandboxStepCommands';
 export interface ReviewActor { user: RequestUser; workspaceId: string; sandboxId: string; workspace: Record<string, unknown> }
 export type StepIntent = Pick<StoredStep, 'id' | 'position' | 'command' | 'input'>;
 
+/** Commands that settle posted balances; one does not depend on another waiting settlement's overlay row. */
+const BALANCE_SETTLEMENTS = new Set([
+  'payment.receive', 'payment.apply', 'payment.creditapply', 'payment.creditrefund', 'payment.creditsautoapply',
+]);
+
 export function parentsOf(step: StoredStep, earlier: readonly StoredStep[]): string[] {
   const paths = new Set(step.dependencies.map(refKey));
-  return earlier.filter(candidate => candidate.position < step.position && candidate.dependencies.some(dep => dep.written && paths.has(refKey(dep))))
-    .map(candidate => candidate.id);
+  const settlement = BALANCE_SETTLEMENTS.has(step.command);
+  return earlier.filter(candidate => {
+    if (candidate.position >= step.position) return false;
+    const shared = candidate.dependencies.filter(dep => dep.written && paths.has(refKey(dep)));
+    if (shared.length === 0) return false;
+    // A settlement does not wait for another waiting settlement's overlay row when every shared record
+    // already exists in the posted books. If the earlier step creates a record the later step uses,
+    // the later step still needs that parent.
+    const independent = settlement && BALANCE_SETTLEMENTS.has(candidate.command)
+      && shared.every(dep => dep.baseVersion !== null);
+    return !independent;
+  }).map(candidate => candidate.id);
 }
 
 /** Known readers cannot be moved before, or left without, the steps that supplied their records. */
@@ -86,12 +101,13 @@ const SHARED_RECORDS = new Set(['workspaces', 'chartAccounts']);
  */
 const basisWith = (justMade: ReadonlySet<string>) => (step: StoredStep) => {
   const builds = justMade.size > 0 && stepRisk(step.command) !== 'high';
-  return requestPayloadHash([step.input, step.dependencies.map(ref => {
+  const refs = step.dependencies.map(ref => {
     if (builds && justMade.has(refKey(ref))) return { ...ref, fromOverlay: false, baseVersion: 'accepted' };
     if (ref.written) return ref;
     if (SHARED_RECORDS.has(ref.collectionId) && (ref.fromOverlay || ref.baseVersion !== null)) return { ...ref, fromOverlay: false, baseVersion: 'shared' };
     return ref;
-  }), step.preview]);
+  }).filter(ref => !(ref.read && !ref.written && ref.fromOverlay && ref.baseVersion === null));
+  return requestPayloadHash([step.input, refs, step.preview]);
 };
 
 async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: StoredStep, strict: boolean, blocked: boolean): Promise<StoredStep> {

@@ -1,8 +1,8 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
-  "registryCount": 288,
+  "registryCount": 289,
   "admittedCount": 163,
-  "deniedCount": 125,
+  "deniedCount": 126,
   "groups": [
     {
       "classification": "protected-account-security",
@@ -143,6 +143,13 @@
         "payroll.import",
         "payroll.posting",
         "payroll.reject"
+      ]
+    },
+    {
+      "classification": "protected-person-only",
+      "reason": "Do not admit: workspace.setupplananswers stores a signed-in person's answers to a waiting setup plan; only a person may answer, never an assistant draft.",
+      "commands": [
+        "workspace.setupplananswers"
       ]
     },
     {

@@ -43,5 +43,6 @@
   "alone.open": "Ver el ajuste",
   "why.otherSplit": "También podría ser parte de otro, o dos de ellos juntos.",
   "why.noRate": "Falta el tipo de cambio de ese día o del documento. Registra el pago en la propia factura o factura de proveedor.",
-  "why.rateApart": "El tipo de cambio de la factura está lejos del tipo de su día."
+  "why.rateApart": "El tipo de cambio de la factura está lejos del tipo de su día.",
+  "why.unmatched": "El movimiento no encaja con ninguna factura abierta y ninguna regla aprobada lo cubre."
 }

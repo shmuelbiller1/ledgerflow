@@ -646,6 +646,18 @@ test('SF-49 review 9: a tiny file that unpacks into millions of values is refuse
   assert.ok(performance.now() - started < 3_000);
 });
 
+test('SF-49 review 9: a tiny compressed cross-reference stream that unpacks too large is refused as a limit', () => {
+  const packed = zlib.deflateSync(Buffer.alloc(17 * 1024 * 1024));
+  const head = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n', 'latin1');
+  const prefix = Buffer.concat([
+    head,
+    Buffer.from(`2 0 obj << /Type /XRef /Size 3 /W [1 1 1] /Filter /FlateDecode /Length ${packed.length} >>\nstream\n`, 'latin1'),
+  ]);
+  const pdf = Buffer.concat([prefix, packed, Buffer.from('\nendstream\nendobj\nstartxref\n' + head.length + '\n%%EOF\n', 'latin1')]);
+  assert.ok(pdf.length < 30_000);
+  assert.throws(() => cleanPdfBytes(pdf), (err: unknown) => err instanceof PdfCleanError && err.reason === 'limit');
+});
+
 test('SF-49 review 9: a colour or a font that is called like a script is never changed: the file is refused', () => {
   const withPart = (part: string) => Buffer.from(scriptedPdf({ length: 'N', text: 'x' }).toString('latin1')
     .replace('/Resources <<', `/Resources << ${part}`), 'latin1');

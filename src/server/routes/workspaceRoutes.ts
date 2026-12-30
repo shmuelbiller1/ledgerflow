@@ -15,6 +15,7 @@ import { agentRunRouter } from './agentRunRoutes';
 import { whoDidWhatRouter } from './whoDidWhatRoutes';
 import { receiptFollowUpRouter } from './receiptFollowUpRoutes';
 import { incomingEventRouter } from './incomingEventRoutes';
+import { emailInboxRouter } from '../../areas/email/server/emailInboxRoutes';
 import { tagRouter } from './tagRoutes';
 import { journalTemplateRouter } from './journalTemplateRoutes';
 import { reportScheduleRouter } from './reportScheduleRoutes';
@@ -181,6 +182,8 @@ workspaceRouter.use('/:workspaceId/who-did-what', requireWorkspaceRole(['owner',
 workspaceRouter.use('/:workspaceId/receipt-follow-up', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), receiptFollowUpRouter);
 // What Stripe and the email provider told us about this workspace (K-37): read only, owners and accountants
 workspaceRouter.use('/:workspaceId/incoming-events', requireWorkspaceRole(['owner', 'accountant']), incomingEventRouter);
+// The business email inbox (K-35): owner/accountant/bookkeeper only — a viewer gets nothing here.
+workspaceRouter.use('/:workspaceId/email-inbox', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), emailInboxRouter);
 // Tags for the whole workspace (K-15): members read; writers rename, merge and remove (checked in the route)
 workspaceRouter.use('/:workspaceId/tags', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), tagRouter);
 // Customer portal links (K-27): writers create or turn them off (checked in the service)

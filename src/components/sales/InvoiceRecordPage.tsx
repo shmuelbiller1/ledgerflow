@@ -8,7 +8,7 @@ import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink } from 'lu
 import type { Customer, Invoice, Payment, Transaction } from '../../types';
 import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
 import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
-import { calculateAmountDue } from '../../lib/documentMath';
+import { openAmountCents } from '../../lib/documentMath';
 import { daysOverdue } from '../../lib/aging';
 import { AskForPart } from '../../areas/sales/ui/AskForPart';
 import { LateFeeOffer } from '../../areas/sales/ui/LateFeeOffer';
@@ -246,7 +246,7 @@ export default function InvoiceRecordPage({
 
   const invLabel = invoice.number ? words('invoiceModal.invoice2', { number: invoice.number }) : words('invoiceRecordPage.invoice2', { id: invoice.id });
   const currency = invoice.currency || homeCurrency;
-  const amountDue = calculateAmountDue(invoice);
+  const amountDue = openAmountCents(invoice);
   const held = heldBackCents(invoice);
   const isSettled = invoice.status === 'paid' || amountDue <= 0;
   const isDraft = invoice.status === 'draft';
@@ -308,6 +308,16 @@ export default function InvoiceRecordPage({
     }
   }
 
+  const rawEmailState = invoice.metadata?.emailState;
+  const emailState = rawEmailState === 'sent' || rawEmailState === 'arrived' || rawEmailState === 'bounced' ? rawEmailState : null;
+  const emailStateMetric: RecordMetric | null = emailState ? {
+    id: 'emailState',
+    label: words('invoiceRecordPage.emailState'),
+    value: words(`invoiceRecordPage.emailState.${emailState}`),
+    tone: emailState === 'arrived' ? 'positive' : emailState === 'bounced' ? 'danger' : 'warning',
+    hint: typeof invoice.metadata?.emailStateAt === 'string' ? formatDate(invoice.metadata.emailStateAt) : undefined,
+  } : null;
+
   const metrics: RecordMetric[] = [
     {
       id: 'total',
@@ -333,6 +343,7 @@ export default function InvoiceRecordPage({
       value: stateWord(invoice.status),
       tone: invoice.status === 'paid' ? 'positive' : isOverdue ? 'danger' : 'default',
     },
+    ...(emailStateMetric ? [emailStateMetric] : []),
   ];
 
   const canEditDue = canEdit && !['paid', 'void'].includes(String(invoice.status)) && !(invoice.writtenOffCents && invoice.writtenOffCents > 0);

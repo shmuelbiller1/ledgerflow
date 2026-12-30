@@ -1,8 +1,22 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { TransactionTemplates } from '../src/kernel/templates/TransactionTemplates';
 import { computeProfitAndLoss } from '../src/server/reports/computeReports';
 import { makeChartAccount, makeTransaction } from '../src/tests/fixtures';
 import type { ChartAccount, Customer, Invoice, Payment, Transaction } from '../src/types';
+
+async function openPageByKeyboard(page: Page, name: string) {
+  const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
+  const input = nav.getByLabel('Find a tool');
+  await input.focus();
+  await page.keyboard.type(name);
+  const target = nav.getByRole('navigation', { name: 'All tools', exact: true }).getByRole('button', { name, exact: true });
+  await target.focus();
+  await expect(target).toBeFocused();
+  await page.keyboard.press('Enter');
+  await input.focus();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Backspace');
+}
 
 /**
  * Keyboard basics (E-22, E-29): the first Tab reaches "Skip to content", which moves focus to the
@@ -44,7 +58,7 @@ test.describe('Keyboard', () => {
       await target.focus();
       await page.keyboard.press('Enter');
     };
-    await press('Sales');
+    await openPageByKeyboard(page, 'Sales');
     await press('Invoices');
     await page.getByRole('button', { name: /Add Invoice/ }).first().focus();
     await page.keyboard.press('Enter');
@@ -77,10 +91,9 @@ test.describe('Keyboard', () => {
   });
 
   test('a typed field with choices: typing highlights the first match, Tab takes it, arrows move (owner, 8 Dec)', async ({ page }) => {
-    for (const name of ['Sales', 'Invoices']) {
-      await page.getByRole('button', { name, exact: true }).first().focus();
-      await page.keyboard.press('Enter');
-    }
+    await openPageByKeyboard(page, 'Sales');
+    await page.getByRole('button', { name: 'Invoices', exact: true }).first().focus();
+    await page.keyboard.press('Enter');
     await page.getByRole('button', { name: /Add Invoice/ }).first().focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'New invoice' })).toBeVisible();
@@ -441,7 +454,7 @@ test.describe('Keyboard', () => {
     };
 
     // 1. Navigate to Sales → Customers & Clients and create a customer via keyboard
-    await pressButton('Sales');
+    await openPageByKeyboard(page, 'Sales');
     await pressButton('Invoices');
     await pressButton('Customers');
     const newCustomerInput = page.getByLabel('New customer name');
@@ -497,7 +510,7 @@ test.describe('Keyboard', () => {
     await expect(page.locator('#main-content')).toContainText(/paid/i);
 
     // 4. Open Profit & Loss through the keyboard navigation and verify the posted figure
-    await pressButton('Reports');
+    await openPageByKeyboard(page, 'Reports');
     await expect(page.getByRole('heading', { name: /Profit & Loss/i }).first()).toBeVisible();
     await expect(page.locator('#main-content')).toContainText('Consulting revenue');
     await expect(page.locator('#main-content')).toContainText('$250.00');

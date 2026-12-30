@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mountJourney, settleStyles } from './support/journeyFixture';
 import { buildSampleBusinessYear } from '../src/lib/sampleBusinessYear';
+import { openTool } from './support/openTool';
 
 const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },
@@ -22,7 +23,7 @@ test.describe('Data Quality Checks & 12-Month Sample Year Benchmark', () => {
     }
     await page.waitForSelector('text="Overview"', { timeout: 15000 });
 
-    await page.locator('button:has-text("Reports")').first().click();
+    await openTool(page, 'Reports');
 
     const nav = page.getByRole('navigation', { name: 'Report pages', exact: true });
     const details = nav.locator('details');

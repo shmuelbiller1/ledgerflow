@@ -1,5 +1,4 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { commonWords } from '../../locales/areas/common';
 
 import { toast } from 'sonner';
 import { formatDate } from '../../lib/utils';
@@ -59,7 +58,7 @@ export function EstimateSignLink({ workspaceId, estimate }: { workspaceId: strin
     <>
       <button type="button" disabled={busy} onClick={() => void ask()} aria-busy={busy || undefined}
         className="btn-tonal"
-        aria-label={t('estimateSignLink.askCustomerSignEstimate', { number: estimate.number || estimate.id })} title={busy ? commonWords.t('loading') : t('estimateSignLink.privateLinkWhereCustomerReads')}>
+        aria-label={t('estimateSignLink.askCustomerSignEstimate', { number: estimate.number || estimate.id })} title={busy ? undefined : t('estimateSignLink.privateLinkWhereCustomerReads')}>
         {busy ? t('estimateSignLink.asking') : t('estimateSignLink.askSign')}</button>
       {link && <input readOnly value={link} aria-label={t('estimateSignLink.signingLink')} onFocus={e => e.target.select()} className="input-field w-56 px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />}
     </>

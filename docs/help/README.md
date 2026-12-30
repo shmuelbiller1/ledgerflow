@@ -22,6 +22,7 @@ Each guide explains one main screen area in plain **English** and **Hebrew (`ע�
 - [Payments, Credits, Loans & Petty Cash · תשלומים, זיכויים, הלוואות וקופה קטנה](cash-and-credit.md)
 - [CRM: Leads and Deals · CRM: לידים ועסקאות](crm.md)
 - [Copilot, Insights, Documents & System Screens · עוזר AI, תובנות, מסמכים ומסכי מערכת](system-and-data.md)
+- [Email inbox · תיבת דואר](email-inbox.md)
 
 See also: [Accessibility Statement · הצהרת נגישות](../ACCESSIBILITY.md) and [What Works Today (`docs/CAPABILITIES.md`)](../CAPABILITIES.md).
 
