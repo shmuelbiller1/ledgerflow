@@ -97,19 +97,24 @@ function besideTheLines(
   kept: Record<string, unknown>,
 ): Record<string, unknown> {
   const beside: Record<string, unknown> = {};
-  let metadata: Record<string, unknown> | undefined;
+  const dotted: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(patch)) {
     if (['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'uid', 'id', 'expectedUpdatedAt'].includes(key)) continue;
     if (key.startsWith('metadata.')) {
       const sub = key.slice('metadata.'.length);
       if (!sub || sub.includes('.')) continue;
-      metadata = metadata ?? { ...((current.metadata as Record<string, unknown> | undefined) ?? {}) };
-      metadata[sub] = value;
+      dotted[sub] = value;
       continue;
     }
     beside[key] = value;
   }
-  if (metadata) beside.metadata = metadata;
+  // a whole `metadata` object and dotted keys in the same correction: the object sent is what the person asked for, so
+  // the dotted keys are laid over it (and over the stored object when none was sent) — never over the old one alone
+  if (Object.keys(dotted).length) {
+    const isMap = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+    const base = isMap(beside.metadata) ? beside.metadata : isMap(current.metadata) ? current.metadata : {};
+    beside.metadata = { ...base, ...dotted };
+  }
   if (!Object.keys(beside).length) return kept;
   if (!labelsAreText(beside)) fail('A label holds the name of one value, as text.');
   const safe = keepManualJournalMarker(kept, keepServerOwnedPartialUpdate(kept, beside));

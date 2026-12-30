@@ -89,6 +89,29 @@ describe('TB-15 a journal is corrected', () => {
     assert.notEqual(stored.lines[0].amountCents, 0);
   });
 
+  test('a whole metadata object and a dotted key sent together both survive the correction', async () => {
+    const h = await commandHarness({
+      commands: COMMANDS, workspaceId: WS,
+      seed: (db: MemoryDb) => {
+        seed(db);
+        db.seed(`transactions/${id('noted')}`, {
+          workspaceId: WS, uid: OWNER, date: '2026-03-10', description: 'Noted draft', status: 'draft', type: 'journal',
+          currency: TEST_CURRENCY, totalAmountCents: 100, metadata: { note: 'old', keepMe: 'yes' },
+          lines: lines(100),
+        });
+      },
+    });
+    // a correction of the lines, beside which the same person sends a whole metadata object and one more key of it
+    const answer = await h.run(OWNER, 'journal.edit', {
+      id: id('noted'), partialUpdate: { lines: lines(250), metadata: { note: 'new' }, 'metadata.tag': 'checked' },
+    });
+    assert.equal(answer.status, 200, JSON.stringify(await answer.clone().json()));
+    const stored = h.db.read(`transactions/${id('noted')}`) as { metadata?: Record<string, unknown> };
+    // the object the person sent is the base, the dotted key is laid over it: the old note is not put back
+    assert.equal(stored.metadata?.note, 'new');
+    assert.ok(JSON.stringify(stored.metadata ?? {}).includes('checked'), JSON.stringify(stored.metadata));
+  });
+
   test('a correction that credits what customers owe is accepted when the customer comes with it as a dotted key', async () => {
     const h = await commandHarness({
       commands: COMMANDS, workspaceId: WS,
