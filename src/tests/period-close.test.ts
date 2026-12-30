@@ -457,13 +457,16 @@ describe('Bad debt write-off', { skip: !url && 'LF_TEST_DATABASE_URL not set' },
     const res = await call('owner-1', '/write-off', { date: '2026-06-30', reason: 'Customer closed' });
     assert.equal(res.status, 200, JSON.stringify(res.body));
     assert.equal(res.body.writtenOffCents, 7000);
+    assert.equal(res.body.amountPaidCents, 3000, 'the write-off is not paid');
+    assert.equal(res.body.openCents, 0);
     assert.equal(res.body.baseCents, 7700, '7000 at 1.1');
     const [entry] = await ledger();
     assert.deepEqual(entry.lines.map((l: { accountId: string; amountCents: number }) => [l.accountId, l.amountCents]), [[id('bd'), 7700], [id('ar'), -7700]]);
     const inv = await invoice();
     assert.equal(inv.status, 'paid');
-    assert.equal(inv.amountPaidCents, 10000);
-    assert.equal(inv.settledByRecordsCents, 7000, 'not posted again as cash when the invoice is re-posted');
+    assert.equal(inv.amountPaidCents, 3000, 'the write-off is not added to paid');
+    assert.equal(inv.writtenOffCents, 7000);
+    assert.equal(inv.settledByRecordsCents, undefined, 'the write-off is not a payment record');
     assert.equal((await call('owner-1', '/write-off', {})).status, 409, 'nothing left');
   });
 
