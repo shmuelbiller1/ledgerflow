@@ -403,6 +403,8 @@ export const cashFlowStatementReport = defineReport({
       ['operating', 'Operating Activities', cf.operating],
       ['investing', 'Investing Activities', cf.investing],
       ['financing', 'Financing Activities', cf.financing],
+      ...(cf.unexplained.total !== 0 || cf.unexplained.inflow !== 0 || cf.unexplained.outflow !== 0
+        ? [['unexplained', 'Unexplained cash', cf.unexplained] as const] : []),
     ] as const;
 
     return {
@@ -412,14 +414,15 @@ export const cashFlowStatementReport = defineReport({
       })),
       totals: {
         section: 'Net Change in Cash',
-        inflowCents: cf.operating.inflow + cf.investing.inflow + cf.financing.inflow,
-        outflowCents: cf.operating.outflow + cf.investing.outflow + cf.financing.outflow,
+        inflowCents: cf.operating.inflow + cf.investing.inflow + cf.financing.inflow + cf.unexplained.inflow,
+        outflowCents: cf.operating.outflow + cf.investing.outflow + cf.financing.outflow + cf.unexplained.outflow,
         netCents: cf.netChange,
       },
       metadata: {
         operatingNetCents: cf.operating.total,
         investingNetCents: cf.investing.total,
         financingNetCents: cf.financing.total,
+        unexplainedNetCents: cf.unexplained.total,
         netChangeCents: cf.netChange,
       },
       scope: { basis: 'cash', period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },

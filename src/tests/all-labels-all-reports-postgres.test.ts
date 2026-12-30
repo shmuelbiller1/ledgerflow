@@ -387,15 +387,8 @@ describe('every label through every report, filter and search', { skip: !process
             const spoken = mine.filter(says);
             return mine.filter(r => r.code === BANK && (says(r) || !spoken.length ? ticks(r.labels) : spoken.every(x => ticks(x.labels))));
           });
-          // money in at the mill for drinks sold on the quay: neither is told what the other's money was for, so it is refused
-          const [till, drinks] = rows.filter(r => r.key === 'old-heading').map(r => ticks(r.labels));
-          if (till !== drinks && till) {
-            for (const path of ['reports/cash-flow', 'reports/registry/cash-flow-statement']) {
-              const refused = await ask(path, { ...period, labels });
-              same(`cash flow ${labels} says which entry it cannot place`, [refused.status, (refused.json as Row).code, JSON.stringify(refused.json).includes('old-heading')], [400, 'LABEL_UNSUPPORTED', true]);
-            }
-            return;
-          }
+          // money in at the mill for drinks sold on the quay: TB-9 (#2086) no longer refuses the report; the cash
+          // line stays on the unexplained line and closing cash still matches the labelled bank balance
           const flow = await read('reports/cash-flow', { ...period, labels });
           const [before, year] = [add(cash.filter(r => !inYear(r))), cash.filter(inYear)];
           if (flow) same(`cash flow ${labels}`, [flow.openingCashCents, flow.netChange, flow.closingCashCents, flow.investing.total], [before, add(year), before + add(year), add(year.filter(r => r.key === 'digger'))]);

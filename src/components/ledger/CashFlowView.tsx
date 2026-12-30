@@ -6,9 +6,10 @@ import { getComparePeriod } from '../../lib/fiscalCalendar';
 import { cn, getLocalDateISO, monthBoundsISO, formatDate } from '../../lib/utils';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
-import { computeCashFlow, scopeCashFlowToLabels } from '../../server/reports/computeReports';
+import { computeCashFlow, isCashFlowCashAccount, scopeCashFlowToLabels } from '../../server/reports/computeReports';
 import { LabelExpressionError, resolveLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
-import { isTransactionInDateRange } from '../../lib/txFilters';
+import { isPostable, lineAmount } from '../../lib/txFilters';
+import { openingDebitCents } from '../../lib/accountUtils';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { Calendar, FileSpreadsheet, Waves, SplitSquareHorizontal } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -79,26 +80,22 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     return { start: prev?.startDate || start, end: prev?.endDate || end };
   }, [compareStartDate, compareEndDate]);
 
-  // RCC-1: the server's rule (computeReports.ts scopeCashFlowToLabels), so the screen, the routes and Flo agree. A
-  // receipt whose unlabelled bank line serves lines inside and outside the label cannot be attributed: the screen says
-  // so, as the server refuses, instead of silently leaving that cash out. An unknown value is said, not shown as 0.
-  // Codex P2 on #1349: only the entries of the periods on screen (and the comparison's) are checked — the screen shows
-  // their activity and no opening cash, so an unattributable receipt in another month cannot make this one unanswerable
+  // RCC-1 / TB-9: the server's rule (computeReports.ts scopeCashFlowToLabels), so the screen, the routes and Flo agree.
+  // The whole history is scoped so the label's opening cash can be shown; an unknown value is still said, not shown
+  // as 0, and a mixed or cash-only entry no longer refuses the report (its cash is the unexplained line).
   // the books' currency, for the server's cash rule (foreign lines without stored home amounts round at its unit)
   const booksCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const labelScope = useMemo((): { transactions: typeof transactions; description?: string; refusal?: string } => {
     const expr = singleLabelExpression(effectiveFilter);
     if (!expr) return { transactions };
-    const prev = isComparative ? getPrevPeriod(dateRange.start, dateRange.end) : null;
-    const shown = transactions.filter(t => isTransactionInDateRange(t, dateRange.start, dateRange.end) || (prev !== null && isTransactionInDateRange(t, prev.start, prev.end)));
     try {
       const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes, homeCurrency: booksCurrency });
-      return { transactions: scopeCashFlowToLabels(accounts, shown, resolved, booksCurrency), description: resolved.description };
+      return { transactions: scopeCashFlowToLabels(accounts, transactions, resolved, booksCurrency), description: resolved.description };
     } catch (err) {
       if (err instanceof LabelExpressionError) return { transactions: [], refusal: serverAnswer(err.message) };
       throw err;
     }
-  }, [transactions, effectiveFilter, labelDimensions, nodes, accounts, isComparative, getPrevPeriod, dateRange.start, dateRange.end, booksCurrency]);
+  }, [transactions, effectiveFilter, labelDimensions, nodes, accounts, booksCurrency]);
   const scopedTransactions = labelScope.transactions;
   const labelRefusal = labelScope.refusal;
 
@@ -180,18 +177,29 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     // Codex P2 on #1160: the books' currency is computeCashFlow's fifth argument — without it a
     // JPY/KWD line that carries no baseAmountCents would be converted into USD minor units.
     const homeCurrency = currentWorkspace?.currency;
+    const cashAccounts = accounts.filter(isCashFlowCashAccount);
+    const cashIds = new Set(cashAccounts.map(a => a.id));
+    const openingFor = (start: string) => {
+      const prior = scopedTransactions.filter(t => isPostable(t) && String(t.date || '').slice(0, 10) < start)
+        .reduce((sum, t) => sum + (t.lines || []).reduce((s, l) => s + (cashIds.has(l.accountId) ? lineAmount(l, t, homeCurrency) : 0), 0), 0);
+      // a label filter leaves out the accounts' own opening balances (they carry no label)
+      return prior + (effectiveFilter ? 0 : cashAccounts.reduce((sum, a) => sum + openingDebitCents(a), 0));
+    };
+    const zero = { total: 0, inflow: 0, outflow: 0 };
     const calcPeriod = (start: string, end: string) => {
-      const { operating, investing, financing, netChange } = computeCashFlow(accounts, scopedTransactions, start, end, homeCurrency);
+      const { operating, investing, financing, unexplained, netChange } = computeCashFlow(accounts, scopedTransactions, start, end, homeCurrency);
       const section = (s: typeof operating) => ({ total: s.total, inflow: s.inflow, outflow: s.outflow });
-      return { operating: section(operating), investing: section(investing), financing: section(financing), netChange };
+      const openingCashCents = openingFor(start);
+      return {
+        operating: section(operating), investing: section(investing), financing: section(financing),
+        unexplained: section(unexplained), netChange, openingCashCents, closingCashCents: openingCashCents + netChange,
+      };
     };
 
     const currentData = calcPeriod(dateRange.start, dateRange.end);
     let prevData = {
-        operating: { total: 0, inflow: 0, outflow: 0 },
-        investing: { total: 0, inflow: 0, outflow: 0 },
-        financing: { total: 0, inflow: 0, outflow: 0 },
-        netChange: 0,
+        operating: zero, investing: zero, financing: zero, unexplained: zero,
+        netChange: 0, openingCashCents: 0, closingCashCents: 0,
     };
 
     if (isComparative) {
@@ -200,7 +208,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     }
 
     return { currentData, prevData };
-  }, [scopedTransactions, accounts, dateRange, isComparative, getPrevPeriod, currentWorkspace?.currency]);
+  }, [scopedTransactions, accounts, dateRange, isComparative, getPrevPeriod, currentWorkspace?.currency, effectiveFilter]);
 
   const currentData = useMemo(() => {
     // EU-E4: the server's statement has no label in it — while a label is chosen, the scoped browser figures are the report
@@ -209,7 +217,10 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         operating: { total: serverData.operating.total, inflow: serverData.operating.inflow, outflow: serverData.operating.outflow },
         investing: { total: serverData.investing.total, inflow: serverData.investing.inflow, outflow: serverData.investing.outflow },
         financing: { total: serverData.financing.total, inflow: serverData.financing.inflow, outflow: serverData.financing.outflow },
+        unexplained: serverData.unexplained ? { total: serverData.unexplained.total, inflow: serverData.unexplained.inflow, outflow: serverData.unexplained.outflow } : { total: 0, inflow: 0, outflow: 0 },
         netChange: serverData.netChange,
+        openingCashCents: serverData.openingCashCents ?? localCalculation.currentData.openingCashCents,
+        closingCashCents: serverData.closingCashCents ?? localCalculation.currentData.closingCashCents,
       };
     }
     return localCalculation.currentData;
@@ -223,7 +234,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const historyComplete = effectiveFilter ? !serverFailed && browserFigures.completeness === 'complete'
     : isServerAuthoritative && Boolean(serverData) && !serverFailed
     && provenance?.completeness === 'complete';
-  const noCashMovement = !labelRefusal && !loadingStates.cf && [currentData.operating, currentData.investing, currentData.financing]
+  const noCashMovement = !labelRefusal && !loadingStates.cf && [currentData.operating, currentData.investing, currentData.financing, currentData.unexplained]
     .every(section => section.inflow === 0 && section.outflow === 0 && section.total === 0);
 
   const prevData = useMemo(() => {
@@ -232,7 +243,10 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         operating: { total: serverPrevData.operating.total, inflow: serverPrevData.operating.inflow, outflow: serverPrevData.operating.outflow },
         investing: { total: serverPrevData.investing.total, inflow: serverPrevData.investing.inflow, outflow: serverPrevData.investing.outflow },
         financing: { total: serverPrevData.financing.total, inflow: serverPrevData.financing.inflow, outflow: serverPrevData.financing.outflow },
+        unexplained: serverPrevData.unexplained ? { total: serverPrevData.unexplained.total, inflow: serverPrevData.unexplained.inflow, outflow: serverPrevData.unexplained.outflow } : { total: 0, inflow: 0, outflow: 0 },
         netChange: serverPrevData.netChange,
+        openingCashCents: serverPrevData.openingCashCents ?? localCalculation.prevData.openingCashCents,
+        closingCashCents: serverPrevData.closingCashCents ?? localCalculation.prevData.closingCashCents,
       };
     }
     return localCalculation.prevData;
@@ -257,6 +271,11 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     const major = (cents: number) => minorToMajor(cents, baseCurrency);
     const rows = [
       {
+        metric: words('cashFlowView.openingCash').toUpperCase(),
+        amount: major(currentData.openingCashCents),
+        prior: isComp ? major(prevData.openingCashCents) : null
+      },
+      {
         metric: `CASH FLOWS FROM ${labels.operating.toUpperCase()}`,
         amount: major(currentData.operating.total),
         prior: isComp ? major(prevData.operating.total) : null
@@ -271,11 +290,22 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         amount: major(currentData.financing.total),
         prior: isComp ? major(prevData.financing.total) : null
       },
+      ...(currentData.unexplained.total !== 0 || currentData.unexplained.inflow !== 0 || currentData.unexplained.outflow !== 0
+        ? [{
+          metric: words('cashFlowView.unexplainedCash').toUpperCase(),
+          amount: major(currentData.unexplained.total),
+          prior: isComp ? major(prevData.unexplained.total) : null
+        }] : []),
       [],
       {
         metric: labels.netChange.toUpperCase(),
         amount: major(currentData.netChange),
         prior: isComp ? major(prevData.netChange) : null
+      },
+      {
+        metric: words('cashFlowView.closingCash').toUpperCase(),
+        amount: major(currentData.closingCashCents),
+        prior: isComp ? major(prevData.closingCashCents) : null
       }
     ];
 
@@ -388,6 +418,11 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
               <Waves aria-hidden="true" size={24} className="text-[var(--faint)]" />
            </div>
 
+           <div className="flex justify-between items-center text-sm border-b border-[var(--line)] pb-2">
+              <span className="text-[var(--muted)] font-medium">{words('cashFlowView.openingCash')}</span>
+              <span className="font-mono tabular-nums">{formatCurrency(currentData.openingCashCents, bookCurrency)}</span>
+           </div>
+
            <div className="space-y-8">
               {[
                   { id: 'operating', label: labels.operating, desc: labels.operatingSub, data: currentData.operating, prev: prevData.operating },
@@ -423,6 +458,27 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                      </div>
                   </div>
               ))}
+              {(currentData.unexplained.total !== 0 || currentData.unexplained.inflow !== 0 || currentData.unexplained.outflow !== 0) && (
+                <div className="space-y-4" data-testid="cf-unexplained">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--line)] pb-2">
+                    <h3 className="text-xs font-bold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] px-3 py-1 rounded inline-flex uppercase tracking-wider">{words('cashFlowView.unexplainedCash')}</h3>
+                  </div>
+                  <div className="pl-4 space-y-3">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-[var(--muted)] font-medium">{reportText('r.cash-inflows', 'Cash Inflows')}</span>
+                      <span className="font-mono tabular-nums">{formatCurrency(currentData.unexplained.inflow, bookCurrency)}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-[var(--muted)] font-medium">{reportText('r.cash-outflows', 'Cash Outflows')}</span>
+                      <span className="font-mono tabular-nums text-[var(--neg)]/80">({formatCurrency(currentData.unexplained.outflow, bookCurrency)})</span>
+                    </div>
+                    <div className="flex justify-between items-center border-t border-[var(--line)] pt-2 font-bold">
+                      <span className="text-[var(--text)] text-sm">{words('cashFlowView.unexplainedCash')}</span>
+                      <span className="font-mono tabular-nums text-[var(--text)]">{formatCurrency(currentData.unexplained.total, bookCurrency)}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
            </div>
 
            <div className="mt-12 p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)] flex justify-between items-center shadow-lg">
@@ -441,6 +497,11 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                     {formatCurrency(currentData.netChange, bookCurrency)}
                  </span>
                </div>
+           </div>
+
+           <div className="flex justify-between items-center border-t border-[var(--line)] pt-4 text-sm" data-testid="cf-closing-cash">
+              <span className="text-[var(--muted)] font-bold uppercase tracking-wider">{words('cashFlowView.closingCash')}</span>
+              <span className="font-mono font-bold tabular-nums text-[var(--text)]">{formatCurrency(currentData.closingCashCents, bookCurrency)}</span>
            </div>
         </div>
       </div>}

@@ -47,7 +47,12 @@ export interface ServerCashFlowData {
   operating: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
   investing: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
   financing: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
+  /** TB-9 (#2086): cash whose entry has no matching line inside the label filter */
+  unexplained?: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
   netChange: number;
+  /** Cash and bank balances at the period start and end, when the server sent them */
+  openingCashCents?: number;
+  closingCashCents?: number;
 }
 
 export interface ReportLoadingStates {

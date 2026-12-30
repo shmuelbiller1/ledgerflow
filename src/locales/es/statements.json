@@ -294,5 +294,8 @@
   "balanceSheetReport.retainedEarningsBeforeThisYear": "Ganancias retenidas (antes de este año)",
   "balanceSheetReport.retainedEarningsBeforeThisYearSub": "Beneficio de años anteriores, mantenido en el patrimonio",
   "balanceSheetReport.netIncomeThisYear": "Beneficio neto (este año)",
-  "balanceSheetReport.netIncomeThisYearSub": "Ganancias y pérdidas de este ejercicio"
+  "balanceSheetReport.netIncomeThisYearSub": "Ganancias y pérdidas de este ejercicio",
+  "cashFlowView.openingCash": "Efectivo al inicio",
+  "cashFlowView.closingCash": "Efectivo al cierre",
+  "cashFlowView.unexplainedCash": "Efectivo sin explicar"
 }

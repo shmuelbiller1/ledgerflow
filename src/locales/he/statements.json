@@ -294,5 +294,8 @@
   "balanceSheetReport.retainedEarningsBeforeThisYear": "עודפים שנצברו (לפני השנה הזו)",
   "balanceSheetReport.retainedEarningsBeforeThisYearSub": "הרווח של שנים קודמות, שנשאר בהון העצמי",
   "balanceSheetReport.netIncomeThisYear": "רווח נקי (השנה הזו)",
-  "balanceSheetReport.netIncomeThisYearSub": "רווח והפסד של שנת הכספים הזו"
+  "balanceSheetReport.netIncomeThisYearSub": "רווח והפסד של שנת הכספים הזו",
+  "cashFlowView.openingCash": "מזומן בפתיחה",
+  "cashFlowView.closingCash": "מזומן בסוף",
+  "cashFlowView.unexplainedCash": "מזומן לא מוסבר"
 }

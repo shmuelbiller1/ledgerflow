@@ -5,9 +5,11 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cashFlowSection, computeCashFlow, isCashFlowCashAccount } from '../server/reports/computeReports';
+import { cashFlowSection, computeCashFlow, isCashFlowCashAccount, scopeCashFlowToLabels } from '../server/reports/computeReports';
+import { parseLabelExpression, resolveLabelExpression } from '../lib/labelExpression';
+import { minorToMajor } from '../lib/currencyMinorUnits';
 import { makeChartAccount, makeTransaction } from './fixtures';
-import type { Transaction } from '../types';
+import type { DimensionNode, Transaction, TransactionLine } from '../types';
 
 const acc = (id: string, type: 'asset' | 'liability' | 'equity' | 'income' | 'expense', category: string, name = id, code = '9999') =>
   makeChartAccount({ id, type, category, name, code });
@@ -80,6 +82,113 @@ test('sections by account: equity and debt finance, fixed assets invest, the res
 
 test('no dates means every posted entry', () => {
   assert.equal(computeCashFlow(accounts, ledger, undefined, undefined, 'USD').netChange, 29000 + 77700);
+});
+
+test('a year with an owner deposit, a loan, equipment bought and a loan payment: right sections and closing cash agrees', () => {
+  const accountsWithOpening = [
+    makeChartAccount({ id: 'bank', type: 'asset', category: 'Cash', name: 'Operating Bank', code: '1000', openingBalanceCents: 10_000 }),
+    makeChartAccount({ id: 'equipment', type: 'asset', category: 'Fixed Assets', name: 'Equipment', code: '1500' }),
+    makeChartAccount({ id: 'loan', type: 'liability', category: 'Long Term Liabilities', name: 'Bank Loan', code: '2500' }),
+    makeChartAccount({ id: 'equity', type: 'equity', category: 'Equity', name: 'Owner Capital', code: '3000' }),
+    makeChartAccount({ id: 'interest', type: 'expense', category: 'Overhead', name: 'Interest', code: '6200' }),
+  ];
+  const year = [
+    makeTransaction({ id: 'owner-deposit', date: '2026-01-05', description: 'Owner deposit', lines: [{ accountId: 'bank', amountCents: 500_000 }, { accountId: 'equity', amountCents: -500_000 }] }),
+    makeTransaction({ id: 'loan-taken', date: '2026-02-10', description: 'Loan received', lines: [{ accountId: 'bank', amountCents: 200_000 }, { accountId: 'loan', amountCents: -200_000 }] }),
+    makeTransaction({ id: 'equipment-bought', date: '2026-03-15', description: 'Equipment bought', lines: [{ accountId: 'equipment', amountCents: 120_000 }, { accountId: 'bank', amountCents: -120_000 }] }),
+    makeTransaction({ id: 'loan-payment', date: '2026-06-30', description: 'Loan payment', lines: [{ accountId: 'loan', amountCents: 20_000 }, { accountId: 'interest', amountCents: 2_000 }, { accountId: 'bank', amountCents: -22_000 }] }),
+  ];
+  const cf = computeCashFlow(accountsWithOpening, year, '2026-01-01', '2026-12-31', 'USD');
+  assert.equal(cf.financing.total, 500_000 + 200_000 - 20_000, 'owner deposit and loan in, principal repaid out');
+  assert.equal(cf.investing.total, -120_000, 'equipment bought is investing');
+  assert.equal(cf.operating.total, -2_000, 'interest paid is operating');
+  assert.equal(cf.unexplained.total, 0);
+  const opening = accountsWithOpening.filter(isCashFlowCashAccount).reduce((sum, a) => sum + (a.openingBalanceCents ?? 0), 0);
+  const cashLines = year.reduce((sum, t) => sum + t.lines.filter(l => l.accountId === 'bank').reduce((s, l) => s + l.amountCents, 0), 0);
+  const closing = opening + cf.netChange;
+  assert.equal(closing, opening + cashLines, 'closing cash equals the bank balance in the books');
+  assert.deepEqual([cf.financing.total, cf.investing.total, cf.operating.total].reduce((a, b) => a + b, 0), cf.netChange);
+});
+
+test('money moving between two of the business\'s own bank accounts adds no cash flow', () => {
+  const twoBanks = [
+    makeChartAccount({ id: 'bank1', type: 'asset', category: 'Cash', name: 'Bank 1', code: '1000' }),
+    makeChartAccount({ id: 'bank2', type: 'asset', category: 'Cash', name: 'Bank 2', code: '1010' }),
+  ];
+  const transfer = makeTransaction({ id: 'transfer', date: '2026-04-01', description: 'Bank to bank transfer',
+    lines: [{ accountId: 'bank2', amountCents: 75_000 }, { accountId: 'bank1', amountCents: -75_000 }] });
+  const cf = computeCashFlow(twoBanks, [transfer], '2026-01-01', '2026-12-31', 'USD');
+  assert.deepEqual([cf.operating.total, cf.investing.total, cf.financing.total, cf.unexplained.total, cf.netChange], [0, 0, 0, 0, 0]);
+  assert.equal(cf.operating.inflow + cf.investing.inflow + cf.financing.inflow + cf.unexplained.inflow, 0);
+  assert.equal(cf.operating.outflow + cf.investing.outflow + cf.financing.outflow + cf.unexplained.outflow, 0);
+});
+
+test('three-currency check: running total and closing cash equal the bank and cash balances (USD, ILS, JPY)', () => {
+  const rows: string[] = [];
+  for (const currency of ['USD', 'ILS', 'JPY'] as const) {
+    const chart = [
+      makeChartAccount({ id: 'bank', type: 'asset', category: 'Cash', name: 'Bank', code: '1000', openingBalanceCents: 20_000 }),
+      makeChartAccount({ id: 'equipment', type: 'asset', category: 'Fixed Assets', name: 'Equipment', code: '1500' }),
+      makeChartAccount({ id: 'loan', type: 'liability', category: 'Long Term Liabilities', name: 'Loan', code: '2500' }),
+      makeChartAccount({ id: 'equity', type: 'equity', category: 'Equity', name: 'Owner Capital', code: '3000' }),
+    ];
+    const year = [
+      makeTransaction({ id: 'dep', date: '2026-01-05', currency, description: 'Owner deposit', lines: [{ accountId: 'bank', amountCents: 100_000 }, { accountId: 'equity', amountCents: -100_000 }] }),
+      makeTransaction({ id: 'loan', date: '2026-02-05', currency, description: 'Loan', lines: [{ accountId: 'bank', amountCents: 50_000 }, { accountId: 'loan', amountCents: -50_000 }] }),
+      makeTransaction({ id: 'buy', date: '2026-03-05', currency, description: 'Equipment', lines: [{ accountId: 'equipment', amountCents: 30_000 }, { accountId: 'bank', amountCents: -30_000 }] }),
+      makeTransaction({ id: 'pay', date: '2026-04-05', currency, description: 'Loan payment', lines: [{ accountId: 'loan', amountCents: 10_000 }, { accountId: 'bank', amountCents: -10_000 }] }),
+    ];
+    const cf = computeCashFlow(chart, year, '2026-01-01', '2026-12-31', currency);
+    const opening = 20_000;
+    const running = opening + cf.operating.total + cf.investing.total + cf.financing.total + cf.unexplained.total;
+    const closing = opening + cf.netChange;
+    const bankBalance = opening + year.reduce((sum, t) => sum + t.lines.filter(l => l.accountId === 'bank').reduce((s, l) => s + l.amountCents, 0), 0);
+    rows.push(`${currency}: opening ${minorToMajor(opening, currency)} | running ${minorToMajor(running, currency)} | closing ${minorToMajor(closing, currency)} | bank ${minorToMajor(bankBalance, currency)}`);
+    assert.equal(running, closing, `${currency}: running total equals closing cash`);
+    assert.equal(closing, bankBalance, `${currency}: closing cash equals the bank balance`);
+    assert.equal(closing, 130_000, `${currency}: same minor units, different currency digits only on display`);
+  }
+  console.log(['Cash flow running total and closing cash side by side:', ...rows].join('\n'));
+});
+
+test('company label filter: shows that company only, puts unmatched cash on the unexplained line, and an empty filter is empty', () => {
+  const chart = [
+    makeChartAccount({ id: 'bank', type: 'asset', category: 'Cash', name: 'Bank', code: '1000' }),
+    makeChartAccount({ id: 'sales', type: 'income', category: 'Sales', name: 'Sales', code: '4000' }),
+    makeChartAccount({ id: 'groceries', type: 'expense', category: 'Overhead', name: 'Groceries', code: '6000' }),
+  ];
+  const nodes = [
+    { id: 'A', dimensionId: 'world', description: 'Alpha Ltd' },
+    { id: 'B', dimensionId: 'world', description: 'Beta Ltd' },
+    { id: 'C', dimensionId: 'world', description: 'Gamma Ltd (no entries)' },
+  ] as DimensionNode[];
+  const dims = { dimensions: [{ id: 'world', name: 'Company' }], nodes, homeCurrency: 'USD' };
+  const tx = (id: string, date: string, lines: Array<[string, number, string | undefined]>) => makeTransaction({ id, date, description: id,
+    lines: lines.map(([accountId, amountCents, world]) => ({ accountId, amountCents, ...(world ? { dimensions: { world } } : {}) } as unknown as TransactionLine)) });
+  const ledger2 = [
+    // Alpha's own sale: fully labelled Alpha, operating +1,000.00
+    tx('a-sale', '2026-01-10', [['bank', 100_000, 'A'], ['sales', -100_000, 'A']]),
+    // Beta's sale: Beta only
+    tx('b-sale', '2026-01-11', [['bank', 80_000, 'B'], ['sales', -80_000, 'B']]),
+    // Alpha's cash paid for groceries booked outside Alpha (previously refused the whole report): unexplained -50.00
+    tx('a-groceries', '2026-01-12', [['bank', -5_000, 'A'], ['groceries', 5_000, 'B']]),
+    // Alpha's bank to Alpha's bank transfer: no cash flow
+    tx('a-transfer', '2026-01-13', [['bank', -2_000, 'A'], ['bank', 2_000, 'A']]),
+  ];
+  const exprA = resolveLabelExpression(parseLabelExpression('world=A'), dims);
+  const scopedA = scopeCashFlowToLabels(chart, ledger2, exprA, 'USD', { startDate: '2026-01-01', endDate: '2026-12-31' });
+  const a = computeCashFlow(chart, scopedA, '2026-01-01', '2026-12-31', 'USD');
+  assert.equal(a.operating.total, 100_000, 'Alpha keeps its own sale, not Beta\'s');
+  assert.equal(a.unexplained.total, -5_000, 'Alpha\'s cash with no matching line is its own unexplained line');
+  assert.equal(a.netChange, 95_000);
+  const alphaCashBalance = ledger2.reduce((sum, t) => sum + t.lines.filter(l => l.accountId === 'bank' && l.dimensions?.world === 'A').reduce((s, l) => s + l.amountCents, 0), 0);
+  assert.equal(a.netChange, alphaCashBalance, 'closing cash equals Alpha\'s labelled bank balance (opening 0)');
+  const exprB = resolveLabelExpression(parseLabelExpression('world=B'), dims);
+  const b = computeCashFlow(chart, scopeCashFlowToLabels(chart, ledger2, exprB, 'USD'), '2026-01-01', '2026-12-31', 'USD');
+  assert.equal(b.operating.total, 80_000, 'Beta gets only its sale');
+  const exprC = resolveLabelExpression(parseLabelExpression('world=C'), dims);
+  const c = computeCashFlow(chart, scopeCashFlowToLabels(chart, ledger2, exprC, 'USD'), '2026-01-01', '2026-12-31', 'USD');
+  assert.deepEqual([c.operating.total, c.investing.total, c.financing.total, c.unexplained.total, c.netChange], [0, 0, 0, 0, 0], 'a filter that finds nothing is empty, not an error');
 });
 
 test('General Ledger: opening balance from earlier entries, running balance by the account\'s side, posted only', async () => {

@@ -204,22 +204,23 @@ describe('EU-E4: the label filter across report families', () => {
     await waitFor(() => assert.ok(view.getAllByText(shows(50000)).length > 0, 'inflows 500.00'));
     assert.ok(view.getAllByText(shows(35000)).length > 0, 'outflows 350.00 with the unlabelled rent');
     await labelValue(view, 'Tel Aviv');
-    // RCC-1 (Codex P1 on #1349): t5's one unlabelled cash line pays for Tel Aviv's 30.00 and Haifa's 20.00 rent. The
-    // books do not say how much of that cash is Tel Aviv's, so the screen refuses — as the cash-flow routes and Flo do
-    // (computeReports.ts scopeCashFlowToLabels) — instead of a Tel Aviv figure that silently leaves that cash out.
-    const refusal = await waitFor(() => view.getByTestId('cf-label-refusal'));
-    assert.match(refusal.textContent || '', /1 entry moves cash on an unlabelled line .*2026-03-06 t5/);
-    assert.equal(view.queryAllByText(shows(30000)).length, 0, 'no Tel Aviv figure beside the refusal');
-    assert.equal((view.getByRole('button', { name: 'Export to Excel' }) as HTMLButtonElement).disabled, true, 'and no file');
-    // once that entry is gone (its bank line labelled or split), the filter answers, with every earlier rule intact
-    act(() => useLedgerStore.setState({ transactions: ledger.filter(t => t.id !== 't5') }));
+    // RCC-1 / TB-9 (#2086): t5's one unlabelled cash line pays for Tel Aviv's 30.00 and Haifa's 20.00 rent. The
+    // books do not say how much of that cash is Tel Aviv's, so it is not attributed to either side and the screen no
+    // longer refuses: Tel Aviv keeps its own other lines (the inflow 300.00 and the 150.00 outflow), with no error.
     await waitFor(() => assert.equal(view.queryAllByText(shows(50000)).length, 0, "Haifa's 200.00 is gone"));
-    assert.equal(view.queryByTestId('cf-label-refusal'), null);
+    assert.equal(view.queryByTestId('cf-label-refusal'), null, 'a mixed entry no longer refuses the whole report');
+    assert.equal((view.getByRole('button', { name: 'Export to Excel' }) as HTMLButtonElement).disabled, false, 'and the file is available');
     assert.ok(view.getAllByText(shows(30000)).length > 0, 'inflows 300.00');
     assert.ok(view.getAllByText(shows(15000)).length > 0,
       'outflows 150.00 — 100 from the rent whose label is alone on its line (its unlabelled cash counterpart kept), 50 from the Tel Aviv pair, none from Haifa');
     assert.equal(view.queryAllByText(shows(28000)).length, 0, 'the other labels’ cash is out');
     assert.equal(view.queryAllByText(shows(7000)).length, 0, 'the fully unlabelled rent belongs to no label and drops out (Codex P2 on #1160)');
+    // the same figures hold once that entry is gone (its bank line labelled or split), with every earlier rule intact
+    act(() => useLedgerStore.setState({ transactions: ledger.filter(t => t.id !== 't5') }));
+    await waitFor(() => assert.equal(view.queryAllByText(shows(50000)).length, 0, "Haifa's 200.00 is still gone"));
+    assert.equal(view.queryByTestId('cf-label-refusal'), null);
+    assert.ok(view.getAllByText(shows(30000)).length > 0, 'inflows 300.00');
+    assert.ok(view.getAllByText(shows(15000)).length > 0, 'outflows 150.00');
     // hidden, not ignored: once entries are left out of this browser the filter is off everywhere —
     // no control, and the figures are the whole loaded ledger again, not a scoped partial one
     act(() => useLedgerStore.setState({ truncatedCollections: { transactions: true } }));

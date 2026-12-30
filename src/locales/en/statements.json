@@ -294,5 +294,8 @@
   "balanceSheetReport.retainedEarningsBeforeThisYear": "Retained Earnings (Before This Year)",
   "balanceSheetReport.retainedEarningsBeforeThisYearSub": "Profit of earlier years, kept in equity",
   "balanceSheetReport.netIncomeThisYear": "Net Income (This Year)",
-  "balanceSheetReport.netIncomeThisYearSub": "Profit and loss of this fiscal year"
+  "balanceSheetReport.netIncomeThisYearSub": "Profit and loss of this fiscal year",
+  "cashFlowView.openingCash": "Cash at start",
+  "cashFlowView.closingCash": "Cash at end",
+  "cashFlowView.unexplainedCash": "Unexplained cash"
 }

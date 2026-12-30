@@ -341,15 +341,16 @@ export function scopeTransactionsToExpression<T extends Transaction>(transaction
  * - no labelled part meets it: the cash is someone else's, so the unlabelled lines go too (for `department!=SALES`
  *   an unlabelled bank line of a SALES receipt is SALES cash, not "not SALES"), and X + not-X stays the whole;
  * - no part is labelled: the unlabelled lines follow the filter itself, as in the P&L;
- * - labelled parts on both sides and an unlabelled cash line: the books do not say how much of that cash is the
- *   filter's, so the report is refused (LABEL_UNSUPPORTED, naming the entries) rather than given the whole movement
- *   or none of it. Without `isCashLine`, every unlabelled line counts as cash.
+ * - labelled parts on both sides: only the matching lines stay, as in the P&L (an unlabelled line matches an exclusion
+ *   filter but not an inclusion filter). Nothing refuses the whole report (TB-9, #2086); the rest of the filter's
+ *   lines are still shown, and a kept cash movement with no matching other line becomes the unexplained cash line in
+ *   computeCashFlow.
+ * Without `isCashLine`, every unlabelled line counts as cash; the parameter stays for callers that pass it.
  */
-export function scopeCashEntriesToExpression<T extends Transaction>(transactions: readonly T[], expr: ResolvedLabelExpression | null, isCashLine: (line: TransactionLine) => boolean = () => true): T[] {
+export function scopeCashEntriesToExpression<T extends Transaction>(transactions: readonly T[], expr: ResolvedLabelExpression | null, _isCashLine: (line: TransactionLine) => boolean = () => true): T[] {
   if (!expr) return [...transactions];
   const dims = expr.clauses.map(c => c.dimensionId);
   const scoped: T[] = [];
-  const unattributable: Array<{ id: string; date: string }> = [];
   for (const t of transactions) {
     const parts = (t.lines || []).flatMap(l => allocationParts(l, t, expr, dims));
     const labelled = parts.map(p => carriesFilterLabel(p, t, expr));
@@ -360,17 +361,8 @@ export function scopeCashEntriesToExpression<T extends Transaction>(transactions
     if (!inside && !outside) kept = parts.filter((_, i) => matches[i]);
     else if (!outside) kept = parts;
     else if (!inside) kept = [];
-    else {
-      if (parts.some((p, i) => !labelled[i] && isCashLine(p))) unattributable.push({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) });
-      kept = parts.filter((_, i) => labelled[i] && matches[i]);
-    }
+    else kept = parts.filter((_, i) => matches[i]);
     if (kept.length) scoped.push({ ...t, lines: kept });
-  }
-  if (unattributable.length) {
-    const shown = unattributable.slice(0, 5).map(e => `${e.date} ${e.id}`.trim()).join(', ');
-    throw new LabelExpressionError('LABEL_UNSUPPORTED',
-      `${unattributable.length} entr${unattributable.length === 1 ? 'y moves' : 'ies move'} cash on an unlabelled line for lines both inside and outside ${expr.text} (${shown}${unattributable.length > 5 ? ', …' : ''}), so the cash flow cannot say how much of that cash is the filter's. Label or split the bank line of ${unattributable.length === 1 ? 'that entry' : 'those entries'}, or use the profit and loss.`,
-      { count: unattributable.length, entries: unattributable.slice(0, 20) });
   }
   return scoped;
 }

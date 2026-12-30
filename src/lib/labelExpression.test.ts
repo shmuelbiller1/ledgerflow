@@ -119,22 +119,31 @@ test('the scoped entries keep only matching lines: the filtered figures are neve
   assert.deepEqual(split.map(p => p.amountCents), [-150_000]);
 });
 
-test('cash variant: the entry\'s labelled lines say whose the unlabelled bank line is; when they disagree it is refused', () => {
+test('cash variant: the entry\'s labelled lines say whose the unlabelled bank line is; mixed entries keep their matching lines without refusing', () => {
   const bank = (t: Transaction[]) => t.flatMap(x => x.lines).filter(l => l.accountId === 'bank').reduce((s, l) => s + l.amountCents, 0);
   const isBank = (l: TransactionLine) => l.accountId === 'bank';
   // t1 and t6 are P1 only: their bank lines follow. t4 splits one sale over P1 and P2 with one unlabelled bank line:
-  // nothing in the books says how much of that cash is P1's, so a P1 cash flow is refused (it used to drop it silently)
-  assert.throws(() => scopeCashEntriesToExpression(ledger, resolve('property=P1'), isBank),
-    (e: unknown) => e instanceof LabelExpressionError && e.code === 'LABEL_UNSUPPORTED' && /1 entry moves cash/.test(e.message) && /t4/.test(e.message));
+  // TB-9 (#2086): nothing says how much of that cash is P1's, so the bank line is not attributed to either side and
+  // the report is not refused; P1 keeps its own matching sale line.
+  const scoped = scopeCashEntriesToExpression(ledger, resolve('property=P1'), isBank);
+  assert.deepEqual(scoped.map(t => t.id), ['t1', 't4', 't6']);
+  assert.ok(scoped.find(t => t.id === 't4')!.lines.every(l => l.accountId === 'sales'), 't4 keeps only P1\'s sales line, not the whole cash');
   const withoutT4 = ledger.filter(t => t.id !== 't4');
   assert.equal(bank(scopeCashEntriesToExpression(withoutT4, resolve('property=P1'), isBank)), 10_000 + 500);
   assert.equal(scopeCashEntriesToExpression(ledger, null).length, ledger.length);
 
-  // Codex on #1349: an exclusion filter must not bring back the excluded lines (or their cash). A receipt of 10,000
-  // split 6,000 SALES / 4,000 OPS on one unlabelled bank line cannot be attributed: refused, never the whole 10,000.
+  // Codex on #1349 / TB-9: an exclusion filter must not bring back the excluded lines. A receipt of 10,000 split
+  // 6,000 SALES / 4,000 OPS on one unlabelled bank line keeps the matching lines as in the P&L; the unlabelled bank
+  // line matches "not SALES" (the complement of SALES), and computeCashFlow puts the excess over OPS's 4,000 on the
+  // unexplained line. No filter is refused.
   const mixed = tx('m1', [line('bank', 10_000), line('sales', -6_000, { department: 'SALES' }), line('sales', -4_000, { department: 'OPS' })]);
-  for (const text of ['department!=SALES', 'department=SALES', 'department=OPS']) {
-    assert.throws(() => scopeCashEntriesToExpression([mixed], resolve(text), isBank), (e: unknown) => e instanceof LabelExpressionError && e.code === 'LABEL_UNSUPPORTED', text);
+  for (const [text, kept] of [
+    ['department!=SALES', [['bank', 10_000], ['sales', -4_000]]],
+    ['department=SALES', [['sales', -6_000]]],
+    ['department=OPS', [['sales', -4_000]]],
+  ] as const) {
+    const keptLines = scopeCashEntriesToExpression([mixed], resolve(text), isBank).flatMap(t => t.lines);
+    assert.deepEqual(keptLines.map(l => [l.accountId, l.amountCents]), kept, text);
   }
   // a SALES-only receipt's unlabelled bank line is SALES cash: in SALES, not in "not SALES"; the two add to the whole
   const sales = [tx('s1', [line('bank', 6_000), line('sales', -6_000, { department: 'SALES' })]), tx('s2', [line('bank', 1_100), line('sales', -1_100)])];
