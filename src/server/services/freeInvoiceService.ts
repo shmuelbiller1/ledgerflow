@@ -185,7 +185,7 @@ export async function findPublicFreeInvoice(db: Firestore, token: string, now = 
 
 /** The business header: first line of "From" is the business name, the rest its address lines. */
 export function publicFreeInvoiceBusiness(record: Pick<PublicFreeInvoiceRecord, 'from'>): { name: string; address: string } {
-  const clean = (text: string) => text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const clean = (text: string) => text.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').replace(/\s+/g, ' ').trim();
   const lines = String(record.from || '').split(/\r?\n/).map(clean).filter(Boolean);
   const name = (lines[0] || '').slice(0, PUBLIC_FREE_INVOICE_BUSINESS_NAME_MAX).trim();
   return { name: name || 'Your business', address: lines.slice(1).join('\n') };

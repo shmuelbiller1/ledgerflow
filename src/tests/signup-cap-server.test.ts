@@ -50,7 +50,7 @@ test('sign-up reserves a durable slot, passes the policy record and releases it 
     const refused = await app.signUp('new@example.test');
     assert.equal(refused.status, 403);
     assert.equal(refused.body.code, 'registration-closed');
-    assert.deepEqual(calls, [], 'the provider is not asked when the limit is reached');
+    assert.equal(calls.length, 0, 'the provider is not asked when the limit is reached');
 
     globalAdminConfig.maxRegistrationLimit = 3;
     const allowed = await app.signUp('New@Example.test');

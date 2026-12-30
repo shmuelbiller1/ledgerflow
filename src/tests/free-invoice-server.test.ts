@@ -200,13 +200,13 @@ describe('public free invoice: pure record and shared PDF/email contract', () =>
     assert.equal(long.address, '12 Main St');
     const dirty = publicFreeInvoiceBusiness({ from: 'Acme\u0000 Corp\u2028Billing\n1 Road' });
     assert.equal(dirty.name, 'Acme Corp Billing');
-    assert.equal(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(dirty.name), false);
+    assert.equal(/[\p{Cc}\p{Zl}\p{Zp}]/u.test(dirty.name), false);
     const { record } = buildPublicFreeInvoiceRecord({ ...VALID, from: `${'Evil'.repeat(60)}\r\nBcc: victim@example.test\nStreet` });
     const content = publicFreeInvoiceEmailContent(record, 'https://app.test/pdf');
     assert.equal(/[\r\n]/.test(content.subject), false, 'no line break can reach the subject');
     assert.ok(content.subject.length < 200);
     const pdf = publicFreeInvoicePdfWorkspace(record);
-    assert.equal(pdf.name.length, PUBLIC_FREE_INVOICE_BUSINESS_NAME_MAX);
+    assert.equal(pdf.name?.length, PUBLIC_FREE_INVOICE_BUSINESS_NAME_MAX);
   });
 });
 
