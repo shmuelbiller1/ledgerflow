@@ -603,6 +603,7 @@ const schemaPart223 = {
   "when": "The caller is not a member of these books.",
   "next": "Sign in to a workspace you belong to."
 } as const;
+const schemaPart_a5b888019c459177e6f0dcbf6b79fe666d89cb6ac5d9a2f9283eba5140333320 = { "workspaceId": schemaPart112, "invoiceId": schemaPart112 } as const;
 const schemaPart_d0e1143ccb0184227e70e9503e1250e7414b8f2c8be59843112962a0e509f3f8 = {
   "type": "object",
   "propertyNames": schemaPart64,
@@ -1052,6 +1053,13 @@ const schemaPart_a26d4f769ca0354c928a92b9a0cb609ffbab7e0cdc645f1b1aa9c2a6e6233e4
   "type": "object",
   "properties": schemaPart_a46cdf04d0a282f2a85d517d5c0746a87a1b101241360b42eeafb38acb312466,
   "required": schemaPart_521427df7702811cc7f4e54a91e58278c3680157f78e1d723b6c475e0b4337a4,
+  "additionalProperties": false
+} as const;
+const schemaPart_b301e8ea1be3e5ceedf408ae732eaec1583e8a205d6c5ac4b8f1227ce2c22e08 = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": schemaPart_a5b888019c459177e6f0dcbf6b79fe666d89cb6ac5d9a2f9283eba5140333320,
+  "required": schemaPart17,
   "additionalProperties": false
 } as const;
 const schemaPart290 = {
@@ -1792,6 +1800,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part_4f2fce8a2e4139a6e1feec9061dc97d9106477633ff4b2873e5896ddf3eb03a8: schemaPart_4f2fce8a2e4139a6e1feec9061dc97d9106477633ff4b2873e5896ddf3eb03a8,
   part_c4602fd0234bcf78130a6329e6262ee11b46fb6a524de44192f44616e9f938af: schemaPart_c4602fd0234bcf78130a6329e6262ee11b46fb6a524de44192f44616e9f938af,
   part223: schemaPart223,
+  part_a5b888019c459177e6f0dcbf6b79fe666d89cb6ac5d9a2f9283eba5140333320: schemaPart_a5b888019c459177e6f0dcbf6b79fe666d89cb6ac5d9a2f9283eba5140333320,
   part_d0e1143ccb0184227e70e9503e1250e7414b8f2c8be59843112962a0e509f3f8: schemaPart_d0e1143ccb0184227e70e9503e1250e7414b8f2c8be59843112962a0e509f3f8,
   part224: schemaPart224,
   part225: schemaPart225,
@@ -1883,6 +1892,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part_8ae58842d2e23c2bde6f03897ffcc733f140c5b536e3540a1f2ad8a51746ed3d: schemaPart_8ae58842d2e23c2bde6f03897ffcc733f140c5b536e3540a1f2ad8a51746ed3d,
   part289: schemaPart289,
   part_a26d4f769ca0354c928a92b9a0cb609ffbab7e0cdc645f1b1aa9c2a6e6233e4f: schemaPart_a26d4f769ca0354c928a92b9a0cb609ffbab7e0cdc645f1b1aa9c2a6e6233e4f,
+  part_b301e8ea1be3e5ceedf408ae732eaec1583e8a205d6c5ac4b8f1227ce2c22e08: schemaPart_b301e8ea1be3e5ceedf408ae732eaec1583e8a205d6c5ac4b8f1227ce2c22e08,
   part290: schemaPart290,
   part_b2d9666b2648219a0fcbbeee8ad0d4bc1a4a93eec707958013a83ec8640e314c: schemaPart_b2d9666b2648219a0fcbbeee8ad0d4bc1a4a93eec707958013a83ec8640e314c,
   part291: schemaPart291,

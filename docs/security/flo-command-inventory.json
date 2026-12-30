@@ -1,8 +1,8 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
-  "registryCount": 289,
+  "registryCount": 290,
   "admittedCount": 163,
-  "deniedCount": 126,
+  "deniedCount": 127,
   "groups": [
     {
       "classification": "protected-account-security",
@@ -92,6 +92,7 @@
         "integration.stripeconnectrefresh",
         "integration.stripeconnectstart",
         "integration.sync",
+        "invoice.paylinkrevoke",
         "portal.linkcreate",
         "portal.linkrevoke",
         "reportschedule.send",
