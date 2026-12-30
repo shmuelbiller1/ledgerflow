@@ -147,6 +147,52 @@ describe('TB-15 a journal is corrected', () => {
   });
 });
 
+describe('TB-15 a correction cannot slip a label into a closed company', () => {
+  // the review's P1: a label sent beside corrected lines was applied after the closed-month check, so the check read
+  // the old company while the write carried the new one
+  const locked = () => commandHarness({
+    commands: COMMANDS, workspaceId: WS,
+    seed: (db: MemoryDb) => {
+      seed(db);
+      db.seed(`workspaces/${WS}`, {
+        uid: OWNER, name: 'Ledger Lane Co', currency: TEST_CURRENCY, members: [OWNER], roles: { [OWNER]: 'owner' },
+        dimensions: [{ id: 'world', name: 'Company', isWorld: true }],
+        worldPeriodLocks: { [id('acme')]: { lockDate: '2026-03-31' } },
+      });
+      db.seed(`chartAccounts/${id('acme')}`, { workspaceId: WS, uid: OWNER, name: 'Acme', type: 'asset', code: '9999', isDimensionNode: true });
+      db.seed(`chartAccounts/${id('beta')}`, { workspaceId: WS, uid: OWNER, name: 'Beta', type: 'asset', code: '9998', isDimensionNode: true });
+    },
+  });
+
+  test('a label on its own is refused, as it always was', async () => {
+    const h = await locked();
+    const answer = await h.run(OWNER, 'journal.edit', { id: id('draft'), partialUpdate: { 'dimensions.world': id('acme') } });
+    assert.equal(answer.status, 409);
+  });
+
+  test('a label sent beside corrected lines is refused the same way, and nothing is written', async () => {
+    const h = await locked();
+    const answer = await h.run(OWNER, 'journal.edit', {
+      id: id('draft'), partialUpdate: { lines: lines(250), 'dimensions.world': id('acme') },
+    });
+    assert.equal(answer.status, 409, JSON.stringify(await answer.clone().json()));
+    const stored = h.db.read(`transactions/${id('draft')}`) as Record<string, unknown>;
+    assert.equal((stored.dimensions as Record<string, unknown> | undefined)?.world, undefined, 'the closed company is not written');
+    assert.equal(Number(stored.totalAmountCents), 100, 'the lines are not written either');
+  });
+
+  test('a company whose month is open takes the same correction', async () => {
+    const h = await locked();
+    const answer = await h.run(OWNER, 'journal.edit', {
+      id: id('draft'), partialUpdate: { lines: lines(250), 'dimensions.world': id('beta') },
+    });
+    assert.equal(answer.status, 200, JSON.stringify(await answer.clone().json()));
+    const stored = h.db.read(`transactions/${id('draft')}`) as Record<string, unknown>;
+    assert.equal((stored.dimensions as Record<string, unknown> | undefined)?.world, id('beta'));
+    assert.equal(Number(stored.totalAmountCents), 250);
+  });
+});
+
 describe('TB-15 the actions that answered with internal messages', () => {
   test('watches.create answers a record it cannot see with words, never with an internal message', async () => {
     const h = await harness();

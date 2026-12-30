@@ -16189,7 +16189,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "0afd0a21c3779a641533fdf80c2d4f8d192252066cd12a21db9259ecd207b566",
+      "fingerprint": "c2279e64afab53eb0740f40ead2a635cd602ef868f25bd980c4472133d25d669",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16216,7 +16216,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "0afd0a21c3779a641533fdf80c2d4f8d192252066cd12a21db9259ecd207b566",
+      "fingerprint": "c2279e64afab53eb0740f40ead2a635cd602ef868f25bd980c4472133d25d669",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29275,7 +29275,7 @@
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
       "operation": "reportRouter.get \"/balance-sheet\"",
-      "fingerprint": "8734e25aacc3eebd2f8a9cb8dc8fb0239c70784a3565ab7490c6c668cb0ef093",
+      "fingerprint": "3cb981edffc9bf54193e887f259c09dee1f5cd4dcc2e0e95bf5811c4900b463d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

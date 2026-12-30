@@ -68,17 +68,18 @@ export function labelOpeningOf(opening: BalancesAsOf, dimensionId: string, value
  * TB-6 (#2086): the profit made inside the fiscal year that holds `endDate` — the same figure the profit and loss of
  * that year shows — from the balances the reports read (the newest year-end snapshot and the entries after it).
  *
- * `balancesAsOf` carries the cumulative profit through a day, so the year's part is the difference between the two
- * ends of the year. The snapshot path of the balance sheet needs it this way: there the entries of `endDate` alone
- * are read, so the year cannot be summed from them. `null` when the two dates do not describe a year.
+ * The far end is `netIncomeThroughEnd`, the balance sheet's own all-time figure for the day: it is read the way the
+ * report reads the day (balances through the day before, then the entries dated the day), so an entry stored with a
+ * clock time on the closing day is left out of both, as it always was (see the top of this file). Reading it here
+ * again from `balancesAsOf` would count such an entry by its book date and put the difference between the two lines.
+ *
+ * The near end is the profit of everything before the fiscal year, which is what `balancesAsOf` carries through the
+ * day before it. `null` when the two dates do not describe a year.
  */
 export async function profitThisFiscalYear(
-  db: Firestore, workspaceId: string, endDate: string, fiscalYearStart: string,
+  db: Firestore, workspaceId: string, endDate: string, fiscalYearStart: string, netIncomeThroughEnd: number,
 ): Promise<number | null> {
   if (!DATE.test(endDate) || !DATE.test(fiscalYearStart) || fiscalYearStart > endDate) return null;
-  const [before, through] = await Promise.all([
-    balancesAsOf(db, workspaceId, dayBefore(fiscalYearStart)),
-    balancesAsOf(db, workspaceId, endDate),
-  ]);
-  return through.retainedEarnings - before.retainedEarnings;
+  const before = await balancesAsOf(db, workspaceId, dayBefore(fiscalYearStart));
+  return netIncomeThroughEnd - before.retainedEarnings;
 }

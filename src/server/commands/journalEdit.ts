@@ -98,7 +98,10 @@ async function correctLines(
     || documentLinkEditRefusal(current as Partial<Entry>, asked);
   if (documentProblem) fail(documentProblem, 409);
   if (Array.isArray(partial.lines) && partial.lines.length < 2) fail('An entry has at least two lines');
-  const merged = { ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId };
+  // TB-15 review: a label sent beside the lines ("dimensions.world") is part of the entry being corrected, so it is
+  // folded in *before* the validator and the closed-month check read the entry — otherwise a correction could name a
+  // company whose month is closed and be written into it, while the same label on its own was refused.
+  const merged = withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked);
   const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {
     db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ws,
   }, current as unknown as Entry, tx);

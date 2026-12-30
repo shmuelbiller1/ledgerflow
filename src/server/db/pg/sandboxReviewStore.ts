@@ -194,12 +194,14 @@ export async function openSandboxStepKeys(runner: Runner, workspaceId: string, p
 
 /**
  * TB-18 (#2086): the drafts waiting for a person in these books **from a connected app** — the figure the review pause
- * is measured by. A draft is one prepared batch of steps, so its steps are what the queue counts; a person's own
- * sandbox (or Flo's) is not a draft a connection left behind, and its steps do not hold every connection back.
+ * is measured by. A draft is one prepared batch, up to 50 steps under one draft id, and the pause counts drafts: a
+ * connection that leaves one 50-step draft has left one draft, not fifty. A person's own sandbox (or Flo's) is not a
+ * draft a connection left behind, and its steps do not hold every connection back.
  */
 export async function waitingDraftsInBooks(runner: Runner, workspaceId: string): Promise<number> {
   const { rows } = await runner.query<{ waiting: number }>(`
-    select count(*)::int as waiting from sandbox."sandboxSteps" st
+    select count(distinct coalesce(st.preview->>'submittedDraft', st.sandbox_id::text))::int as waiting
+    from sandbox."sandboxSteps" st
     join sandbox.sandboxes s on s.id = st.sandbox_id
     where s.workspace_id = $1 and s.status = 'open' and s.expires_at > statement_timestamp()
       and ${APP_OF_DRAFT} is not null

@@ -246,6 +246,9 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       }
       // L-123: the cache key carries the snapshot read, checked only once the person may see the workspace
       await authorizeWorkspace(authReq, workspaceId);
+      // TB-6: the split of the profit between Retained Earnings and this year's Net Income is asked for, not assumed:
+      // a caller that does not ask gets the sheet it always got, byte for byte
+      const splitEarnings = req.query.splitEarnings === '1';
       const cacheKey = db.sandboxId ? null : getCacheKey(req, cash ? 'none' : await openingKey(db, workspaceId, endDate), { workspaceId, endDate, basis: cash ? 'cash' : 'accrual' });
       const cached = cacheKey === null ? undefined : REPORT_CACHE.get(cacheKey);
       if (cached && cached.expiry > Date.now()) return res.json(withProvenance(cached.data, cached.at));
@@ -255,8 +258,8 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         if (opening) {
           const bs = computeBalanceSheet(accounts, transactions, endDate, opening.accounts, baseCurrency);
           // TB-6: only this day's entries are read here, so the year's own profit comes from the balances
-          const fiscalStart = fiscalYearStartOf(workspaceData, endDate);
-          const yearProfit = fiscalStart ? await profitThisFiscalYear(db, workspaceId, endDate, fiscalStart) : null;
+          const fiscalStart = splitEarnings ? fiscalYearStartOf(workspaceData, endDate) : undefined;
+          const yearProfit = fiscalStart ? await profitThisFiscalYear(db, workspaceId, endDate, fiscalStart, bs.netIncome) : null;
           const answer = yearProfit === null ? bs : { ...bs, ...splitBalanceSheetEarnings(bs.netIncome, yearProfit, fiscalStart) };
           remember(cacheKey, answer, workspaceId);
           return res.json(withProvenance(answer));
@@ -270,7 +273,8 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         remember(cacheKey, cashBs, workspaceId);
         return res.json(withProvenance(cashBs));
       }
-      const bs = computeBalanceSheet(accounts, transactions, endDate, undefined, baseCurrency, fiscalYearStartOf(workspaceData, endDate));
+      const bs = computeBalanceSheet(accounts, transactions, endDate, undefined, baseCurrency,
+        splitEarnings ? fiscalYearStartOf(workspaceData, endDate) : undefined);
       remember(cacheKey, bs, workspaceId);
       res.json(withProvenance(bs));
     } catch (error) {

@@ -134,7 +134,7 @@ async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent
         .map(step => ({ step, reason: partnerStepRefusal(step.command, step.input, grant.work) }))
         .find(row => row.reason !== null);
       if (beyond) throw new CommandRefusal(beyond.reason!, 403, 'PARTNER_CANNOT_COMMIT', { action: beyond.step.command });
-      if (!grant.operations.includes('drafts.prepare') || intent.steps.some(step => !partnerMayPrepare(step.command, grant.work))) {
+      if (!grant.operations.includes('drafts.prepare') || intent.steps.some(step => !partnerMayPrepare(step.command, grant.work, step.input))) {
         throw new CommandRefusal('This connection cannot prepare that action', 403, 'PARTNER_CANNOT_COMMIT');
       }
     }

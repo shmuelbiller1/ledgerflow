@@ -13,6 +13,7 @@
  *
  * Every number lives here and nowhere else, and every refusal names the number and when it starts again.
  */
+import { fromDayNumber } from '../../../lib/calendarDate';
 
 export const PARTNER_DRAFT_LIMITS = {
   /** Drafts one set of books may take from connected apps in one UTC day. */
@@ -120,7 +121,10 @@ export function draftLimitRefusal(limits: DraftLimitsInForce, counts: DraftLimit
   return null;
 }
 
-/** The UTC day and minute that hold `now`, as the keys the counters are kept under. */
+/**
+ * The UTC day and minute that hold `now`, as the keys the counters are kept under. The day comes from the epoch-day
+ * arithmetic of the date helpers, not from the machine's own clock (F-14).
+ */
 export function draftWindows(now: number): { day: string; minute: string } {
-  return { day: new Date(now).toISOString().slice(0, 10), minute: String(Math.floor(now / MINUTE)) };
+  return { day: fromDayNumber(Math.floor(now / DAY)), minute: String(Math.floor(now / MINUTE)) };
 }

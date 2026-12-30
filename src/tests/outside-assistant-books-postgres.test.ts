@@ -53,10 +53,12 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
   });
 
   before(async () => {
-    savedEnv = { ...saveEnv(), LF_AGENT_RATE_LIMIT_PER_MIN: process.env.LF_AGENT_RATE_LIMIT_PER_MIN, APP_URL: process.env.APP_URL };
+    savedEnv = { ...saveEnv(), LF_AGENT_RATE_LIMIT_PER_MIN: process.env.LF_AGENT_RATE_LIMIT_PER_MIN, LF_IP_RATE_LIMIT_MAX: process.env.LF_IP_RATE_LIMIT_MAX, APP_URL: process.env.APP_URL };
     setTestEnv('outsidebooks');
     process.env.SESSION_SECRET = 'test-outside-books-session-secret-00000000000000001';
     process.env.LF_AGENT_RATE_LIMIT_PER_MIN = '1000';
+    // this file asks the door to refuse a great many things in one minute; the per-IP ceiling counts refusals
+    process.env.LF_IP_RATE_LIMIT_MAX = '2000';
     const { getDb } = await import('../server/db/firestore');
     const { createApp } = await import('../../server') as { createApp: CreateApp };
     db = getDb();
@@ -404,7 +406,8 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
 
   test('TB-12: a limit holds on the step itself — no statement lines through a batch, and no connection deletes', async () => {
     const { token: entries } = await connect('entries-app', PARTNER_OPERATION_NAMES, ws, { work: ['entries'] });
-    const line = (id: string) => ({ id, date: '2026-03-11', description: 'Card settlement', amountCents: 125000, currency: 'USD', accountId: `${ws}_cash` });
+    // a statement line carries no currency of its own: it is the books' (the input schema refuses one)
+    const line = (id: string) => ({ id, date: '2026-03-11', description: 'Card settlement', amountCents: 125000, accountId: `${ws}_cash` });
     const linesBefore = await count('bankLines');
     // a batch of entries is entries work; the statement lines inside the same call are bank work
     const imported = await prepare([{ action: 'journal.bulk', input: { bankLines: [line(`${ws}_imported`)] } }], 'limits-0001', entries);
@@ -425,7 +428,10 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const { token: bank } = await connect('bank-app', PARTNER_OPERATION_NAMES, ws, { work: ['bank'] });
     const allowed = await prepare([{ action: 'journal.bulk', input: { bankLines: [line(`${ws}_imported_ok`)] } }], 'limits-0005', bank);
     assert.equal(allowed.status, 201, allowed.text);
-    assert.equal(await count('bankLines'), linesBefore + 1);
+    // a bank connection imports its statement: the line is in the draft it prepared (nothing is recorded until the
+    // person accepts it — this connection has no allowance to record alone)
+    assert.match(allowed.text, /1 bank lines/, 'the statement line is the draft\u2019s work');
+    assert.equal(await count('bankLines'), linesBefore, 'a draft records nothing by itself');
   });
 
   test('each app has one running draft of its own, beside the person\'s three, and it stays open while work arrives', async () => {
@@ -639,8 +645,17 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.equal((await prepare([entry(5)], 'prepare-2step')).status, 403);
     await db.collection('workspaces').doc(ws).update({ requireTwoStep: false });
     assert.equal((await post('/books/list', { collection: 'vendors' })).status, 200);
+    // a connection of its own: the one this file has prepared with all along has spent its daily proposals, and a
+    // budget refusal would hide the revocation this test is about
+    const own = await connect('revoked-app', PARTNER_OPERATION_NAMES);
+    assert.equal((await prepare([entry(7)], 'prepare-own', own.token)).status, 201);
+    await db.collection('agentGrants').doc(own.id).update({ status: 'revoked', revokedAt: new Date().toISOString() });
+    const books = await post('/books/list', { collection: 'vendors' }, own.token);
+    assert.equal(books.status, 401, books.text);
+    const refused = await prepare([entry(6)], 'prepare-revoked', own.token);
+    assert.equal(refused.status, 401, refused.text);
+    // and the connection that prepared before still answers the same way once it is revoked too
     await db.collection('agentGrants').doc(grantId).update({ status: 'revoked', revokedAt: new Date().toISOString() });
     assert.equal((await post('/books/list', { collection: 'vendors' })).status, 401);
-    assert.equal((await prepare([entry(6)], 'prepare-revoked')).status, 401);
   });
 });

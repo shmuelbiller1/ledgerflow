@@ -120,8 +120,10 @@ export function useFinancialReporting() {
   // RCC-1: `labels` is the label filter's text form (src/lib/labelExpression.ts); the server applies it or refuses it
   const fetchPL = useCallback((startDate?: string, endDate?: string, basis?: 'cash', labels?: string) =>
     fetchReport<ServerPLData>('pl', { startDate, endDate, basis, labels }), [fetchReport]);
+  // TB-6: `splitEarnings` asks the server to say how much of the profit is this fiscal year's (the profit and loss of
+  // that year) and how much earlier years left as Retained Earnings; without it the answer is the sheet as it was
   const fetchBalanceSheet = useCallback((endDate?: string, basis?: 'cash') =>
-    fetchReport<ServerBalanceSheetData>('bs', { endDate, basis }), [fetchReport]);
+    fetchReport<ServerBalanceSheetData>('bs', { endDate, basis, splitEarnings: '1' }), [fetchReport]);
   const fetchTrialBalance = useCallback((asOfDate?: string) =>
     fetchReport<ServerTrialBalanceData>('tb', { asOfDate }), [fetchReport]);
   const fetchCashFlow = useCallback((startDate?: string, endDate?: string) =>

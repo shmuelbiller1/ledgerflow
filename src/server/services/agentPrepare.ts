@@ -32,7 +32,7 @@ import { configuredAssistantWorldScope, draftableCommands, findAssistantCommands
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
-import { consumePartnerDraft } from '../../areas/connect-ai/server/partnerDraftUsage';
+import { consumePartnerDraft, releasePartnerDraft } from '../../areas/connect-ai/server/partnerDraftUsage';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
 import { personOnlyFor } from '../../areas/assistant/domain/personOnly';
@@ -88,13 +88,27 @@ export function partnerStepRefusal(command: string, input: unknown, work?: reado
 }
 
 /**
+ * TB-12: `journal.bulk` carries one kind of work in its name and can carry another in its body. A batch of bank
+ * statement lines and nothing else is bank work, so a connection kept for the bank imports its statement through it;
+ * the other way round — a connection of entries sending bank lines — is refused by `partnerStepRefusal` below.
+ */
+function bulkIsBankWork(command: string, input: unknown): boolean {
+  if (command !== 'journal.bulk' || !input || typeof input !== 'object' || Array.isArray(input)) return false;
+  const body = input as Record<string, unknown>;
+  const lines = body.bankLines;
+  const entries = body.entries ?? body.transactions;
+  return Array.isArray(lines) && lines.length > 0 && !(Array.isArray(entries) && entries.length > 0) && !body.entityMutation;
+}
+
+/**
  * `work` is the owner's choice for this connection; without one it may prepare every kind. `input` is the step as the
  * app sent it, so a step whose own body reaches past its name (a bulk entry that imports or deletes, a rule that
  * deletes) is refused here, the same way on every route that prepares or records it.
  */
 export function partnerMayPrepare(command: string, work?: readonly PartnerWorkKind[], input?: unknown): boolean {
   const [area] = command.split('.');
-  const kind = KIND_OF_AREA.get(area);
+  const named = KIND_OF_AREA.get(area);
+  const kind = named && work && !work.includes(named) && bulkIsBankWork(command, input) ? 'bank' : named;
   if (!kind || (work && !work.includes(kind)) || PERSON_ONLY.has(command)) return false;
   if (area === 'workspace' && !PARTNER_SETTINGS.has(command)) return false;
   if (/\.(delete|remove)$/.test(command)) return false;
@@ -178,8 +192,12 @@ export const partnerPrepareInput = z.object({
 /** A try-out keeps nothing, so it is no proposal of the day. */
 export const triesOut = (raw: unknown): boolean => (raw as { tryOut?: unknown } | null | undefined)?.tryOut === true;
 
+function draftableFor(context: AgentGrantContext) {
+  return draftableCommands(context.workspace, agentRequestUser(context), context.role);
+}
+
 function commandsFor(context: AgentGrantContext) {
-  return draftableCommands(context.workspace, agentRequestUser(context), context.role).filter(command => partnerMayPrepare(command.name, context.grant.work));
+  return draftableFor(context).filter(command => partnerMayPrepare(command.name, context.grant.work));
 }
 
 /** Flo is LedgerFlow's own assistant; another one reads the same sentences about itself. */
@@ -417,8 +435,12 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   const tryOut = triesOut(parsed.data), { steps: sent } = parsed.data;
   const key = tryOut ? '' : parseIdempotencyKey(idempotencyKeyHeader);
   const allowed = new Map<string, z.ZodType>(commandsFor(context).map(command => [command.name, command.input]));
+  // TB-12: a step whose body is another kind of work (`journal.bulk` importing statement lines) is judged by the body
+  const schemas = new Map<string, z.ZodType>(draftableFor(context).map(command => [command.name, command.input]));
+  const mayPrepare = (step: { action: string; input: unknown }) => allowed.has(step.action)
+    || (schemas.has(step.action) && partnerMayPrepare(step.action, context.grant.work, step.input));
   parsed.data.steps.forEach((step, index) => {
-    if (!allowed.has(step.action)) throw new AgentGrantRefused(`This connection cannot prepare ${step.action}. Find an action it can prepare first.`, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
+    if (!mayPrepare(step)) throw new AgentGrantRefused(`This connection cannot prepare ${step.action}. Find an action it can prepare first.`, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
     const beyond = partnerStepRefusal(step.action, step.input, context.grant.work);
     if (beyond) throw new AgentGrantRefused(beyond, 403, 'OPERATION_NOT_GRANTED', { step: index, action: step.action });
     const field = privateField(step.input);
@@ -427,7 +449,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (books) throw new AgentGrantRefused('This connection works in one set of books only. Leave the id of the books out.', 422, 'INVALID_INPUT', { step: index, field: books });
   });
   const live = await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
-  const batch = (draftId: string) => ({ kind: 'add-batch' as const, steps: sent.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId });
+  const batch = (draftId: string) => ({ kind: 'add-batch' as const, steps: sent.map(step => ({ command: step.action, input: inOwnBooks(schemas.get(step.action)!, step.input, context.workspaceId) })), draftId });
   const asRefusal = (error: unknown): unknown => (error instanceof CommandRefusal ? new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details) : error);
   const grantRequest = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
   if (tryOut) {
@@ -465,6 +487,8 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     const review = await reviewSandbox(grantRequest, { workspaceId: context.workspaceId, sandboxId }, batch(id), db);
     steps = (review.steps as StoredStep[]).filter(step => step.preview.submittedDraft === id);
   } catch (error) { throw asRefusal(error); }
+  // the steps are saved, so the store counts this draft in the queue itself: its reservation is given back
+  await releasePartnerDraft(db, { workspaceId: context.workspaceId, draftId: id });
   const preparedEffect = draftEffectHash(id, steps);
   let keptDraft = await rememberEffect(db, context, draft, preparedEffect);
   // E14: record alone inside the owner's limits. Anything outside them, or any doubt, waits as a draft.

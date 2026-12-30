@@ -13695,7 +13695,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.delete#1",
-      "fingerprint": "0afd0a21c3779a641533fdf80c2d4f8d192252066cd12a21db9259ecd207b566",
+      "fingerprint": "c2279e64afab53eb0740f40ead2a635cd602ef868f25bd980c4472133d25d669",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13726,7 +13726,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.edit#1",
-      "fingerprint": "0afd0a21c3779a641533fdf80c2d4f8d192252066cd12a21db9259ecd207b566",
+      "fingerprint": "c2279e64afab53eb0740f40ead2a635cd602ef868f25bd980c4472133d25d669",
       "policy": "command-workspace",
       "details": {
         "roles": [
