@@ -102,7 +102,11 @@ export interface Bill {
     amountCents: number;
   exchangeRate?: number;
     accountId: string;
+    /** Line-level purchase tax (AI #3, item 7): the same fields an invoice line carries, plus a code and amount. */
     taxRate?: number;
+    taxAmountCents?: number;
+    taxCodeId?: string;
+    taxTreatment?: TaxTreatment;
     description?: string;
     /** BF-09: the line's labels (Property, Project…), posted with its expense */
     dimensions?: Record<string, string>;

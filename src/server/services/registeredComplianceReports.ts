@@ -204,7 +204,7 @@ const lineAmountCents = (l: TaxBearingLine) =>
       ? Math.round(l.totalCents)
       : Math.round((l.unitPriceCents ?? 0) * (l.quantity ?? 1));
 /** The taxed lines before tax, to share the taxed amount over: where the prices include it, each line's own tax comes off. */
-const beforeTax = (doc: TaxBearingDoc, lines: TaxBearingLine[] | null) => (doc.taxInclusive && lines ? lines.map(l => {
+const beforeTax = (doc: TaxBearingDoc, lines: TaxBearingLine[] | null) => ((doc.pricesIncludeTax ?? doc.taxInclusive) && lines ? lines.map(l => {
   const gross = lineAmountCents(l), own = lineTaxCents(l);
   return { ...l, amountCents: gross - (own || Math.round(includedTaxExact(gross, normalizeTaxRate(l.taxRate ?? doc.taxRate)))) };
 }) : lines);
@@ -234,20 +234,26 @@ function docTaxableNet(doc: TaxBearingDoc, rawTax: number): number | null {
   if (Array.isArray(doc.taxBreakdown) && doc.taxBreakdown.length > 0) {
     let taxable = 0;
     let seen = false;
+    let hasBase = false;
     for (const r of doc.taxBreakdown) {
       const cd = (r.code ?? '').trim().toUpperCase();
       if (cd === 'EXEMPT' || cd === 'OUT_OF_SCOPE') continue;
       if ((typeof r.rate === 'number' ? r.rate : 0) > 0 || cd === 'ZERO' || cd === 'ZERO_RATED') {
         seen = true;
-        taxable += Math.max(0, Math.round(r.taxableCents ?? r.netCents ?? 0));
+        if (typeof r.taxableCents === 'number' || typeof r.netCents === 'number') {
+          hasBase = true;
+          taxable += Math.max(0, Math.round(r.taxableCents ?? r.netCents ?? 0));
+        }
       }
     }
-    return seen || rawTax > 0 ? taxable : null;
+    // the forms save each part's rate and tax, not its base: fall through to the lines or the document's net
+    if (hasBase) return seen || rawTax > 0 ? taxable : null;
   }
 
   const { lines, marked } = taxedLinesOf(doc, rawTax);
   if (marked && lines) {
-    const sum = lines.reduce((total, l) => total + Math.max(0, doc.taxInclusive ? lineAmountCents(l) - lineTaxCents(l) : lineAmountCents(l)), 0);
+    const includesTax = doc.pricesIncludeTax ?? doc.taxInclusive;
+    const sum = lines.reduce((total, l) => total + Math.max(0, includesTax ? lineAmountCents(l) - lineTaxCents(l) : lineAmountCents(l)), 0);
     return lines.length === 0 && rawTax === 0 ? null : Math.min(rawNet, sum);
   }
 

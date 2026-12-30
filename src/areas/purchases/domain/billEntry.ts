@@ -13,6 +13,10 @@ type BillLine = NonNullable<Bill['splits']>[number];
 /** A bill line as the window edits it: everything it carries (labels, J-08 stock item and units, BA-03 landed cost). */
 export const copyBillLine = (s: BillLine, keepOrder = true) => ({
   id: crypto.randomUUID(), amountCents: s.amountCents, accountId: s.accountId || '', description: s.description || '',
+  ...(s.taxRate !== undefined ? { taxRate: s.taxRate } : {}),
+  ...(s.taxAmountCents !== undefined ? { taxAmountCents: s.taxAmountCents } : {}),
+  ...(s.taxCodeId !== undefined ? { taxCodeId: s.taxCodeId } : {}),
+  ...(s.taxTreatment !== undefined ? { taxTreatment: s.taxTreatment } : {}),
   ...(s.dimensions ? { dimensions: { ...s.dimensions } } : {}),
   ...(s.itemId ? { itemId: s.itemId, ...(s.quantity !== undefined ? { quantity: s.quantity } : {}) } : {}),
   ...(s.landedCost ? { landedCost: true } : {}),
@@ -61,13 +65,15 @@ export interface BillTyped {
   home: string;
   totals: ReturnType<typeof documentTotals>;
   taxCode: TaxCode | null;
+  /** When lines carry tax themselves, the aggregate code/treatment of the planned line tax. */
+  lineTax?: { taxCodeId?: string; treatment?: TaxCode['treatment'] };
   pricesIncludeTax: boolean;
   customFields: Record<string, unknown>;
   memo: string;
   labels: DimensionNode[];
 }
 
-export function billToSave({ bill, saved, lines, decision, currency, home, totals, taxCode, pricesIncludeTax, customFields, memo, labels }: BillTyped): Partial<Bill> {
+export function billToSave({ bill, saved, lines, decision, currency, home, totals, taxCode, lineTax, pricesIncludeTax, customFields, memo, labels }: BillTyped): Partial<Bill> {
   return {
     ...bill,
     currency,
@@ -80,8 +86,8 @@ export function billToSave({ bill, saved, lines, decision, currency, home, total
     taxInclusive: true,
     taxVersion: 2,
     pricesIncludeTax,
-    taxCodeId: taxCode?.id,
-    taxTreatment: taxCode?.treatment,
+    taxCodeId: lineTax ? lineTax.taxCodeId : taxCode?.id,
+    taxTreatment: lineTax ? lineTax.treatment : taxCode?.treatment,
     taxBreakdown: totals.components,
     selfAssessedTaxCents: totals.selfAssessedCents || undefined,
     splits: lines.map(line => {

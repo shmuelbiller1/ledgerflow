@@ -10,6 +10,14 @@
 
 import { convertMinorUnits } from './currencyMinorUnits';
 
+export interface DocumentTaxLineInput {
+  amountCents?: number;
+  taxAmountCents?: number;
+  taxRate?: number;
+  taxCodeId?: string;
+  taxTreatment?: string;
+}
+
 export interface DocumentTaxInput {
   amountCents?: number;
   taxAmountCents?: number;
@@ -17,8 +25,12 @@ export interface DocumentTaxInput {
   salesTaxCents?: number;
   taxRate?: number;
   taxInclusive?: boolean;
+  pricesIncludeTax?: boolean;
   discountCents?: number;
   retainageCents?: number;
+  /** A bill's splits or an invoice's items: a line may carry its own tax (lineTax.ts). */
+  items?: unknown;
+  splits?: unknown;
   /**
    * 2 = saved by the tax-code forms (src/areas/tax/domain/taxCodes.ts documentTotals): `amountCents` is the
    * total owed (after the discount, tax included) and `taxAmountCents` the tax, both explicit.
@@ -41,6 +53,31 @@ export function normalizeTaxRate(taxRate?: number): number {
  * Computes exact tax in integer cents for an invoice or bill.
  * Handles explicit overrides, tax-inclusive gross amounts, and tax-exclusive net amounts.
  */
+/** Tax on lines that carry their own tax fields, or null when no line does (the document-level rules below apply). */
+function lineTaxSum(doc: DocumentTaxInput): number | null {
+  const splits = Array.isArray(doc.splits) ? doc.splits as DocumentTaxLineInput[] : null;
+  const items = Array.isArray(doc.items) ? doc.items as DocumentTaxLineInput[] : null;
+  const lines = splits && splits.length ? splits : items && items.length ? items : null;
+  if (!lines || !lines.some(line => line && (Object.hasOwn(line, 'taxRate') || Object.hasOwn(line, 'taxAmountCents') || Object.hasOwn(line, 'taxCodeId') || Object.hasOwn(line, 'taxTreatment')))) return null;
+  const inclusive = doc.pricesIncludeTax ?? doc.taxInclusive ?? false;
+  let sum = 0;
+  for (const line of lines) {
+    if (!line) continue;
+    if (line.taxAmountCents !== undefined && line.taxAmountCents !== null && !Number.isNaN(line.taxAmountCents)) {
+      sum += Math.max(0, Math.round(line.taxAmountCents));
+      continue;
+    }
+    const treatment = line.taxTreatment;
+    if (treatment === 'zero_rated' || treatment === 'exempt' || treatment === 'out_of_scope' || treatment === 'reverse_charge') continue;
+    const rate = normalizeTaxRate(line.taxRate);
+    if (rate === 0) continue;
+    const amount = Math.max(0, Math.round(line.amountCents || 0));
+    if (amount === 0) continue;
+    sum += inclusive ? Math.max(0, Math.round(amount - amount / (1 + rate))) : Math.max(0, Math.round(amount * rate));
+  }
+  return sum;
+}
+
 export function calculateDocumentTax(doc: DocumentTaxInput): number {
   if (doc.taxAmountCents !== undefined && doc.taxAmountCents !== null && !Number.isNaN(doc.taxAmountCents)) {
     return Math.max(0, Math.round(doc.taxAmountCents));
@@ -51,6 +88,9 @@ export function calculateDocumentTax(doc: DocumentTaxInput): number {
   if (doc.salesTaxCents !== undefined && doc.salesTaxCents !== null && !Number.isNaN(doc.salesTaxCents)) {
     return Math.max(0, Math.round(doc.salesTaxCents));
   }
+
+  const fromLines = lineTaxSum(doc);
+  if (fromLines !== null) return fromLines;
 
   const rate = normalizeTaxRate(doc.taxRate);
   if (rate === 0) return 0;

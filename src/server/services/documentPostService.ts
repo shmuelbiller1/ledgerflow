@@ -33,6 +33,8 @@ import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { isLineTaxMarked, planLineTaxes } from '../../areas/tax/domain/lineTax';
+import { taxCodeFromRate } from '../../areas/tax/domain/taxCodes';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -392,6 +394,36 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // as /transactions/bulk: the save merges into what is saved (an update of a document not saved yet makes it); a
   // second live posting of the same document is refused at commit (INT-2)
   const document: Record<string, unknown> = { ...(existing || {}), ...(action === 'delete' ? {} : sanitizedData), id: docId, workspaceId };
+  // AI #3, item 7: a bill whose lines carry their own tax (code, rate or amount) gets its aggregate tax here,
+  // using the same line-tax rules the bill form uses. A caller that already saved the document tax explicitly
+  // is trusted as before, so a bill with one document-level tax code posts exactly as it did.
+  if (collection === 'bills' && action !== 'delete' && Array.isArray(sanitizedData.splits)
+      && sanitizedData.splits.some(isLineTaxMarked) && sanitizedData.taxAmountCents === undefined) {
+    const lines = (Array.isArray(document.splits) ? document.splits : []) as Array<Record<string, unknown>>;
+    const rates = await db.collection('taxRates').where('workspaceId', '==', workspaceId).get()
+      .then(snapshot => snapshot.docs.map(doc => doc.data())).catch(() => [] as Record<string, unknown>[]);
+    const codes = rates.map(row => taxCodeFromRate(row as never));
+    const plan = planLineTaxes(lines as never, {
+      pricesIncludeTax: typeof document.pricesIncludeTax === 'boolean' ? document.pricesIncludeTax : undefined,
+      taxInclusive: typeof document.taxInclusive === 'boolean' ? document.taxInclusive : undefined,
+      rounding: workspace?.taxRounding as never,
+      codes,
+      defaultCode: codes.find(code => code.id === document.taxCodeId) ?? null,
+      defaultTaxRate: Number(document.taxRate) || 0,
+    });
+    if (plan) {
+      const aggregate: Record<string, unknown> = {
+        taxAmountCents: plan.taxCents,
+        taxVersion: 2,
+        taxTreatment: plan.treatment,
+        taxBreakdown: plan.components,
+        ...(plan.taxCodeId ? { taxCodeId: plan.taxCodeId } : {}),
+        ...(plan.selfAssessedCents ? { selfAssessedTaxCents: plan.selfAssessedCents } : {}),
+      };
+      Object.assign(sanitizedData, aggregate);
+      Object.assign(document, aggregate);
+    }
+  }
   // TB-14 (#2086): the post route the browser's own screen uses saves an invoice through this door, not through
   // invoice.create, so the invoice checks are asked here too — the same helper the document commands ask, on what
   // this save would make of the invoice (what it changes, on a document already saved).
