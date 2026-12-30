@@ -6,7 +6,7 @@ import { initGuest, setThemeAndLanguage } from './helpers/phase9Matrix';
 test.use({ reducedMotion: 'reduce', timezoneId: 'UTC' });
 
 const SHOTS = path.resolve('docs/verification/images/menu-crm');
-const TOPIC_NAMES = ['Every day', 'Sales', 'Purchases', 'Bank', 'Bookkeeping', 'Month end', 'Payroll and loans', 'Reports', 'Settings and help'];
+const TOPIC_NAMES = ['Sales', 'Purchases', 'Bank', 'Bookkeeping', 'Month end', 'Payroll and loans', 'Reports', 'Settings and help'];
 
 async function openSidebar(page: Page) {
   if (await page.getByLabel('Find a tool').isVisible().catch(() => false)) return;
@@ -115,15 +115,14 @@ test('menu by topic: keyboard, persistence, one heading each, widths, themes and
   await expect.poll(async () => (await nav.boundingBox())?.width ?? 0).toBeGreaterThan(200);
 
   await openSidebar(page);
-  const showAll = nav.locator('summary').filter({ hasText: 'Show all tools' });
-  await expect(showAll).toBeVisible();
-  await expect(nav.locator('details').first()).not.toHaveAttribute('open', '');
-  await page.screenshot({ path: path.join(SHOTS, 'menu-closed-1280-light-en.png'), fullPage: true });
-
-  // Keyboard: Enter opens Show all tools. Only the open page's topic (Sales, for CRM) starts open.
-  await showAll.focus();
-  await page.keyboard.press('Enter');
+  const find = nav.getByLabel('Find a tool');
+  await expect(find).toBeVisible();
+  await expect(nav.getByRole('region', { name: 'Bookmarks' })).toBeVisible();
+  await expect(nav.getByRole('navigation', { name: 'Daily tools' })).toHaveCount(0);
   const summaryTexts = await nav.locator('summary').allTextContents();
+  expect(summaryTexts.filter(text => text.trim() === 'Every day')).toEqual([]);
+  const primary = nav.getByTestId('menu-primary');
+  await expect(primary.locator('[data-reorder-item]')).toHaveCount(2);
   for (const topic of TOPIC_NAMES) {
     expect(summaryTexts.filter(text => text.trim() === topic).length, `${topic} heading appears once`).toBe(1);
   }
@@ -131,10 +130,9 @@ test('menu by topic: keyboard, persistence, one heading each, widths, themes and
   await expect(topicDetails('Sales')).toHaveAttribute('open', '');
   await expect(topicDetails('Purchases')).not.toHaveAttribute('open', '');
   await expect(topicDetails('Bookkeeping')).not.toHaveAttribute('open', '');
-  const visibleTools = page.getByRole('navigation', { name: 'All tools', exact: true }).getByRole('button');
-  await expect(visibleTools.filter({ hasText: 'CRM' })).toBeVisible();
-  await expect(visibleTools.filter({ hasText: 'Purchases' })).toHaveCount(0);
-  await showAll.locator('..').evaluate(el => el.scrollIntoView({ block: 'start' }));
+  const allNav = nav.getByRole('navigation', { name: 'All tools', exact: true });
+  await expect(allNav.locator('[data-reorder-item="crm"]')).toBeVisible();
+  await expect(allNav.locator('[data-reorder-item="purchases"]')).toBeHidden();
   await page.screenshot({ path: path.join(SHOTS, 'menu-open-1280-light-en.png'), fullPage: true });
 
   // Keyboard opens Purchases, closes it again, then opens Bookkeeping and remembers across reload.
@@ -142,7 +140,7 @@ test('menu by topic: keyboard, persistence, one heading each, widths, themes and
   await purchases.focus();
   await page.keyboard.press('Enter');
   await expect(topicDetails('Purchases')).toHaveAttribute('open', '');
-  await expect(page.getByRole('navigation', { name: 'All tools', exact: true }).getByRole('button', { name: 'Purchases', exact: true })).toBeVisible();
+  await expect(allNav.locator('[data-reorder-item="purchases"]')).toBeVisible();
   await purchases.focus();
   await page.keyboard.press('Enter');
   await expect(topicDetails('Purchases')).not.toHaveAttribute('open', '');
@@ -150,25 +148,22 @@ test('menu by topic: keyboard, persistence, one heading each, widths, themes and
   await bookkeeping.focus();
   await page.keyboard.press('Enter');
   await expect(topicDetails('Bookkeeping')).toHaveAttribute('open', '');
-  await expect(page.getByRole('navigation', { name: 'All tools', exact: true }).getByRole('button', { name: 'Transactions', exact: true })).toBeVisible();
+  await expect(allNav.locator('[data-reorder-item="transactions"]')).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole('region', { name: 'CRM' }).getByRole('heading', { name: 'CRM', exact: true })).toBeVisible({ timeout: 15_000 });
   await openSidebar(page);
   const navAfter = page.getByRole('navigation', { name: 'Main navigation', exact: true });
-  const showAllAfter = navAfter.locator('summary').filter({ hasText: 'Show all tools' });
-  await showAllAfter.focus();
-  await page.keyboard.press('Enter');
   const topicAfter = (name: string) => navAfter.locator('details').filter({ has: page.locator('summary', { hasText: name }) }).last();
   await expect(topicAfter('Bookkeeping')).toHaveAttribute('open', '');
   await expect(topicAfter('Sales')).toHaveAttribute('open', '');
   await expect(topicAfter('Purchases')).not.toHaveAttribute('open', '');
 
   // Typing finds a tool whatever is closed (Purchases is closed; Inventory is in it).
-  const find = page.getByLabel('Find a tool');
-  await find.fill('Inventory');
+  const findAfter = page.getByLabel('Find a tool');
+  await findAfter.fill('Inventory');
   await expect(page.getByRole('navigation', { name: 'All tools', exact: true }).getByRole('button', { name: 'Inventory', exact: true })).toBeVisible();
-  await find.fill('');
+  await findAfter.fill('');
 
   // 390px: CRM with sample deals, menu closed and open; keyboard still works.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -179,21 +174,16 @@ test('menu by topic: keyboard, persistence, one heading each, widths, themes and
   await page.screenshot({ path: path.join(SHOTS, 'crm-390-light-en.png'), fullPage: true });
   await openSidebar(page);
   const mobileNav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
-  await expect(mobileNav.locator('summary').filter({ hasText: 'Show all tools' })).toBeVisible();
-  await page.screenshot({ path: path.join(SHOTS, 'menu-closed-390-light-en.png'), fullPage: true });
-  const mobileShowAll = mobileNav.locator('summary').filter({ hasText: 'Show all tools' });
-  await mobileShowAll.focus();
-  await page.keyboard.press('Enter');
+  await expect(mobileNav.getByLabel('Find a tool')).toBeVisible();
   await expect(mobileNav.locator('summary').filter({ hasText: 'Bookkeeping' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
-  await mobileShowAll.locator('..').evaluate(el => el.scrollIntoView({ block: 'start' }));
   await page.screenshot({ path: path.join(SHOTS, 'menu-open-390-light-en.png'), fullPage: true });
 
   // Languages and themes: the topic headings translate and nothing overflows sideways.
   const labels = {
-    en: { sales: 'Sales', settings: 'Settings and help', showAll: 'Show all tools', closeMenu: 'Close menu' },
-    he: { sales: 'מכירות', settings: 'הגדרות ועזרה', showAll: 'הצג את כל הכלים', closeMenu: 'סגירת תפריט' },
-    es: { sales: 'Ventas', settings: 'Configuración y ayuda', showAll: 'Mostrar todas las herramientas', closeMenu: 'Cerrar menú' },
+    en: { sales: 'Sales', settings: 'Settings and help', findTool: 'Find a tool', closeMenu: 'Close menu' },
+    he: { sales: 'מכירות', settings: 'הגדרות ועזרה', findTool: 'חיפוש כלי', closeMenu: 'סגירת תפריט' },
+    es: { sales: 'Ventas', settings: 'Configuración y ayuda', findTool: 'Buscar una herramienta', closeMenu: 'Cerrar menú' },
   } as const;
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -220,21 +210,9 @@ test('menu by topic: keyboard, persistence, one heading each, widths, themes and
             await expect(page.getByRole('button', { name: labels[language].closeMenu, exact: true })).toBeVisible();
           }
           const sheet = page.locator('[data-mobile-sheet]');
-          const outerDetails = sheet.locator('details').first();
-          const outerSummary = outerDetails.locator('summary').first();
-          if ((await outerDetails.getAttribute('open')) !== null) {
-            await outerSummary.click();
-            await expect(outerDetails).not.toHaveAttribute('open', '');
-          }
-          await expect(outerSummary).toContainText(labels[language].showAll);
-          await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
-          await page.screenshot({ path: path.join(SHOTS, `menu-closed-${width}-${theme}-${language}.png`), fullPage: true });
-
-          await outerSummary.click();
-          await expect(outerDetails).toHaveAttribute('open', '');
+          await expect(sheet.getByLabel(labels[language].findTool)).toBeVisible();
           await expect(sheet.locator('summary').filter({ hasText: labels[language].sales })).toBeVisible();
           await expect(sheet.locator('summary').filter({ hasText: labels[language].settings })).toBeVisible();
-          await outerSummary.locator('..').evaluate(el => el.scrollIntoView({ block: 'start' }));
           await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
           await page.screenshot({ path: path.join(SHOTS, `menu-open-${width}-${theme}-${language}.png`), fullPage: true });
         });
