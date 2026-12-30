@@ -8,7 +8,7 @@ import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink } from 'lu
 import type { Customer, Invoice, Payment, Transaction } from '../../types';
 import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
 import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
-import { calculateAmountDue } from '../../lib/documentMath';
+import { calculateAmountDue, documentPaidCents } from '../../lib/documentMath';
 import { daysOverdue } from '../../lib/aging';
 import { AskForPart } from '../../areas/sales/ui/AskForPart';
 import { LateFeeOffer } from '../../areas/sales/ui/LateFeeOffer';
@@ -38,6 +38,7 @@ import { useScopedRecord } from '../../hooks/useScopedRecord';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { salesWords } from '../../locales/areas/sales';
+import { screenStrings } from '../../locales/areas/screen-strings';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { serverAnswer } from '../../locales/serverAnswer';
@@ -318,6 +319,8 @@ export default function InvoiceRecordPage({
     hint: typeof invoice.metadata?.emailStateAt === 'string' ? formatDate(invoice.metadata.emailStateAt) : undefined,
   } : null;
 
+  const writtenOffCents = Math.max(0, Math.round(invoice.writtenOffCents || 0));
+  const paidCents = documentPaidCents(invoice);
   const metrics: RecordMetric[] = [
     {
       id: 'total',
@@ -327,9 +330,15 @@ export default function InvoiceRecordPage({
     {
       id: 'paid',
       label: words('invoiceRecordPage.paid'),
-      value: formatCurrency(Math.max(0, (invoice.amountCents || 0) - amountDue), currency),
-      tone: (invoice.amountPaidCents || 0) > 0 ? 'positive' : 'default',
+      value: formatCurrency(paidCents, currency),
+      tone: paidCents > 0 ? 'positive' : 'default',
     },
+    ...(writtenOffCents > 0 ? [{
+      id: 'writtenOff',
+      label: screenStrings.t('sales.status.writtenOff', undefined, language),
+      value: formatCurrency(writtenOffCents, currency),
+      tone: 'warning' as const,
+    }] : []),
     {
       id: 'due',
       label: words('invoiceRecordPage.stillDue'),
