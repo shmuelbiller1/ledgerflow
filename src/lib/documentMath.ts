@@ -130,6 +130,14 @@ interface WrittenOffFields {
   amountPaidCents?: number;
   depositCents?: number;
   writtenOffCents?: number;
+  /**
+   * Server-written marker (badDebtService): this document's paid/settled counters already exclude the
+   * written-off part, so the split never has to be inferred from the figures. Set by every write-off
+   * and by the void/reverse paths that normalize an older folded document at their mutation boundary.
+   */
+  paidExcludesWriteOff?: boolean;
+  /** Server-written: what the write-off cleared in the books' currency, so balances never reconvert it. */
+  writtenOffBaseCents?: number;
 }
 
 function roundedCents(value?: number): number {
@@ -137,15 +145,40 @@ function roundedCents(value?: number): number {
 }
 
 /**
- * Older write-offs folded the written-off part into amountPaidCents. Detect that stored shape so reads and
- * repairs of old records show the same two figures as new ones. New write-offs keep them apart at the source.
+ * Older write-offs folded the written-off part into amountPaidCents (and the settled-by-records
+ * counters). Detect that stored shape so reads and repairs of old records show the same two figures
+ * as new ones. New write-offs keep them apart at the source and say so with `paidExcludesWriteOff`.
+ *
+ * The marker is the durable signal: the inequality below only holds for a folded document nobody has
+ * touched since, because voiding one of its payments lowers the folded counters by the payment and
+ * the sum no longer exceeds the obligation. The services that lower those counters (payment voids,
+ * write-off reversal) normalize a folded document and set the marker in the same write, so a reader
+ * never has to guess which shape it is holding.
  */
-function writtenOffFoldedIntoPaid(doc: WrittenOffFields): boolean {
+export function writtenOffFoldedIntoPaid(doc: WrittenOffFields): boolean {
+  if (doc.paidExcludesWriteOff === true) return false;
   const writtenOff = roundedCents(doc.writtenOffCents);
   if (writtenOff === 0) return false;
   const paid = roundedCents(doc.amountPaidCents);
   const netObligation = Math.max(0, roundedCents(doc.amountCents) - depositAppliedCents(doc));
   return paid + writtenOff > netObligation;
+}
+
+/**
+ * What the write-off cleared in the books' currency: the figure the write-off itself stored when it
+ * had one (its entry's own base amount), else the written-off part converted at the document's rate,
+ * exactly as the stored-base open balance converts the rest of the document.
+ */
+export function writtenOffBaseCents(
+  doc: WrittenOffFields & { exchangeRate?: number; currency?: string | null },
+  baseCurrency: string,
+): number {
+  // (a stored 0 with a live write-off means none was stored then — fall through to the conversion)
+  if (typeof doc.writtenOffBaseCents === 'number' && Number.isFinite(doc.writtenOffBaseCents) && doc.writtenOffBaseCents > 0) {
+    return Math.round(doc.writtenOffBaseCents);
+  }
+  const rate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
+  return convertMinorUnits(roundedCents(doc.writtenOffCents), rate, doc.currency || baseCurrency, baseCurrency);
 }
 
 /** What was paid on a document, with a written-off part never counted as paid. */

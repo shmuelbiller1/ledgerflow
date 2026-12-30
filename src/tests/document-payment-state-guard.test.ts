@@ -123,3 +123,25 @@ test('changing the total or deposit of a paid or partially paid invoice or bill 
     assert.equal(noteEdit.document.notes, 'Archived receipt');
   }
 });
+
+test('a written-off invoice total cannot be edited below what payments and the write-off already cleared', async () => {
+  // 10,000 total: 3,000 paid by records and 7,000 written off. Editing the total to 5,000 would
+  // repost a negative receivable, because 10,000 has already cleared it.
+  for (const [label, stored] of [
+    ['separate write-off', { amountPaidCents: 3_000, settledByRecordsCents: 3_000, settledByRecordsBaseCents: 3_000, writtenOffCents: 7_000, paidExcludesWriteOff: true }],
+    ['legacy folded write-off', { amountPaidCents: 10_000, settledByRecordsCents: 10_000, settledByRecordsBaseCents: 10_000, writtenOffCents: 7_000 }],
+  ] as const) {
+    const db = new MemoryDb();
+    seedWorkspace(db, workspaceId, { currency: 'USD' });
+    const user = { uid: owner.uid, email: owner.email };
+    db.seed('invoices/inv-written-off', {
+      id: 'inv-written-off', workspaceId, status: 'paid', amountCents: 10_000, currency: 'USD', date: '2026-10-01', items: [], ...stored,
+    });
+    await assert.rejects(
+      prepareDocumentPost(db as unknown as Firestore, user, { collection: 'invoices', docId: 'inv-written-off', workspaceId, action: 'update', data: { amountCents: 5_000 } }),
+      (error: unknown) => error instanceof BulkRefusal && error.status === 409 && /less than/.test(error.message),
+      `${label}: total below paid + written off is refused`,
+    );
+    assert.equal(db.read('invoices/inv-written-off')?.amountCents, 10_000, `${label}: the stored total is unchanged`);
+  }
+});

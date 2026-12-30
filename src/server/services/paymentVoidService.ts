@@ -6,7 +6,7 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
  */
 import { formatTzDate } from '../../lib/calendarDate';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
-import { recordsClearedBaseCents, settledStatus } from '../../lib/documentMath';
+import { documentPaidCents, documentSettledByRecordsCents, recordsClearedBaseCents, settledStatus, writtenOffBaseCents, writtenOffFoldedIntoPaid } from '../../lib/documentMath';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { lineAmount } from '../../lib/txFilters';
 import type { TransactionLine } from '../../types';
@@ -143,19 +143,29 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       const doc = (await tx.get(ref)).data();
       if (!doc || doc.workspaceId !== workspaceId) continue; // a deleted document: nothing to restore
       paidDocuments.push(doc);
-      const paid = Math.max(0, (Number(doc.amountPaidCents) || 0) - cents);
+      // A write-off folded into the counters (written before paid and written off were kept apart)
+      // is split out in this same write: lowering the folded figures here would leave a document no
+      // reader could tell apart from one whose customer really paid the written-off part. The
+      // marker records that the split is done, so the separation never depends on the figures again.
+      const folded = writtenOffFoldedIntoPaid(doc);
+      const normalized = folded
+        ? { ...doc, amountPaidCents: documentPaidCents(doc), settledByRecordsCents: documentSettledByRecordsCents(doc), paidExcludesWriteOff: true }
+        : doc;
+      const paid = Math.max(0, (Number(normalized.amountPaidCents) || 0) - cents);
       const overdue = doc.dueDate && String(doc.dueDate).slice(0, 10) < today;
       // a document that is not issued (void, draft, cancelled, rejected…) keeps its status: only the settled amounts go
       const status = !ISSUED_STATUSES.has(String(doc.status)) ? String(doc.status)
-        : paid > 0 ? settledStatus(doc, paid)
+        : paid > 0 ? settledStatus(normalized, paid)
         : overdue ? 'overdue' : documentType === 'invoice' ? 'sent' : 'approved';
       const docRate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
       const reversedBase = clearedBaseByDoc.get(documentId) ?? (books ? convertMinorUnits(cents, docRate, String(doc.currency || books), books) : 0);
       docUpdates.push({ ref, documentId, amountPaidCents: paid, status, updates: {
         amountPaidCents: paid,
-        settledByRecordsCents: Math.max(0, (Number(doc.settledByRecordsCents) || 0) - cents),
+        settledByRecordsCents: Math.max(0, (Number(normalized.settledByRecordsCents) || 0) - cents),
         ...(books && (typeof doc.settledByRecordsBaseCents === 'number' || clearedBaseByDoc.has(documentId))
-          ? { settledByRecordsBaseCents: Math.max(0, recordsClearedBaseCents(doc, books) - reversedBase) } : {}),
+          ? { settledByRecordsBaseCents: Math.max(0, recordsClearedBaseCents(doc, books) - reversedBase - (folded ? writtenOffBaseCents(doc, books) : 0)) } : {}),
+        // the write-off's own base figure now stands on its own field, out of the settled base above
+        ...(folded ? { paidExcludesWriteOff: true, ...(books ? { writtenOffBaseCents: writtenOffBaseCents(doc, books) } : {}) } : {}),
         status,
         updatedAt: new Date().toISOString(),
       } });

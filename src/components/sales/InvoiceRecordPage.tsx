@@ -8,7 +8,7 @@ import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink } from 'lu
 import type { Customer, Invoice, Payment, Transaction } from '../../types';
 import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
 import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
-import { documentPaidCents, openAmountCents } from '../../lib/documentMath';
+import { depositAppliedCents, documentPaidCents, openAmountCents } from '../../lib/documentMath';
 import { daysOverdue } from '../../lib/aging';
 import { AskForPart } from '../../areas/sales/ui/AskForPart';
 import { LateFeeOffer } from '../../areas/sales/ui/LateFeeOffer';
@@ -321,6 +321,14 @@ export default function InvoiceRecordPage({
 
   const writtenOffCents = Math.max(0, Math.round(invoice.writtenOffCents || 0));
   const paidCents = documentPaidCents(invoice);
+  // the deposit is money in hand like a payment, but it is not one: it gets its own figure, so
+  // total = paid + deposit + written off + still due adds up on the screen
+  const depositCents = depositAppliedCents(invoice);
+  // a written-off invoice keeps the stored status 'paid' for the workflows that read it
+  // (badDebtService); the screen says what happened instead of calling it paid
+  const displayState = writtenOffCents > 0
+    ? screenStrings.t('sales.status.writtenOff', undefined, language)
+    : stateWord(invoice.status);
   const metrics: RecordMetric[] = [
     {
       id: 'total',
@@ -333,6 +341,12 @@ export default function InvoiceRecordPage({
       value: formatCurrency(paidCents, currency),
       tone: paidCents > 0 ? 'positive' : 'default',
     },
+    ...(depositCents > 0 ? [{
+      id: 'deposit',
+      label: words('invoiceRecordPage.depositReceived'),
+      value: formatCurrency(depositCents, currency),
+      tone: 'positive' as const,
+    }] : []),
     ...(writtenOffCents > 0 ? [{
       id: 'writtenOff',
       label: screenStrings.t('sales.status.writtenOff', undefined, language),
@@ -349,8 +363,8 @@ export default function InvoiceRecordPage({
     {
       id: 'status',
       label: words('invoiceModalOptionsAndFooter.status'),
-      value: stateWord(invoice.status),
-      tone: invoice.status === 'paid' ? 'positive' : isOverdue ? 'danger' : 'default',
+      value: displayState,
+      tone: writtenOffCents > 0 ? 'warning' : invoice.status === 'paid' ? 'positive' : isOverdue ? 'danger' : 'default',
     },
     ...(emailStateMetric ? [emailStateMetric] : []),
   ];
@@ -442,7 +456,7 @@ export default function InvoiceRecordPage({
       }
       badge={
         <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
-          {stateWord(invoice.status)}
+          {displayState}
         </span>
       }
       steps={isClosed ? undefined : steps}

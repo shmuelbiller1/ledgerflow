@@ -19,6 +19,7 @@
  * Pure: no storage, no fetching, no clock.
  */
 import type { Customer, Invoice } from '../types';
+import { documentPaidCents } from './documentMath';
 import { formatMoney } from './moneyFormat';
 import { tradeShared } from '../locales/areas/trade-shared';
 
@@ -35,7 +36,9 @@ export interface CreditLimitInvoice extends Pick<Invoice, 'id' | 'customerId'> {
   dueDate?: string;
   amountCents?: number;
   amountPaidCents?: number;
+  depositCents?: number;
   writtenOffCents?: number;
+  paidExcludesWriteOff?: boolean;
   status?: string;
   currency?: string;
 }
@@ -80,10 +83,12 @@ export function creditLimitOf(customer: CreditLimitCustomer): number | undefined
   return typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 ? raw : undefined;
 }
 
-/** What is still owed on one invoice: the issued amount less paid and written off, never below zero. */
+/** What is still owed on one invoice: the issued amount less paid and written off, never below zero.
+ * Paid is taken with any write-off folded into it (an older write-off) left out, so the written-off
+ * part is never subtracted twice. */
 export function openBalanceCents(invoice: CreditLimitInvoice): number {
   if (!ISSUED.has(String(invoice.status))) return 0;
-  const owed = (invoice.amountCents || 0) - (invoice.amountPaidCents || 0) - (invoice.writtenOffCents || 0);
+  const owed = (invoice.amountCents || 0) - documentPaidCents(invoice) - (invoice.writtenOffCents || 0);
   return owed > 0 ? owed : 0;
 }
 

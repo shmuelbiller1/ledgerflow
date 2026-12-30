@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import InvoiceRecordPage from '../components/sales/InvoiceRecordPage';
-import { calculateAmountDue } from '../lib/documentMath';
+import { calculateAmountDue, documentPaidCents, documentSettledByRecordsCents, writtenOffFoldedIntoPaid } from '../lib/documentMath';
 import { openBaseCents } from '../server/reports/partyReports';
 import { computeDocumentBalances } from '../lib/reportGenerators';
 import type { Invoice } from '../types';
@@ -86,6 +86,87 @@ describe('TB-21: written-off is not paid', { skip: !process.env.LF_TEST_DATABASE
     assert.ok(screen.getByText(/written off/i), 'the screen has a written-off figure');
     assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(100_00))).length >= 1, 'the screen shows paid 100.00');
     assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(150_00))).length >= 1, 'the screen shows written off 150.00');
+    cleanup();
+  });
+});
+
+describe('TB-21 write-off storage shapes (no database)', () => {
+  // a legacy folded write-off: 10,000 total, an 8,000 payment and a 2,000 write-off stored the old way
+  const legacyFolded = { amountCents: 10_000, amountPaidCents: 10_000, settledByRecordsCents: 10_000, writtenOffCents: 2_000 };
+  // the same invoice after its payment is voided, normalized at the void boundary (marker set)
+  const normalizedAfterVoid = { amountCents: 10_000, amountPaidCents: 0, settledByRecordsCents: 0, writtenOffCents: 2_000, paidExcludesWriteOff: true };
+
+  test('a folded legacy write-off is detected before any mutation and read as written off, not paid', () => {
+    assert.equal(writtenOffFoldedIntoPaid(legacyFolded), true);
+    assert.equal(documentPaidCents(legacyFolded), 8_000);
+    assert.equal(documentSettledByRecordsCents(legacyFolded), 8_000);
+    assert.equal(calculateAmountDue(legacyFolded), 0);
+  });
+
+  test('after a void normalizes the document, the marker keeps the split: 8,000 due, no fictitious payment', () => {
+    assert.equal(writtenOffFoldedIntoPaid(normalizedAfterVoid), false, 'the marker, not the figures, says the counters are split');
+    assert.equal(documentPaidCents(normalizedAfterVoid), 0);
+    assert.equal(calculateAmountDue(normalizedAfterVoid), 8_000, 'reversing the write-off reopens the full 8,000, not 6,000');
+  });
+
+  test('a separate write-off comes off the base-currency open balance at its stored base figure', () => {
+    // USD book, EUR invoice at 2 USD per EUR cent-unit: total 10,000 -> 20,000 base;
+    // payments of 2,000 + 2,000 cleared 8,000 base, the 6,000 write-off cleared 12,000 base
+    const writtenOff = {
+      amountCents: 10_000, amountPaidCents: 4_000, settledByRecordsCents: 4_000, settledByRecordsBaseCents: 8_000,
+      writtenOffCents: 6_000, writtenOffBaseCents: 12_000, paidExcludesWriteOff: true,
+      currency: 'EUR', exchangeRate: 2,
+    };
+    assert.equal(openBaseCents(writtenOff, 'USD'), 0, 'fully settled in base too: paid base + write-off base = total base');
+    // one 2,000 payment voided: 2,000 still due in EUR, and the base balance says the same at the stored bases
+    const afterVoid = { ...writtenOff, amountPaidCents: 2_000, settledByRecordsCents: 2_000, settledByRecordsBaseCents: 4_000 };
+    assert.equal(calculateAmountDue(afterVoid), 2_000);
+    assert.equal(openBaseCents(afterVoid, 'USD'), 4_000, '20,000 - 4,000 settled base - 12,000 write-off base: not 16,000');
+  });
+
+  test('a folded write-off already inside the settled base is not subtracted twice', () => {
+    const folded = {
+      amountCents: 10_000, amountPaidCents: 10_000, settledByRecordsCents: 10_000, settledByRecordsBaseCents: 20_000,
+      writtenOffCents: 6_000, currency: 'EUR', exchangeRate: 2,
+    };
+    assert.equal(openBaseCents(folded, 'USD'), 0);
+  });
+});
+
+describe('TB-21 invoice screen figures (no database)', () => {
+  test('250 total, 50 deposit, 100 paid, 100 written off: the deposit is shown and the state says written off, not paid', () => {
+    setComponentWorkspace('owner', 'USD');
+    useUIStore.setState({ language: 'en', focusRecord: null, activeTab: 'sales' });
+    stubFetch(404);
+    markComponentCollectionsLoaded('auditLogs', 'customers', 'invoices', 'payments', 'transactions');
+    const invoice = {
+      id: 'inv-screen', workspaceId: 'component-workspace', number: 'INV-21', customerId: 'cust-1', customerName: 'Acme',
+      date: '2026-06-01', dueDate: '2026-06-30', status: 'paid', currency: 'USD',
+      amountCents: 250_00, amountPaidCents: 100_00, depositCents: 50_00,
+      writtenOffCents: 100_00, paidExcludesWriteOff: true,
+      items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 250_00, amountCents: 250_00, accountId: 'sales' }],
+    };
+    useLedgerStore.setState({
+      customers: [{ id: 'cust-1', name: 'Acme' }] as never,
+      payments: [], transactions: [], invoices: [invoice] as never,
+    });
+    render(
+      <InvoiceRecordPage
+        invoiceId="inv-screen"
+        onBack={() => {}}
+        onEdit={() => {}}
+        onSendEmail={() => {}}
+        onReceivePayment={() => {}}
+        onPreviewPdf={() => {}}
+        onDownloadPdf={() => {}}
+        onVoid={() => {}}
+        onOpenCustomer={() => {}}
+      />,
+    );
+    assert.ok(screen.getByText(/deposit received/i), 'the applied deposit is shown as its own figure');
+    assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(50_00))).length >= 1, 'the screen shows the 50.00 deposit');
+    assert.ok(screen.getAllByText(moneyMatcher(expectedMoney(100_00))).length >= 2, 'the screen shows paid 100.00 and written off 100.00');
+    assert.ok(screen.getAllByText(/written off/i).length >= 2, 'the written-off state is shown in the badge and the status metric, not "paid"');
     cleanup();
   });
 });
