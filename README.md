@@ -1,31 +1,31 @@
-# 370,678 lines of live code
+# 371,832 lines of live code
 
-Counted after the last merge: 2026-12-30 04:17 UTC, [`bdfcc642c2`](https://github.com/shmuelbiller1/ledgerflow/commit/bdfcc642c2c2458e48bf83c9f1a98293a33391ef). This page renews itself; reload it to see the newest figure.
+Counted after the last merge: 2026-12-30 04:36 UTC, [`a03029b485`](https://github.com/shmuelbiller1/ledgerflow/commit/a03029b48512b7d2dce63f947ca4a5a2f05ee66d). This page renews itself; reload it to see the newest figure.
 
-**Live** is the code the app really runs, in 2,775 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
+**Live** is the code the app really runs, in 2,781 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
 
 ![Live lines of code by day](chart.svg)
 
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
-| **Live code** | 370,678 | +11,162 | +50,879 | +116,962 |
+| **Live code** | 371,832 | +12,316 | +52,033 | +118,116 |
 
 ## What the live code is
 
 | Part | Lines | Share |
 |---|---:|---:|
-| Screens | 150,666 | 41% |
-| Server | 111,498 | 30% |
-| Bookkeeping rules and shared code | 108,514 | 29% |
+| Screens | 150,876 | 41% |
+| Server | 112,263 | 30% |
+| Bookkeeping rules and shared code | 108,693 | 29% |
 
 ## Beside it, not in the figure
 
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
 | Database (all updates since the start) | 7,710 | +238 | +1,646 | +4,135 |
-| Tests | 345,419 | +9,349 | +73,957 | +179,406 |
+| Tests | 346,149 | +10,079 | +74,687 | +180,136 |
 | Tools and checks | 25,793 | +55 | +4,524 | +15,929 |
-| Written by a tool | 9,537 | +849 | +8,758 | +8,922 |
+| Written by a tool | 9,552 | +864 | +8,773 | +8,937 |
 | App code that nothing uses | 1,588 | the same | +288 | +892 |
 
 <details><summary>App code that nothing uses: 16 files</summary>
