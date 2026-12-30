@@ -123,7 +123,8 @@ export default function ConnectAiSettings() {
 
   const onSaved = async (updated?: PartnerGrantPublic) => {
     if (updated) setGrants(current => current.map(grant => grant.id === updated.id ? updated : grant));
-    else await load();
+    // A save response can be older than a concurrent schedule change from another tab or device; show the stored grant.
+    await load();
   };
 
   const onRevoked = async (grantId: string) => {

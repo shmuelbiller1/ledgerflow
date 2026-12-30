@@ -210,6 +210,86 @@ describe('CONNECTED-APPS screen', () => {
     assert.equal(posts.length, 1, 'Save sends nothing because the newly allowed ability is already in the baseline');
   });
 
+  test('a pending schedule change locks Save and other schedule actions until its response lands', async () => {
+    const schedule = (enabled: boolean): PartnerGrantPublic['schedules'][number] => ({
+      id: 'sched-1', workRequestId: 'work-1', kind: 'draft_bill', frequency: 'daily', timeUtc: '09:00', enabled,
+      createdAt: '2026-12-22T10:00:00.000Z', updatedAt: '2026-12-22T10:00:00.000Z', lastRunAt: null, nextRunAt: '2026-12-23T09:00:00.000Z',
+    });
+    let server = [grant({ schedules: [schedule(true)] })];
+    let releaseToggle: (() => void) | null = null;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || 'GET';
+      if (url.includes('/connect-ai/events')) return json({ status: 'success' });
+      if (url.endsWith(`/workspaces/${ws}/connected-apps`) && method === 'GET') return json({ status: 'success', grants: server });
+      if (url.endsWith(`/workspaces/${ws}/connected-apps/grant-a/schedules/sched-1`) && method === 'PATCH') {
+        server = [grant({ schedules: [schedule(false)] })];
+        return new Promise<Response>(resolve => {
+          releaseToggle = () => resolve(json({ status: 'success', grant: server[0] }));
+        });
+      }
+      return json({ status: 'error', message: `No answer for ${method} ${url}` }, 404);
+    }) as typeof fetch;
+
+    render(<ConnectAiSettings />);
+    assert.ok(await screen.findByText('ChatGPT'));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    fireEvent.click(screen.getByText('Ends on, and technical details'));
+    assert.ok(screen.getByText(/active · next/));
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    await waitFor(() => assert.ok(releaseToggle));
+
+    assert.equal((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled, true, 'Save waits for the schedule change');
+    assert.equal((screen.getByRole('button', { name: /Working/ }) as HTMLButtonElement).disabled, true);
+    assert.equal((screen.getByRole('button', { name: 'Delete' }) as HTMLButtonElement).disabled, true);
+
+    await act(async () => { releaseToggle!(); });
+    await waitFor(() => assert.ok(screen.getByText(/paused · next/)));
+    assert.equal(screen.queryByText(/active · next/), null);
+    assert.equal((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled, false);
+  });
+
+  test('after a save, Manage shows the stored schedule changed by another device', async () => {
+    const schedule = (enabled: boolean): PartnerGrantPublic['schedules'][number] => ({
+      id: 'sched-1', workRequestId: 'work-1', kind: 'draft_bill', frequency: 'daily', timeUtc: '09:00', enabled,
+      createdAt: '2026-12-22T10:00:00.000Z', updatedAt: '2026-12-22T10:00:00.000Z', lastRunAt: null, nextRunAt: '2026-12-23T09:00:00.000Z',
+    });
+    let server = [grant({ schedules: [schedule(true)] })];
+    let releaseSave: (() => void) | null = null;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || 'GET';
+      if (url.includes('/connect-ai/events')) return json({ status: 'success' });
+      if (url.endsWith(`/workspaces/${ws}/connected-apps`) && method === 'GET') return json({ status: 'success', grants: server });
+      if (url.endsWith(`/workspaces/${ws}/connected-apps`) && method === 'POST') {
+        const body = JSON.parse(String(init?.body)) as { permissions: { add?: PartnerGrantPublic['operations'] } };
+        const operations = [...server[0].operations, ...(body.permissions.add ?? [])] as PartnerGrantPublic['operations'];
+        // The save response was built before another device paused the schedule; the stored grant is paused.
+        const stale = { ...server[0], operations, schedules: [schedule(true)] };
+        server = [{ ...server[0], operations, schedules: [schedule(false)] }];
+        return new Promise<Response>(resolve => {
+          releaseSave = () => resolve(json({ status: 'success', grant: stale }));
+        });
+      }
+      return json({ status: 'error', message: `No answer for ${method} ${url}` }, 404);
+    }) as typeof fetch;
+
+    render(<ConnectAiSettings />);
+    assert.ok(await screen.findByText('ChatGPT'));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage' }));
+    fireEvent.click(screen.getByText('What it may read and prepare'));
+    fireEvent.click(screen.getByLabelText(/Tell our support/));
+    fireEvent.click(screen.getByText('Ends on, and technical details'));
+    assert.ok(screen.getByText(/active · next/));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => assert.ok(releaseSave));
+
+    await act(async () => { releaseSave!(); });
+    await waitFor(() => assert.ok(screen.getByText(/paused · next/)));
+    assert.equal(screen.queryByText(/active · next/), null);
+    assert.equal((screen.getByLabelText(/Tell our support/) as HTMLInputElement).checked, true);
+  });
+
   test('Do it without asking saves the draft abilities first, then the amount in the books currency', async () => {
     let server = [grant()];
     const calls: Array<{ method: string; body: Record<string, unknown> }> = [];

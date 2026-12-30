@@ -117,7 +117,7 @@ export default function ConnectedAppManage({ grant, workspaceId, home, busy, onS
   const [saved, setSaved] = useState(false);
   const [busyAction, setBusyAction] = useState('');
   const fresh = grant.newOperations ?? [];
-  const locked = saving || busy;
+  const locked = saving || busy || Boolean(busyAction);
   const throughApp = grant.recording?.throughApp ?? null;
   const throughAppActive = throughApp?.enabled === true && Boolean(throughApp.askAboveCents) && throughApp.currency === home;
   const offered = grant.oauthFlow === 'connection_key' ? PARTNER_KEY_OPERATIONS : PARTNER_OPERATION_NAMES;
