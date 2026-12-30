@@ -192,6 +192,26 @@ export async function openSandboxStepKeys(runner: Runner, workspaceId: string, p
   return new Set(rows.map(row => `${row.sandboxId}\u001f${row.stepId}`));
 }
 
+/**
+ * TB-18 (#2086): the drafts waiting for a person in these books **from a connected app** — the figure the review pause
+ * is measured by. A draft is one prepared batch, up to 50 steps under one draft id, and the pause counts drafts: a
+ * connection that leaves one 50-step draft has left one draft, not fifty. A person's own sandbox (or Flo's) is not a
+ * draft a connection left behind, and its steps do not hold every connection back.
+ */
+export async function waitingDraftsInBooks(runner: Runner, workspaceId: string): Promise<number> {
+  const { rows } = await runner.query<{ waiting: number }>(`
+    -- A step that names no batch is its own draft: a standalone bill proposal is saved with kind 'add' and no
+    -- submittedDraft, and counting it by its connection's sandbox made 150 proposals from one connection one draft,
+    -- so two connections' 300 passed the 200-draft pause (codex review). A batch id still groups its steps into one.
+    select count(distinct coalesce(st.preview->>'submittedDraft', 'step:' || st.id::text))::int as waiting
+    from sandbox."sandboxSteps" st
+    join sandbox.sandboxes s on s.id = st.sandbox_id
+    where s.workspace_id = $1 and s.status = 'open' and s.expires_at > statement_timestamp()
+      and ${APP_OF_DRAFT} is not null
+      and st.state in ('pending', 'needs-recheck', 'failed')`, [workspaceId]);
+  return Number(rows[0]?.waiting ?? 0);
+}
+
 export async function listOpenSandboxes(runner: Runner, workspaceId: string, personId: string): Promise<OpenSandboxSummary[]> {
   const { rows } = await runner.query<{ id: string; created_at: string; expires_at: string; pending: number; app: string | null }>(`
     select s.id, ${APP_OF_DRAFT} as app, s.created_at::text as created_at, s.expires_at::text as expires_at,

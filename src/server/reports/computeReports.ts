@@ -90,8 +90,27 @@ export function openingNetIncome(accounts: ChartAccount[], opening: OpeningCents
   return calculateNetIncome([{ id: 'opening', date: '1970-01-01', status: 'completed', lines } as unknown as Transaction], accounts, '1970-01-01', '2099-12-31', undefined).netIncome;
 }
 
-/** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
-export function computeBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], endDate: string | undefined, opening: OpeningCents | undefined, homeCurrency: string | undefined) {
+/**
+ * TB-6 (#2086): the profit of the years before this one is Retained Earnings; the profit inside the fiscal year that
+ * holds the date is this year's Net Income, the same figure the profit and loss shows for that year.
+ *
+ * Both come from the one all-time figure the balance sheet already computes, so they add back to it and the sheet
+ * still balances: only where the line between them is drawn changes.
+ */
+export function splitBalanceSheetEarnings(netIncomeAllTime: number, netIncomeThisFiscalYear: number, fiscalYearStart?: string) {
+  return {
+    retainedEarnings: netIncomeAllTime - netIncomeThisFiscalYear,
+    netIncomeThisYear: netIncomeThisFiscalYear,
+    ...(fiscalYearStart ? { fiscalYearStart } : {}),
+  };
+}
+
+/**
+ * CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's).
+ * `fiscalYearStart`: the first day of the fiscal year that holds `endDate`; with it the sheet says how much of the
+ * profit belongs to earlier years and how much to this one (the profit and loss of that year).
+ */
+export function computeBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], endDate: string | undefined, opening: OpeningCents | undefined, homeCurrency: string | undefined, fiscalYearStart?: string) {
   const end = endDate || "2099-12-31";
 
   const balances: Record<string, number> = {};
@@ -149,6 +168,17 @@ export function computeBalanceSheet(accounts: ChartAccount[], transactions: Tran
   const totalClaims = totalLiabilities + totalEquity + netIncome;
   const isBalanced = totalAssets === totalClaims;
 
+  // TB-6: this fiscal year's profit is the profit and loss of that year; the rest is what earlier years left behind.
+  // Only when the entries given reach the start of the fiscal year: a caller that was handed one day's entries (the
+  // year-end snapshot path) cannot know the year from them, and that path splits its profit from its own read.
+  const earliest = transactions.reduce((first, tx) => {
+    const day = String(tx.date || '').slice(0, 10);
+    return !isPostable(tx) || !day ? first : first === '' || day < first ? day : first;
+  }, '');
+  const split = fiscalYearStart && fiscalYearStart > '1970-01-01' && fiscalYearStart <= end && earliest !== '' && earliest <= fiscalYearStart
+    ? splitBalanceSheetEarnings(netIncome, calculateNetIncome(transactions, accounts, fiscalYearStart, end, homeCurrency).netIncome, fiscalYearStart)
+    : undefined;
+
   return {
     assets,
     liabilities,
@@ -157,6 +187,7 @@ export function computeBalanceSheet(accounts: ChartAccount[], transactions: Tran
     totalLiabilities,
     totalEquity,
     netIncome,
+    ...(split ?? {}),
     totalClaims,
     isBalanced,
     orphanedLines
@@ -468,7 +499,7 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
             transactionId: tx.id || '',
             date: tx.date || '',
             description: tx.description || '',
-            reference: line.description || '',
+            reference: (tx.reference || '').trim() || line.description || '',
             debitCents,
             creditCents,
             runningBalanceCents,

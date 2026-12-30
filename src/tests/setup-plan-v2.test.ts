@@ -14,7 +14,7 @@ import { SerialDb, runnerDependencies } from './helpers/commandTestUtils';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { CommandRefusal, runRegisteredCommand } from '../server/utils/commandExecutor';
 import { syntheticReq } from '../server/services/agentRunWorkerSupport';
-import { approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../areas/setup/server/setupPlanSave';
+import { answerPendingSetupPlan, approvePendingSetupPlan, preparePendingSetupPlan, readSetupState, saveSetupPlan, setupPlanPreviewShape } from '../areas/setup/server/setupPlanSave';
 import type { Firestore } from '../server/db/firestore';
 import { setupPlanCommandInput } from '../areas/setup/server/setupPlanCommand';
 import { newOperationsFor, PARTNER_OPERATION_RISK } from '../lib/agentPartnerContract';
@@ -312,7 +312,7 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.equal(((await readSetupState(db as unknown as Firestore, ws)) as { pending: unknown[] }).pending.length, 1);
     assert.equal(db.entries('chartAccounts').length, 0, 'nothing is saved before the yes');
     assert.equal(db.entries('billingLedgerTraces').length, 0, 'no AI credit moves');
-    const saved = await approvePendingSetupPlan(db as unknown as Firestore, { uid: owner }, ws, first.id);
+    const saved = await approvePendingSetupPlan(db as unknown as Firestore, { uid: owner }, ws, first.id, first.revision);
     assert.equal(saved.accounts, 6, 'five planned accounts and Opening Balance Equity');
     assert.equal(saved.labels, 1);
     assert.equal(saved.openingBalances, 2);
@@ -450,6 +450,90 @@ describe('one server save: connected AI first, Flo and the setup window use the 
       (error: unknown) => error instanceof CommandRefusal && error.code === 'SETUP_IN_PROGRESS',
     );
     assert.equal(db.entries('chartAccounts').length, 0, 'the second save did not start while the first still holds the lock');
+  });
+
+  test('review answers go back to the same connected AI and replace its one waiting plan without credits', async () => {
+    const db = fresh();
+    const waitingPlan = planOf({ questions: [{ ask: 'Who owns the van?', assumed: 'You do' }] });
+    const first = await preparePendingSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', plan: waitingPlan,
+    });
+    const answered = await answerPendingSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws, pendingId: first.id, uid: owner, answers: [{ ask: 'Who owns the van?', answer: 'My sister' }],
+    });
+    assert.equal(answered.id, first.id, 'answers stay on the same waiting setup');
+    const sameGrant = await readSetupState(db as unknown as Firestore, ws, { grantId: 'grant-ai' }) as { pending: Array<{ id: string; answers?: Array<{ ask: string; answer: string }> }> };
+    assert.deepEqual(sameGrant.pending[0].answers, [{ ask: 'Who owns the van?', answer: 'My sister' }], 'the same connected AI reads the answers');
+    const otherGrant = await readSetupState(db as unknown as Firestore, ws, { grantId: 'grant-other' }) as { pending: Array<{ id: string; answers?: unknown }> };
+    assert.equal(otherGrant.pending[0].answers, undefined, 'another connection does not read the answers');
+    const revisedPlan = planOf({ business: { currency: 'USD', summary: 'Sister owns the van' } });
+    await assert.rejects(
+      preparePendingSetupPlan(db as unknown as Firestore, {
+        workspaceId: ws, uid: owner, clientName: 'Other AI', grantId: 'grant-other', pendingId: first.id, plan: revisedPlan,
+      }),
+      (error: unknown) => error instanceof CommandRefusal && error.code === 'GRANT_MISMATCH',
+    );
+    const revised = await preparePendingSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', pendingId: first.id, plan: revisedPlan,
+    });
+    assert.equal(revised.id, first.id, 'the revised plan belongs to the same pending setup');
+    const stored = db.read(`setupPlanSaves/${ws}`) as { pending?: Array<{ id: string; plan: SetupPlan; answers?: unknown }> };
+    assert.equal(stored.pending?.length, 1);
+    assert.equal(stored.pending?.[0].id, first.id);
+    assert.equal(stored.pending?.[0].plan.business.summary, 'Sister owns the van');
+    assert.equal(stored.pending?.[0].answers, undefined, 'the answers are used once');
+    assert.equal(db.entries('chartAccounts').length, 0, 'nothing is saved before the person says yes');
+    assert.equal(db.entries('billingLedgerTraces').length, 0, 'no AI credits move');
+  });
+
+  test('stale approval is refused with PLAN_CHANGED when the plan revision moved on', async () => {
+    const db = fresh();
+    const first = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', plan: planOf({ business: { currency: 'USD', summary: 'Before' } }) });
+    const revised = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', pendingId: first.id, plan: planOf({ business: { currency: 'USD', summary: 'After' } }) });
+    assert.notEqual(revised.revision, first.revision, 'a changed plan gets a new revision');
+    await assert.rejects(
+      approvePendingSetupPlan(db as unknown as Firestore, { uid: owner }, ws, first.id, first.revision),
+      (error: unknown) => error instanceof CommandRefusal && error.code === 'PLAN_CHANGED' && /changed since you reviewed it/.test(error.message),
+    );
+    assert.equal(db.entries('chartAccounts').length, 0, 'the old reviewed plan is not saved silently');
+    const saved = await approvePendingSetupPlan(db as unknown as Firestore, { uid: owner }, ws, revised.id, revised.revision);
+    assert.equal(saved.labels, 0);
+  });
+
+  test('a retried revision with the same plan keeps answers saved after it', async () => {
+    const db = fresh();
+    const waitingPlan = planOf({ questions: [{ ask: 'Who owns the van?', assumed: 'You do' }] });
+    const first = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', plan: waitingPlan });
+    await answerPendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, pendingId: first.id, uid: owner, answers: [{ ask: 'Who owns the van?', answer: 'My sister' }] });
+    const retried = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', pendingId: first.id, plan: waitingPlan });
+    assert.equal(retried.revision, first.revision);
+    const stored = db.read(`setupPlanSaves/${ws}`) as { pending?: Array<{ id: string; answers?: unknown }> };
+    assert.deepEqual(stored.pending?.[0].answers, [{ ask: 'Who owns the van?', answer: 'My sister' }], 'a retried identical revision preserves newer answers');
+  });
+
+  test('a retried answer with an older revision merges and keeps newer answers', async () => {
+    const db = fresh();
+    const questions = [{ ask: 'Who owns the van?', assumed: 'You do' }, { ask: 'Which shop?', assumed: 'North' }];
+    const first = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', plan: planOf({ questions }) });
+    const revised = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', pendingId: first.id, plan: planOf({ business: { currency: 'USD', summary: 'Revised' }, questions }) });
+    await answerPendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, pendingId: first.id, uid: owner, revision: revised.revision, answers: [{ ask: 'Who owns the van?', answer: 'Newer' }] });
+    const retried = await answerPendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, pendingId: first.id, uid: owner, revision: first.revision, answers: [{ ask: 'Who owns the van?', answer: 'Older' }, { ask: 'Which shop?', answer: 'East' }] });
+    assert.deepEqual(retried.answers, [{ ask: 'Who owns the van?', answer: 'Newer' }, { ask: 'Which shop?', answer: 'East' }]);
+    const stored = db.read(`setupPlanSaves/${ws}`) as { pending?: Array<{ answers?: unknown }> };
+    assert.deepEqual(stored.pending?.[0].answers, retried.answers, 'the older retry does not wipe the newer answer');
+  });
+
+  test('a revision without oldAccounts is checked against the kept old accounts', async () => {
+    const db = fresh();
+    const oldFile = [{ name: 'Old van', type: 'asset' as const }];
+    const firstPlan = planOf({ accounts: [...accounts, { code: '1500', name: 'Van', type: 'asset' }], oldAccounts: [{ from: 'Old van', account: '1500' }] });
+    const first = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', plan: firstPlan, oldAccounts: oldFile });
+    assert.deepEqual(first.problems, []);
+    const revisedPlan = planOf({ accounts: [...accounts, { code: '1500', name: 'Van', type: 'asset' }], oldAccounts: [{ from: 'Old van', account: '5000' }] });
+    const revised = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, clientName: 'Outside AI', grantId: 'grant-ai', pendingId: first.id, plan: revisedPlan });
+    assert.ok(revised.problems.some(p => /Old van.*asset.*expense/.test(p)), 'the kept old asset catches the expense mapping');
+    const stored = db.read(`setupPlanSaves/${ws}`) as { pending?: Array<{ problems?: string[] }> };
+    assert.ok(stored.pending?.[0].problems?.some(p => /Old van.*asset.*expense/.test(p)));
   });
 
   test('a pending plan preview counts label repairs and keeps a waiting plan added by another writer', async () => {
@@ -622,7 +706,7 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     const db = fresh();
     const waiting = await preparePendingSetupPlan(db as unknown as Firestore, { workspaceId: ws, uid: owner, plan: planOf() });
     assert.equal(db.read(`workspaces/${ws}`)?.setupCompletedAt, undefined);
-    await approvePendingSetupPlan(db as unknown as Firestore, { uid: owner }, ws, waiting.id);
+    await approvePendingSetupPlan(db as unknown as Firestore, { uid: owner }, ws, waiting.id, waiting.revision);
     assert.ok(db.read(`workspaces/${ws}`)?.setupCompletedAt, 'the saved setup is complete');
   });
 
@@ -701,5 +785,52 @@ describe('one server save: connected AI first, Flo and the setup window use the 
     assert.equal(axes[0].id, 'branch');
     assert.equal(axes[0].role, 'informational');
     assert.equal(JSON.stringify(nodes).includes('logo'), false);
+  });
+
+  test('approval saves the invoice prefix from the plan and does not say it stays with the person', async () => {
+    const db = fresh();
+    const saved = await saveSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws,
+      actor: { uid: owner },
+      plan: planOf({ business: { currency: 'USD', invoiceSettings: { invoicePrefix: 'ACME-2027-' } } }),
+    });
+    assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.prefix, 'ACME-2027-');
+    assert.equal(saved.leftOut.some(line => /Invoice prefix stays/.test(line)), false);
+  });
+
+  test('approval saves the default invoice notes from the plan and does not say they stay with the person', async () => {
+    const db = fresh();
+    const saved = await saveSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws,
+      actor: { uid: owner },
+      plan: planOf({ business: { currency: 'USD', invoiceSettings: { defaultNotes: 'Thank you for your business.' } } }),
+    });
+    const stored = db.read(`workspaces/${ws}`);
+    assert.equal(stored?.defaultNotes, 'Thank you for your business.');
+    assert.equal((stored?.invoiceSettings as { defaultNotes?: string } | undefined)?.defaultNotes, 'Thank you for your business.');
+    assert.equal(saved.leftOut.some(line => /Invoice notes stay/.test(line)), false);
+  });
+
+  test('an earlier saved invoice prefix and notes stay when the plan leaves them out or blank', async () => {
+    const db = fresh();
+    const seeded = db.read(`workspaces/${ws}`)!;
+    db.seed(`workspaces/${ws}`, {
+      ...seeded,
+      invoicePrefix: 'OLD-',
+      defaultNotes: 'Keep these notes.',
+      invoiceSettings: { invoicePrefix: 'OLD-', defaultNotes: 'Keep these notes.' },
+    });
+    db.seed(`numberingSeries/${ws}_invoice`, { workspaceId: ws, type: 'invoice', prefix: 'OLD-', nextNumber: 7, padding: 4 });
+    await saveSetupPlan(db as unknown as Firestore, {
+      workspaceId: ws,
+      actor: { uid: owner },
+      plan: planOf({ business: { currency: 'USD', invoiceSettings: { invoicePrefix: '', defaultNotes: '   ' } } }),
+    });
+    const stored = db.read(`workspaces/${ws}`);
+    assert.equal(stored?.invoicePrefix, 'OLD-');
+    assert.equal(stored?.defaultNotes, 'Keep these notes.');
+    assert.deepEqual(stored?.invoiceSettings, { invoicePrefix: 'OLD-', defaultNotes: 'Keep these notes.' });
+    assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.prefix, 'OLD-');
+    assert.equal(db.read(`numberingSeries/${ws}_invoice`)?.nextNumber, 7);
   });
 });

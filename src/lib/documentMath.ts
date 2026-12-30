@@ -126,6 +126,23 @@ export function recordsClearedBaseCents(
 }
 
 /**
+ * The one open amount for an invoice or bill, used by both the invoice screen and every payment or credit check.
+ *
+ * Rule: a draft that waits for approval never reduces what is open. The screen reads the live document, and a
+ * settlement check in a sandbox reads the posted document and posted settlements (postedState.ts), so both
+ * sides always see the same figure.
+ */
+export function openAmountCents(doc: {
+  amountCents?: number;
+  amountPaidCents?: number;
+  depositCents?: number;
+}): number {
+  const total = Math.max(0, doc.amountCents || 0);
+  const paid = Math.max(0, doc.amountPaidCents || 0);
+  return Math.max(0, total - depositAppliedCents(doc) - paid);
+}
+
+/**
  * Computes remaining amount due for invoices or bills: the total less the deposit received in
  * advance and the payments and credits made.
  */
@@ -134,9 +151,7 @@ export function calculateAmountDue(doc: {
   amountPaidCents?: number;
   depositCents?: number;
 }): number {
-  const total = Math.max(0, doc.amountCents || 0);
-  const paid = Math.max(0, doc.amountPaidCents || 0);
-  return Math.max(0, total - depositAppliedCents(doc) - paid);
+  return openAmountCents(doc);
 }
 
 /** Status of a document once `paidCents` in total has been paid or credited on it. */

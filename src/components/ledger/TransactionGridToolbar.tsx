@@ -7,7 +7,7 @@ import { currentLabelColumns } from '../../lib/currentLabelColumns';
 import { useDialog } from '../../hooks/useDialog';
 
 
-import { useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Plus, Check, Layers, X, MoreHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -15,6 +15,7 @@ import { TransactionColumnLayoutControls } from './TransactionColumnLayoutContro
 import { OPTIONAL_COLUMNS } from '../../lib/transactionColumns';
 import { columnLabel } from '../../lib/columnLayout';
 import { ledgerWords } from '../../locales/areas/ledger';
+import { layoutWords } from '../../locales/areas/layout';
 import { useArea } from '../../locales/useArea';
 
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
@@ -38,7 +39,22 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
  const { entryLabels, columnLayout, setColumnWidth, moveColumn, resetColumnLayout, formId, onAction, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, selectedIds, setSelectedIds, toggleSelectAll, accounts, activeView, transactionsWithBalance, stats, totalBalancedSum, activeFilterColumn, setActiveFilterColumn, hiddenColumns, toggleColumnVisibility, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy } = model;
 
  const [moreOpen, setMoreOpen] = useState(false);
+ type BulkAction = 'lock' | 'unlock' | 'approve' | 'flag' | 'void' | 'suggest';
+ const [activeBulk, setActiveBulk] = useState<BulkAction | null>(null);
+ const activeBulkRef = useRef<BulkAction | null>(null);
+ const bulkWorking = bulkBusy || activeBulk !== null;
+ const runBulk = (action: BulkAction, task: () => unknown) => {
+   if (bulkBusy || activeBulkRef.current) return;
+   const result = task();
+   if (!result || typeof (result as PromiseLike<unknown>).then !== 'function') return;
+   activeBulkRef.current = action;
+   setActiveBulk(action);
+   const done = () => { if (activeBulkRef.current === action) { activeBulkRef.current = null; setActiveBulk(null); } };
+   void Promise.resolve(result).then(done, done);
+ };
+ const bulkLabel = (action: BulkAction, label: string, busyWord: string) => activeBulk === action ? busyWord : label;
  const journalText = useScreenText(JOURNAL_TOOLBAR_TEXT);
+ const layoutText = useArea(layoutWords);
  const { originText, label: enteredLabel } = useEntryOriginText();
  const bookCurrency = useBookCurrency();
  const canWrite = useCurrentRole() !== 'viewer';
@@ -85,6 +101,10 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
           <span data-testid="matching-records" className="whitespace-nowrap hidden xl:inline">{journalText('journal.entries', 'Entries:')} <span className={cn("font-semibold tabular-nums", stats.discrepancies > 0 ? "text-[var(--neg)]" : "text-[var(--text)]")}>{stats.count.toLocaleString(screenLocale())}</span></span>
           {totalBalancedSum === 0 && transactionsWithBalance.length > 0 && <span data-testid="books-balanced" className="whitespace-nowrap font-semibold text-[var(--pos)]">{journalText('journal.balanced', 'Balanced')}</span>}
         </div>
+        <label className="min-h-11 md:min-h-0 md:h-9 px-2.5 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] shrink-0 cursor-pointer">
+          <input type="checkbox" checked={isProMode} onChange={event => setProMode(event.target.checked)} className="w-3.5 h-3.5" />
+          <span>{layoutText('sidebar.proMode')}</span>
+        </label>
         <div className="relative shrink-0">
           <button type="button" onClick={() => setActiveFilterColumn(activeFilterColumn === 'visibility' ? null : 'visibility')} aria-expanded={activeFilterColumn === 'visibility'} aria-haspopup="dialog" aria-controls={columnsPanelId} aria-label={journalText('journal.columns', 'Columns')} title={journalText('journal.columns', 'Columns')} className={btn}>
             <Layers aria-hidden="true" size={14} /> <span className="hidden 2xl:inline">{journalText('journal.columns', 'Columns')}</span>
@@ -114,11 +134,10 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
             <div ref={moreRef} id={moreMenuId} onKeyDown={onMoreMenuKeyDown} role="menu" tabIndex={-1} aria-label={journalText('journal.moreActions', 'More actions')} className="absolute top-full mt-1 end-0 z-[150] w-60 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-lg p-1.5">
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); exportCsv(); }}>{journalText('journal.exportCsv', 'Export CSV')}</button>
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); handleExportCSV(); }}>{journalText('journal.exportAll', 'Export with all columns')}</button>
-              {canWrite && <button type="button" role="menuitem" className={menuItem} disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => { setMoreOpen(false); handleBulkSweep(); }} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.suggest', 'Suggest categories')}</button>}
+              {canWrite && <button type="button" role="menuitem" className={menuItem} disabled={bulkWorking} aria-busy={activeBulk === 'suggest' || undefined} onClick={() => { setMoreOpen(false); runBulk('suggest', handleBulkSweep); }}>{bulkLabel('suggest', journalText('journal.suggest', 'Suggest categories'), commonWords.t('working'))}</button>}
               <div role="separator" className="my-1 border-t border-[var(--line)]" />
               <button type="button" role="menuitemcheckbox" aria-checked={viewMode === 'pivot'} className={`${menuItem} option-state`} onClick={() => setViewMode(viewMode === 'pivot' ? 'grid' : 'pivot')}>{journalText('journal.pivot', 'Pivot table')} {viewMode === 'pivot' && <Check aria-hidden="true" size={14} />}</button>
               <button type="button" role="menuitemcheckbox" aria-checked={isCompactMode} className={`${menuItem} option-state`} onClick={() => setCompactMode(!isCompactMode)}>{journalText('journal.compact', 'Compact rows')} {isCompactMode && <Check aria-hidden="true" size={14} />}</button>
-              <button type="button" role="menuitemcheckbox" aria-checked={isProMode} className={`${menuItem} option-state`} onClick={() => setProMode(!isProMode)}>{journalText('journal.detail', 'More detail per row')} {isProMode && <Check aria-hidden="true" size={14} />}</button>
               <div role="separator" className="my-1 border-t border-[var(--line)]" />
               <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); onAction?.('open-command-center'); }}>{journalText('journal.commandCenter', 'Command center')} <kbd className="text-xs text-[var(--muted)]">{COMMAND_CENTER_KEYS}</kbd></button>
             </div>
@@ -139,11 +158,11 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
         <div className="flex flex-wrap items-center gap-2 p-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg">
           <span className="text-xs font-semibold text-[var(--text)] px-2">{journalText('journal.selected', '{count} selected', { count: selectedIds.size })}</span>
           <button type="button" onClick={toggleSelectAll} className={btn}>{selectedIds.size === transactionsWithBalance.length ? journalText('journal.clearAll', 'Clear all') : journalText('journal.selectAll', 'Select all')}</button>
-          <button type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => handleBulkUpdate({ isLocked: true })} className={btn} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.lock', 'Lock')}</button>
-          <button type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => handleBulkUpdate({ isLocked: false })} className={btn} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.unlock', 'Unlock')}</button>
-          <button type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => handleBulkUpdate({ status: 'approved' })} className={btn} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.approve', 'Approve')}</button>
-          <button type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => handleBulkUpdate({ status: 'flagged' })} className={btn} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.flag', 'Flag')}</button>
-          <button type="button" disabled={bulkBusy} aria-busy={bulkBusy} onClick={() => handleBulkUpdate({ status: 'void' })} className={cn(btn, 'text-[var(--neg)]')} title={bulkBusy ? commonWords.t('loading') : undefined}>{journalText('journal.void', 'Void')}</button>
+          <button type="button" disabled={bulkWorking} aria-busy={activeBulk === 'lock' || undefined} onClick={() => runBulk('lock', () => handleBulkUpdate({ isLocked: true }))} className={btn}>{bulkLabel('lock', journalText('journal.lock', 'Lock'), commonWords.t('saving'))}</button>
+          <button type="button" disabled={bulkWorking} aria-busy={activeBulk === 'unlock' || undefined} onClick={() => runBulk('unlock', () => handleBulkUpdate({ isLocked: false }))} className={btn}>{bulkLabel('unlock', journalText('journal.unlock', 'Unlock'), commonWords.t('saving'))}</button>
+          <button type="button" disabled={bulkWorking} aria-busy={activeBulk === 'approve' || undefined} onClick={() => runBulk('approve', () => handleBulkUpdate({ status: 'approved' }))} className={btn}>{bulkLabel('approve', journalText('journal.approve', 'Approve'), commonWords.t('approving'))}</button>
+          <button type="button" disabled={bulkWorking} aria-busy={activeBulk === 'flag' || undefined} onClick={() => runBulk('flag', () => handleBulkUpdate({ status: 'flagged' }))} className={btn}>{bulkLabel('flag', journalText('journal.flag', 'Flag'), commonWords.t('saving'))}</button>
+          <button type="button" disabled={bulkWorking} aria-busy={activeBulk === 'void' || undefined} onClick={() => runBulk('void', () => handleBulkUpdate({ status: 'void' }))} className={cn(btn, 'text-[var(--neg)]')}>{bulkLabel('void', journalText('journal.void', 'Void'), commonWords.t('saving'))}</button>
           <div className="flex-1" />
           <button type="button" aria-label={journalText('journal.clearSelection', 'Clear transaction selection')} onClick={() => setSelectedIds(new Set())} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg hover:bg-[var(--elevated)] text-[var(--muted)]"><X aria-hidden="true" size={14} /></button>
         </div>

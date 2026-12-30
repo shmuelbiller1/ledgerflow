@@ -658,5 +658,8 @@
   "withholdingRates.notSaved": "The rates were not saved. Try again.",
   "emailSettings.saving": "Saving…",
   "withholdingRates.adding": "Adding…",
-  "withholdingRates.removing": "Removing {name}…"
+  "withholdingRates.removing": "Removing {name}…",
+  "brandingSettings.replyToEmail": "Reply-to email address",
+  "brandingSettings.replyToEmailPlaceholder": "invoices@example.com",
+  "brandingSettings.repliesGoHere": "Replies to invoices and reminders go to this address. Leave it empty to use the owner's sign-in email."
 }

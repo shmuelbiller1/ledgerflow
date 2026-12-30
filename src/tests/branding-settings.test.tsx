@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import BrandingSettings from '../components/platform/settings/BrandingSettings';
+import { BrandingSchema } from '../lib/branding';
+import { compactBranding } from '../server/services/brandingService';
 import { useAuthStore } from '../stores/useAuthStore';
 import type { Workspace } from '../types';
 
@@ -16,6 +18,11 @@ const signIn = (uid: string, branding = {}) => useAuthStore.setState({ user: { u
 
 describe('Branding settings', () => {
   afterEach(() => cleanup());
+
+  test('a saved reply-to address is kept by compactBranding', () => {
+    const parsed = BrandingSchema.parse({ replyToEmail: 'Accounts@Example.com' });
+    assert.deepEqual(compactBranding(parsed), { replyToEmail: 'Accounts@Example.com' });
+  });
 
   test('an owner edits the footer and terms and saves them', async () => {
     signIn('owner', { footer: 'Old footer', color: '#112233' });

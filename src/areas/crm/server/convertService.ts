@@ -334,7 +334,8 @@ export async function convertDealToDocument(ctx: CommandContext, tx: Transaction
       const numberPlan = await planNumbersInTransaction(ctx.db, tx, ctx.workspaceId, 'invoice', 1, date);
       const number = numberPlan.numbers[0];
       const invoiceId = ctx.db.collection('invoices').doc().id;
-      const prepareCtx = (({ prepared: _prepared, afterCommit: _afterCommit, ...rest }) => rest)(ctx) as Omit<CommandContext, 'prepared' | 'afterCommit'>;
+      // this command makes or reuses the customer itself, in this transaction: the invoice's party is known here
+      const prepareCtx = { ...(({ prepared: _prepared, afterCommit: _afterCommit, ...rest }) => rest)(ctx), partyKnown: true } as unknown as Omit<CommandContext, 'prepared' | 'afterCommit'>;
       const draft = convertEstimateToInvoice({ ...(estData as unknown as Estimate), id: estId });
       const { id: _draftId, uid: _draftUid, workspaceId: _draftWorkspace, ...draftRest } = draft;
       void _draftId; void _draftUid; void _draftWorkspace;
@@ -470,7 +471,9 @@ export async function convertDealToDocument(ctx: CommandContext, tx: Transaction
       postingDay: date,
     };
     const parsed = invoiceCreateInput.parse(raw);
-    const { prepared: _prepared, afterCommit: _afterCommit, ...prepareCtx } = ctx;
+    // this command makes or reuses the customer itself, in this transaction: the invoice's party is known here
+    const { prepared: _prepared, afterCommit: _afterCommit, ...prepareCtx } = ctx as CommandContext & { partyKnown?: boolean };
+    (prepareCtx as { partyKnown?: boolean }).partyKnown = true;
     const plan = await invoiceCreateCommand.prepare!(prepareCtx, parsed);
     // The shared invoice handler must be the first write of the transaction: its commit reads the
     // workspace and the invoice. The counter, the customer and the links are written right after it.

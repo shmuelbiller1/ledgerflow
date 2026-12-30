@@ -15552,7 +15552,7 @@
     },
     {
       "name": "propose_workspace_scheduledwork",
-      "description": "Propose workspace.scheduledwork for review; never apply it to the live books. Turn one kind of daily work on or off: draft bills from new files, or a daily list of utility bills, bank matches, receipts or month-end steps; or recording certain bank matches without asking, up to an amount; do not use it to run the work now.\nExample input: {\"work\":\"bankMatching\",\"on\":true}\nINVALID_INPUT: The work is not one of the listed kinds, or recording matches is turned on without an amount. Choose one of the listed kinds; for recordMatches also give askAboveCents.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to change this setting.\nPERSON_ONLY: The call came from an API key. Sign in and change it in Settings → Schedule.",
+      "description": "Propose workspace.scheduledwork for review; never apply it to the live books. Turn one kind of daily work on or off: draft bills from new files, or a daily list of utility bills, bank matches, receipts or month-end steps; the daily round at a chosen time in the books time zone; or recording certain bank matches without asking, up to an amount; do not use it to run the work now.\nExample input: {\"work\":\"bankMatching\",\"on\":true}\nINVALID_INPUT: The work is not one of the listed kinds, recording matches is turned on without an amount, or the daily round is turned on without a time and day. Choose one of the listed kinds; for recordMatches also give askAboveCents, and for dailyRound give time and days.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to change this setting.\nPERSON_ONLY: The call came from an API key. Sign in and change it in Settings → Schedule.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -15564,7 +15564,8 @@
               "bankMatching",
               "receiptProcessing",
               "monthEndChecklist",
-              "recordMatches"
+              "recordMatches",
+              "dailyRound"
             ]
           },
           "on": {
@@ -15574,6 +15575,20 @@
             "type": "integer",
             "exclusiveMinimum": 0,
             "maximum": 9007199254740991
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+          },
+          "days": {
+            "minItems": 1,
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            }
           }
         },
         "required": [
@@ -15713,6 +15728,20 @@
               "type": "string"
             },
             "additionalProperties": {}
+          },
+          "defaultNotes": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "invoiceSettings": {
+            "type": "object",
+            "properties": {
+              "defaultNotes": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "additionalProperties": false
           },
           "reportNotes": {
             "type": "object",
@@ -17241,6 +17270,55 @@
         },
         "required": [
           "plan"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_workspace_setupplananswers",
+      "description": "Propose workspace.setupplananswers for review; never apply it to the live books. Store a person's answers to the questions on a connected AI's waiting setup plan so the same AI can revise it; do not use it to approve or save the plan.\nExample input: {\"pendingId\":\"setup-plan-1\",\"answers\":[{\"ask\":\"Who owns the van?\",\"answer\":\"My sister\"}]}\nINVALID_INPUT: An answer is empty, repeated, or not for a question in this plan. Send one answer for each question in the waiting plan.\nNOT_FOUND: No setup plan with that id is waiting for approval. Use the id of a waiting setup plan.\nALREADY_APPROVED: The setup plan was already approved. Start a new setup plan instead.\nPERSON_ONLY: The caller is an API key, assistant sandbox or agent grant, not a signed-in person. Sign in as the owner or accountant to answer questions.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "pendingId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "answers": {
+            "minItems": 1,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ask": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "ask",
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "pendingId",
+          "answers"
         ],
         "additionalProperties": false
       }

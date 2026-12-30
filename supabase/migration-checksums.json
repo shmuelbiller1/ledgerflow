@@ -154,7 +154,10 @@
     "20261229010000_email_inbox.sql",
     "20261229020000_email_address_aliases.sql",
     "20261229030000_search_fold_unicode_and_crm_grants.sql",
-    "20261229070000_vendor_directory_deep_masking.sql"
+    "20261229040000_revoke_trigger_function_execute.sql",
+    "20261229050000_workspace_invoice_settings.sql",
+    "20261229160000_agent_draft_usage.sql",
+    "20261229230000_vendor_directory_deep_masking.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -310,6 +313,9 @@
     "20261229010000_email_inbox.sql": "e74058f54e52c1f1e36b2bb503e900bd6aa7961e369341eb782d7889fb1d0c22",
     "20261229020000_email_address_aliases.sql": "2b44e5a9a838102ce9f0c44d44d92f8988347b5dd7bce28bf8c533bba98dfc92",
     "20261229030000_search_fold_unicode_and_crm_grants.sql": "89882403e3b9aa9e178a68f4fcaf12181e82563f1678093c81943bf9a56f1ca8",
-    "20261229070000_vendor_directory_deep_masking.sql": "1bf7f198996db2719cb6501f3cb97768b26a2341414f68434493ade68bcc9a98"
+    "20261229040000_revoke_trigger_function_execute.sql": "ee93692d2a8b23dbbb94b1ebfc7b319e09daad32d271d2c49a8a95c08e821834",
+    "20261229050000_workspace_invoice_settings.sql": "e39b2c3c1cf962ba1176247d92366c2f895c1aa9260ffde2cec6fddbfbefadfc",
+    "20261229160000_agent_draft_usage.sql": "61bce5e694f63660d539c29a21ce9ec8af3ddb303229a08bfec0406acca1a95c",
+    "20261229230000_vendor_directory_deep_masking.sql": "1bf7f198996db2719cb6501f3cb97768b26a2341414f68434493ade68bcc9a98"
   }
 }

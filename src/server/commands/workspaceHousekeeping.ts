@@ -45,7 +45,7 @@ const accountMergeFields = z.object({ fromId: id, intoId: id }).strict();
 export const accountMergeInput = identity.merge(accountMergeFields).strict();
 
 export const accountMergeCommand: CommandDefinition<typeof accountMergeInput, Record<string, unknown>> = {
-  name: 'account.merge', apiKeyScope: 'write:workspaces',
+  name: 'account.merge', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: accountMergeInput,
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input) {
@@ -75,7 +75,7 @@ export const accountMergeCommand: CommandDefinition<typeof accountMergeInput, Re
 
 export const accountMergePreviewCommand: CommandDefinition<typeof accountMergeInput, Record<string, unknown>> = {
   ...accountMergeCommand,
-  name: 'account.mergepreview', apiKeyScope: 'write:workspaces',
+  name: 'account.mergepreview', apiKeyScope: 'write:workspaces', peopleOnly: true,
   async handler(ctx, _tx, input) {
     return previewAccountMerge(ctx.db, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, fromId: input.fromId, intoId: input.intoId,
@@ -99,7 +99,7 @@ export const contactMergeInput = identity.extend({
 }).strict();
 
 export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Record<string, unknown>> = {
-  name: 'contact.merge', apiKeyScope: 'write:workspaces',
+  name: 'contact.merge', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: contactMergeInput,
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input) {
@@ -143,7 +143,7 @@ export const contactMergeCommand: CommandDefinition<typeof contactMergeInput, Re
 export const contactDeleteInput = identity.extend({ side: contactSide, id, checkOnly: optionalBool }).strict();
 
 export const contactDeleteCommand: CommandDefinition<typeof contactDeleteInput, Record<string, unknown>> = {
-  name: 'contact.delete', apiKeyScope: 'write:workspaces',
+  name: 'contact.delete', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: contactDeleteInput,
   roles: WRITERS,
   async handler(ctx, tx, input) {
@@ -287,6 +287,7 @@ export const twoStepCommand: CommandDefinition<typeof twoStepInput, Record<strin
   name: 'security.twostep', apiKeyScope: 'write:workspaces',
   input: twoStepInput,
   roles: OWNERS,
+  peopleOnly: true,
   allowPlatformAdmin: true,
   async handler(ctx, _tx, input) {
     return setRequireTwoStep(ctx.db, {
@@ -317,10 +318,11 @@ export const twoPersonCommand: CommandDefinition<typeof twoPersonInput, Record<s
   name: 'security.twoperson', apiKeyScope: 'write:workspaces',
   input: twoPersonInput,
   roles: OWNERS,
+  peopleOnly: true,
   allowPlatformAdmin: true,
   async handler(ctx, _tx, input) {
     return setTwoPersonRule(ctx.db, {
-      workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, on: input.on,
+      workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, aal: ctx.user.aal, on: input.on,
     }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {

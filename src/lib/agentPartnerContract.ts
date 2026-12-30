@@ -37,7 +37,7 @@ export const PARTNER_OPERATIONS = [
   { name: 'bills.propose', version: 1, method: 'POST', path: '/proposals/bill', write: true, description: 'Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it.' },
   { name: 'drafts.prepare', version: 1, method: 'POST', path: '/drafts', write: true, description: 'Find an action and prepare up to 50 of them. A person accepts, changes or drops each one; when the owner turned on recording alone for this connection, work inside the owner’s limits is recorded at once and the rest waits as a draft.' },
   { name: 'drafts.record', version: 1, method: 'POST', path: '/drafts/{draftId}/record', write: true, description: 'Record work this grant prepared, in two steps: prepare, then record that same work by its number. Only when the owner turned on recording what you approve in this app, inside the owner’s limits, and marked through the connection. If anything changed in between it is refused and shown again.' },
-  { name: 'setup.prepare', version: 1, method: 'POST', path: '/setup', write: true, description: 'Read what books are set up and what is missing, get the one setup instruction text, check and try a setup plan, and leave it for an owner or accountant to approve. Never saves by itself: setup always waits for a person’s yes.' },
+  { name: 'setup.prepare', version: 1, method: 'POST', path: '/setup', write: true, description: 'Read what books are set up and what is missing, get the one setup instruction text, check and try a setup plan, and leave it for an owner or accountant to approve. A waiting plan carries the person’s answers back to the same connection, and a revised plan sent with pendingId replaces that same setup. Never saves by itself: setup always waits for a person’s yes.' },
   { name: 'work.request', version: 1, method: 'POST', path: '/work-requests', write: true, description: 'Ask the consenting person to review evidence or prepare a draft bill; never decides it.' },
   { name: 'support.report', version: 1, method: 'POST', path: '/support-reports', write: true, description: 'Tell support that something is wrong, missing or unclear. Opens a support ticket the person can see; changes nothing in the books.' },
   { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence, work requests and proposal links.' },
@@ -122,7 +122,7 @@ export const PARTNER_MCP_TOOL_NAMES = [
   'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow',
   'ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report',
   'ledgerflow_explain_figure', 'ledgerflow_compare_periods', 'ledgerflow_trace_document', 'ledgerflow_check_the_books', 'ledgerflow_cash_forecast', 'ledgerflow_bank_line_suggestions',
-  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_report_problem', 'ledgerflow_list_status', 'ledgerflow_get_status', 'ledgerflow_save_progress',
+  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_daily_round', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_report_problem', 'ledgerflow_list_status', 'ledgerflow_get_status', 'ledgerflow_save_progress',
   'ledgerflow_setup_read', 'ledgerflow_setup_prepare',
   'ledgerflow_file_upload_place', 'ledgerflow_import_bank_statement',
 ] as const;
@@ -204,6 +204,9 @@ export const PARTNER_DEFAULT_BUDGET: PartnerBudget = {
   proposalsPerDay: PARTNER_BUDGET.proposalsPerDay.default,
 };
 
+/** TB-18: one row of draft counters per set of books (shared by every connection). The numbers are in partnerDraftLimits.ts. */
+export const AGENT_DRAFT_USAGE_COLLECTION = 'agentDraftUsage';
+
 export const PARTNER_PAGE_SIZE_DEFAULT = 20;
 export const PARTNER_PAGE_SIZE_MAX = 50;
 export const PARTNER_EVIDENCE_RETENTION_DAYS = 90;
@@ -232,6 +235,7 @@ export const PARTNER_ERROR_CODES = [
   'EVIDENCE_INCOMPLETE', 'EVIDENCE_ALREADY_PROPOSED', 'PROPOSAL_IN_PROGRESS', 'WORK_REQUEST_LIMIT', 'HANDOFF_ACTIVE',
   'HANDOFF_NOT_FOUND', 'HANDOFF_EXPIRED', 'HANDOFF_CLAIM_REQUIRED', 'HANDOFF_ALREADY_DECIDED',
   'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND', 'DRAFT_CHANGED', 'RECORDING_NOT_ENABLED', 'AUTOMATION_STOPPED', 'OUTSIDE_LIMITS', 'CURRENCY_REQUIRED',
+  'DRAFT_DAILY_LIMIT', 'DRAFT_MINUTE_LIMIT', 'DRAFT_REVIEW_PAUSE',
   'INTERNAL_ERROR', 'METHOD_NOT_ALLOWED', 'MCP_UNSUPPORTED_VERSION', 'MCP_METHOD_NOT_FOUND',
 ] as const;
 

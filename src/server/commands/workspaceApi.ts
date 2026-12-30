@@ -95,12 +95,17 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
     }
     const members: string[] = (Array.isArray(data.members) ? data.members as string[] : []).filter(m => m !== input.memberUid);
     const roles = { ...(data.roles || {}) }; delete roles[input.memberUid];
+    const admins = { ...((data.admins && typeof data.admins === 'object' && !Array.isArray(data.admins)) ? data.admins as Record<string, unknown> : {}) };
+    delete admins[input.memberUid];
+    const apiKeys = await tx.get(ctx.db.collection('apiKeys').where('workspaceId', '==', ctx.workspaceId).where('uid', '==', input.memberUid));
+    for (const key of apiKeys.docs) tx.delete(key.ref);
     // PR-037: a delegation must not outlive its delegator or its delegate, so drop every grant that
     // names the removed member on either side before the workspace row is written.
     const delegates = Array.isArray(data.approvalDelegates) ? data.approvalDelegates as Array<{ from: string; to: string; until: string }> : [];
     const keptDelegates = delegates.filter(d => d.from !== input.memberUid && d.to !== input.memberUid);
     tx.update(ref, {
       members, roles, approvalDelegates: keptDelegates,
+      ...(data.admins !== undefined ? { admins } : {}),
       ...(ownershipTransferredTo ? { uid: ownershipTransferredTo } : {}),
       updatedAt: new Date().toISOString(),
     });

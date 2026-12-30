@@ -16,6 +16,8 @@ import type { MailMessage } from '../server/services/mailer';
 import { parseProviderReports } from '../server/routes/emailRoutes';
 import { normalizeReminderSettings, remindersDue } from '../lib/reminders';
 import type { Firestore } from '../server/db/pgFirestore';
+import { emailInvoice } from '../server/services/documentEmailService';
+import { MemoryDb } from './helpers/commandTestUtils';
 
 describe('Email templates', () => {
   test('the workspace text wins; empty fields fall back to the default', () => {
@@ -45,6 +47,67 @@ describe('Provider reports', () => {
     assert.deepEqual(parseProviderReports({ RecordType: 'SpamComplaint', Email: 'b@x.test', MessageID: 'p1' }), [{ event: 'complaint', recipient: 'b@x.test', messageId: 'p1' }]);
     assert.deepEqual(parseProviderReports([{ event: 'bounce', email: 'c@x.test', sg_message_id: 's1.filter' }, { event: 'open', email: 'c@x.test' }]), [{ event: 'bounced', recipient: 'c@x.test', messageId: 's1' }]);
     assert.deepEqual(parseProviderReports({ hello: 'world' }), []);
+  });
+});
+
+test('remittance advice never names a bill from another workspace', async () => {
+  const { emailRemittance } = await import('../server/services/documentEmailService');
+  const db = new MemoryDb();
+  let sent: MailMessage | undefined;
+  setMailTransportForTests(async m => { sent = m; return { delivered: true, provider: 'test', messageId: 'm-remit' }; });
+  db.seed('workspaces/ws_remit', { id: 'ws_remit', uid: 'owner', members: ['owner'], roles: { owner: 'owner' }, name: 'Remit Co', currency: 'USD' });
+  db.seed('vendors/v1', { workspaceId: 'ws_remit', name: 'Paper Co', email: 'ap@paper.test' });
+  db.seed('bills/own', { workspaceId: 'ws_remit', vendorId: 'v1', number: 'OUR-1', amountCents: 100, currency: 'USD' });
+  db.seed('bills/other', { workspaceId: 'other-workspace', vendorId: 'v2', number: 'SECRET-9', amountCents: 100, currency: 'USD' });
+  try {
+    const result = await emailRemittance(db as never, {
+      id: 'p1', workspaceId: 'ws_remit', direction: 'made', contactId: 'v1', contactName: 'Paper Co', amountCents: 200, currency: 'USD', date: '2026-03-20',
+      allocations: [{ documentId: 'own', documentType: 'bill', amountCents: 100 }, { documentId: 'other', documentType: 'bill', amountCents: 100 }],
+    });
+    assert.equal(result, 'sent');
+    assert.match(String(sent?.text), /OUR-1/);
+    assert.doesNotMatch(String(sent?.text), /SECRET-9/);
+  } finally {
+    setMailTransportForTests(null);
+  }
+});
+
+describe('Invoice email delivery state', () => {
+  test('an already-recorded bounce report is kept when the final invoice state is written', async () => {
+    setMailTransportForTests(async () => ({ delivered: true, provider: 'test', messageId: 'msg_race' }));
+    const db = new MemoryDb();
+    db.seed('workspaces/ws_mail_race', {
+      id: 'ws_mail_race', uid: 'u_owner', members: ['u_owner'], roles: { u_owner: 'owner' },
+      name: 'Mail Co', currency: 'USD', timezone: 'UTC',
+    });
+    db.seed('customers/c_mail_race', { id: 'c_mail_race', workspaceId: 'ws_mail_race', name: 'Buyer', email: 'buyer@example.test' });
+    db.seed('invoices/inv_mail_race', {
+      id: 'inv_mail_race', workspaceId: 'ws_mail_race', customerId: 'c_mail_race', customerName: 'Buyer',
+      number: 'INV-1', amountCents: 1000, currency: 'USD', status: 'sent', date: '2026-12-01', dueDate: '2026-12-15',
+      metadata: { emailMessageId: 'previous-message' },
+    });
+    let injected = false;
+    const reportAt = '2026-12-29T10:00:00.000Z';
+    db.beforeTransaction = () => {
+      if (injected || !db.entries('emailEvents').some(row => row.data.event === 'sent' && row.data.messageId === 'msg_race')) return;
+      injected = true;
+      db.seed('emailEvents/report-race', {
+        id: 'report-race', workspaceId: 'ws_mail_race', documentType: 'invoice', documentId: 'inv_mail_race',
+        event: 'bounced', recipient: 'buyer@example.test', messageId: 'msg_race', timestamp: reportAt,
+      });
+    };
+    try {
+      await emailInvoice(db as never, {
+        workspaceId: 'ws_mail_race', uid: 'u_owner', invoiceId: 'inv_mail_race',
+        template: 'invoice', baseUrl: 'https://app.ledgerflow.test',
+      });
+    } finally {
+      setMailTransportForTests(null);
+    }
+    const metadata = db.read('invoices/inv_mail_race')?.metadata as Record<string, unknown>;
+    assert.equal(metadata.emailMessageId, 'msg_race');
+    assert.equal(metadata.emailState, 'bounced');
+    assert.equal(metadata.emailStateAt, reportAt);
   });
 });
 

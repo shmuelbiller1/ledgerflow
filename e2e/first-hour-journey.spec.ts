@@ -54,15 +54,19 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
       return reply;
     };
     const main = page.locator('#main-content'), dialog = page.getByRole('dialog');
-    const daily = page.getByRole('navigation', { name: 'Daily tools' });
+    const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
     // N-8 starts on a fresh Sales screen: the journey fixture seeds a sample "Acme" customer,
     // but the customer this journey creates is not there and there are no invoices to open.
     expect((await server.all('customers')).some(c => c.name === customerName), `${customerName} is not there yet`).toBe(false);
     expect(await server.all('invoices'), 'a new workspace starts with no invoices').toEqual([]);
     if (width === 390) await press(button('Open navigation menu'));
-    await press(button('Sales', daily));
-    if (width === 390) await expect(daily, 'the chosen page must not be obscured by the phone navigation').toBeHidden();
-    else await expect(daily).toBeVisible();
+    const salesTopic = nav.locator('summary').filter({ hasText: 'Sales' });
+    if (await salesTopic.locator('..').getAttribute('open') === null) {
+      await tabTo(page, salesTopic); await page.keyboard.press('Enter');
+    }
+    await press(nav.locator('[data-reorder-item="sales"]'));
+    if (width === 390) await expect(nav, 'the chosen page must not be obscured by the phone navigation').toBeHidden();
+    else await expect(nav).toBeVisible();
     await press(button('Customers', main));
     await press(button('Add Customer', main));
     await expect(dialog.locator('[name="partyName"]')).toBeFocused();
@@ -136,7 +140,11 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
     expect((await server.all('invoices'))[0].status).toBe('paid');
     await server.refresh(page);
 
-    await tabTo(page, button('Reports', width === 390 ? page.getByRole('navigation', { name: 'Phone navigation' }) : daily));
+    if (width === 390) await press(button('Open navigation menu'));
+    const find = nav.getByLabel('Find a tool');
+    await typeIn(find, 'Reports');
+    const reportsButton = nav.getByRole('navigation', { name: 'All tools', exact: true }).getByRole('button', { name: 'Reports', exact: true });
+    await tabTo(page, reportsButton);
     const [pnl] = await Promise.all([
       page.waitForResponse(res => new URL(res.url()).pathname === '/api/v1/reports/profit-and-loss' && res.request().method() === 'GET'),
       page.keyboard.press('Enter'),

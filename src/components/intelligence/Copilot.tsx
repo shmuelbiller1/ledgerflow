@@ -20,7 +20,7 @@ import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { FloMemorySettings } from './FloMemorySettings';
 import { FloMemoryOffer } from './FloMemoryOffer';
-import { safeMemoryOffer } from '../../lib/floTurn';
+import { safeDailyRoundOffer, safeMemoryOffer } from '../../lib/floTurn';
 import { parseOwnPageOffer } from '../../lib/ownPages';
 import { FloDataSettings } from './FloDataSettings';
 import { FloDraftSteps } from './FloDraftSteps';
@@ -308,7 +308,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       }
       if (!session.active) return;
       // survives a dropped connection (sleeping laptop, locked phone): the reply is fetched when the person is back
-      const sendTurn = (chatId: string) => sendFloTurn<{ status: string; answer?: string; path?: string; chatId?: string; links?: unknown; figures?: unknown; executionId?: string; recording?: unknown; memoryOffer?: unknown; ownPage?: unknown }>(
+      const sendTurn = (chatId: string) => sendFloTurn<{ status: string; answer?: string; path?: string; chatId?: string; links?: unknown; figures?: unknown; executionId?: string; recording?: unknown; memoryOffer?: unknown; ownPage?: unknown; dailyRoundOffer?: unknown }>(
         canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, requestText,
         { recent, ...(chatId ? { chatId } : {}), onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
       // A chat deleted in another tab is gone: continue the same question in a new chat and say so in one line.
@@ -327,7 +327,8 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       const recording = safeFloRecording(result.recording);
       const memoryOffer = safeMemoryOffer(result.memoryOffer);
       const ownPage = parseOwnPageOffer(result.ownPage);
-      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, ...(recording ? { recording } : {}), source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}), ...(memoryOffer ? { memoryOffer } : {}), ...(ownPage ? { ownPage } : {}) };
+      const dailyRoundOffer = safeDailyRoundOffer(result.dailyRoundOffer);
+      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, ...(recording ? { recording } : {}), source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}), ...(memoryOffer ? { memoryOffer } : {}), ...(ownPage ? { ownPage } : {}), ...(dailyRoundOffer ? { dailyRoundOffer } : {}) };
       setMessages(previous => [...previous, reply]);
       setActiveChatId(result.chatId ?? '');
       setChatsTick(t => t + 1);
@@ -469,7 +470,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       <div className="absolute inset-x-2 bottom-1.5 flex items-center gap-1">
         {canOpenDraft && <button type="button" onClick={() => setAttachOpen(open => !open)} aria-expanded={attachOpen} aria-controls={`${id}-attach`} aria-label={t('Attach a receipt or bill')} title={t('Attach a receipt or bill')} className="option-state btn-quiet btn-icon"><Paperclip aria-hidden="true" size={18} /></button>}
         <VoiceInputButton iconOnly value={question} onChange={setQuestion} language={language} disabled={busy || draftBusy || openingChat} />
-        <button type="submit" disabled={busy || draftBusy || openingChat || !question.trim()} aria-busy={busy || draftBusy || openingChat} className="btn-primary ms-auto" title={busy || draftBusy || openingChat ? commonWords.t('loading') : undefined}>{t('Send question')}</button>
+        <button type="submit" disabled={busy || draftBusy || openingChat || !question.trim()} aria-busy={busy || draftBusy || openingChat} className="btn-primary ms-auto">{busy || draftBusy || openingChat ? commonWords.t('sending') : t('Send question')}</button>
       </div>
     </div>
     {canOpenDraft && attachOpen && <div id={`${id}-attach`} data-testid="attach-notice" className="space-y-2 rounded-lg border border-[var(--line)] p-2 text-xs text-[var(--muted)]">
@@ -500,7 +501,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={sendOnEnter(event => event.currentTarget.form?.requestSubmit())} enterKeyHint="send" maxLength={2000} rows={3} disabled={draftBusy || openingChat} placeholder={t('Ask anything about your books')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />
     <div className="flex flex-wrap items-center gap-2">
       <VoiceInputButton value={question} onChange={setQuestion} language={language} disabled={busy || draftBusy || openingChat} />
-      <button type="submit" disabled={busy || draftBusy || openingChat || !question.trim()} aria-busy={busy || draftBusy || openingChat} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50" title={busy || draftBusy || openingChat ? commonWords.t('loading') : undefined}>{t('Send question')}</button>
+      <button type="submit" disabled={busy || draftBusy || openingChat || !question.trim()} aria-busy={busy || draftBusy || openingChat} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50">{busy || draftBusy || openingChat ? commonWords.t('sending') : t('Send question')}</button>
       {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] ${busy || draftBusy || openingChat ? 'pointer-events-none opacity-50' : ''}`}>
         <Paperclip aria-hidden="true" size={16} /> {t('Attach a receipt or bill')}
         <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf" disabled={busy || draftBusy || openingChat} className="sr-only"

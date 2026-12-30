@@ -103,7 +103,7 @@ test('P1.9 source: admin screens use shared button variants and paired selected 
   hasShared('src/components/platform/SystemCommandCenterView.tsx', 'btn-primary', 'btn-tonal', 'option-state');
   noOld('src/components/platform/SystemCommandCenterView.tsx', "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold", 'w-full mt-6 h-11 bg-[var(--surface)]');
   const center = source('src/components/platform/SystemCommandCenterView.tsx');
-  assert.ok((center.match(/aria-pressed=\{activeMainTab === '/g) || []).length === 5, 'all five main tabs expose their selected state');
+  assert.ok((center.match(/aria-pressed=\{activeMainTab === '/g) || []).length === 6, 'all six main tabs expose their selected state');
   selectedPair('src/components/platform/SystemCommandCenterView.tsx');
 
   hasShared('src/components/platform/SystemTelemetryPanel.tsx', 'btn-primary', 'btn-tonal', 'link-affordance');

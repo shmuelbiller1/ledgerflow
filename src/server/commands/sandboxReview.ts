@@ -9,6 +9,8 @@ import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { sandboxBatch, type SandboxBatch } from '../db/pg/sandboxBatch';
 import { boundWorkspace, clearDraft, createBinding, keepDraftOpen, draftBytes, isUnresolved, lockBinding, MAX_PENDING_STEPS, ownsOpenSandbox, saveStep, stepsOf, updateBinding, type StoredStep } from '../db/pg/sandboxReviewStore';
+import { draftLimitsInForce, draftWindows } from '../../areas/connect-ai/domain/partnerDraftLimits';
+import { AGENT_DRAFT_USAGE_COLLECTION } from '../../lib/agentPartnerContract';
 import { buildReviewPlan, planAcceptance, planSelection, summarizeAmounts, CommandRefusalLite, type AcceptanceIntent, type PlanAccount } from './sandboxReviewPlan';
 import type { DimensionDefinition } from '../../types';
 import { reportFilterLabels } from '../../lib/dimensionUtils';
@@ -129,8 +131,13 @@ async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent
     const { assertAgentGrantUsable } = await import('../auth/agentGrant');
     const grant = await assertAgentGrantUsable(db, { grantId: user.agentGrantId, workspaceId, personId: user.uid, tokenVersion: user.agentGrantVersion });
     if (intent.kind === 'add-batch') {
-      const { partnerMayPrepare } = await import('../services/agentPrepare');
-      if (!grant.operations.includes('drafts.prepare') || intent.steps.some(step => !partnerMayPrepare(step.command, grant.work))) {
+      // TB-12 (#2086): the same limits the prepare route reads, checked again on the step the app really sent
+      const { partnerMayPrepare, partnerStepRefusal } = await import('../services/agentPrepare');
+      const beyond = intent.steps
+        .map(step => ({ step, reason: partnerStepRefusal(step.command, step.input, grant.work) }))
+        .find(row => row.reason !== null);
+      if (beyond) throw new CommandRefusal(beyond.reason!, 403, 'PARTNER_CANNOT_COMMIT', { action: beyond.step.command });
+      if (!grant.operations.includes('drafts.prepare') || intent.steps.some(step => !partnerMayPrepare(step.command, grant.work, step.input))) {
         throw new CommandRefusal('This connection cannot prepare that action', 403, 'PARTNER_CANNOT_COMMIT');
       }
     }
@@ -160,14 +167,28 @@ function inputProblems(err: unknown): { fields?: Array<{ field: string; problem:
 export const MAX_BATCH_STEPS = 50;
 
 /** FLO-12: the batch's own shape checks, before anything is drafted. Pure, so it is tested on its own. */
-export function assertBatchShape(steps: readonly { command: string }[], pending: number): void {
+export function assertBatchShape(steps: readonly { command: string }[], pending: number, maxPendingSteps: number = MAX_PENDING_STEPS): void {
   if (steps.length === 0) throw new CommandRefusal('Give at least one step to draft', 400, 'SANDBOX_BATCH_EMPTY');
   if (steps.length > MAX_BATCH_STEPS) {
     throw new CommandRefusal(`Draft at most ${MAX_BATCH_STEPS} steps at once`, 400, 'SANDBOX_BATCH_TOO_LARGE', { max: MAX_BATCH_STEPS });
   }
-  if (pending + steps.length > MAX_PENDING_STEPS) {
-    throw new CommandRefusal(`This sandbox has room for ${Math.max(0, MAX_PENDING_STEPS - pending)} more unresolved steps`, 409, 'SANDBOX_STEP_LIMIT');
+  if (pending + steps.length > maxPendingSteps) {
+    throw new CommandRefusal(`This sandbox has room for ${Math.max(0, maxPendingSteps - pending)} more unresolved steps`, 409, 'SANDBOX_STEP_LIMIT');
   }
+}
+
+/**
+ * TB-18 (#2086) review: how many unresolved steps one sandbox holds. The ordinary 200 stays the rule; while a set of
+ * books' first import is running, the queue it may leave is the one the first-import allowance promised (5,000
+ * drafts), or a first import of hundreds would stop at 200 and the larger allowance would mean nothing. The number
+ * is the books' own, read from the same counters the draft limits use — never a figure a caller sends.
+ */
+async function sandboxStepCap(db: Firestore, workspaceId: string): Promise<number> {
+  const { day } = draftWindows(Date.now());
+  const stored = (await db.collection(AGENT_DRAFT_USAGE_COLLECTION).doc(workspaceId).get()).data() as { firstImportDay?: string | null } | undefined;
+  // the allowance is running only when these books claimed it *today*; a books that never drafted has the ordinary cap
+  const limits = draftLimitsInForce(stored?.firstImportDay ?? null, day);
+  return Math.max(MAX_PENDING_STEPS, limits.waitingPause);
 }
 
 /**
@@ -585,8 +606,9 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       }
     }
     let result: SandboxReview;
+    const maxPendingSteps = intent.kind === 'add' || intent.kind === 'add-batch' ? await sandboxStepCap(db, binding.workspaceId) : MAX_PENDING_STEPS;
     if (intent.kind === 'add') {
-      if (active.length >= MAX_PENDING_STEPS) throw new CommandRefusal(`This sandbox has ${MAX_PENDING_STEPS} unresolved steps`, 409, 'SANDBOX_STEP_LIMIT');
+      if (active.length >= maxPendingSteps) throw new CommandRefusal(`This sandbox has ${maxPendingSteps} unresolved steps`, 409, 'SANDBOX_STEP_LIMIT');
       await batch.draft(id, async phase => {
         const step = { id: addId, position: (all.at(-1)?.position ?? 0) + 1, command: intent.command, input: intent.input, attemptId: execution?.attemptId ?? null };
         try {
@@ -601,7 +623,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       const draftId = submittedApp ? intent.draftId : undefined;
       // the same call sent again (its answer was lost, or two copies raced for the lock): its steps are already here
       if (draftId && all.some(step => step.preview.submittedDraft === draftId)) return { result: current, callbacks };
-      assertBatchShape(intent.steps, active.length);
+      assertBatchShape(intent.steps, active.length, maxPendingSteps);
       // one overlay transaction for the whole batch: a step that cannot draft refuses the call and leaves
       // nothing behind, exactly like a single add
       await batch.draft(id, async phase => {

@@ -522,7 +522,8 @@ export const ErrorTelemetrySchema = /* @__PURE__ */ (() => z.object({
   release: z.string().max(50).optional(),
   source: z.enum(['frontend', 'backend', 'api']).default('frontend'),
   severity: z.enum(['error', 'warning', 'fatal']).default('error'),
-  metadata: optionalMetadata,
+  metadata: z.record(z.string().max(64), z.union([z.string().max(500), z.number().finite(), z.boolean(), z.null()]))
+    .refine(value => Object.keys(value).length <= 20 && JSON.stringify(value).length <= 4096, 'metadata is too large').optional(),
   ticketId: z.string().max(128).optional(),
   createdAt: optionalText
 }))();

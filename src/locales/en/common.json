@@ -177,5 +177,14 @@
   "pdfCleaned.listSeparator": ", ",
   "pdfCleaned.signature": "This PDF was signed before cleaning. The signature no longer counts.",
   "pdfCleaned.beforeSave": "If a PDF runs a program, we keep a cleaned copy and do not keep the original.",
+  "pdfCleaned.stayed": "What stayed: the pages and their text, pictures and fonts.",
+  "pdfCleaned.download": "Download cleaned copy",
+  "pdfCleaned.downloadNamed": "Download cleaned copy of {name}",
+  "approving": "Approving…",
+  "deleting": "Deleting…",
+  "refreshing": "Refreshing…",
+  "saving": "Saving…",
+  "sending": "Sending…",
+  "working": "Working…",
   "loading": "Loading…"
 }

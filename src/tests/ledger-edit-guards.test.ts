@@ -202,10 +202,12 @@ test('entry routes invoke registered commands whose handlers apply the guards', 
   assert.match(crud, /definition: withLegacyInputIdempotencyHash\(journalEditCommand\)/);
   assert.match(crud, /definition: withLegacyInputIdempotencyHash\(journalDeleteCommand\)/);
   assert.match(reverse, /definition: withLegacyInputIdempotencyHash\(journalReverseCommand\)/);
-  assert.equal((editCommand.match(/documentEntryRefusal\(/g) || []).length, 3, 'both edit branches check document ownership, including at commit');
+  // three edit branches check document ownership, including at commit: the whole transaction, the partial update of a
+  // field, and (TB-15) the partial update that names lines — which rewrites the entry and checks it again
+  assert.equal((editCommand.match(/documentEntryRefusal\(/g) || []).length, 4, 'every edit branch checks document ownership, including at commit');
   assert.equal((editCommand.match(/postedStatusRefusal\(/g) || []).length, 2);
   assert.equal((editCommand.match(/postedDeletionRefusal\(/g) || []).length, 2);
-  assert.equal((editCommand.match(/isPostedEntry\(/g) || []).length, 2, 'delete protects posted entries and partial edits keep the posted rate');
+  assert.equal((editCommand.match(/isPostedEntry\(/g) || []).length, 3, 'delete protects posted entries, partial edits keep the posted rate, and corrected lines are never written into a posted entry');
   assert.match(editCommand, /certifyRefusal\(/, 'partial edit must not certify');
   assert.match(reverseCommand, /documentEntryRefusal\(/);
   assert.match(editCommand, /before: result.before/);

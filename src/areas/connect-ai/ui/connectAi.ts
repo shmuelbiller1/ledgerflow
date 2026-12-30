@@ -18,29 +18,47 @@ export function defaultAssistantAddress(): string {
  * Counts only how many people reach each step. The server stores a coded person key and the
  * stage, never book data, an email or a workspace name. A failure never blocks the page.
  */
-export function recordConnectAiStage(workspaceId: string | null | undefined, stage: ConnectAiStage): void {
-  if (!workspaceId) return;
-  void runCommand({
+function postConnectAiStage(workspaceId: string, stage: ConnectAiStage): Promise<void> {
+  return runCommand({
     path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/connect-ai/events`,
     method: 'POST',
     body: { stage },
-  }).catch(() => undefined);
+  }).then(() => undefined);
+}
+
+export function recordConnectAiStage(workspaceId: string | null | undefined, stage: ConnectAiStage): void {
+  if (!workspaceId) return;
+  void postConnectAiStage(workspaceId, stage).catch(() => undefined);
 }
 
 export const connectAiSeenKey = (userId: string | null | undefined, _workspaceId?: string | null | undefined) =>
   `lf_connect_ai_seen_v1:${userId || 'guest'}`;
 
-/** "Seen" is sent once per person and browser. */
-export function recordConnectAiSeen(workspaceId: string | null | undefined, userId: string | null | undefined): void {
-  if (!workspaceId) return;
+const seenPending = new Map<string, Promise<void>>();
+
+/** "Seen" is sent once per person and browser, and remembered only after the server accepts it. */
+export function recordConnectAiSeen(workspaceId: string | null | undefined, userId: string | null | undefined): Promise<void> {
+  if (!workspaceId) return Promise.resolve();
   const key = connectAiSeenKey(userId, workspaceId);
   try {
-    if (localStorage.getItem(key) === 'seen') return;
-    localStorage.setItem(key, 'seen');
+    if (localStorage.getItem(key) === 'seen') return Promise.resolve();
   } catch {
     // best-effort: without browser storage the shared overview check still sends one "seen" for this visit.
   }
-  recordConnectAiStage(workspaceId, 'seen');
+  const pending = seenPending.get(key);
+  if (pending) return pending;
+  const request = postConnectAiStage(workspaceId, 'seen')
+    .then(() => {
+      try {
+        localStorage.setItem(key, 'seen');
+      } catch {
+        // best-effort: without browser storage the count is still sent.
+      }
+    })
+    .catch(() => undefined)
+    .finally(() => { seenPending.delete(key); });
+  seenPending.set(key, request);
+  return request;
 }
 
 const dismissalKey = (userId: string | null | undefined, workspaceId: string | null | undefined) =>

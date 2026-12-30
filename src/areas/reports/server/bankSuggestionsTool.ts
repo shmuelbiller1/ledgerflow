@@ -63,6 +63,7 @@ const REASON_WORDS: Record<AskReason, string> = {
   undone: 'The line was recorded alone before and taken back.',
   notApproved: 'The bill waits for approval that nobody has given.',
   tooMany: 'Some rows were not read; "nothing else fits" cannot be said.',
+  unmatched: 'The line does not fit an open invoice or bill and no approved rule covers it.',
 };
 
 export async function runBankLineSuggestions(db: Firestore, ctx: BooksToolsContext, input: BankLineSuggestionsInput = {}): Promise<BankSuggestionsAnswer> {

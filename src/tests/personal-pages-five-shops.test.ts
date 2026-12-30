@@ -14,7 +14,7 @@ import {
 import { offerPageFromInput, parseOwnPageOffer } from '../areas/reports/domain/personalPages/offer';
 import { offerPageInput } from '../areas/reports/domain/personalPages/offer';
 import {
-  ALDER_UNITS, FIVE_SHOPS, FIVE_SHOPS_PAGE, PROJECT_PAGE, fiveShopsBooks, type FiveShopsBooks,
+  ALDER_UNITS, FIVE_SHOPS, FIVE_SHOPS_PAGE, PROJECT_PAGE, fiveShopsBooks, fiveShopsPage, type FiveShopsBooks,
 } from './helpers/fiveShops';
 import { MemoryDb } from './helpers/commandTestUtils';
 
@@ -67,6 +67,15 @@ function paramsOf(path: string): Record<string, string> {
 
 const rowAmount = (output: { readonly rows: ReadonlyArray<{ id: string; cells: Record<string, unknown> }> }, id: string) =>
   output.rows.find(row => row.id === id)?.cells.amountCents;
+
+test('the sample page keeps its default names, and only an empty field falls back', () => {
+  const empty = fiveShopsPage({ name: '  ', shop: '', when: '', compare: ' ' });
+  assert.equal(empty.name, 'My shops');
+  assert.deepEqual(empty.choices.map(choice => choice.name), ['Shop', 'When', 'Compare with']);
+  const named = fiveShopsPage({ name: 'החנויות שלי', shop: 'חנות', when: 'מתי', compare: 'השוואה עם' });
+  assert.equal(named.name, 'החנויות שלי');
+  assert.deepEqual(named.choices.map(choice => choice.name), ['חנות', 'מתי', 'השוואה עם']);
+});
 
 for (const currency of ['USD', 'JPY', 'KWD'] as const) {
   test(`five shops in ${currency}: electricity, sales, profit and unpaid bills match the official reports`, async () => {

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import type { Firestore } from '../server/db/pgFirestore';
 import { AccountDeletionBlocked, deleteAccount, planAccountDeletion, withoutMember } from '../server/services/accountDeletionService';
+import { MemoryDb } from './helpers/commandTestUtils';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 
@@ -26,8 +27,9 @@ describe('Account deletion plan', () => {
     assert.deepEqual(plan.blocked, [{ id: 'shared', name: 'Shared books', otherMembers: 1 }]);
   });
 
-  test('leaving hands the workspace to another owner and removes delegations involving the deleted person', () => {
+  test('leaving hands the workspace to another owner and removes delegations and legacy admin flags involving the deleted person', () => {
     assert.deepEqual(withoutMember('me', { uid: 'me', members: ['ann', 'me'], roles: { ann: 'owner', me: 'owner' } }), { roles: { ann: 'owner' }, members: ['ann'], uid: 'ann' });
+    assert.deepEqual(withoutMember('me', { uid: 'boss', members: ['me'], roles: { me: 'viewer' }, admins: { me: true, boss: true } }), { roles: {}, members: [], admins: { boss: true } });
     assert.deepEqual(withoutMember('me', { uid: 'boss', members: ['me'], roles: { me: 'viewer' } }), { roles: {}, members: [] });
     assert.deepEqual(withoutMember('me', {
       uid: 'boss',
@@ -44,6 +46,22 @@ describe('Account deletion plan', () => {
       approvalDelegates: [{ from: 'boss', to: 'staff', until: '2099-12-31' }],
     });
   });
+});
+
+test('deleting an account removes its API keys and legacy admin flags', async () => {
+  const db = new MemoryDb();
+  db.seed('workspaces/w1', { uid: 'me', name: 'Solo', members: ['me'], roles: { me: 'owner' }, admins: { me: true } });
+  db.seed('workspaces/w2', { uid: 'boss', name: 'Team', members: ['me'], roles: { me: 'viewer' }, admins: { me: true, boss: true } });
+  db.seed('apiKeys/k1', { workspaceId: 'w1', uid: 'me' });
+  db.seed('apiKeys/k2', { workspaceId: 'w2', uid: 'me' });
+  db.seed('apiKeys/k3', { workspaceId: 'w2', uid: 'boss' });
+  const result = await deleteAccount(db as never, { uid: 'me' }, async () => {});
+  assert.deepEqual(result.scheduledForDeletion, ['w1']);
+  assert.deepEqual(result.left, ['w2']);
+  assert.equal(db.read('apiKeys/k1'), undefined);
+  assert.equal(db.read('apiKeys/k2'), undefined);
+  assert.ok(db.read('apiKeys/k3'));
+  assert.deepEqual(db.read('workspaces/w2')?.admins, { boss: true });
 });
 
 describe('Account deletion (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
