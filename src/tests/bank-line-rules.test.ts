@@ -1,8 +1,8 @@
 /** Which bank lines an approved rule may record alone (docs/PLAN.md §20): nearly every case is one that must still ask. */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { matchLinesByRules, ruleApprovedBy, ruleCannotRecordAlone, ruleTerms, type RuledInput } from '../lib/bankLineRules';
-import type { WaitingBankLine } from '../lib/bankLineMatches';
+import { matchLinesByRules, ruleApprovedBy, ruleCannotRecordAlone, ruleTerms, type RuledInput } from '../areas/banking/domain/bankLineRules';
+import type { WaitingBankLine } from '../areas/banking/domain/bankLineMatches';
 import type { AutoRule, ChartAccount } from '../types';
 
 const W = 'books-1';

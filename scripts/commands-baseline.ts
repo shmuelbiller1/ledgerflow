@@ -87,10 +87,19 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   // src/tests/section-f-manifest-postgres.test.ts. `freezeNamedWorkspaceManifests` and
   // `approveNamedWorkspaceManifests` are the F09 named-workspace loop over that same manifest door;
   // they are covered by src/tests/section-gh-named-approval-postgres.test.ts.
+  // `runRoundForWorkspace` is the daily-round workflow door (src/areas/assistant/server/dailyRound.ts):
+  // its steps write through the existing services and command doors, and its stored step/lease record
+  // keeps a resumed round from repeating finished work. The screen route and connected-AI tool only start
+  // or resume that same workflow; they do not write book records themselves.
   const commandRunners = new Set(['executeCommand', 'executeLegacyCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
     'freezeReviewManifest', 'approveManifestGroup', 'freezeNamedWorkspaceManifests', 'approveNamedWorkspaceManifests',
     'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
-    'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused', 'materializeStagedRun']);
+    'recordConnectAiEvent', 'runRoundForWorkspace',
+    'startEvidenceIntakeRun', 'cancelAgentRun', 'setAgentRunPaused', 'materializeStagedRun',
+    // Setup part 1: the one server save and its pending-plan door. They run every book change through the ordinary
+    // commands under the caller's own role, remember finished steps and write only the private setupPlanSaves row;
+    // the route itself chooses no account, rule or entry. See src/areas/setup/server/setupPlanSave.ts.
+    'saveSetupPlan', 'preparePendingSetupPlan', 'approvePendingSetupPlan']);
   const visit = (child: ts.Node) => {
     if (ts.isCallExpression(child) && commandRunners.has(callName(child) || '')) found = true;
     if (!found) ts.forEachChild(child, visit);
@@ -116,6 +125,10 @@ export interface PostRouteException {
 }
 
 export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
+  {
+    file: 'src/server/routes/setupPlanRoutes.ts', route: '/check',
+    why: 'Checks and tries a setup plan and previews label repairs in memory: problems, where real lines would go and one report cut by the labels. It saves nothing; the one server save runs only after the person says yes on /save or /pending/:pendingId/approve.',
+  },
   {
     file: 'src/server/routes/setupPlanRoutes.ts',
     route: '/',
@@ -150,12 +163,19 @@ export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
   },
   {
     file: 'src/server/routes/agentRoutes.ts',
+    route: '/books/tools/:tool',
+    why: 'The six explain-the-books read tools: an outside assistant asks for an explanation, comparison, document trace, '
+      + 'books health check, cash forecast or bank-line suggestions. It is posted because account and label lists do not '
+      + 'fit in a link. Every tool runs under the books.read grant through the shared read checks and writes nothing.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts',
     route: '/actions/find',
     why: 'An outside assistant looks up which actions it may prepare and their input (#1470 E12). It searches the '
       + 'list of commands in memory; no book record is read or written.',
   },
   {
-    file: 'src/server/routes/transactions/reconcileRoutes.ts',
+    file: 'src/areas/banking/routes/reconcileRoutes.ts',
     route: '/reconciliation/match',
     why: 'Suggests which uncleared entry an outside bank line matches, by amount, date and text. It '
       + 'reads the workspace and answers suggestions; nothing is marked, written or audited, so a '
@@ -286,6 +306,18 @@ export const PROVIDER_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
     file: 'src/server/routes/authRoutes.ts',
     route: '/api/v1/auth/password-sign-in',
     why: 'S-13 (#945) provider password-grant session start: exchanges credentials with Supabase GoTrue without accepting caller-supplied UIDs, records server-verified failed_login audit events for burst alerting, and never writes any workspace or book record.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts', route: '/files/uploads',
+    why: 'Connected-app hand-in place: returns a one-time upload path and stores no file or book record. It is an external app handshake; the file bytes themselves are taken only by the content route below.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts', route: '/files/uploads/:uploadId/content',
+    why: 'Connected-app raw file hand-in: the route must parse raw bytes itself with the 4.4 MB cap, then the service stores one document and checks plan storage and duplicates. A JSON command cannot own the raw-body boundary.',
+  },
+  {
+    file: 'src/server/routes/agentRoutes.ts', route: '/bank-import',
+    why: 'Connected-app bank statement hand-in: reads the already-uploaded statement and runs the existing bank import command (journal.bulk) for each line with its duplicate checks. The outer call is a provider-facing wrapper, not a second book write.',
   },
 ];
 

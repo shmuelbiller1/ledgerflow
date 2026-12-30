@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {
   FORM_856_CSV_HEADERS, form856CsvRows, form856Notes, form856Rows, form856Summary, form856Year, isForm856Payment,
   type Form856Payment,
-} from '../lib/tax/form856';
+} from '../areas/tax/domain/tax/form856';
 
 const payments: Form856Payment[] = [
   { id: 'p1', date: '2026-03-10', direction: 'made', contactId: 'v1', contactName: 'Alpha Ltd', contactTaxId: '511111111', amountCents: 118_000, vatCents: 18_000, withheldCents: 30_000, withholdingRatePercent: 30, withholdingCertificate: 'A-1' },

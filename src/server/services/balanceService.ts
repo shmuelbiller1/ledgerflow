@@ -29,7 +29,7 @@ import { grossMarginByItemGroup, monthsBetween } from '../../lib/grossMarginByGr
 import { expenseChartLeaves, invoicePaymentPoints, type ExpenseChartLeaf } from '../../lib/chartExploration';
 import { spreadWaterfall, type SpreadSide, type Waterfall } from '../../lib/spreadWaterfall';
 import { registrationThresholdWatch, type RegistrationThresholdWatch } from '../../lib/registrationThresholdWatch';
-import type { TaxProfiles } from '../../lib/tax/profile';
+import type { TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import type { FactSources } from '../../lib/rules/facts';
 import { purchaseTrendsByVendor, salesTrends, type TrendRow } from '../../lib/documentTrends';
 import { profitabilityLines, type ProfitabilityBy, type ProfitabilityInput, type ProfitabilityLine } from '../../lib/profitabilityLines';

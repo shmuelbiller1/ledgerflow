@@ -39,6 +39,7 @@
   "constructionActions.service": "{name} בשימוש",
   "constructionActions.to": "אל {name}",
   "constructionActions.undoPlacingService": "ביטול ההפעלה",
+  "constructionActions.saving": "שומר…",
   "constructionActions.usefulLifeYears": "אורך חיים שימושי (שנים)",
   "constructionActions.valueEnd": "הערך בסוף",
   "constructionActions.whatOptional": "עבור מה (לא חובה)",

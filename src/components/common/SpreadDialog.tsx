@@ -13,6 +13,7 @@ import type { ChartAccount } from '../../types';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 const inputClass = 'w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
@@ -181,14 +182,14 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
           </label>
         </div>
         {problem ? (
-          <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>
+          <p role="alert" className="text-xs text-[var(--neg)]">{serverAnswer(problem)}</p>
         ) : (
           <p className="text-sm" aria-live="polite">
             {t(plan[plan.length - 1].amountCents !== plan[0].amountCents ? 'spreadDialog.monthLast' : 'spreadDialog.month', { amount: formatCurrency(plan[0].amountCents, currency), date: formatDate(plan[0].date), date2: formatDate(plan[plan.length - 1].date), amount2: formatCurrency(plan[plan.length - 1].amountCents, currency) })}
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <button type="button" onClick={guardedClose} className="px-3 py-2 text-sm text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
+          <button type="button" onClick={guardedClose} className="px-3 py-2 text-sm text-[var(--muted)] link-affordance">{t('mergePartyDialog.cancel')}</button>
           <button type="submit" disabled={Boolean(problem) || busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
             {busy ? t('spreadDialog.spreading') : t('spreadDialog.spread')}
           </button>

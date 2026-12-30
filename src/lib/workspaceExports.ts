@@ -1,20 +1,20 @@
 import { byCodeUnit } from './codeUnitOrder';
 /** E-17: guarded human-review worksheet for recorded Israeli withholding; not filing-ready. */
-export { form856ReviewExport, FORM_856_REVIEW_HEADERS } from './tax/form856ReviewExport';
+export { form856ReviewExport, FORM_856_REVIEW_HEADERS } from '../areas/tax/domain/tax/form856ReviewExport';
 
 /**
  * PLAN §10: the filings each entity owes for a year. Reachable here until AI #2's C-58 filings calendar uses it.
  */
-export { entityFilings } from './tax/entityFilings';
+export { entityFilings } from '../areas/tax/domain/tax/entityFilings';
 /**
  * PLAN US-3: a US state sales tax return per permit. Reachable here until AI #2's C-59 return screen uses it.
  */
-export { usSalesTaxReturn } from './tax/usSalesTaxReturn';
+export { usSalesTaxReturn } from '../areas/tax/domain/tax/usSalesTaxReturn';
 /**
  * E-15: EU/UK VAT number pattern previews and masked nonblocking warnings.
  * They do not check VIES/HMRC registration or change live tax calculation.
  */
-export { checkVatNumber, vatFormatWarning, maskVatNumber, VAT_COUNTRIES, VAT_COUNTRY_FORMATS } from './tax/vatNumberFormat';
+export { checkVatNumber, vatFormatWarning, maskVatNumber, VAT_COUNTRIES, VAT_COUNTRY_FORMATS } from '../areas/tax/domain/tax/vatNumberFormat';
 /**
  * E-16: read-only USPS region and ZIP+4 recognition; never proof of tax
  * jurisdiction or deliverable address. Needs authoritative geocoding/lookup.
@@ -31,20 +31,20 @@ export {
   formatUsTaxIdForInput,
   maskUsTaxId,
   usTaxIdWarning,
-} from './tax/usTaxIdFormat';
+} from '../areas/tax/domain/tax/usTaxIdFormat';
 
 /**
  * E-13: local Israeli identity/company-number format warnings only.
  * Read-only; does not query a registry, collect a taxpayer ID or block saving.
  * Claude owns the customer/vendor PartyModal wiring.
  */
-export { checkIsraeliIdentifier, israeliIdentifierWarning } from './tax/israeliIdentifiers';
+export { checkIsraeliIdentifier, israeliIdentifierWarning } from '../areas/tax/domain/tax/israeliIdentifiers';
 /**
  * E-12: pure Israeli document-title classification for explicitly issued,
  * reviewed documents only. Not wired to issuance, numbering, VAT posting,
  * allocations or tax returns until Claude supplies the issuance evidence.
  */
-export { classifyIsraeliDocument, israeliDocumentTitle } from './tax/israeliDocumentTypes';
+export { classifyIsraeliDocument, israeliDocumentTitle } from '../areas/tax/domain/tax/israeliDocumentTypes';
 
 /**
  * PLAN §10: the rule graph (facts from every dimension, dated rules that accumulate, override or exclude, evidence).
@@ -62,42 +62,42 @@ export { taxRulePacks, allTaxRules, unmappedTaxRows, taxRulePackProblems } from 
  * A-22 / PLAN US-1: the US state sales-tax table (base rate, shipping treatment, sourcing) and the
  * `RateTables['US-XX']` entry `resolveLineTax` uses. Rate tables only: nothing here posts or files.
  */
-export { US_STATE_SALES_TAX, stateSalesTaxRate, stateSalesTaxRows, shippingTreatment, usStateSalesTaxRateTable, usShippingIsTaxable, NO_STATE_SALES_TAX, US_SALES_TAX_STATES } from './tax/usStateSalesTax';
+export { US_STATE_SALES_TAX, stateSalesTaxRate, stateSalesTaxRows, shippingTreatment, usStateSalesTaxRateTable, usShippingIsTaxable, NO_STATE_SALES_TAX, US_SALES_TAX_STATES } from '../areas/tax/domain/tax/usStateSalesTax';
 /**
  * A-24…A-26 / PLAN step 4: Canada's GST/HST/PST, the EU's 27 VAT rates and the UK's VAT rates as
  * dated rows with sources; each plugs into `resolveLineTax` as its own RateTable.
  */
-export { CA_SALES_TAX, canadaSalesTaxRateTable, canadaVatComponents, canadaCombinedRate } from './tax/caSalesTax';
-export { EU_VAT_RATES, euVatStandardRate, euVatReducedRows, euVatRateTable } from './tax/euVat';
-export { UK_VAT_RATES, ukVatStandardRate, ukVatZeroRow, ukVatRateTable } from './tax/ukVat';
+export { CA_SALES_TAX, canadaSalesTaxRateTable, canadaVatComponents, canadaCombinedRate } from '../areas/tax/domain/tax/caSalesTax';
+export { EU_VAT_RATES, euVatStandardRate, euVatReducedRows, euVatRateTable } from '../areas/tax/domain/tax/euVat';
+export { UK_VAT_RATES, ukVatStandardRate, ukVatZeroRow, ukVatRateTable } from '../areas/tax/domain/tax/ukVat';
 /**
  * A-29 / PLAN IL-1: Israel's special VAT areas (Eilat's free-trade zone, the export areas,
  * duty-free) as dated rows, and the IL rate table that answers 0 there.
  */
-export { IL_VAT_SPECIAL_AREAS, ilVatAreaRow, isIlZeroArea, ilVatRateTable } from './tax/ilVat';
+export { IL_VAT_SPECIAL_AREAS, ilVatAreaRow, isIlZeroArea, ilVatRateTable } from '../areas/tax/domain/tax/ilVat';
 /**
  * PLAN §6: tax code suggestions that learn from history, and unusual-code flags. Reachable here until AI #2's C-46 panel uses them.
  */
-export { suggestTaxCode, unusualTaxCode } from './tax/taxSuggestions';
+export { suggestTaxCode, unusualTaxCode } from '../areas/tax/domain/tax/taxSuggestions';
 /**
  * PLAN IL-3: Israel's VAT report figures per registration. The C-40 Israel VAT Report screen imports
  * `tax/ilVatReturn` directly; this re-export keeps the pure helper in the reachable exports inventory.
  */
-export { israelVatReturn } from './tax/ilVatReturn';
+export { israelVatReturn } from '../areas/tax/domain/tax/ilVatReturn';
 /**
  * E-9: opt-in historical fixture formatter, deliberately NOT a filing workflow.
  * Re-export from an application-reachable, read-only exports module so the
  * repository's import/reachability guards can verify the draft stays connected.
  * No production download or tax submission action uses this formatter.
  */
-export { buildPcn874FixtureDraft as buildHistoricalPcn874Draft } from './tax/pcn874Draft';
+export { buildPcn874FixtureDraft as buildHistoricalPcn874Draft } from '../areas/tax/domain/tax/pcn874Draft';
 /**
  * E-10: historical/year-specific US 1099 review helpers, intentionally not IRIS,
  * printable IRS form output, or an automatic tax filing workflow.
  * The existing workspace export path reaches this pure preview utility, while
  * users must still obtain complete verified payment / W-9 data before filing.
  */
-export { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from './tax/us1099Preview';
+export { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from '../areas/tax/domain/tax/us1099Preview';
 /**
  * E-11: read-only state/local rate table staging helpers, not a tax calculator.
  * Exposed from an application-reachable export module for preview/integration
@@ -111,7 +111,7 @@ export {
   parseNewYorkLocalRates,
   parseWashingtonLocalRates,
   parseColoradoLocalRates,
-} from './tax/stateLocalRateImporters';
+} from '../areas/tax/domain/tax/stateLocalRateImporters';
 
 import type {ChartAccount,Transaction} from '../types';
 import {isPostable,lineAmount,isCashAccount} from './txFilters';
@@ -194,7 +194,7 @@ export { ESTIMATE_FREQUENCIES, estimateValidityDays, estimateDraftsDue, nextEsti
 /** A-21 (CF-07): comment threads on a record — who, when, ten-minute own-edit, @mentions. */
 export { COMMENT_EDIT_WINDOW_MS, COMMENT_MAX_LENGTH, commentProblem, commentEditProblem, newThreadComment, editedThreadComment, threadComments, threadParticipants, commentWhen } from './commentThreads';
 /** A-23 (PLAN IL-5): the yearly withholding report (Form 856) over recorded vendor payments. */
-export { FORM_856_CSV_HEADERS, form856Year, isForm856Payment, form856Rows, form856Summary, form856Notes, form856CsvRows } from './tax/form856';
+export { FORM_856_CSV_HEADERS, form856Year, isForm856Payment, form856Rows, form856Summary, form856Notes, form856CsvRows } from '../areas/tax/domain/tax/form856';
 /** A-33 (Q-03): serial and lot numbers on document lines and the serial lookup. */
 export { SERIAL_LOOKUP_CSV_HEADERS, normalizeSerial, lineSerials, serialAlreadyUsed, serialProblem, withSerial, withoutSerial, serialsForItem, findSerial, lotRows, duplicateSerials, serialLookupCsvRows } from './serialNumbers';
 /** A-35 (CC-03): a proposal's sections, optional items and one-page text. */
@@ -208,7 +208,7 @@ export { CUSTOM_FIELD_CSV_HEADERS, customFieldProblem, fieldValueProblem, coerce
  * A-28 / PLAN US-1: when each state's sales-tax return is usually due (a planning table with the
  * state's department as source) and the following-month due date, weekends moved to Monday.
  */
-export { US_FILING_CALENDAR, US_FILING_CALENDAR_STATES, NO_STATE_FILING, filingCalendarRow, hasNoStateFiling, filingDueDate, filingCalendarProblems } from './tax/usFilingCalendar';
+export { US_FILING_CALENDAR, US_FILING_CALENDAR_STATES, NO_STATE_FILING, filingCalendarRow, hasNoStateFiling, filingDueDate, filingCalendarProblems } from '../areas/tax/domain/tax/usFilingCalendar';
 
 /**
  * AI #3 (Arena) A-46 to A-80 libraries, kept reachable from the app. Each is a pure function over
@@ -234,10 +234,10 @@ export { readPriceListCsv, planPriceListImport, parseMoneyCents } from './priceL
  * The matching rule packs (caFilingPack, euReverseChargePack, ukSchemesPack, usUseTaxPack) are
  * registered in `taxRulePacks()` and exported from `./rules/packs/index` above.
  */
-export { CA_FILING_CALENDAR, CA_FILING_TAXES, CA_GST_HST_BANDS, caFilingRows, caFilingBandFor, caFilingCalendarProblems } from './tax/caFilingCalendar';
-export { UK_FRS_CATEGORIES, UK_VAT_SCHEME_THRESHOLDS, UK_FRS_FIRST_YEAR_DISCOUNT_POINTS, ukFrsCategory, ukFrsPercent, ukSchemeProblems } from './tax/ukVatSchemes';
-export { USE_TAX_STATES, USE_TAX_CSV_HEADERS, reviewUseTax, reviewUseTaxCsvRows } from './tax/usUseTax';
-export { US_EXEMPTION_CERTIFICATE_TYPES, SST_MEMBER_STATES, SST_MEMBER_ROW, CERTIFICATE_TYPE_IDS, certificateAcceptance, exemptionCertificateType, certificateTypeName, exemptionCertificateProblems } from './tax/usExemptionCertificates';
-export { ilImportServicesPack, importBillsReview, importBillsCsvRows, vendorCountryOf, IMPORT_BILLS_CSV_HEADERS } from './tax/ilImportServices';
-export { IL_VAT_REPORT_FREQUENCY, IL_BIMONTHLY_TURNOVER_CEILING_CENTS, assignedFrequency, frequencyCheck, ilVatFrequencyPack, ilVatFrequencyProblems } from './tax/ilVatFilingFrequency';
+export { CA_FILING_CALENDAR, CA_FILING_TAXES, CA_GST_HST_BANDS, caFilingRows, caFilingBandFor, caFilingCalendarProblems } from '../areas/tax/domain/tax/caFilingCalendar';
+export { UK_FRS_CATEGORIES, UK_VAT_SCHEME_THRESHOLDS, UK_FRS_FIRST_YEAR_DISCOUNT_POINTS, ukFrsCategory, ukFrsPercent, ukSchemeProblems } from '../areas/tax/domain/tax/ukVatSchemes';
+export { USE_TAX_STATES, USE_TAX_CSV_HEADERS, reviewUseTax, reviewUseTaxCsvRows } from '../areas/tax/domain/tax/usUseTax';
+export { US_EXEMPTION_CERTIFICATE_TYPES, SST_MEMBER_STATES, SST_MEMBER_ROW, CERTIFICATE_TYPE_IDS, certificateAcceptance, exemptionCertificateType, certificateTypeName, exemptionCertificateProblems } from '../areas/tax/domain/tax/usExemptionCertificates';
+export { ilImportServicesPack, importBillsReview, importBillsCsvRows, vendorCountryOf, IMPORT_BILLS_CSV_HEADERS } from '../areas/tax/domain/tax/ilImportServices';
+export { IL_VAT_REPORT_FREQUENCY, IL_BIMONTHLY_TURNOVER_CEILING_CENTS, assignedFrequency, frequencyCheck, ilVatFrequencyPack, ilVatFrequencyProblems } from '../areas/tax/domain/tax/ilVatFilingFrequency';
 

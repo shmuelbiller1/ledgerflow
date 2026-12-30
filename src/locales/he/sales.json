@@ -17,6 +17,7 @@
   "customerPortalLink.makeNewLinkOldOne": "ליצור קישור חדש? הקודם יפסיק לפעול.",
   "customerPortalLink.makePortalLink": "יצירת קישור לפורטל",
   "customerPortalLink.making": "יוצר…",
+  "customerPortalLink.working": "בתהליך…",
   "customerPortalLink.newLink": "קישור חדש",
   "customerPortalLink.newLinkMadeCopiedOld": "נוצר קישור חדש והוא הועתק; הקודם כבר לא פועל",
   "customerPortalLink.newLinkMadeCopyBelow": "נוצר קישור חדש (העתיקו אותו למטה); הקודם כבר לא פועל",
@@ -509,5 +510,9 @@
   "invoiceRecordPage.emailUnknownItArrived": "הוא הגיע",
   "invoiceRecordPage.emailUnknownWorking": "שומר…",
   "invoiceRecordPage.emailUnknownCleared": "המייל שוחרר. אפשר לאשר אותו שוב.",
-  "invoiceRecordPage.emailUnknownFailed": "מצב המייל לא השתנה. בדקו את הראיות ונסו שוב."
+  "invoiceRecordPage.emailUnknownFailed": "מצב המייל לא השתנה. בדקו את הראיות ונסו שוב.",
+  "invoiceRecordPage.emailState": "מייל",
+  "invoiceRecordPage.emailState.sent": "נשלח",
+  "invoiceRecordPage.emailState.arrived": "הגיע",
+  "invoiceRecordPage.emailState.bounced": "הוחזר"
 }

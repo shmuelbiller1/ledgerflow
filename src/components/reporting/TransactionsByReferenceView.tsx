@@ -65,7 +65,7 @@ export const TransactionsByReferenceView: React.FC<{ startDate?: string; endDate
       key: 'description',
       header: reportText('r.description', 'Description'),
       render: (r) => (
-        <button type="button" onClick={() => openRecord({ type: 'transaction', id: r.transactionId })} className="text-left hover:underline">
+        <button type="button" onClick={() => openRecord({ type: 'transaction', id: r.transactionId })} className="text-left link-affordance">
           {r.description || reportText('r.no-description', '(no description)')}
         </button>
       ),

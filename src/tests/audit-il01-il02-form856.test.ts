@@ -10,9 +10,9 @@
  */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { form856Rows, form856Summary } from '../lib/tax/form856';
-import { form856ReviewExport, type Form856ReviewPayment } from '../lib/tax/form856ReviewExport';
-import { form856AuthorityPayees } from '../lib/tax/form856AuthorityCsv';
+import { form856Rows, form856Summary } from '../areas/tax/domain/tax/form856';
+import { form856ReviewExport, type Form856ReviewPayment } from '../areas/tax/domain/tax/form856ReviewExport';
+import { form856AuthorityPayees } from '../areas/tax/domain/tax/form856AuthorityCsv';
 import { auditDbValid, startAuditApp, type ChartAcc } from './helpers/auditTestApp';
 
 const accounts: ChartAcc[] = [

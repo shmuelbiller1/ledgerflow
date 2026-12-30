@@ -36,18 +36,18 @@ const IL_BOOKS_TESTS = `
 export const taxMutationGroups = {
   // the Israeli books exports run as two jobs over the same suites: together they took 41 minutes in one job
   'il-books-uniform': group(90, `
-      src/lib/tax/uniformStructureWriter.ts
-      src/lib/tax/uniformStructure.ts
-      src/lib/tax/uniformBooksInput.ts
+      src/areas/tax/domain/tax/uniformStructureWriter.ts
+      src/areas/tax/domain/tax/uniformStructure.ts
+      src/areas/tax/domain/tax/uniformBooksInput.ts
     `, IL_BOOKS_TESTS),
   'il-books-forms': group(90, `
-      src/lib/tax/form856AuthorityCsv.ts
-      src/lib/tax/form856ReviewExport.ts
-      src/lib/tax/form856.ts
-      src/lib/tax/israeliDocumentTypes.ts
-      src/lib/tax/israel102Review.ts
-      src/lib/tax/pcn874Draft.ts
-      src/lib/tax/israeliIdentifiers.ts
+      src/areas/tax/domain/tax/form856AuthorityCsv.ts
+      src/areas/tax/domain/tax/form856ReviewExport.ts
+      src/areas/tax/domain/tax/form856.ts
+      src/areas/tax/domain/tax/israeliDocumentTypes.ts
+      src/areas/tax/domain/tax/israel102Review.ts
+      src/areas/tax/domain/tax/pcn874Draft.ts
+      src/areas/tax/domain/tax/israeliIdentifiers.ts
     `, IL_BOOKS_TESTS),
   'rules-tools': group(90, `
       src/lib/rules/outcomeViewer.ts
@@ -117,14 +117,14 @@ export const taxMutationGroups = {
       src/tests/tax-table-prints.test.ts
     `),
   'us-a': group(90, `
-      src/lib/tax/usFederalPayroll.ts
-      src/lib/tax/usSalesTaxHolidayCalendar.ts
-      src/lib/tax/usSalesTaxHolidays.ts
-      src/lib/tax/stateLocalRateImporters.ts
-      src/lib/tax/salesTaxByPlace.ts
-      src/lib/tax/gsaPerDiemImport.ts
-      src/lib/tax/expenseRateTables.ts
-      src/lib/tax/usProductTaxability.ts
+      src/areas/tax/domain/tax/usFederalPayroll.ts
+      src/areas/tax/domain/tax/usSalesTaxHolidayCalendar.ts
+      src/areas/tax/domain/tax/usSalesTaxHolidays.ts
+      src/areas/tax/domain/tax/stateLocalRateImporters.ts
+      src/areas/tax/domain/tax/salesTaxByPlace.ts
+      src/areas/tax/domain/tax/gsaPerDiemImport.ts
+      src/areas/tax/domain/tax/expenseRateTables.ts
+      src/areas/tax/domain/tax/usProductTaxability.ts
     `, `
       src/tests/audit-py02-pub15t-2026.test.ts
       src/tests/audit-ut01-ut02-dated-use-tax.test.ts
@@ -147,20 +147,20 @@ export const taxMutationGroups = {
       src/tests/tax-table-prints.test.ts
     `),
   'us-b': group(90, `
-      src/lib/tax/usNexusWatch.ts
-      src/lib/tax/usDigitalTaxability.ts
-      src/lib/tax/usStateSalesTax.ts
-      src/lib/tax/usNexus.ts
-      src/lib/tax/usExemptionCertificates.ts
-      src/lib/tax/usFilingCalendar.ts
-      src/lib/tax/usInvoiceTax.ts
-      src/lib/tax/usMileageRates.ts
-      src/lib/tax/us1099Thresholds.ts
-      src/lib/tax/usW2Review.ts
-      src/lib/tax/us1099Preview.ts
-      src/lib/tax/usTaxIdFormat.ts
-      src/lib/tax/usMarketplaceFacilitator.ts
-      src/lib/tax/certificateReminder.ts
+      src/areas/tax/domain/tax/usNexusWatch.ts
+      src/areas/tax/domain/tax/usDigitalTaxability.ts
+      src/areas/tax/domain/tax/usStateSalesTax.ts
+      src/areas/tax/domain/tax/usNexus.ts
+      src/areas/tax/domain/tax/usExemptionCertificates.ts
+      src/areas/tax/domain/tax/usFilingCalendar.ts
+      src/areas/tax/domain/tax/usInvoiceTax.ts
+      src/areas/tax/domain/tax/usMileageRates.ts
+      src/areas/tax/domain/tax/us1099Thresholds.ts
+      src/areas/tax/domain/tax/usW2Review.ts
+      src/areas/tax/domain/tax/us1099Preview.ts
+      src/areas/tax/domain/tax/usTaxIdFormat.ts
+      src/areas/tax/domain/tax/usMarketplaceFacilitator.ts
+      src/areas/tax/domain/tax/certificateReminder.ts
     `, `
       src/tests/audit-ut01-ut02-dated-use-tax.test.ts
       src/tests/certificate-reminder.test.ts
@@ -185,16 +185,16 @@ export const taxMutationGroups = {
       src/tests/tax-table-prints.test.ts
     `),
   'il-tax': group(90, `
-      src/lib/tax/ilForeignResidentServices.ts
-      src/lib/tax/ilAdvanceTaxCalendar.ts
-      src/lib/tax/ilSelfEmploymentNationalInsurance.ts
-      src/lib/tax/ilAllocationReport.ts
-      src/lib/tax/ilWithholdingDefaults.ts
-      src/lib/tax/ilImportServices.ts
-      src/lib/tax/ilVatFilingFrequency.ts
-      src/lib/tax/ilOsekPaturThresholds.ts
-      src/lib/tax/ilVatEquipment.ts
-      src/lib/tax/ilVatRates.ts
+      src/areas/tax/domain/tax/ilForeignResidentServices.ts
+      src/areas/tax/domain/tax/ilAdvanceTaxCalendar.ts
+      src/areas/tax/domain/tax/ilSelfEmploymentNationalInsurance.ts
+      src/areas/tax/domain/tax/ilAllocationReport.ts
+      src/areas/tax/domain/tax/ilWithholdingDefaults.ts
+      src/areas/tax/domain/tax/ilImportServices.ts
+      src/areas/tax/domain/tax/ilVatFilingFrequency.ts
+      src/areas/tax/domain/tax/ilOsekPaturThresholds.ts
+      src/areas/tax/domain/tax/ilVatEquipment.ts
+      src/areas/tax/domain/tax/ilVatRates.ts
     `, `
       src/tests/con4-il-vat-frequency.test.ts
       src/tests/il-advance-tax-calendar.test.ts
@@ -215,20 +215,20 @@ export const taxMutationGroups = {
       src/tests/tax-mutation-gold-d36-il-vat-frequency.test.ts
     `),
   'intl': group(90, `
-      src/lib/tax/euTradeReports.ts
-      src/lib/tax/returnsByRegistration.ts
-      src/lib/tax/profile.ts
-      src/lib/tax/ukVatSchemes.ts
-      src/lib/tax/vatNumberFormat.ts
-      src/lib/tax/caFilingCalendar.ts
-      src/lib/tax/registrationThresholds.ts
+      src/areas/tax/domain/tax/euTradeReports.ts
+      src/areas/tax/domain/tax/returnsByRegistration.ts
+      src/areas/tax/domain/tax/profile.ts
+      src/areas/tax/domain/tax/ukVatSchemes.ts
+      src/areas/tax/domain/tax/vatNumberFormat.ts
+      src/areas/tax/domain/tax/caFilingCalendar.ts
+      src/areas/tax/domain/tax/registrationThresholds.ts
       src/lib/tax/capability.ts
-      src/lib/tax/entityFilings.ts
-      src/lib/tax/taxCategories.ts
-      src/lib/tax/taxSuggestions.ts
-      src/lib/tax/ruleRateTable.ts
-      src/lib/tax/filedReturns.ts
-      src/lib/tax/taxTableLastDays.ts
+      src/areas/tax/domain/tax/entityFilings.ts
+      src/areas/tax/domain/tax/taxCategories.ts
+      src/areas/tax/domain/tax/taxSuggestions.ts
+      src/areas/tax/domain/tax/ruleRateTable.ts
+      src/areas/tax/domain/tax/filedReturns.ts
+      src/areas/tax/domain/tax/taxTableLastDays.ts
     `, `
       src/tests/arch3-entity-filings-periods.test.ts
       src/tests/audit-ut01-ut02-dated-use-tax.test.ts

@@ -4,7 +4,7 @@
 
 ## API
 
-`src/lib/tax/israeliIdentifiers.ts` exports:
+`src/areas/tax/domain/tax/israeliIdentifiers.ts` exports:
 
 - `checkIsraeliIdentifier(input, 'identity' | 'company')` returning `state: empty | valid-format | warning`, `isValid`, `reason` and a **masked** value only for structurally valid inputs.
 - `israeliIdentifierWarning(result)`, returning a safe error explanation or null.

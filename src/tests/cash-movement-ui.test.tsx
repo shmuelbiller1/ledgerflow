@@ -19,7 +19,7 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import CashMovementDialog from '../components/banking/CashMovementDialog';
+import CashMovementDialog from '../areas/banking/ui/CashMovementDialog';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { makeChartAccount } from './fixtures';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';

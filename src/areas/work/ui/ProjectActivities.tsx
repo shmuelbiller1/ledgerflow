@@ -93,7 +93,7 @@ export default function ProjectActivities({ project, canWrite, onSave }: {
                 : hoursText(row.plannedMinutes) || '—') },
               showLogged && { header: t('projectActivities.logged'), headClassName: 'ps-2 py-1 text-end font-normal', className: 'ps-2 py-1.5 text-end tabular-nums', cell: row => <bdi dir="ltr">{formatDuration(row.loggedMinutes)}</bdi> },
               showLogged && { header: t('projectActivities.left'), headClassName: 'ps-2 py-1 text-end font-normal', className: 'ps-2 py-1.5 text-end tabular-nums', cell: row => left(row.leftMinutes) },
-              canWrite && { header: <span className="sr-only">{t('projectActivities.remove')}</span>, headClassName: '', className: 'ps-2 text-end', cell: row => <button type="button" disabled={busy} onClick={() => void remove(row)} className="min-h-8 text-[var(--neg)] hover:underline">{t('projectActivities.remove')}<span className="sr-only"> {row.name}</span></button> },
+              canWrite && { header: <span className="sr-only">{t('projectActivities.remove')}</span>, headClassName: '', className: 'ps-2 text-end', cell: row => <button type="button" disabled={busy} onClick={() => void remove(row)} className="min-h-8 text-[var(--neg)] link-affordance">{t('projectActivities.remove')}<span className="sr-only"> {row.name}</span></button> },
             ]} />
           </div>
         )}

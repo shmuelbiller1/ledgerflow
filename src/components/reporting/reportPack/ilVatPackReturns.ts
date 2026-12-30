@@ -1,6 +1,6 @@
 import { ilVatRegistrations } from '../../../lib/israelMonthJourney';
-import { countedMixedBills, israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../../lib/tax/ilVatReturn';
-import { withEquipment } from '../../../lib/tax/ilVatEquipment';
+import { countedMixedBills, israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../../areas/tax/domain/tax/ilVatReturn';
+import { withEquipment } from '../../../areas/tax/domain/tax/ilVatEquipment';
 import type { Bill, ChartAccount, CreditNote, Invoice, VendorCredit, Workspace } from '../../../types';
 
 /** Only this workspace's rows; a row with no workspace id is a fixture or a shared record. */

@@ -12,6 +12,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "name": COMMAND_SCHEMA_PARTS.part112,
         "email": COMMAND_SCHEMA_PARTS.part66,
         "phone": COMMAND_SCHEMA_PARTS.part62,
+        "taxNumber": COMMAND_SCHEMA_PARTS.part62,
         "status": COMMAND_SCHEMA_PARTS.part103,
         "pipelineStage": COMMAND_SCHEMA_PARTS.part189,
         "customerSegment": COMMAND_SCHEMA_PARTS.part167,

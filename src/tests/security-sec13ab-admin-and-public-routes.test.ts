@@ -777,6 +777,27 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
     assert.equal((await request(base, 'DELETE', `/api/v1/workspaces/${wsA}/customers/${custA}/portal-link`, tokOwnerA)).status, 200);
     assert.equal((await request(base, 'GET', `/api/v1/invoices/public/portal/${portalToken}`)).status, 404);
 
+    // Invoice payment link revoke through the mounted workspace route and public link
+    const invoiceId = `inv_${tag}`;
+    const invoiceToken = String((await read('invoices', invoiceId))?.paymentToken ?? '');
+    assert.match(invoiceToken, /^pay_/);
+    assert.equal((await request(base, 'GET', `/api/v1/invoices/public/${invoiceToken}`)).status, 200);
+    const foreignInvoiceId = `inv_${tag}_b`;
+    const foreignToken = `pay_${crypto.randomBytes(32).toString('hex')}`;
+    await db.collection('invoices').doc(foreignInvoiceId).set({
+      id: foreignInvoiceId, workspaceId: wsB, customerId: custB, invoiceNumber: 'INV-S13-B', issueDate: '2026-11-01', dueDate: '2026-12-20',
+      status: 'sent', currency: 'USD', subtotalCents: 1000, taxAmountCents: 0, totalAmountCents: 1000, amountCents: 1000, amountPaidCents: 0,
+      paymentToken: foreignToken, lines: [{ description: 'Service', quantity: 1, unitPriceCents: 1000, amountCents: 1000 }], createdAt: new Date().toISOString(),
+    });
+    const payLinkPath = `/api/v1/workspaces/${wsA}/invoices/${invoiceId}/pay-link`;
+    assert.equal((await request(base, 'DELETE', payLinkPath)).status, 401);
+    assert.equal((await request(base, 'DELETE', payLinkPath, tokViewerA)).status, 403);
+    assert.equal((await request(base, 'DELETE', `/api/v1/workspaces/${wsA}/invoices/${foreignInvoiceId}/pay-link`, tokOwnerA)).status, 404);
+    assert.equal((await read('invoices', foreignInvoiceId))?.paymentToken, foreignToken, 'cross-workspace refusal left the link untouched');
+    assert.equal((await request(base, 'DELETE', payLinkPath, tokBookkeeperA)).status, 200);
+    assert.equal((await read('invoices', invoiceId))?.paymentToken, null);
+    assert.equal((await request(base, 'GET', `/api/v1/invoices/public/${invoiceToken}`)).status, 404, 'the revoked public payment link no longer opens');
+
     // Estimate signing routes
     assert.equal((await request(base, 'POST', `/api/v1/workspaces/${wsA}/estimates/${estA}/sign-link`, undefined, {})).status, 401);
     assert.equal((await request(base, 'POST', `/api/v1/workspaces/${wsA}/estimates/${estA}/sign-link`, tokViewerA, {})).status, 403);

@@ -193,6 +193,14 @@ export function feedbackPreview(input: {
   };
 }
 
+/** The customer-facing technical line leaves out our real model name and cost. */
+function customerDiagnostics(diagnostics: string): string {
+  return diagnostics
+    .replace(/(?:^|;\s*)(?:costCents|model)=[^;]*/gi, '')
+    .replace(/^;\s*/, '')
+    .trim();
+}
+
 export interface FeedbackReport {
   ticketSubject: string;
   /** The message body the support system stores. Cleaned text only; never a raw amount or name. */
@@ -230,13 +238,14 @@ export function buildFeedbackReport(input: {
   const categories = input.categories
     .map(id => FEEDBACK_CATEGORIES.find(c => c.id === id)?.label || id)
     .join(', ');
+  const diagnostics = shared.diagnostics ? customerDiagnostics(shared.diagnostics) : '';
   const lines = [
     appShared.t('feedback.floAnswerReport', { value: input.reference ? ` · ${input.reference}` : '' }),
     `Rating: ${input.rating === 'up' ? '👍 helpful' : '👎 not helpful'}`,
     ...(categories ? [`Category: ${categories}`] : []),
     ...(input.note?.trim() ? [`Note: ${input.note.trim().slice(0, 2000)}`] : []),
     `Execution: ${input.executionId}`,
-    ...(shared.diagnostics ? ['', 'Technical diagnostics:', shared.diagnostics] : []),
+    ...(diagnostics ? ['', 'Technical diagnostics:', diagnostics] : []),
     ...(shared.questionAndAnswer ? ['', 'Question and answer (cleaned):', shared.questionAndAnswer] : []),
     ...(shared.previousMessages ? ['', 'Earlier messages (cleaned):', shared.previousMessages] : []),
     ...(shared.selectedAccountingDetails ? ['', 'Accounting details (cleaned):', shared.selectedAccountingDetails] : []),

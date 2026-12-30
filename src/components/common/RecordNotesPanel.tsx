@@ -58,6 +58,8 @@ export interface RecordNotesPanelProps {
   metadata?: Record<string, unknown> | null;
   /** False: the panel shows the notes but takes none (a viewer or a guest). */
   canEdit?: boolean;
+  /** Save the record's metadata through another path (the CRM update commands); absent: the shared update path. */
+  onSaveNotes?: (metadata: Record<string, unknown>, message: string) => Promise<boolean>;
 }
 
 const when = (iso: string) => {
@@ -66,7 +68,7 @@ const when = (iso: string) => {
 };
 
 /** Notes on one record: newest first, with add and edit-own, plus @mention comment thread (A-21). */
-export default function RecordNotesPanel({ entityType, entityId, entityName, metadata, canEdit = true }: RecordNotesPanelProps) {
+export default function RecordNotesPanel({ entityType, entityId, entityName, metadata, canEdit = true, onSaveNotes }: RecordNotesPanelProps) {
   const t = useArea(commonWords);
   const notesText = useScreenText(RECORD_NOTES_TEXT);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
@@ -129,7 +131,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
             ...(savedThread ? { [COMMENT_THREAD_METADATA_KEY]: savedThread } : {}),
             [RECORD_NOTES_METADATA_KEY]: next,
           };
-      const savedNoteUpdate = await updateEntity(collection, entityId, { metadata: metadataPatch }, message);
+      const savedNoteUpdate = onSaveNotes ? await onSaveNotes(metadataPatch, message) : await updateEntity(collection, entityId, { metadata: metadataPatch }, message);
       if (!savedNoteUpdate) return false;
       setSaved(next);
       return true;
@@ -151,7 +153,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
             ...(saved ? { [RECORD_NOTES_METADATA_KEY]: saved } : {}),
             [COMMENT_THREAD_METADATA_KEY]: nextThread,
           };
-      const savedThreadUpdate = await updateEntity(collection, entityId, { metadata: metadataPatch }, message);
+      const savedThreadUpdate = onSaveNotes ? await onSaveNotes(metadataPatch, message) : await updateEntity(collection, entityId, { metadata: metadataPatch }, message);
       if (!savedThreadUpdate) return false;
       setSavedThread(nextThread);
       return true;
@@ -248,7 +250,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
           </label>
           {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <button type="button" onClick={add} disabled={busy}
-            className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50">
+            className="btn-tonal disabled:opacity-50">
             {busy ? notesText('notes.saving', 'Saving…') : notesText('notes.add', 'Add note')}
           </button>
         </div>
@@ -295,7 +297,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                   <button type="button" data-print-hide
                     aria-label={notesText('notes.changeNote', 'Change note on {name}: {preview}', { name: entityName, preview: notePreview(note) })}
                     onClick={() => { setEditingId(note.id); setEditDraft(note.body); setProblem(''); }}
-                    className="text-xs text-[var(--muted)] hover:underline">
+                    className="text-xs text-[var(--muted)] link-affordance">
                     {notesText('notes.change', 'Change')}
                   </button>
                 )}
@@ -361,7 +363,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                               setThreadEditDraft(comment.body);
                               setThreadProblem('');
                             }}
-                            className="text-xs text-[var(--muted)] hover:underline"
+                            className="text-xs text-[var(--muted)] link-affordance"
                           >
                             {notesText('notes.editComment', 'Edit comment')}
                           </button>

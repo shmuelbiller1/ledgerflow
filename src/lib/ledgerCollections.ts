@@ -37,6 +37,8 @@ export const LEDGER_COLLECTIONS = {
   creditNotes: { collection: 'creditNotes', cap: 5000, newestFirstBy: 'date' },
   payments: { collection: 'payments', cap: 10000, newestFirstBy: 'date' },
   estimates: { collection: 'estimates', cap: 5000, newestFirstBy: 'date' },
+  leads: { collection: 'leads', cap: 5000 },
+  deals: { collection: 'deals', cap: 5000 },
   bills: { collection: 'bills', cap: 10000, newestFirstBy: 'date' },
   vendorCredits: { collection: 'vendorCredits', cap: 5000, newestFirstBy: 'date' },
   inventory: { collection: 'inventory', cap: 5000 },

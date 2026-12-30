@@ -550,3 +550,28 @@ test('the draft is the quote\'s own line for line: tax, account, item, cost and 
   assert.equal(db.entries('invoices').length, 1, 'the quote\'s own draft goes through');
   assert.equal(db.read('estimates/est_1')!.status, 'converted');
 });
+
+test('a quote line with labels converts only with the same label content, in any key order', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const labels = { section: 'north', location: 'tel-aviv' };
+  const quoteWithLabels = quote({ lines: [{ description: 'Consulting', quantity: 1, unitPriceCents: 250_000, amountCents: 250_000, dimensions: labels }] });
+  db.seed('estimates/est_1', quoteWithLabels);
+  const base = buildWholeInvoice(quoteWithLabels);
+  const firstLine = () => ({ ...(base.items as Array<Record<string, unknown>>)[0] });
+
+  const changed = { ...base, items: [{ ...firstLine(), dimensions: { section: 'south', location: 'tel-aviv' } }] };
+  const refused = await runConvert(db, { id: 'est_1', invoice: changed, postingDay: '2026-12-11' });
+  assert.equal(refused.ok, false, 'another label set is refused');
+  if (!refused.ok) {
+    assert.equal(refused.code, 'INVALID_INPUT');
+    assert.match(String(refused.message), /own line/);
+  }
+  assert.equal(db.entries('invoices').length, 0);
+  assert.notEqual(db.read('estimates/est_1')!.status, 'converted');
+
+  const reordered = { ...base, items: [{ ...firstLine(), dimensions: { location: 'tel-aviv', section: 'north' } }] };
+  const accepted = await runConvert(db, { id: 'est_1', invoice: reordered, postingDay: '2026-12-11' });
+  assert.equal(accepted.ok, true, JSON.stringify(accepted));
+  assert.equal(db.entries('invoices').length, 1);
+});

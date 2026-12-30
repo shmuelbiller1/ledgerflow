@@ -2,7 +2,7 @@ import type { Bill, ChartAccount, DimensionDefinition, DimensionNode, Vendor } f
 import { civilDateParts } from '../../../lib/calendarDate';
 import { addCalendarDays, availableDocumentDefaults, documentDefaultsOf, fillLineDefaults, usualDueDaysForVendor, vendorHistoryDefaults } from '../../../lib/documentDefaults';
 import { billsLikeNew } from '../../../lib/duplicateBills';
-import { documentTotals, type TaxCode, type TaxRounding } from '../../../lib/taxCodes';
+import { documentTotals, type TaxCode, type TaxRounding } from '../../tax/public';
 import { billToSave, copyBillLine } from './billEntry';
 
 /** EASE P-8: many bills typed in rows, one line each. A row is an ordinary bill: it is saved as the bill window saves one. */

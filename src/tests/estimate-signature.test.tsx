@@ -133,7 +133,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.deepEqual([shown.estimate.coverLetter, shown.estimate.amountCents, (shown.estimate.extras as Array<{ key: string; amountCents: number }>).map(e => [e.key.slice(0, 7), e.amountCents])], ['Thank you for asking.', 100000, [['extra-1', 30000], ['extra-2', 8000]]]);
     const say = { name: 'Dana Levi', agree: true };
     for (const wrong of [{ extras: ['extra-2'] }, { extras: ['extra-2'], totalCents: 100000 }, { totalCents: 99999 }, { extras: ['extra-9'], totalCents: 100000 }, { extras: [{ $gt: '' }], totalCents: 100000 }]) {
-      assert.equal((await sign(token, { ...say, ...wrong })).status, 409, JSON.stringify(wrong));
+      assert.equal((await sign(token, { ...say, terms: shown.estimate.terms, ...wrong })).status, 409, JSON.stringify(wrong));
     }
     const lights = (shown.estimate.extras as Array<{ key: string }>)[1].key;
     const quote = db.collection('estimates').doc(`${ws}_extras`), offered = (await quote.get()).data()!.optionalLines;

@@ -207,7 +207,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
     <div role="region" aria-label={t('How was this answer?')} tabIndex={0} className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-[var(--surface)] p-4 shadow-xl sm:rounded-xl sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <h2 id={titleId} className="text-lg font-semibold text-[var(--text)]">{sent ? t('Thank you') : t('How was this answer?')}</h2>
-        <button type="button" onClick={close} disabled={busy} aria-busy={busy} aria-label={t('Close')} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)] disabled:opacity-50">
+        <button type="button" onClick={close} disabled={busy} aria-busy={false} aria-label={t('Close')} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)] disabled:opacity-50">
           <X aria-hidden="true" size={18} />
         </button>
       </div>
@@ -215,7 +215,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
       {sent ? <div className="mt-3 space-y-3 text-sm">
         <p className="text-[var(--text)]">{sent.reference ? `${t('Your report was sent. Reference:')} ${sent.reference}` : t('Your rating was saved. Thank you.')}</p>
         {sent.reference && <p className="text-[var(--muted)]">{t('We may reply in the support case. Only what you ticked was sent.')}</p>}
-        <button type="button" onClick={close} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">{t('Done')}</button>
+        <button type="button" onClick={close} className="btn-tonal text-sm font-semibold text-[var(--text)]">{t('Done')}</button>
       </div> : <>
         <div className="mt-3 flex gap-2" role="group" aria-label={t('Rating')}>
           {(['up', 'down'] as const).map(value => <button key={value} type="button" aria-pressed={chosen === value} onClick={() => chooseRating(value)}
@@ -292,8 +292,8 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
 
         {error && <p role="alert" className="mt-3 text-sm text-[var(--neg)]">{error}</p>}
         <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-          <button type="button" onClick={close} disabled={busy} aria-busy={busy} className="min-h-11 rounded-lg px-3 text-sm text-[var(--muted)] hover:bg-[var(--elevated)] disabled:opacity-50">{t('Cancel')}</button>
-          <button type="button" onClick={() => void previewReport()} disabled={previewBusy || busy} aria-busy={previewBusy || busy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-60">
+          <button type="button" onClick={close} disabled={busy} aria-busy={false} className="min-h-11 rounded-lg px-3 text-sm text-[var(--muted)] hover:bg-[var(--elevated)] disabled:opacity-50">{t('Cancel')}</button>
+          <button type="button" onClick={() => void previewReport()} disabled={previewBusy || busy} aria-busy={previewBusy || busy} className="btn-tonal text-sm font-semibold text-[var(--text)] disabled:opacity-60">
             {previewBusy ? t('Preparing preview…') : t('Preview')}
           </button>
           <button type="button" onClick={() => void submit()} disabled={busy} aria-busy={busy} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-60">

@@ -84,12 +84,12 @@ test('turning the two-step requirement off tells the owners; turning it on, or o
   const fs = db as unknown as Firestore;
   await setRequireTwoStep(fs, { workspaceId: ws, uid: owner.uid, aal: 'aal2', required: true });
   assert.deepEqual(recipients(db, 'security.two_step_off'), []);
-  await setRequireTwoStep(fs, { workspaceId: ws, uid: owner.uid, email: 'boss@example.com', required: false });
+  await setRequireTwoStep(fs, { workspaceId: ws, uid: owner.uid, email: 'boss@example.com', aal: 'aal2', required: false });
   assert.deepEqual(recipients(db, 'security.two_step_off'), owners);
   assert.match(String(notices(db, 'security.two_step_off')[0].message), /^boss@example\.com turned off the two-step login requirement/);
 
   const quiet = seeded();
-  await setRequireTwoStep(quiet as unknown as Firestore, { workspaceId: ws, uid: owner.uid, required: false });
+  await setRequireTwoStep(quiet as unknown as Firestore, { workspaceId: ws, uid: owner.uid, aal: 'aal2', required: false });
   assert.deepEqual(recipients(quiet, 'security.two_step_off'), []);
 });
 

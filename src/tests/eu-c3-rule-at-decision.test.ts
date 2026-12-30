@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { merchantKey, ruleFromDecision } from '../lib/ruleFromDecision';
 import { reviewReason } from '../lib/reviewReason';
-import { suggestFromRules } from '../lib/bankRules';
+import { suggestFromRules } from '../areas/banking/domain/bankRules';
 import { makeTransaction } from './fixtures';
 import { expenseAccounts } from './helpers/expenseAccounts';
 import type { AutoRule } from '../types';

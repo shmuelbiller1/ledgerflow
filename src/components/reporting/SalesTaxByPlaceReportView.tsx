@@ -14,7 +14,7 @@ import {
   computeSalesTaxByPlace,
   type SalesTaxByPlaceDocument,
   type SalesTaxPlaceRow,
-} from '../../lib/tax/salesTaxByPlace';
+} from '../../areas/tax/domain/tax/salesTaxByPlace';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
 import { LoadingState } from '../ui/LoadingState';
 import ReportEmptyState from './ReportEmptyState';
@@ -23,7 +23,7 @@ import { filterWorkspaceRows, isValidPeriodRange } from '../../lib/reportFrameHe
 import TaxReportFrame from './TaxReportFrame';
 import { fill, useReportText } from './useReportText';
 import TaxChart from './TaxChart';
-import { salesTaxByState } from '../../lib/taxCharts';
+import { salesTaxByState } from '../../areas/tax/domain/taxCharts';
 
 const COLLECTIONS = ['invoices', 'creditNotes', 'customers'] as const;
 
@@ -331,7 +331,7 @@ export default function SalesTaxByPlaceReportView({
                   <button
                     type="button"
                     onClick={() => openRecord({ type: 'invoice', id: r.sampleInvoiceId! })}
-                    className="font-semibold text-[var(--brass-text)] underline-offset-2 hover:underline"
+                    className="font-semibold text-[var(--brass-text)] underline-offset-2 link-affordance"
                   >
                     {r.documentCount}
                   </button>

@@ -7,7 +7,7 @@ afterEach(() => cleanup());
 import { useAuthStore } from '../stores/useAuthStore';
 import { formatCurrency } from '../lib/utils';
 import { ilPcn874Preview, israelMonthJourney, type IsraelMonth } from '../lib/israelMonthJourney';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 import { IsraelMonthJourneyPanel } from '../components/reporting/IsraelMonthJourneyReportView';
 
 const profiles: TaxProfiles = {

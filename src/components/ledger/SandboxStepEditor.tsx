@@ -62,6 +62,7 @@ export default function SandboxStepEditor({ step, steps, currency, projects, dim
   const [payment, setPayment] = useState<PaymentProposalFields>(() => paymentInitial ?? { amountCents: null, date: null, allocations: [] });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const firstField = useRef<HTMLInputElement | HTMLSelectElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const locked = saving || busy;
@@ -81,6 +82,11 @@ export default function SandboxStepEditor({ step, steps, currency, projects, dim
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   useEffect(() => { firstField.current?.focus(); }, [step.id]);
   useEffect(() => {
+    if (busy) return;
+    const timer = setTimeout(() => setRemoving(false), 0);
+    return () => clearTimeout(timer);
+  }, [busy]);
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || locked) return;
       if (!formRef.current || !(event.target instanceof Node) || !formRef.current.contains(event.target)) return;
@@ -99,7 +105,7 @@ export default function SandboxStepEditor({ step, steps, currency, projects, dim
         {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{numberedLines(step.preview.lines).map(({ key, line }) => <li key={key}>{line}</li>)}</ul>}
         <p className="text-sm text-[var(--muted)]">{t('No editor is available for this step yet. Remove it, or ask the assistant to draft it again.')}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-tonal" disabled={busy} onClick={onRemove}>{t('Remove this step')}</button>
+          <button type="button" className="btn-tonal" disabled={busy} onClick={() => { if (busy) return; setRemoving(true); onRemove(); }}>{busy && removing ? t('Saving…') : t('Remove this step')}</button>
           <button type="button" className="btn-tonal" onClick={onCancel}>{t('Close')}</button>
         </div>
       </div>

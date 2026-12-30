@@ -9,8 +9,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   NO_STATE_FILING, US_FILING_CALENDAR, US_FILING_CALENDAR_STATES, filingCalendarProblems, filingCalendarRow, filingDueDate, hasNoStateFiling,
-} from '../lib/tax/usFilingCalendar';
-import { US_STATE_SALES_TAX } from '../lib/tax/usStateSalesTax';
+} from '../areas/tax/domain/tax/usFilingCalendar';
+import { US_STATE_SALES_TAX } from '../areas/tax/domain/tax/usStateSalesTax';
 
 test('one row per rate-table jurisdiction, every row sourced, and the guards find nothing', () => {
   assert.equal(US_FILING_CALENDAR.length, 51);

@@ -24,7 +24,7 @@ import {
   ilAllocationCases, ilMonthlyDueDate, ilPcn874Preview, ilPcn874Rows, ilVatRegistrations,
   israelMonthJourney, israelMonthOf, israelMonthProblem,
 } from '../lib/israelMonthJourney';
-import type { TaxProfiles } from '../lib/tax/profile';
+import type { TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const profiles: TaxProfiles = {
   books: {

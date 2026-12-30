@@ -52,6 +52,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { requiredLabelRules, requiredLabelWarnings } from '../../lib/requiredLabels';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface JournalEntryModalProps {
   isOpen: boolean;
@@ -676,14 +677,14 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   )}
                   {canSaveTemplates && (templateName === null ? (
                     <button type="button" onClick={() => setTemplateName(chosenTemplate?.name || description.trim())}
-                      className="text-xs font-semibold text-[var(--brass-text)] hover:underline cursor-pointer">{tx('journalEntryModal.saveAsTemplate')}</button>
+                      className="text-xs font-semibold text-[var(--brass-text)] link-affordance cursor-pointer">{tx('journalEntryModal.saveAsTemplate')}</button>
                   ) : (
                     <span className="flex flex-wrap items-center gap-2">
                       <input aria-label={tx('journalEntryModal.templateName')} value={templateName} maxLength={60} onChange={e => setTemplateName(e.target.value)} placeholder={tx('journalEntryModal.eGMonthlyPayrollAccrual')}
                         dir="auto" className="input-field px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
                       <button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim() || templateBusy} aria-busy={templateBusy}
-                        className="px-3 py-1.5 text-xs rounded-lg bg-[var(--brass)] text-[var(--ink)] font-bold disabled:opacity-50 cursor-pointer">{templateBusy ? tx('journalEntryModal.savingTemplate') : tx('journalEntryModal.saveTemplate')}</button>
-                      <button type="button" onClick={() => setTemplateName(null)} className="text-xs text-[var(--muted)] hover:underline cursor-pointer">{tx('journalEntryModal.cancel')}</button>
+                        className="px-3 py-1.5 text-xs rounded-lg bg-[var(--brass)] text-[var(--ink)] font-bold disabled:opacity-50 cursor-pointer link-affordance">{templateBusy ? tx('journalEntryModal.savingTemplate') : tx('journalEntryModal.saveTemplate')}</button>
+                      <button type="button" onClick={() => setTemplateName(null)} className="text-xs text-[var(--muted)] link-affordance cursor-pointer">{tx('journalEntryModal.cancel')}</button>
                       <span className="text-xs text-[var(--muted)]">{tx('journalEntryModal.keepsAccountsAnyAmountsTyped')}</span>
                     </span>
                   ))}
@@ -729,7 +730,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
               {/* Z-12: labels the workspace requires on these accounts (a warning; saving still works) */}
               {labelWarnings.length > 0 && (
                 <ul role="status" aria-label={tx('journalEntryModal.requiredLabelsMissing')} className="p-3 rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/10 text-xs text-[var(--warn)] dark:text-[var(--warn)] space-y-0.5">
-                  {labelWarnings.map(w => <li key={w}>{w}</li>)}
+                  {labelWarnings.map(w => <li key={w}>{serverAnswer(w)}</li>)}
                 </ul>
               )}
               <CustomFieldInputs definitions={journalCustomFields} entityType="journal" values={journalCustomValues} onChange={setJournalCustomValues} />

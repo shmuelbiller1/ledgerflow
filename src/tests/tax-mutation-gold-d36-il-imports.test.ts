@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ilImportServicesPack, importBillsCsvRows, importBillsReview, type ImportBill } from '../lib/tax/ilImportServices';
+import { ilImportServicesPack, importBillsCsvRows, importBillsReview, type ImportBill } from '../areas/tax/domain/tax/ilImportServices';
 
 const bill = (id: string, fields: Partial<ImportBill> = {}): ImportBill => ({ id, vendorId: 'us', date: '2026-03-15', amountCents: 100_000, status: 'pending', ...fields });
 const vendors = [

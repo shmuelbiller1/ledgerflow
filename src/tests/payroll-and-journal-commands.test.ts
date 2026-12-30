@@ -19,7 +19,7 @@ import {
   payRunApproveCommand, payRunApprovalCommand, payRunPostCommand, payRunRejectCommand, payRunUndoCommand,
 } from '../areas/payroll/commands/payroll';
 import { TRANSACTION_COMMANDS, transactionsBatchCommand, transactionsRecategorizeCommand } from '../server/commands/transactions';
-import { TAX_COMMANDS, tagChangeCommand, taxFileCommand } from '../server/commands/tagAndTax';
+import { TAX_COMMANDS, tagChangeCommand, taxFileCommand } from '../areas/tax/commands/tagAndTax';
 import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
 
 const OWNER = 'owner-1';

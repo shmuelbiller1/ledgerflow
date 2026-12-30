@@ -1,12 +1,12 @@
 import { optionalId200, recordId, z } from '../../lib/validation';
-import { mayRecordByRule, ruleCannotRecordAlone, ruleTerms, type RuleRefusal } from '../../lib/bankLineRules';
+import { mayRecordByRule, ruleCannotRecordAlone, ruleTerms, type RuleRefusal } from '../../areas/banking/domain/bankLineRules';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { recordMatchesOn } from '../../lib/scheduledWork';
 import type { AutoRule } from '../../types';
 import { HttpError } from '../auth/requestUser';
-import { findBankLineMatches } from '../services/bankLineMatchService';
-import { loadBankRuleInputs } from '../services/bankRuleService';
+import { findBankLineMatches } from '../../areas/banking/server/bankLineMatchService';
+import { loadBankRuleInputs } from '../../areas/banking/server/bankRuleService';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { OWNERS, type CommandDefinition } from './types';
 

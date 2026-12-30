@@ -66,6 +66,9 @@ test('an .xlsx file is read by the browser on the Import data screen', async ({ 
 
   await page.goto('/#settings');
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible({ timeout: 60_000 });
+  const dataGroup = page.locator('details[data-testid="settings-group-data"]');
+  await dataGroup.locator(':scope > summary').click();
+  await expect(dataGroup).toHaveAttribute('open', '');
   await page.getByRole('tab', { name: /^Import Data/ }).or(page.getByRole('button', { name: /^Import Data/ })).first().click();
   const panel = page.getByRole('region', { name: 'Import data', exact: true });
   await expect(panel).toBeVisible({ timeout: 60_000 });

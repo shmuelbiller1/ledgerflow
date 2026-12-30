@@ -4,8 +4,8 @@
  * default the state rule already says. Rows marked `unclear` are never turned into rules: they are
  * listed under `unmapped` so a person confirms them, which is what the table's own note says.
  */
-import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY, type UsProductTaxabilityRow } from '../../tax/usProductTaxability';
-import { US_STATE_SALES_TAX_DATED } from '../../tax/usStateSalesTax';
+import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY, type UsProductTaxabilityRow } from '../../../areas/tax/domain/tax/usProductTaxability';
+import { US_STATE_SALES_TAX_DATED } from '../../../areas/tax/domain/tax/usStateSalesTax';
 import { percentInWords, rateRule, where, slug, type TaxRulePack, type UnmappedRow } from './shared';
 import { taxWords } from '../../../locales/areas/tax-words';
 

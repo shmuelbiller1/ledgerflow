@@ -9,9 +9,9 @@
  *      - Sequential execution & fault isolation in `runCron('daily')`: a throwing job is recorded as
  *        `failed: <reason>` while subsequent jobs still execute and `jobRuns/daily_latest` is persisted.
  *      - Live PostgreSQL `GET /api/cron/daily` execution & same-day idempotency (`LF_TEST_DATABASE_URL`).
- *   2. All 15 `assistant-read-tool` handlers (`search_records`, `get_record`, `list_records`, `run_report`,
+ *   2. All 16 `assistant-read-tool` handlers (`search_records`, `get_record`, `list_records`, `run_report`,
  *      `ask_books`, `explain_number`, `calculate`, `list_proposals`, `preview_proposal`,
- *      `remembered_choices`, `lookup_us_sales_tax`, `find_command`, `plan_my_day`):
+ *      `remembered_choices`, `lookup_us_sales_tax`, `find_command`, `plan_my_day`, `offer_page`):
  *      - Cross-workspace zero-leakage across `wsA` (foreign secret records) and `wsB` (active books).
  *      - Sensitive-field redaction (`taxId`, `bankRouting`, `bankAccountNumber`, `paymentToken`, `salaryCents`)
  *        and `live-assistant` employee/field blocks.
@@ -42,7 +42,9 @@ import {
   reportSchedulePreviewInput,
   previewProposalInput,
   rememberedChoicesInput,
+  offerPageInput,
 } from '../server/services/assistantToolDefinitions';
+import { offerPageFromInput } from '../areas/reports/domain/personalPages/offer';
 import { lookupUsSalesTaxForTool } from '../server/services/customerTaxAddress';
 import { planMyDay } from '../server/services/floDayPlan';
 import { suggestFor } from '../server/services/rememberedDecisions';
@@ -94,19 +96,22 @@ describe('SEC-13(m) Part 1 — cron-endpoint & all scheduled-job handlers', () =
     if (server) await new Promise<void>((resolve) => server!.close(() => resolve()));
   });
 
-  test('all scheduled-job surfaces and 1 cron-endpoint match BACKGROUND_JOBS and DAILY_JOBS in exact order', () => {
+  test('all scheduled-job surfaces and cron-endpoints match BACKGROUND_JOBS and DAILY_JOBS in exact order', () => {
     const cronSurfaces = ALL_SURFACES.filter((e) => e.kind === 'cron-endpoint');
     const jobSurfaces = ALL_SURFACES.filter((e) => e.kind === 'scheduled-job');
-    assert.equal(cronSurfaces.length, 1);
-    assert.equal(CRON_SCHEDULES.length, 1);
-    assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
+    assert.equal(cronSurfaces.length, CRON_SCHEDULES.length);
+    assert.equal(CRON_SCHEDULES.length, 2);
+    assert.deepEqual(CRON_SCHEDULES.map((c) => c.path).sort(), ['/api/cron/daily', '/api/cron/round']);
+    const cronOps = cronSurfaces.map((s) => s.operation.replace(/^'|'$/g, '')).sort();
+    assert.deepEqual(cronOps, CRON_SCHEDULES.map((c) => c.id).sort(), 'every cron route is inventoried');
 
     // which jobs there are, and their order, is pinned by name in aud05-job-registry.test.ts
     assert.equal(jobSurfaces.length, BACKGROUND_JOBS.length);
 
     const regIds = BACKGROUND_JOBS.map((j) => j.id);
+    const dailyIds = BACKGROUND_JOBS.filter((j) => j.cron === 'daily').map((j) => j.id);
     const uiIds = DAILY_JOBS.map((j) => j.id);
-    assert.deepEqual(regIds, uiIds, 'BACKGROUND_JOBS and DAILY_JOBS must stay in exact 1-to-1 order');
+    assert.deepEqual(dailyIds, uiIds, 'daily BACKGROUND_JOBS and DAILY_JOBS must stay in exact 1-to-1 order');
     const invOps = jobSurfaces.map((s) => s.operation.replace(/^'|'$/g, '')).sort();
     assert.deepEqual(invOps, [...regIds].sort());
   });
@@ -171,7 +176,7 @@ describe('SEC-13(m) Part 1 — cron-endpoint & all scheduled-job handlers', () =
   });
 });
 
-describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & cross-workspace isolation', () => {
+describe('SEC-13(m) Part 2 — All 16 assistant-read-tool schemas, redaction, & cross-workspace isolation', () => {
   const mem = new MemoryDb();
   const db = mem as unknown as Firestore;
 
@@ -279,10 +284,10 @@ describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & 
     });
   });
 
-  test('all 15 assistant-read-tool declarations match inventory and enforce strict Zod schemas & hidden-field blocks', () => {
+  test('all 16 assistant-read-tool declarations match inventory and enforce strict Zod schemas & hidden-field blocks', () => {
     const readSurfaces = ALL_SURFACES.filter((e) => e.kind === 'assistant-read-tool');
-    assert.equal(readSurfaces.length, 15);
-    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 15);
+    assert.equal(readSurfaces.length, 16);
+    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 16);
     assert.deepEqual(readSurfaces.map((s) => s.operation).sort(), [...ASSISTANT_READ_TOOL_NAMES].sort());
 
     // Every schema rejects unknown properties (.strict())
@@ -302,10 +307,18 @@ describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & 
       [planMyDayInput, {}],
       [accountMergePreviewInput, { fromId: 'acc_from', intoId: 'acc_into' }],
       [reportSchedulePreviewInput, { report: 'profit-and-loss', frequency: 'monthly' }],
+      [offerPageInput, { name: 'My houses', bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year' }] }],
     ] as const) {
       assert.ok(schema.safeParse(validSample).success);
       assert.equal(schema.safeParse({ ...validSample, injectedExtraKey: true }).success, false);
     }
+
+    // offer_page checks the same recipe rules as save: unknown reports, code/HTML or over-limit pages are refused, never saved
+    const okOffer = offerPageFromInput(offerPageInput.parse({ name: 'My houses', bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year' }] }), 'offer-ok');
+    assert.equal(okOffer?.bricks.length, 1);
+    assert.equal(offerPageFromInput(offerPageInput.parse({ name: 'Bad', bricks: [{ id: 'b1', report: 'not-a-report', period: 'this-year' }] }), 'offer-bad'), null);
+    assert.equal(offerPageFromInput(offerPageInput.parse({ name: 'x'.repeat(61), bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year' }] }), 'offer-long-name'), null);
+    assert.equal(offerPageFromInput(offerPageInput.parse({ name: 'Bad', bricks: Array.from({ length: 9 }, (_, i) => ({ id: `b${i}`, report: 'profit-and-loss', period: 'this-year' })) }), 'offer-too-many'), null);
 
     // Hidden credential/token fields cannot be projected or filtered in list_records
     for (const secretField of ['password', 'paymentToken', 'apiKey', 'portalUrl', 'signLink']) {
@@ -492,7 +505,7 @@ describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & 
           const body1 = (await r1.json()) as { status?: string; results?: Record<string, string> };
           assert.equal(r1.status, 200, `Expected 200 from first /api/cron/daily call, got ${r1.status}: ${JSON.stringify(body1)}`);
           assert.equal(body1.status, 'ok');
-          assert.equal(Object.keys(body1.results ?? {}).length, BACKGROUND_JOBS.length, `All ${BACKGROUND_JOBS.length} scheduled jobs must report in results`);
+          assert.equal(Object.keys(body1.results ?? {}).length, DAILY_JOBS.length, `All ${DAILY_JOBS.length} daily scheduled jobs must report in results`);
           for (const [jobId, jobStatus] of Object.entries(body1.results ?? {})) {
             assert.equal(jobStatus, 'ok', `Expected scheduled job ${jobId} to report 'ok', got ${jobStatus}`);
           }
@@ -532,7 +545,7 @@ describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & 
           const body2 = (await r2.json()) as { status?: string; results?: Record<string, string> };
           assert.equal(r2.status, 200, `Expected 200 from second /api/cron/daily call, got ${r2.status}: ${JSON.stringify(body2)}`);
           assert.equal(body2.status, 'ok');
-          assert.equal(Object.keys(body2.results ?? {}).length, BACKGROUND_JOBS.length);
+          assert.equal(Object.keys(body2.results ?? {}).length, DAILY_JOBS.length);
           for (const [jobId, jobStatus] of Object.entries(body2.results ?? {})) {
             assert.equal(jobStatus, 'ok', `Expected scheduled job ${jobId} on replay to report 'ok', got ${jobStatus}`);
           }
@@ -627,6 +640,9 @@ describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & 
         assert.equal((await callToolB('calculate', { expression: '250 + 75.25' })).status, 200);
         assert.equal((await callToolB('run_report', { report: 'profit-and-loss', params: {} })).status, 200);
         assert.equal((await callToolB('ask_books', { question: 'revenue this month' })).status, 200);
+        const offered = await callToolB('offer_page', { name: 'My houses', bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year' }] });
+        assert.equal(offered.status, 200);
+        assert.equal((await callToolB('offer_page', { name: 'Bad', bricks: [{ id: 'b1', report: 'not-a-report', period: 'this-year' }] })).status, 400);
 
         const crossCustGet = await callToolB('get_record', { collection: 'customers', id: `${ctx.wsA}_secret_cust` });
         assert.equal(crossCustGet.status, 404);

@@ -4,7 +4,7 @@
  * Never post, infer FX, coerce unsupported transactions or trust a bank balance
  * as a ledger balance. Signed TRNAMT is authoritative (not TRNTYPE).
  */
-import { bankStatementDate } from './bankStatementDate';
+import { bankStatementDate } from '../areas/banking/domain/bankStatementDate';
 import type { ParsedBankLine } from './mt940Parser';
 import { matchOffsets, physicalLinesAt } from './statementLineNumbers';
 import { importWords } from '../locales/areas/import-words';

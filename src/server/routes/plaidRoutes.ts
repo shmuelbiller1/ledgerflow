@@ -2,17 +2,17 @@ import { guardEffect } from '../services/sandboxEffects';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom, requireBookCurrency } from '../../lib/bookCurrency';
 import express from "express";
 import { nonempty, optionalNonempty, z } from '../../lib/validation';
-import { getPlaidClient, plaidErrorCode, type PlaidClientLike } from '../services/plaidClient';
-import { bankReconnectCommand } from '../commands/bankFeeds';
+import { getPlaidClient, plaidErrorCode, type PlaidClientLike } from '../../areas/banking/server/plaidClient';
+import { bankReconnectCommand } from '../../areas/banking/commands/bankFeeds';
 import { executeCommand } from '../utils/commandExecutor';
 import { getDb, validateWorkspaceMember, type DocumentData } from "../db/firestore.ts";
 import { SecurityService } from "../../services/securityService.ts";
 import { getDateInTimezoneISO } from "../../lib/calendarDate.ts";
-import { appendSyncLog, readSyncLog } from "../../lib/bankFeedStatus.ts";
+import { appendSyncLog, readSyncLog } from "../../areas/banking/domain/bankFeedStatus.ts";
 import { requireWorkspaceRole } from "./workspaceRoutes.ts";
 import { notify } from "../services/notificationService.ts";
 import { writeServerAuditLog } from "../services/auditLogService.ts";
-import { PLAID_MALFORMED_ROWS, PLAID_SYNC_CONFLICT, unusablePostedPlaidRows, claimPlaidSyncLease, releasePlaidSyncLease, updateBankIfLeaseHeld, plaidAccountFor, plaidRowsAsBankLines, storePlaidSync } from "../services/plaidIngest.ts";
+import { PLAID_MALFORMED_ROWS, PLAID_SYNC_CONFLICT, unusablePostedPlaidRows, claimPlaidSyncLease, releasePlaidSyncLease, updateBankIfLeaseHeld, plaidAccountFor, plaidRowsAsBankLines, storePlaidSync } from "../../areas/banking/server/plaidIngest.ts";
 
 import { BRAND_NAME } from '../../config/brand';
 /**
@@ -25,12 +25,22 @@ import { BRAND_NAME } from '../../config/brand';
 export const plaidRouter = express.Router();
 
 // Kept for integration tests and callers of the original module.
-export { getPlaidClient, setPlaidClientForTests, type PlaidClientLike } from '../services/plaidClient';
+export { getPlaidClient, setPlaidClientForTests, type PlaidClientLike } from '../../areas/banking/server/plaidClient';
 
 type AuthedRequest = express.Request & { user: { uid: string; email?: string; admin?: boolean; developerWorkspaceId?: string } };
 
 function sendError(res: express.Response, message: string, status = 500) {
   res.status(status).json({ status: "error", message });
+}
+
+// Never log the error object or anything Plaid sent back: response data can hold tokens and account data.
+// A log line carries only the provider error code (or UNKNOWN_ERROR) and one fixed safe message.
+const PLAID_LOG_SAFE_MESSAGE = 'Plaid request failed';
+export function plaidFailureLog(scope: string, error: unknown): string {
+  return `[Plaid] ${scope}: ${plaidErrorCode(error) || 'UNKNOWN_ERROR'} - ${PLAID_LOG_SAFE_MESSAGE}`;
+}
+export function logPlaidFailure(scope: string, error: unknown): void {
+  console.error(plaidFailureLog(scope, error));
 }
 
 const ledgerWriters = requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']);
@@ -60,7 +70,7 @@ plaidRouter.post("/create_link_token", ledgerWriters, async (req, res) => {
     res.json(response.data);
   } catch (error) {
     if (error instanceof z.ZodError) return sendError(res, "workspaceId is required", 400);
-    console.error("[Plaid] create_link_token:", plaidErrorCode(error) || error);
+    logPlaidFailure('create_link_token', error);
     sendError(res, "Could not start the bank connection");
   }
 });
@@ -117,13 +127,13 @@ plaidRouter.post("/exchange_public_token", ledgerWriters, async (req, res) => {
         });
         firstSync = first.kind === 'ok' && first.more ? 'more' : first.kind;
       } catch (err) {
-        console.error("[Plaid] first sync after connect:", plaidErrorCode(err) || err);
+        logPlaidFailure('first sync after connect', err);
       }
     }
     res.json({ success: true, bankId: ref.id, ...(firstSync ? { firstSync } : {}) });
   } catch (error) {
     if (error instanceof z.ZodError) return sendError(res, "workspaceId and public_token are required", 400);
-    console.error("[Plaid] exchange_public_token:", plaidErrorCode(error) || error);
+    logPlaidFailure('exchange_public_token', error);
     sendError(res, "Could not save the bank connection");
   }
 });
@@ -169,7 +179,7 @@ plaidRouter.post("/disconnect", requireWorkspaceRole(['owner', 'accountant']), a
     } catch (err) {
       // already gone at the bank: nothing to stop there
       if (!['ITEM_NOT_FOUND', 'INVALID_ACCESS_TOKEN'].includes(String(plaidErrorCode(err)))) {
-        console.error("[Plaid] disconnect:", plaidErrorCode(err) || err);
+        logPlaidFailure('disconnect', err);
         return sendError(res, "The bank could not be told to stop, so nothing was removed: try again in a moment", 502);
       }
     }
@@ -309,7 +319,7 @@ export async function syncOneBank(
     // cursor stays, so the next sync asks for the same rows again instead of skipping that one for good.
     const unusable = unusablePostedPlaidRows([...added, ...pageModified]);
     if (unusable > 0) {
-      console.error(`[Plaid] sync of one bank: ${unusable} posted row(s) without an id, date or amount; cursor kept`);
+      console.error(`[Plaid] sync of one bank: ${PLAID_MALFORMED_ROWS} - ${unusable} posted row(s) without an id, date or amount; cursor kept`);
       if (!await updateBankIfLeaseHeld(db, doc.ref, leaseId, { status: 'error', updatedAt: syncedAt, syncLog: appendSyncLog(bank.syncLog, { at: syncedAt, result: 'error', error: PLAID_MALFORMED_ROWS, lines: unusable }) })) {
         return { kind: 'busy', institutionName };
       }
@@ -350,7 +360,7 @@ export async function syncOneBank(
     const code = plaidErrorCode(err);
     const now = new Date().toISOString();
     if (code !== 'ITEM_LOGIN_REQUIRED') {
-      console.error("[Plaid] sync of one bank:", code || err);
+      logPlaidFailure('sync of one bank', err);
       const error = code || 'UNKNOWN_ERROR';
       // a sync that lost its lease leaves the bank to the sync that took over (CodeRabbit on #455)
       if (!await updateBankIfLeaseHeld(db, doc.ref, leaseId, { status: 'error', updatedAt: now, syncLog: appendSyncLog(bank.syncLog, { at: now, result: 'error', error }) })) {
@@ -436,7 +446,7 @@ plaidRouter.post("/sync", ledgerWriters, async (req, res) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/not a member|Unauthorized|not found/i.test(message)) return sendError(res, message, 403);
-    console.error("[Plaid] sync:", plaidErrorCode(error) || error);
+    logPlaidFailure('sync', error);
     sendError(res, "Could not sync the bank feed");
   }
 });

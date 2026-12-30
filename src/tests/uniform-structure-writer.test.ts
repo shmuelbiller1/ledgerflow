@@ -21,14 +21,14 @@ import {
   UNIFORM_FIXTURE,
   type UniformFixtureInput,
   type UniformRecordLayout,
-} from '../lib/tax/uniformStructure';
+} from '../areas/tax/domain/tax/uniformStructure';
 import {
   writeUniformFiles,
   encodeUniformIso88598,
   normalizeUniformText,
   uniformCharByte,
   type UniformWriteOptions,
-} from '../lib/tax/uniformStructureWriter';
+} from '../areas/tax/domain/tax/uniformStructureWriter';
 
 const OPTIONS: UniformWriteOptions = {
   processDate: '20260115',

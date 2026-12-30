@@ -12,7 +12,7 @@ import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
-import { bankClearance } from '../../lib/bankClearance';
+import { bankClearance } from '../../areas/banking/domain/bankClearance';
 import { csvMoneyForBook } from '../../lib/csvExport';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import type { ColumnDef } from '@tanstack/react-table';
@@ -30,7 +30,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
 /**
  * Bank clearance summary (CB-24): for a bank account and a period, each entry on it and the day the
  * bank cleared it (from the matched statement lines), and at the end what is still outstanding, with
- * the balance the bank should show (src/lib/bankClearance.ts). Each entry opens.
+ * the balance the bank should show (src/areas/banking/domain/bankClearance.ts). Each entry opens.
  */
 export default function BankClearanceReportView() {
   const t = useArea(reportingWords);
@@ -72,7 +72,7 @@ export default function BankClearanceReportView() {
   const clearanceColumns: ColumnDef<ClearanceRow, unknown>[] = [
     { id: 'date', accessorFn: row => row.date, header: reportText('r.date-2', 'Date'), cell: info => <span className="font-mono text-xs">{formatDate(String(info.getValue()))}</span> },
     { id: 'entry', accessorFn: row => row.description || t('bankClearanceReportView.entry'), header: reportText('r.entry', 'Entry'), cell: info => (
-      <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => openRecord({ type: 'transaction', id: (info.row.original as ClearanceRow).id })}>
+      <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance" onClick={() => openRecord({ type: 'transaction', id: (info.row.original as ClearanceRow).id })}>
         <bdi>{String(info.getValue())}</bdi><span className="sr-only">{reportText('r.open-it', ': open it')}</span>
       </button>
     ) },

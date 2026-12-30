@@ -40,7 +40,7 @@ import { draftableCommands } from '../server/services/assistantCatalog';
 import {
   ASSISTANT_READ_TOOL_NAMES, accountMergePreviewInput, commandToolSpec, findCommandInput, geminiReadTools,
   listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, reportSchedulePreviewInput, previewProposalInput,
-  proposedToolName, rememberedChoicesInput,
+  proposedToolName, rememberedChoicesInput, offerPageInput,
 } from '../server/services/assistantToolDefinitions';
 import {
   askBooksInput, calculateInput, explainNumberInput, getRecordInput,
@@ -337,9 +337,9 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (47 entries + the as
     assert.equal(acceptsPasswordOnlySession('POST', '/api/v1/commands/apikey.provision'), false);
   });
 
-  test('verifies all 15 assistant-read-tool input schemas and declaration/admission/high-risk gates across all assistant-proposal-tools', () => {
-    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 15);
-    assert.equal(geminiReadTools.length, 15);
+  test('verifies all 16 assistant-read-tool input schemas and declaration/admission/high-risk gates across all assistant-proposal-tools', () => {
+    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 16);
+    assert.equal(geminiReadTools.length, 16);
 
     const readToolSchemaCases: ReadonlyArray<{
       name: (typeof ASSISTANT_READ_TOOL_NAMES)[number];
@@ -362,6 +362,7 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (47 entries + the as
       { name: 'plan_my_day', schema: planMyDayInput, valid: {}, invalid: { today: '2026-01-01' } },
       { name: 'account_mergepreview', schema: accountMergePreviewInput, valid: { fromId: 'acc_from', intoId: 'acc_into' }, invalid: { fromId: 'acc_from' } },
       { name: 'reportschedule_preview', schema: reportSchedulePreviewInput, valid: { report: 'profit-and-loss', frequency: 'monthly' }, invalid: { report: 'nope', frequency: 'monthly' } },
+      { name: 'offer_page', schema: offerPageInput, valid: { name: 'My houses', bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year' }] }, invalid: { name: 'x', bricks: [{ id: 'b1', report: 'profit-and-loss' }], html: '<script>' } },
     ];
     assert.deepEqual(readToolSchemaCases.map((c) => c.name).sort(), [...ASSISTANT_READ_TOOL_NAMES].sort());
     for (const tc of readToolSchemaCases) {
@@ -434,19 +435,22 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (47 entries + the as
     );
   });
 
-  test('verifies cron-endpoint secret gate and all 27 scheduled-job registry definitions & failure isolation', async () => {
-    assert.equal(CRON_SCHEDULES.length, 1);
+  test('verifies cron-endpoint secret gate and all 28 scheduled-job registry definitions & failure isolation', async () => {
+    assert.equal(CRON_SCHEDULES.length, 2);
     assert.equal(CRON_SCHEDULES[0].id, 'daily');
     assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
-    // 27: #1513 `payoutSettlement` + #1335 `platformGrantExpiry` + onboarding emails + #1319 `sellerMetering` + FLO-Q `floQualityRetention` + Section F four workflows + PLAN §20 `recordMatches` + Section D `backgroundJobs` + #1470 E07 `partnerWorkSchedules`.
-    assert.equal(BACKGROUND_JOBS.length, 27);
+    assert.equal(CRON_SCHEDULES[1].id, 'round');
+    assert.equal(CRON_SCHEDULES[1].path, '/api/cron/round');
+    // 28: 27 daily jobs plus the daily timer that finds each workspace's owner-chosen round time.
+    assert.equal(BACKGROUND_JOBS.length, 28);
     assert.equal(jobsFor('daily').length, 27);
+    assert.deepEqual(jobsFor('round').map(job => job.id), ['dailyRound']);
 
     const seenIds = new Set<string>();
     for (const job of BACKGROUND_JOBS) {
       assert.equal(seenIds.has(job.id), false);
       seenIds.add(job.id);
-      assert.equal(job.cron, 'daily');
+      assert.equal(job.cron, job.id === 'dailyRound' ? 'round' : 'daily');
       assert.equal(typeof job.run, 'function');
     }
 
@@ -601,7 +605,7 @@ describe(
       }
     });
 
-    test('enforces live sandbox proposal admission, assistant non-commit (401/403), unchanged live books until person accept, and all 15 assistant-read-tools', async () => {
+    test('enforces live sandbox proposal admission, assistant non-commit (401/403), unchanged live books until person accept, and all 16 assistant-read-tools', async () => {
       const sbxCall = async (method: string, path: string, bearer: string, body?: unknown) => {
         const res = await fetch(`${sbxBaseUrl}${path}`, {
           method,
@@ -678,6 +682,7 @@ describe(
         plan_my_day: {},
         account_mergepreview: { fromId: 'acc_from', intoId: 'acc_into' },
         reportschedule_preview: { report: 'profit-and-loss', frequency: 'monthly' },
+        offer_page: { name: 'My houses', bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year' }] },
       };
 
       for (const tool of ASSISTANT_READ_TOOL_NAMES) {

@@ -1,5 +1,11 @@
 import { test, expect, type Page } from '@playwright/test';
 
+async function openSettingsGroup(page: Page, group: string) {
+  const details = page.locator(`details[data-testid="settings-group-${group}"]`);
+  await details.locator(':scope > summary').click();
+  await expect(details).toHaveAttribute('open', '');
+}
+
 const screens = [
   { tab: 'dashboard', heading: 'Dashboard', action: 'Add Entry' },
   { tab: 'transactions', heading: 'Journal Entries', action: 'Create new entry' },
@@ -20,11 +26,13 @@ for (const screen of screens) {
     await page.addInitScript(() => {
       localStorage.setItem('isGuest', 'true');
       localStorage.setItem('has_seen_onboarding', 'true');
+      localStorage.setItem('ledgerflow-cookie-consent', 'accepted');
       window.print = () => {};
     });
     await page.goto(`/#${screen.tab}`);
     // Wait for the lazy screen, not just the shell returned by navigation.
     await expect(page.getByRole('heading', { name: screen.heading, exact: true })).toBeVisible({ timeout: 15_000 });
+    if (screen.tab === 'settings') await openSettingsGroup(page, 'data');
     const action = page.locator('#main-content').getByRole('button', { name: screen.action, exact: true });
     await expect(action).toBeEnabled();
     await action.scrollIntoViewIfNeeded();
@@ -136,6 +144,7 @@ const innerScreens = [
     name: 'settings → users',
     tab: 'settings',
     async open(page: Page) {
+      await openSettingsGroup(page, 'workspace');
       await page.getByRole('button', { name: 'Team & Invites', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Team & Invites settings' })).toBeVisible();
     },
@@ -144,6 +153,7 @@ const innerScreens = [
     name: 'settings → bank rules',
     tab: 'settings',
     async open(page: Page) {
+      await openSettingsGroup(page, 'automation');
       await page.getByRole('button', { name: 'Rules & Automation', exact: true }).click();
       await expect(page.getByRole('region', { name: 'Rules & Automation settings' })).toBeVisible();
     },
@@ -169,6 +179,7 @@ for (const screen of innerScreens) {
     await page.addInitScript(() => {
       localStorage.setItem('isGuest', 'true');
       localStorage.setItem('has_seen_onboarding', 'true');
+      localStorage.setItem('ledgerflow-cookie-consent', 'accepted');
       window.print = () => {};
     });
     await page.goto(`/#${screen.tab}`);

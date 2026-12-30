@@ -81,6 +81,7 @@ async function run(db: MemoryDb, processor: Processor, items: Array<[vendor: str
 }
 const live = (db: MemoryDb) => db as unknown as Firestore;
 const payments = (db: MemoryDb) => db.entries('payments').map(p => p.data as Record<string, unknown> & { payoutTransfer: PayoutTransfer });
+const payoutAudits = (db: MemoryDb) => db.entries('auditLogs').map(entry => entry.data as { action?: string; entityId?: string; details?: Record<string, unknown> }).filter(row => row.action === 'VENDOR_PAYOUT_PAYMENT_EXECUTED');
 const paid = (db: MemoryDb, v = 'v1') => db.read(`bills/bill_${v}`)!.amountPaidCents;
 /** What the payout left in accounts payable: 48,000 while paid, 0 once undone. */
 const payable = (db: MemoryDb) => db.entries('transactions').flatMap(t => (t.data.lines as Array<{ accountId: string; amountCents: number }>)).filter(l => l.accountId === 'ap').reduce((n, l) => n + l.amountCents, 0);
@@ -107,11 +108,11 @@ for (const [currency, sent] of [['USD', AMOUNT], ['JPY', AMOUNT], ['KWD', AMOUNT
   });
 }
 
-test('each completed vendor payout writes its own audit row', async () => {
+test('each completed vendor payout writes its own audit row once, including through settlement', async () => {
   const db = books(); const bank = new Processor();
   const result = await run(db, bank, [['v1', 'op-a'], ['v2', 'op-b']]);
   assert.equal(result.completed.length, 2);
-  const rows = db.entries('auditLogs').map(entry => entry.data as { action?: string; entityId?: string; details?: Record<string, unknown> }).filter(row => row.action === 'VENDOR_PAYOUT_PAYMENT_EXECUTED');
+  const rows = payoutAudits(db);
   assert.equal(rows.length, 2, 'one row per sent payment');
   const byVendor = Object.fromEntries(rows.map(row => [row.details?.vendorId, row]));
   const completed = Object.fromEntries(result.completed.map(item => [item.vendorId, item]));
@@ -123,6 +124,9 @@ test('each completed vendor payout writes its own audit row', async () => {
     assert.equal(byVendor[vendor]?.details?.payoutReference, completed[vendor].payoutReference);
     assert.equal(typeof byVendor[vendor]?.details?.payoutBatchId, 'string');
   }
+  // A repeated request replays the stored payment without writing a second per-payment row.
+  assert.equal((await run(db, bank, [['v1', 'op-a'], ['v2', 'op-b']])).completed.length, 2);
+  assert.equal(payoutAudits(db).length, 2, 'replays add no per-payment audit row');
 });
 
 test('LB-02: a payout whose payment was voided sends nothing when it is run again', async () => {
@@ -225,7 +229,9 @@ test('the daily check stores a transfer that went out, undoes one that did not, 
   assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 1, undone: 1, left: 0 });
   assert.equal(payments(db).find(p => p.vendorId === 'v1')!.referenceNumber, 'tr_1');
   assert.equal(paid(db), AMOUNT); assert.equal(paid(db, 'v2'), 0); assert.equal(payable(db), AMOUNT);
+  assert.equal(payoutAudits(db).filter(row => row.details?.vendorId === 'v1').length, 1, 'settlement writes the per-payment audit once');
   assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 0 }, 'a second run has nothing to do');
+  assert.equal(payoutAudits(db).filter(row => row.details?.vendorId === 'v1').length, 1, 'a second settlement adds no audit row');
   assert.equal((await run(db, bank, [['v2', 'op-2']])).failed[0].code, 'PAYOUT_VOIDED');
 });
 

@@ -14,6 +14,7 @@ import {
 } from '../../areas/payroll/domain/payrollProviderImport';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface PayrollImportDialogProps {
   workspaceId: string;
@@ -118,7 +119,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('payrollImportDialog.importPayrollFromProvider')}</h2>
             <p className="text-xs text-[var(--muted)]">{t('payrollImportDialog.recordsWhatYourPayrollProvider')}</p>
           </div>
-          <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('payrollImportDialog.closePayrollImport')} className="btn-quiet btn-icon">
+          <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} aria-label={t('payrollImportDialog.closePayrollImport')} className="btn-quiet min-h-11 btn-icon">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
@@ -161,7 +162,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
           )}
 
           {problems.length > 0 && csv && (
-            <ul role="alert" className="text-xs text-[var(--neg)] space-y-1 list-disc pl-5">{problems.map(p => <li key={p}>{p}</li>)}</ul>
+            <ul role="alert" className="text-xs text-[var(--neg)] space-y-1 list-disc pl-5">{problems.map(p => <li key={p}>{serverAnswer(p)}</li>)}</ul>
           )}
           {serverProblems.length > 0 && (
             <ul role="alert" className="text-xs text-[var(--neg)] space-y-1 list-disc pl-5" data-testid="payroll-import-refused">{serverProblems.map(p => <li key={p}>{p}</li>)}</ul>
@@ -206,8 +207,8 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
 
           <p className="text-xs text-[var(--muted)]">{t('payrollImportDialog.sameFileRefusedSecondTime')}</p>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} className="btn-quiet">{saving ? t('payroll.importing') : t('directDepositDialog.cancel')}</button>
-            <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} aria-busy={saving} className="btn-primary font-semibold">
+            <button type="button" onClick={requestClose} disabled={saving} aria-busy={saving} className="btn-quiet min-h-11">{saving ? t('payroll.importing') : t('directDepositDialog.cancel')}</button>
+            <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} aria-busy={saving} className="btn-primary min-h-11 font-semibold">
               {saving ? t('payrollImportDialog.recording') : !preview.payDates.length ? t('payrollImportDialog.recordNoEntries') : t(preview.payDates.length === 1 ? 'payrollImportDialog.recordOneEntry' : 'payrollImportDialog.recordEntries', { count: preview.payDates.length })}
             </button>
           </div>

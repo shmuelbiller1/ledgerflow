@@ -15,7 +15,7 @@ The European Commission states that VAT-number structures differ by Member State
 
 ## Code contract
 
-`src/lib/tax/vatNumberFormat.ts` exports `checkVatNumber(value, selectedCountry)`, `vatFormatWarning(result)`, `maskVatNumber(value, selectedCountry)`, `VAT_COUNTRIES` and `VAT_COUNTRY_FORMATS`.
+`src/areas/tax/domain/tax/vatNumberFormat.ts` exports `checkVatNumber(value, selectedCountry)`, `vatFormatWarning(result)`, `maskVatNumber(value, selectedCountry)`, `VAT_COUNTRIES` and `VAT_COUNTRY_FORMATS`.
 
 Supported countries: all 27 EU Member States, plus `GB` and Northern Ireland `XI`. The selected country must come from a trusted tax-country picker or verified tax place. `GR` is mapped to the Greek VAT code `EL`; `UK` is an input alias for `GB`. Never collapse `GB` into `XI`; their registration verification channels differ.
 

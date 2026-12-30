@@ -11,7 +11,7 @@
  * tax (most now do), the caller adds the local pack's result only after confirming that — the pack
  * says which states these are in its own notes, and never silently adds local tax on top.
  */
-import { US_MARKETPLACE_FACILITATORS, US_MARKETPLACE_ROW_LIMITS, type MarketplaceFacilitatorRow } from '../../tax/usMarketplaceFacilitator';
+import { US_MARKETPLACE_FACILITATORS, US_MARKETPLACE_ROW_LIMITS, type MarketplaceFacilitatorRow } from '../../../areas/tax/domain/tax/usMarketplaceFacilitator';
 import type { Rule } from '../rules';
 import { usSalesTaxPack } from './usSalesTaxPack';
 import { rateRule, slug, type MarketplaceEffect, type TaxRulePack, type UnmappedRow } from './shared';

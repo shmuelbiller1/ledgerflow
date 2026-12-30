@@ -4,7 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "node": COMMAND_SCHEMA_PARTS.part_11553a5189ccb79b3892e21e53b9adf237bfdaed188179c786c227f99ff8f9c7,
+    "node": COMMAND_SCHEMA_PARTS.part_cf8e6b5b6c9a4292dc1bb3708d14b27957e5b71d3b6554761b2a7c8e594cfc0a,
     "createOnly": {
       "description": "Refuse an existing label instead of replacing it.",
       "type": "boolean"
@@ -18,14 +18,10 @@ export const COMMAND_INPUT_SCHEMA = {
         "description": COMMAND_SCHEMA_PARTS.part65,
         "aliases": COMMAND_SCHEMA_PARTS.part162,
         "status": COMMAND_SCHEMA_PARTS.part101,
-        "parentId": {
-          "anyOf": [
-            COMMAND_SCHEMA_PARTS.part109,
-            COMMAND_SCHEMA_PARTS.part21
-          ]
-        },
+        "parentId": COMMAND_SCHEMA_PARTS.part_8dc4e990dfe58588947c3b3ec034c8c2ce3299553547a5726d2bb2a0e16de16f,
         "consignment": COMMAND_SCHEMA_PARTS.part_feaebcdc0468d11cbbc6c6e88d519b158c29a55a73b2a5bff56c30168c2343eb,
         "defaultCurrency": COMMAND_SCHEMA_PARTS.part_91ccbf0b88f7fa0a1c1bfb25ebed48e798efad6f21b3fb6271af6c297074739d,
+        "details": COMMAND_SCHEMA_PARTS.part_904f6ba176b48333cdc5198bf48eb1d7545ddb81646edc93921e8fa665a4f3c1,
         "updatedAt": COMMAND_SCHEMA_PARTS.part57
       },
       "additionalProperties": false

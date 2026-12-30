@@ -35,7 +35,7 @@ const SIDES: Record<PartySide, { party: string; label: string; refs: Reference[]
 const ADMIN_ROLES = ['owner', 'accountant'];
 const WRITER_ROLES = ['owner', 'accountant', 'bookkeeper'];
 const NOUNS: Record<string, string> = {
-  invoices: 'invoice', estimates: 'estimate', creditNotes: 'credit note', payments: 'payment', transactions: 'ledger entry',
+  deals: 'deal', leads: 'lead', invoices: 'invoice', estimates: 'estimate', creditNotes: 'credit note', payments: 'payment', transactions: 'ledger entry',
   bills: 'bill', vendorCredits: 'vendor credit', purchaseOrders: 'purchase order', recurring: 'recurring schedule',
   customers: 'customer link', documents: 'time entry', stockMoves: 'stock movement', dimensionNodes: 'consignment location',
   journalEntries: 'ledger entry', inventory: 'product', chartAccounts: 'inner account', autoRules: 'bank rule', budgets: 'budget', fixedAssets: 'asset',

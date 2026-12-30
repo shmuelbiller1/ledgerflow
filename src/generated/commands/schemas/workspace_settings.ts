@@ -6,18 +6,10 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "name": COMMAND_SCHEMA_PARTS.part63,
     "businessType": COMMAND_SCHEMA_PARTS.part57,
-    "businessTypes": {
-      "maxItems": 30,
-      "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part103
-    },
+    "businessTypes": COMMAND_SCHEMA_PARTS.part_47da7f3058a74c6ee8ac4e4b5eef5b605972d6319548c0eab470975b130ced73,
     "currency": COMMAND_SCHEMA_PARTS.part98,
     "timezone": COMMAND_SCHEMA_PARTS.part60,
-    "fiscalYearStartMonth": {
-      "type": "integer",
-      "minimum": 1,
-      "maximum": 12
-    },
+    "fiscalYearStartMonth": COMMAND_SCHEMA_PARTS.part_049413350c4892f5ded01399f96cb46caf8c138911a2dcba4728ce56ace74381,
     "fiscalYearStartDay": {
       "type": "integer",
       "minimum": 1,
@@ -25,15 +17,7 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "taxRounding": COMMAND_SCHEMA_PARTS.part_e29493a5bb50fe957ac3494cc586a19fbfab3b80d71c120910f602fabf52d130,
     "moneyDisplay": COMMAND_SCHEMA_PARTS.part169,
-    "paymentTermDays": {
-      "maxItems": 100,
-      "type": "array",
-      "items": {
-        "type": "integer",
-        "minimum": 1,
-        "maximum": 365
-      }
-    },
+    "paymentTermDays": COMMAND_SCHEMA_PARTS.part_30a098a795d78aca8fc1edc430f9f88e7a5e7ab63577d9b4340832f1ee7fa9b5,
     "customFields": {
       "maxItems": 200,
       "type": "array",
@@ -58,6 +42,14 @@ export const COMMAND_INPUT_SCHEMA = {
     "emailTemplates": COMMAND_SCHEMA_PARTS.part169,
     "reminderSettings": COMMAND_SCHEMA_PARTS.part169,
     "invoiceApproval": COMMAND_SCHEMA_PARTS.part169,
+    "defaultNotes": COMMAND_SCHEMA_PARTS.part68,
+    "invoiceSettings": {
+      "type": "object",
+      "properties": {
+        "defaultNotes": COMMAND_SCHEMA_PARTS.part68
+      },
+      "additionalProperties": false
+    },
     "reportNotes": {
       "type": "object",
       "propertyNames": COMMAND_SCHEMA_PARTS.part27,

@@ -9,14 +9,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   US_NEXUS_THRESHOLDS, US_NEXUS_STATES, nexusThreshold, nexusWatch, NEXUS_WARNING_RATIO,
-} from '../lib/tax/usNexus';
-import { US_STATE_SALES_TAX } from '../lib/tax/usStateSalesTax';
+} from '../areas/tax/domain/tax/usNexus';
+import { US_STATE_SALES_TAX } from '../areas/tax/domain/tax/usStateSalesTax';
 import {
   TAX_CATEGORIES, TAX_CATEGORY_IDS, taxCategory, taxCategoryLabel, effectiveTaxCategory, filterItemsByTaxCategory,
-} from '../lib/tax/taxCategories';
+} from '../areas/tax/domain/tax/taxCategories';
 import {
   US_PRODUCT_TAXABILITY, productTreatment, productIsExempt, unclearCategories, TAX_TREATMENT_LABELS,
-} from '../lib/tax/usProductTaxability';
+} from '../areas/tax/domain/tax/usProductTaxability';
 
 const DATE = '2026-10-11';
 

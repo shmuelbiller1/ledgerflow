@@ -7,7 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nodeAncestry, placeState, registrationKey, registrationsOn, resolveSellerProfile, taxProfilesProblem, type TaxProfiles } from '../lib/tax/profile';
+import { nodeAncestry, placeState, registrationKey, registrationsOn, resolveSellerProfile, taxProfilesProblem, type TaxProfiles } from '../areas/tax/domain/tax/profile';
 
 const CA_PERMIT = { kind: 'sales_tax' as const, number: 'CA-1', place: { country: 'US', state: 'CA' } };
 const CA_PLACE = { country: 'US', state: 'CA', city: 'San Jose', county: 'Santa Clara', postalCode: '95110' };

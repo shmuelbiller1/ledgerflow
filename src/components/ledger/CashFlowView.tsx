@@ -21,6 +21,7 @@ import { provenanceFromResponse } from '../../lib/reportProvenance';
 import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
 
@@ -94,7 +95,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
       const resolved = resolveLabelExpression(expr, { dimensions: labelDimensions, nodes, homeCurrency: booksCurrency });
       return { transactions: scopeCashFlowToLabels(accounts, shown, resolved, booksCurrency), description: resolved.description };
     } catch (err) {
-      if (err instanceof LabelExpressionError) return { transactions: [], refusal: err.message };
+      if (err instanceof LabelExpressionError) return { transactions: [], refusal: serverAnswer(err.message) };
       throw err;
     }
   }, [transactions, effectiveFilter, labelDimensions, nodes, accounts, isComparative, getPrevPeriod, dateRange.start, dateRange.end, booksCurrency]);

@@ -7,7 +7,6 @@ test('tax registration typing help retains the draft and checks only the chosen 
     localStorage.setItem('ledgerflow-cookie-consent', 'accepted');
   });
   await page.goto('/#settings');
-  await expect(page.getByRole('button', { name: 'Tax profiles', exact: true })).toBeVisible();
   // Synthetic owner cache exercises the screen only, never authenticated persistence.
   await page.evaluate(async () => {
     const resource = performance.getEntriesByType('resource').map(entry => entry.name)
@@ -21,6 +20,10 @@ test('tax registration typing help retains the draft and checks only the chosen 
         ] } } }],
     });
   });
+  const accounting = page.locator('details[data-testid="settings-group-accounting"]');
+  await accounting.locator(':scope > summary').click();
+  await expect(accounting).toHaveAttribute('open', '');
+  await expect(page.getByRole('button', { name: 'Tax profiles', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tax profiles', exact: true }).click();
   await page.getByRole('button', { name: 'Edit this profile', exact: true }).click();
   const format = page.getByRole('combobox', { name: 'Check number as', exact: true });

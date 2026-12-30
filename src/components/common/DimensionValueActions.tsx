@@ -236,7 +236,7 @@ function DimensionValueActionsInner({
             type="button"
             disabled={busy}
             onClick={cancelRename}
-            className="min-h-11 px-2 py-1 text-[var(--muted)] hover:text-[var(--text)] hover:underline"
+            className="min-h-11 px-2 py-1 text-[var(--muted)] hover:text-[var(--text)] link-affordance"
           >
             {t('dimensionValueActions.cancel')}<span className="sr-only"> {t('dimensionValueActions.renamingLabel', { dimensionName, lineSuffix })}</span>
           </button>
@@ -262,7 +262,7 @@ function DimensionValueActionsInner({
           type="button"
           disabled={busy}
           onClick={() => startRename(activeMatch)}
-          className="min-h-11 px-2 inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:underline disabled:opacity-50"
+          className="min-h-11 px-2 inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--text)] link-affordance disabled:opacity-50"
         >
           <Pencil aria-hidden="true" size={11} />
           {t('dimensionValueActions.rename')}<span className="sr-only"> {t('dimensionValueActions.label2', { dimensionName, description: activeMatch.description, lineSuffix })}</span>
@@ -284,7 +284,7 @@ function DimensionValueActionsInner({
         onClick={() => {
           void createLabel();
         }}
-        className="min-h-11 px-2 inline-flex items-center gap-1 font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline text-start disabled:opacity-50"
+        className="min-h-11 px-2 inline-flex items-center gap-1 font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance text-start disabled:opacity-50"
       >
         <Plus aria-hidden="true" size={12} className="shrink-0" />
         <span dir="auto">
@@ -389,7 +389,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-11 px-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:underline"
+        className="min-h-11 px-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] link-affordance"
       >
         <Plus aria-hidden="true" size={12} />
         {t('dimensionValueActions.newLabel')}
@@ -431,7 +431,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
           type="button"
           disabled={busy}
           onClick={close}
-          className="min-h-11 px-2 py-1 text-[var(--muted)] hover:text-[var(--text)] hover:underline"
+          className="min-h-11 px-2 py-1 text-[var(--muted)] hover:text-[var(--text)] link-affordance"
         >
           {t('dimensionValueActions.cancel')}<span className="sr-only"> {t('dimensionValueActions.addingDimension')}</span>
         </button>

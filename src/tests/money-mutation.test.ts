@@ -20,7 +20,7 @@ import {
   taxCodeFromRate,
   customRateCode,
   documentTotals,
-} from "../lib/taxCodes";
+} from "../areas/tax/domain/taxCodes";
 test("tax rates and independently numbered exclusive/inclusive documents", () => {
   assert.equal(normalizeTaxRate(20), 0.2);
   assert.equal(normalizeTaxRate(0.2), 0.2);

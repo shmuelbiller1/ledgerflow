@@ -3,8 +3,8 @@
  *
  * The Tax Authority's open format (spec v1.31) is two fixed-width files a registered accounting
  * program produces for a computerized audit. This screen builds both from the recorded journal,
- * chart and documents of one tax year (src/lib/tax/uniformBooksInput.ts assembles,
- * src/lib/tax/uniformStructureWriter.ts writes) and shows exactly what would be written: record
+ * chart and documents of one tax year (src/areas/tax/domain/tax/uniformBooksInput.ts assembles,
+ * src/areas/tax/domain/tax/uniformStructureWriter.ts writes) and shows exactly what would be written: record
  * counts, per-document-type totals, the journal balance, and every blocker or limitation.
  * Read-only: nothing is filed, posted or paid, and no acceptance is claimed until the file has
  * passed the Tax Authority simulator.
@@ -30,13 +30,13 @@ import {
   UNIFORM_RECORD_LAYOUTS,
   UNIFORM_SYSTEM_CONSTANT,
   type UniformRecordLayout,
-} from '../../lib/tax/uniformStructure';
+} from '../../areas/tax/domain/tax/uniformStructure';
 import {
   encodeUniformIso88598,
   writeUniformFiles,
   type UniformWriteOptions,
-} from '../../lib/tax/uniformStructureWriter';
-import { buildUniformBooksInput, ilDealerNumber, uniformDate8 } from '../../lib/tax/uniformBooksInput';
+} from '../../areas/tax/domain/tax/uniformStructureWriter';
+import { buildUniformBooksInput, ilDealerNumber, uniformDate8 } from '../../areas/tax/domain/tax/uniformBooksInput';
 import { reportingWords } from '../../locales/areas/reporting';
 
 const th = 'font-semibold py-1 px-2';

@@ -8,7 +8,7 @@ import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useServerRegistrationThreshold } from '../../hooks/useServerRegistrationThreshold';
 import { RangeReportSourceNote } from './RangeReportSourceNote';
-import { IL_OSEK_PATUR_CEILINGS } from '../../lib/tax/ilOsekPaturThresholds';
+import { IL_OSEK_PATUR_CEILINGS } from '../../areas/tax/domain/tax/ilOsekPaturThresholds';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatCurrency, getLocalDateISO, formatDate } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';

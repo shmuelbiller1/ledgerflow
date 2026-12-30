@@ -3,8 +3,8 @@ import { CLOSE_ROLES, postingLock, workspaceRole, worldValuesOfEntry } from '../
 import type { PeriodLockSettings } from '../../lib/periodLock';
 import { mergedAccount, mergeProblem, replaceAccountId } from '../../lib/accountMerge';
 import type { ChartAccount, Transaction as Entry } from '../../types';
-import { statementsTogether } from '../../lib/bankAgreement';
-import { statementsInTransaction } from './bankLineOwners';
+import { statementsTogether } from '../../areas/banking/domain/bankAgreement';
+import { statementsInTransaction } from '../../areas/banking/server/bankLineOwners';
 import { writeServerAuditLog } from './auditLogService';
 import { rowsNaming } from './namedRows';
 

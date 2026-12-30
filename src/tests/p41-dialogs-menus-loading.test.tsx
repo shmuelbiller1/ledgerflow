@@ -111,7 +111,7 @@ describe('P4.1 dialogs, menus and loading states', () => {
   });
 
   test('Make deposit dialog uses the shared card radius, buttons and loading sign', () => {
-    const dialog = source('src/components/banking/MakeDepositDialog.tsx');
+    const dialog = source('src/areas/banking/ui/MakeDepositDialog.tsx');
     assert.match(dialog, /rounded-xl/, 'dialog uses the shared 12px panel radius');
     assert.equal(dialog.includes('rounded-2xl'), false);
     assert.match(dialog, /className="btn-tonal"/, 'Cancel uses the shared secondary button');
@@ -122,7 +122,7 @@ describe('P4.1 dialogs, menus and loading states', () => {
     for (const path of ['src/components/reporting/PurchaseItemTrendsView.tsx', 'src/components/reporting/BudgetActualReportView.tsx']) {
       const view = source(path);
       assert.match(view, /<AsyncButton variant="secondary" loading=/, `${path} uses AsyncButton loading`);
-      assert.match(view, /loadingText=\{reportText\('r\.loading', 'Loading…'\)\}/, `${path} keeps its loading words`);
+      assert.match(view, /loadingText=\{commonWords\.t\('refreshing'\)\}/, `${path} keeps its refreshing word`);
     }
     assert.match(source('src/components/reporting/ReportProvenanceNote.tsx'), /aria-busy=\{busy \|\| undefined\}/);
   });

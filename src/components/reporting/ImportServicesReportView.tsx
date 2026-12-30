@@ -3,7 +3,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { importBillsReview, importBillsCsvRows, IMPORT_BILLS_CSV_HEADERS } from '../../lib/tax/ilImportServices';
+import { importBillsReview, importBillsCsvRows, IMPORT_BILLS_CSV_HEADERS } from '../../areas/tax/domain/tax/ilImportServices';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';

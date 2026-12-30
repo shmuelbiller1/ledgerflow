@@ -20,21 +20,21 @@
 import { formatCurrency, formatDecimal } from './moneyFormat';
 import { monthTitle } from './monthTitle';
 import { formatDate } from './utils';
-import { COUNTED_SALES, type TaxReturnBox } from './taxCodes';
-import { exemptionOn } from './taxExemption';
+import { COUNTED_SALES, type TaxReturnBox } from '../areas/tax/domain/taxCodes';
+import { exemptionOn } from '../areas/tax/domain/taxExemption';
 import {
   placeState, registrationsOn, registrationKey,
   type FilingFrequency, type TaxProfiles,
-} from './tax/profile';
-import { filingCalendarRow, filingDueDate } from './tax/usFilingCalendar';
-import { nexusThreshold } from './tax/usNexus';
-import { threshold1099Row } from './tax/us1099Thresholds';
-import { usSalesTaxReturn, usSalesTaxReturnBoxes, type UsSalesDocument } from './tax/usSalesTaxReturn';
-import { filedRegistrationChanges, type FiledReturnChange } from './tax/filedReturns';
-import { NO_STATE_SALES_TAX, US_STATE_SALES_TAX } from './tax/usStateSalesTax';
-import { reviewUseTax, type UseTaxBill, type UseTaxItem, type UseTaxReview } from './tax/usUseTax';
-import { productTaxabilityRows } from './tax/usProductTaxability';
-import { effectiveTaxCategory } from './tax/taxCategories';
+} from '../areas/tax/domain/tax/profile';
+import { filingCalendarRow, filingDueDate } from '../areas/tax/domain/tax/usFilingCalendar';
+import { nexusThreshold } from '../areas/tax/domain/tax/usNexus';
+import { threshold1099Row } from '../areas/tax/domain/tax/us1099Thresholds';
+import { usSalesTaxReturn, usSalesTaxReturnBoxes, type UsSalesDocument } from '../areas/tax/domain/tax/usSalesTaxReturn';
+import { filedRegistrationChanges, type FiledReturnChange } from '../areas/tax/domain/tax/filedReturns';
+import { NO_STATE_SALES_TAX, US_STATE_SALES_TAX } from '../areas/tax/domain/tax/usStateSalesTax';
+import { reviewUseTax, type UseTaxBill, type UseTaxItem, type UseTaxReview } from '../areas/tax/domain/tax/usUseTax';
+import { productTaxabilityRows } from '../areas/tax/domain/tax/usProductTaxability';
+import { effectiveTaxCategory } from '../areas/tax/domain/tax/taxCategories';
 import {
   vendor1099Readiness,
   type ReadinessPayment, type ReadinessVendor, type VendorReadinessReport,

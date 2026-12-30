@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { FactSources } from '../lib/rules/facts';
-import { entityFilings, entitySelection, factChangeDates } from '../lib/tax/entityFilings';
+import { entityFilings, entitySelection, factChangeDates } from '../areas/tax/domain/tax/entityFilings';
 
 describe('ARCH-3: entity filings per period and across dimensions', () => {
   test('a partnership that became a C corporation on 1 July owes both returns for the year, each with its dates', () => {

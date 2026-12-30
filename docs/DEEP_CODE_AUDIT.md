@@ -59,7 +59,7 @@ Vercel: api/index.mjs imports build/server.cjs; /api/cron/daily runs the daily j
 
 | Boundary | Actual authority / files | Rule for future work |
 |---|---|---|
-| Workspace vs Entity/Location/Project label | `src/model/workspace.ts`, `src/model/ledger.ts`, `src/lib/dimensionUtils.ts`, `src/lib/tax/profile.ts` | Separate legal books require separate workspaces. A dimension filter is not record-level permission, a separate close calendar or consolidation |
+| Workspace vs Entity/Location/Project label | `src/model/workspace.ts`, `src/model/ledger.ts`, `src/lib/dimensionUtils.ts`, `src/areas/tax/domain/tax/profile.ts` | Separate legal books require separate workspaces. A dimension filter is not record-level permission, a separate close calendar or consolidation |
 | Browser loaded data | `useLedgerData.ts`, `ledgerCollections.ts`, `useDataNeedsStore.ts`, `useLedgerStore.ts` | Cache can be capped, failed or incomplete. Request lazy collections; do not use the cache as authoritative history or approval authority |
 | Browser database writes | `src/lib/db/firestore.ts`, initial migration + later SQL migrations | PostgREST RLS, field guards and RPC validation apply. Nested field writes are not server business-state transitions |
 | Server database writes | `src/server/db/pgFirestore.ts`, `src/server/db/firestore.ts` | Privileged DB connection bypasses client protections; routes/services must establish scope, role, locks, account ownership and business invariants themselves |

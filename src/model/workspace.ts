@@ -104,8 +104,8 @@ export interface Workspace {
   payrollPosting?: boolean;
   /** P-05: nobody approves what they prepared (src/lib/twoPersonRule.ts; set by owners, through the server). */
   twoPersonRule?: boolean;
-  /** PLAN §6: tax profiles of the books and of label values (src/lib/tax/profile.ts; set through the server, coming). */
-  taxProfiles?: import('../lib/tax/profile').TaxProfiles;
+  /** PLAN §6: tax profiles of the books and of label values (src/areas/tax/domain/tax/profile.ts; set through the server, coming). */
+  taxProfiles?: import('../areas/tax/domain/tax/profile').TaxProfiles;
   /** C-56 / PLAN §10: facts of the books and of label values, declared or verified (set through the server: `savedlist.facts` stamps who verified and when). */
   factSources?: import('../lib/rules/facts').FactSources;
   /** C-99 / PLAN §10: an entity's profile — legal name, tax ids, registered address, logo (set through the server: `savedlist.entityprofiles`). */
@@ -174,6 +174,10 @@ export interface Workspace {
   taxRounding?: 'half_up' | 'half_even' | 'down';
   /** CC-08: the workspace's own payment terms, in days (Net N), offered on invoices with the standard ones. */
   paymentTermDays?: number[];
+  /** Setup invoice settings; a field a later plan leaves out keeps the saved value. */
+  invoicePrefix?: string;
+  defaultNotes?: string;
+  invoiceSettings?: { invoicePrefix?: string; defaultNotes?: string };
   /** CC-09: the workspace's own payment types, each under one of the five payment methods. */
   paymentTypes?: Array<{ id: string; name: string; method: 'cash' | 'check' | 'bank_transfer' | 'card' | 'other' }>;
   /** CC-11: the workspace's customer groups and their defaults (written only by the server). */

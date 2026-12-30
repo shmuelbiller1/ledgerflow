@@ -62,12 +62,12 @@ export function featureAreaLabel(area: FeatureAreaId, language = 'en'): string {
 
 /** Logical business areas (P2.3). Reports and settings stay in their own areas. */
 const AREA_BY_TAB: Record<string, FeatureAreaId> = {
-  dashboard: 'accounting', inbox: 'accounting', practice: 'accounting', copilot: 'accounting',
+  dashboard: 'accounting', inbox: 'accounting', 'email-inbox': 'accounting', practice: 'accounting', copilot: 'accounting',
   transactions: 'accounting', 'credit-notes': 'accounting', assets: 'accounting', register: 'accounting',
   ledger: 'accounting', intercompany: 'accounting', recurring: 'accounting', 'query-builder': 'accounting',
   banking: 'banking', 'audit-trail': 'accounting', 'client-queries': 'accounting', tasks: 'accounting',
   reconciliation: 'banking', 'month-end-close': 'accounting', 'fiscal-periods': 'accounting',
-  sales: 'sales', estimates: 'sales', payments: 'sales', time: 'accounting',
+  sales: 'sales', estimates: 'sales', crm: 'sales', payments: 'sales', time: 'accounting',
   purchases: 'purchases', 'purchase-orders': 'purchases', inventory: 'purchases',
   loans: 'accounting', 'petty-cash': 'accounting', payroll: 'accounting',
   reports: 'reports', charts: 'reports', forecaster: 'reports', budgets: 'reports', projects: 'reports', intelligence: 'reports',

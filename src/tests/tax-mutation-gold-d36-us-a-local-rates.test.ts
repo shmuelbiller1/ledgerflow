@@ -8,7 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseColoradoLocalRates, parseRateFraction, parseStateLocalRateRows, type LocalRateState,
-} from '../lib/tax/stateLocalRateImporters';
+} from '../areas/tax/domain/tax/stateLocalRateImporters';
 import { textTable } from './helpers/textTable';
 
 const FROM = '2026-10-01';

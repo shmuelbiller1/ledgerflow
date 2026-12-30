@@ -115,7 +115,7 @@ function LinkedRecordPage({ type, id }: { type: SimpleType; id: string }) {
   // Do not infer a book currency for old/malformed records.
   const canShowAmount = Boolean(currency && currency.minorUnitDigits !== null);
   return <section className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6" aria-label={linkedText('linked.region', 'Linked {name}', { name: name })}>
-    <button type="button" onClick={clear} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{linkedText('linked.back', 'Back to list')}</button>
+    <button type="button" onClick={clear} className="btn-tonal text-sm font-semibold">{linkedText('linked.back', 'Back to list')}</button>
     {(!workspaceId || !actor || direct.status === 'loading') && <p role="status">{linkedText('linked.loading', 'Loading the linked {name}…', { name: name })}</p>}
     {direct.status === 'missing' && <p role="status">{linkedText('linked.missing', 'That {name} was not found in these books.', { name: name })}</p>}
     {direct.status === 'error' && <div role="status">{linkedText('linked.error', 'The linked {name} could not be checked.', { name: name })} <button type="button" onClick={direct.retry} className="min-h-11 underline">{linkedText('linked.retry', 'Try again')}</button></div>}

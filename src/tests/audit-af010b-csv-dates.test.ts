@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { sanitizeCsvCell, formatDecimal } from '../lib/utils';
 import { toCsv } from '../lib/csvExport';
 import { isLockedDate, monthEnd, dayBefore, postingLock, monthCloseState } from '../lib/periodLock';
-import { bankStatementDate } from '../lib/bankStatementDate';
+import { bankStatementDate } from '../areas/banking/domain/bankStatementDate';
 
 test('AF-010 CSV: quotes, doubling and formula neutralisation', () => {
   assert.equal(sanitizeCsvCell('=1+1'), '"\'=1+1"', 'leading = is neutralised');

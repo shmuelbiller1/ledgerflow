@@ -9,8 +9,8 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import ReconciliationWizard from '../components/ledger/ReconciliationWizard';
-import BankFeedImport from '../components/ledger/BankFeedImport';
+import ReconciliationWizard from '../areas/banking/ui/ReconciliationWizard';
+import BankFeedImport from '../areas/banking/ui/BankFeedImport';
 import ChartOfAccountsView from '../components/ledger/ChartOfAccountsView';
 import DimensionsSettings from '../components/platform/settings/DimensionsSettings';
 import TagsSettings from '../components/platform/settings/TagsSettings';
@@ -187,9 +187,9 @@ describe('D-97 plain language on the first-hour screens', () => {
 describe('D-97 plain language at the action boundary (source guards)', () => {
   // Sonner does not render inside jsdom, so the toasts emitted by the reconciliation action
   // layer and the importer upload handler are guarded at the source instead.
-  const reconcileActions = source('../hooks/transactionActions/reconcileActions.ts');
+  const reconcileActions = source('../areas/banking/ui/reconcileActions.ts');
   const statementImporter = source('../components/ledger/StatementImporter.tsx');
-  const reconciliationView = source('../components/ledger/ReconciliationView.tsx');
+  const reconciliationView = source('../areas/banking/ui/ReconciliationView.tsx');
   const templateSelector = source('../components/layout/TemplateSelector.tsx');
 
   test('reconciliation action feedback uses bookkeeping words', () => {

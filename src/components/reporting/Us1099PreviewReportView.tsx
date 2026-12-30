@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
-import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from '../../lib/tax/us1099Preview';
+import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from '../../areas/tax/domain/tax/us1099Preview';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -17,7 +17,7 @@ import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
-const CODE_NAMES = { c0: 'filingReady false', c1: 'IRS 1099 filing guide', c2: 'i1099mec', c3: 'src/lib/tax/us1099Preview.ts', c4: '1099-NEC', c5: '1099-MISC', c6: '1a', c7: 'USD', c8: '1096' } as const;
+const CODE_NAMES = { c0: 'filingReady false', c1: 'IRS 1099 filing guide', c2: 'i1099mec', c3: 'src/areas/tax/domain/tax/us1099Preview.ts', c4: '1099-NEC', c5: '1099-MISC', c6: '1a', c7: 'USD', c8: '1096' } as const;
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CSV_HEADERS = ['Tax year', 'Form', 'Box', 'Vendor', 'Name', 'TIN (masked/missing)', 'Amount', 'Note'] as const;

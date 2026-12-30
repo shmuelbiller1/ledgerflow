@@ -10,7 +10,7 @@ import {
   lineAmount, parseRate, pendingFreeInvoice, readFreeInvoice, stashFreeInvoice, toInvoiceDraft, type FreeInvoice,
 } from '../lib/freeInvoice';
 import { lineAmountCents } from '../lib/invoiceLines';
-import { customRateCode, documentTotals, percentRateCode, taxPercentShown, taxPercentStored } from '../lib/taxCodes';
+import { customRateCode, documentTotals, percentRateCode, taxPercentShown, taxPercentStored } from '../areas/tax/domain/taxCodes';
 import { WORLD_CURRENCIES } from '../lib/currencyMinorUnits';
 
 const base: FreeInvoice = {

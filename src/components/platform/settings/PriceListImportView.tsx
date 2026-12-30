@@ -1,5 +1,6 @@
 
 import React, { useMemo, useRef, useState } from 'react';
+
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -137,9 +138,9 @@ export default function PriceListImportView() {
           setUndoPlan(null);
         }} />
       <div className="flex flex-wrap gap-3" data-print-hide>
-        <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!text.trim() || busy} aria-busy={busy || undefined}
+        <button type="button" className="btn-tonal min-h-11" disabled={!text.trim() || busy} aria-busy={false}
           onClick={runRead}>{t('priceListImportView.readFile')}</button>
-        {read?.problems.length ? <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]"
+        {read?.problems.length ? <button type="button" className="btn-tonal"
           onClick={() => downloadCsv('price-list-import-problems', PROBLEM_CSV_HEADERS, read.problems.map(p => [p.line, p.message]))}>
           {t('priceListImportView.exportProblemsCsv')}</button> : null}
       </div>
@@ -192,7 +193,7 @@ export default function PriceListImportView() {
               ]}
             />
           </ReportTableScroll>
-          <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={busy || !canChange || (isGuest && !localSample)} aria-busy={busy || undefined}
+          <button type="button" className="btn-tonal min-h-11" disabled={busy || !canChange || (isGuest && !localSample)} aria-busy={busy || undefined}
             onClick={() => plan && save(plan.lists, plan.createdLists ? t('priceListImportView.priceListsImportedPriceS', { pricesSet: plan.pricesSet, createdLists: plan.createdLists }) : t('priceListImportView.priceListsImportedPriceS2', { pricesSet: plan.pricesSet }), plan)}>
             {busy ? t('priceListImportView.saving') : t('priceListImportView.saveImport')}</button>
         </>}
@@ -200,7 +201,7 @@ export default function PriceListImportView() {
 
     {undoPlan && <div className="border rounded p-3 border-[var(--line)] space-y-2">
       <p className="text-sm">{undoPlan.createdLists ? t('priceListImportView.importSavedPriceSCreated', { pricesSet: undoPlan.pricesSet, createdLists: undoPlan.createdLists }) : t('priceListImportView.importSavedPriceSUndo', { pricesSet: undoPlan.pricesSet })}</p>
-      <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={busy || !canChange || (isGuest && !localSample)} aria-busy={busy || undefined}
+      <button type="button" className="btn-tonal min-h-11" disabled={busy || !canChange || (isGuest && !localSample)} aria-busy={busy || undefined}
         onClick={() => save(undoPlan.previous, t('priceListImportView.importWasUndonePriceLists'))}>
         {busy ? t('priceListImportView.saving') : t('priceListImportView.undoImport')}</button>
     </div>}

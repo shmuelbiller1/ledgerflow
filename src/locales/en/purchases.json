@@ -536,5 +536,7 @@
   "vendorUploads.accepting": "Accepting…",
   "vendorUploads.rejecting": "Rejecting…",
   "purchaseOrdersView.saving": "Saving…",
-  "purchaseOrdersView.takingBack": "Taking back…"
+  "purchaseOrdersView.takingBack": "Taking back…",
+  "receiptFollowUpInbox.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.",
+  "vendorUploads.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it."
 }

@@ -22,10 +22,10 @@ import { ilWithholdingPack } from './ilWithholdingPack';
 import { caFilingPack } from './caFilingPack';
 import { euReverseChargePack } from './euReverseChargePack';
 import { ukSchemesPack } from './ukSchemesPack';
-import { usUseTaxPack } from '../../tax/usUseTax';
-import { ilImportServicesPack } from '../../tax/ilImportServices';
-import { ilForeignResidentServicesPack } from '../../tax/ilForeignResidentServices';
-import { ilVatFrequencyPack } from '../../tax/ilVatFilingFrequency';
+import { usUseTaxPack } from '../../../areas/tax/domain/tax/usUseTax';
+import { ilImportServicesPack } from '../../../areas/tax/domain/tax/ilImportServices';
+import { ilForeignResidentServicesPack } from '../../../areas/tax/domain/tax/ilForeignResidentServices';
+import { ilVatFrequencyPack } from '../../../areas/tax/domain/tax/ilVatFilingFrequency';
 import { usSalesTaxHolidayPack } from './usSalesTaxHolidayPack';
 import type { TaxEffect, TaxRulePack, UnmappedRow } from './shared';
 
@@ -42,10 +42,10 @@ export { ilWithholdingPack } from './ilWithholdingPack';
 export { caFilingPack } from './caFilingPack';
 export { euReverseChargePack, EU_MEMBER_STATES, EU_MEMBER_STATE_CODES } from './euReverseChargePack';
 export { ukSchemesPack, ukStandardRuleIds } from './ukSchemesPack';
-export { usUseTaxPack } from '../../tax/usUseTax';
-export { ilImportServicesPack } from '../../tax/ilImportServices';
-export { ilForeignResidentServicesPack } from '../../tax/ilForeignResidentServices';
-export { ilVatFrequencyPack } from '../../tax/ilVatFilingFrequency';
+export { usUseTaxPack } from '../../../areas/tax/domain/tax/usUseTax';
+export { ilImportServicesPack } from '../../../areas/tax/domain/tax/ilImportServices';
+export { ilForeignResidentServicesPack } from '../../../areas/tax/domain/tax/ilForeignResidentServices';
+export { ilVatFrequencyPack } from '../../../areas/tax/domain/tax/ilVatFilingFrequency';
 export { usSalesTaxHolidayPack } from './usSalesTaxHolidayPack';
 // the packs' own tooling (A-59, A-60): what the source pages answered, and what changed since a snapshot
 export {

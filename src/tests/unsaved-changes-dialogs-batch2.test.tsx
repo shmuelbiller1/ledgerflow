@@ -12,7 +12,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { confirmUnsavedLeave } from '../hooks/useDialog';
 import WriteOffModal from '../components/sales/WriteOffModal';
 import CreditActionDialog from '../components/finance/CreditActionDialog';
-import BankLineActionDialog from '../components/ledger/BankLineActionDialog';
+import BankLineActionDialog from '../areas/banking/ui/BankLineActionDialog';
 import SpreadDialog from '../components/common/SpreadDialog';
 import StockAdjustDialog from '../areas/stock/ui/StockAdjustDialog';
 import StockCountDialog from '../areas/stock/ui/StockCountDialog';

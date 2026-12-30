@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toCsv } from '../lib/csvExport';
-import { usW2Review, type W2ReviewEmployee } from '../lib/tax/usW2Review';
+import { usW2Review, type W2ReviewEmployee } from '../areas/tax/domain/tax/usW2Review';
 
 const example: W2ReviewEmployee = {
   employeeId: 'worker-1', name: 'Example Employee', currency: 'USD', sourceReviewed: true,

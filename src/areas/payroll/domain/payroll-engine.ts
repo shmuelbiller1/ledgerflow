@@ -3,7 +3,7 @@ import { Employee, TemporalValidity } from '../../../types';
 import { TruthEngine } from '../../../modules/integrity/TruthEngine';
 import { getLocalDateISO } from '../../../lib/calendarDate';
 import { afterTaxLines, preTaxLines, type DeductionLine } from './payrollDeductions';
-import { calculateFederalIncomeTaxWithholding, calculateFicaTax, calculateFutaTax, type UsPayFrequency, type UsPayrollFilingStatus } from '../../../lib/tax/usFederalPayroll';
+import { calculateFederalIncomeTaxWithholding, calculateFicaTax, calculateFutaTax, type UsPayFrequency, type UsPayrollFilingStatus } from '../../tax/public';
 import { peopleShared } from '../../../locales/areas/people-shared';
 
 export const PAYROLL_DISCLAIMER = 'Estimations for financial forecasting, budgeting, and enterprise liability planning only. Not a certified tax calculation for official IRS/state tax returns.';
@@ -49,7 +49,7 @@ export interface PayPeriodBreakdown {
 
 /**
  * PY-01 (audit #1002): the federal figures come from the dated, source-verified helper
- * (src/lib/tax/usFederalPayroll.ts: IRS Pub 15-T percentage tables, the SSA wage base, the $200,000
+ * (src/areas/tax/domain/tax/usFederalPayroll.ts: IRS Pub 15-T percentage tables, the SSA wage base, the $200,000
  * Additional Medicare withholding threshold, FUTA), worked on the actual year-to-date wages rather than
  * an even twelfth of an assumed year. Years without verified tables are never extrapolated (the old
  * engine inflated 2026 by 3% a year): they borrow the nearest verified year and say so, and such a

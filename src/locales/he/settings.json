@@ -479,6 +479,13 @@
   "settings.dataDeveloper": "נתונים ומפתחים",
   "settings.documentsSales": "מסמכים ומכירות",
   "settings.workspace": "סביבת עבודה",
+  "settings.workspaceAbout": "הפרופיל שלך, הצוות, האבטחה, התוכנית והקיצורים.",
+  "settings.accountingAbout": "מפתח החשבונות, פרופילי מס, ישויות, מטבעות ותגיות.",
+  "settings.documentsSalesAbout": "חשבוניות, תשלומים, תבניות, מחירונים, שלבים ואנשי מכירות.",
+  "settings.automationAbout": "כללים, מיילים, לוחות זמנים, התראות ואירועים נכנסים.",
+  "settings.dataDeveloperAbout": "ייבוא, ייצוא וכלים למפתחים.",
+  "settings.more": "עוד",
+  "settings.backToGroups": "חזרה לכל ההגדרות",
   "shortcutSettings.activeSpeedDials": "קיצורי חיוג פעילים",
   "shortcutSettings.addNewSpeedDial": "הוספת חיוג מהיר",
   "shortcutSettings.alt": "Alt + {key}",
@@ -651,5 +658,8 @@
   "withholdingRates.notSaved": "השיעורים לא נשמרו. נסה שוב.",
   "emailSettings.saving": "שומרים…",
   "withholdingRates.adding": "מוסיף…",
-  "withholdingRates.removing": "מסיר {name}…"
+  "withholdingRates.removing": "מסיר {name}…",
+  "brandingSettings.replyToEmail": "כתובת מייל לתשובות",
+  "brandingSettings.replyToEmailPlaceholder": "invoices@example.com",
+  "brandingSettings.repliesGoHere": "תשובות לחשבוניות ולתזכורות נשלחות לכתובת הזו. אם משאירים ריק, נשלחות לכתובת ההתחברות של הבעלים."
 }

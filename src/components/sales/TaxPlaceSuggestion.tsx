@@ -1,9 +1,9 @@
 import React from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { resolveSellerProfile, type TaxPlace } from '../../lib/tax/profile';
-import { resolveLineTax, type LineTaxReason, type TaxJurisdictionPart } from '../../lib/tax/resolveLineTax';
-import { ruleRateTable } from '../../lib/tax/ruleRateTable';
-import { categoriesInWords, usInvoiceTax, US_SUPPORTED_STATES, type UsInvoiceTax } from '../../lib/tax/usInvoiceTax';
+import { resolveSellerProfile, type TaxPlace } from '../../areas/tax/domain/tax/profile';
+import { resolveLineTax, type LineTaxReason, type TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax';
+import { ruleRateTable } from '../../areas/tax/domain/tax/ruleRateTable';
+import { categoriesInWords, usInvoiceTax, US_SUPPORTED_STATES, type UsInvoiceTax } from '../../areas/tax/domain/tax/usInvoiceTax';
 import { useAddressRate } from '../../hooks/useAddressRate';
 import { IlForeignResidentServiceCheck } from './IlForeignResidentServiceCheck';
 

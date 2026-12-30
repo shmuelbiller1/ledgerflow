@@ -14,6 +14,7 @@ function registerColumns(): void {
     const column = SERVER_ANSWER_COLUMNS[area];
     putAreaText(BASE_LANGUAGE, area, column.en);
     putAreaText('es', area, column.es);
+    if (column.he) putAreaText('he', area, column.he);
   }
 }
 

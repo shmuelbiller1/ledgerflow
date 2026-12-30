@@ -18,7 +18,7 @@ for (const theme of ['light', 'dark']) {
       const { useUIStore } = await import(/* @vite-ignore */ modulePath) as typeof import('../src/stores/useUIStore');
       useUIStore.getState().setProMode(true);
     });
-    const modules = page.getByRole('navigation', { name: 'Module pages', exact: true });
+    const modules = page.getByRole('navigation', { name: 'Settings and help', exact: true });
     await expect(modules).toBeVisible();
     const buttons = modules.getByRole('button');
     expect(await buttons.count()).toBeGreaterThan(4);
@@ -46,8 +46,7 @@ for (const theme of ['light', 'dark']) {
     })).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-    await page.goto('/#settings');
-    await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Billing & Plan' }).click();
+    await page.goto('/#settings/billing');
     const heading = page.getByRole('heading', { name: 'Subscription & Plan Tiers' });
     await expect(heading).toBeVisible();
     const colours = await heading.evaluate(el => {

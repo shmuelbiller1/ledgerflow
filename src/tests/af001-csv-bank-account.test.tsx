@@ -8,7 +8,7 @@ import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import BankFeedImport from '../components/ledger/BankFeedImport';
+import BankFeedImport from '../areas/banking/ui/BankFeedImport';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount } from './fixtures';
 import { getSupabase } from '../lib/db/client';

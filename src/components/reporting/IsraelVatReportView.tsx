@@ -15,8 +15,8 @@ import { downloadCsv, labelFilterCsvRows, type CsvValue } from '../../lib/csvExp
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import { printElementById } from '../../lib/printRoot';
 import TaxCapabilityNotice from './TaxCapabilityNotice';
-import { countedMixedBills, israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../lib/tax/ilVatReturn';
-import { withEquipment } from '../../lib/tax/ilVatEquipment';
+import { countedMixedBills, israelVatReturn, type IlVatDocument, type IlVatReturn } from '../../areas/tax/domain/tax/ilVatReturn';
+import { withEquipment } from '../../areas/tax/domain/tax/ilVatEquipment';
 import { ilVatRegistrations } from '../../lib/israelMonthJourney';
 import { ilVatReportCsvHeaders, ilVatReportCsvRows } from '../../lib/ilVatReportCsv';
 import ReportTableScroll from './ReportTableScroll';
@@ -49,7 +49,7 @@ interface IsraelVatReportViewProps {
  * C-40 (PLAN IL-3): Israel periodic VAT report screen and print (Form 836 / דו״ח תקופתי למע״מ).
  * Read-only summary of the period's sales (taxable, zero-rated, exempt), output VAT,
  * input VAT on fixed assets (equipment) vs other inputs, and the net amount to pay or reclaim.
- * Computed directly via `israelVatReturn` in `src/lib/tax/ilVatReturn.ts`.
+ * Computed directly via `israelVatReturn` in `src/areas/tax/domain/tax/ilVatReturn.ts`.
  * Figures are the workspace's base currency, not a converted ILS filing amount.
  * Nothing is filed, posted, or paid from this screen.
  */
@@ -339,7 +339,7 @@ export function IsraelVatReportPanel({
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="inline-flex min-h-11 items-center rounded-lg border border-[var(--line)] bg-[var(--panel)] px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)]"
+                className="btn-tonal inline-flex items-center text-xs font-semibold text-[var(--text)]"
               >
                 {reportText('r.open-settings', 'Open Settings')}
               </button>
@@ -383,7 +383,7 @@ export function IsraelVatReportPanel({
                 <button
                   type="button"
                   onClick={onOpenInvoices}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--panel)] px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)]"
+                  className="btn-tonal inline-flex shrink-0 items-center justify-center text-xs font-semibold text-[var(--text)]"
                 >
                   {reportText('r.open-invoices', 'Open Invoices')}
                 </button>

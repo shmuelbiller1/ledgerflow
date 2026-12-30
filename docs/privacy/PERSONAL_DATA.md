@@ -16,6 +16,7 @@ added. Retention rules are in [RETENTION.md](RETENTION.md); outside services in
 | Actions (who changed which record, when) | `auditLogs` | Legal audit trail of the books |
 | Notifications | `notifications` | Telling people about invoices, payments, invites |
 | Opted-in browser crash reports (screen, browser, scrubbed error and optional stack; account/workspace may be associated on the server) | `errorLogs` | Fixing bugs |
+| Flo old chats: questions and answers in a workspace, kept by default for 365 days and visible only to that person | `assistant."conversationChats"`, `assistant."conversationMessages"` | Letting the person open, continue, rename, search or delete their own chats; Flo uses them for a new question only when memory is on |
 
 Automatic crash reports are off unless enabled from the current notice or **Settings → Security →
 Crash reports**. This browser setting can be withdrawn at any time. With automatic reports off,

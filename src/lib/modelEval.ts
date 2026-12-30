@@ -9,7 +9,7 @@
  * figures are a floor for the later months of the test period, not a ceiling.
  */
 import { BayesianClassifier } from './algorithmInternals/classification';
-import { suggestTaxCode, type TaxHistoryRow } from './tax/taxSuggestions';
+import { suggestTaxCode, type TaxHistoryRow } from '../areas/tax/domain/tax/taxSuggestions';
 import { scorePredictions, timeSplit, type EvalPrediction, type EvalScores } from './evalMetrics';
 
 export interface CategoryFixtureRow { date: string; lang: 'en' | 'he' | 'mixed'; text: string; category: string }

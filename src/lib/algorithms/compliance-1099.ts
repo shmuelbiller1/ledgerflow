@@ -3,7 +3,7 @@ import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
-import { threshold1099CentsFor } from '../../lib/tax/us1099Thresholds';
+import { threshold1099CentsFor } from '../../areas/tax/domain/tax/us1099Thresholds';
 import { insightWords } from '../../locales/areas/insight-words';
 
 /** Whether the text holds the supplier's whole name, on word boundaries ("Acme Ltd." matches "Acme Ltd"). */

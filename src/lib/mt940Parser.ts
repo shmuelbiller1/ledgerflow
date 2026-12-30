@@ -1,4 +1,4 @@
-import { bankStatementDate } from './bankStatementDate';
+import { bankStatementDate } from '../areas/banking/domain/bankStatementDate';
 import { currencyDigits } from './currencyMinorUnits';
 import { importWords } from '../locales/areas/import-words';
 
