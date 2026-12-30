@@ -157,6 +157,7 @@
     "20261229040000_revoke_trigger_function_execute.sql",
     "20261229050000_workspace_invoice_settings.sql",
     "20261229160000_agent_draft_usage.sql",
+    "20261230000000_browser_write_grant_cleanup.sql",
     "20261230010000_evidence_link_guard.sql"
   ],
   "migrations": {
@@ -316,6 +317,7 @@
     "20261229040000_revoke_trigger_function_execute.sql": "ee93692d2a8b23dbbb94b1ebfc7b319e09daad32d271d2c49a8a95c08e821834",
     "20261229050000_workspace_invoice_settings.sql": "e39b2c3c1cf962ba1176247d92366c2f895c1aa9260ffde2cec6fddbfbefadfc",
     "20261229160000_agent_draft_usage.sql": "61bce5e694f63660d539c29a21ce9ec8af3ddb303229a08bfec0406acca1a95c",
+    "20261230000000_browser_write_grant_cleanup.sql": "1571af5ad7bcb06109641f3c5382ae8a34503bdfd0b4763cbe85af10ae573d27",
     "20261230010000_evidence_link_guard.sql": "fe0be51b7fe14ab0870bb259a2ec7f85a580cb9ac4be64dfe4d5163b166495cc"
   }
 }

@@ -1796,6 +1796,35 @@ begin
   if got is distinct from 0 then raise exception 'FAIL CUR-4: posted yen lines must net to 0, got %', got; end if;
 end $cur4$;
 
+-- Browser write and truncate grants left on tables without a browser write policy are refused.
+do $grants$
+declare
+  bad text;
+begin
+  select string_agg(c.relname, ',' order by c.relname) into bad
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p')
+     and (has_table_privilege('authenticated', c.oid, 'TRUNCATE')
+          or has_table_privilege('anon', c.oid, 'TRUNCATE')
+          or has_table_privilege('anon', c.oid, 'INSERT')
+          or has_table_privilege('anon', c.oid, 'UPDATE')
+          or has_table_privilege('anon', c.oid, 'DELETE'));
+  if bad is not null then raise exception 'FAIL browser write or truncate grant remains: %', bad; end if;
+
+  select string_agg(c.relname, ',' order by c.relname) into bad
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind in ('r', 'p')
+     and ((has_table_privilege('authenticated', c.oid, 'INSERT')
+           and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.permissive = 'PERMISSIVE' and p.cmd in ('INSERT', 'ALL') and (p.roles && array['authenticated', 'public']::name[])))
+       or (has_table_privilege('authenticated', c.oid, 'UPDATE')
+           and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.permissive = 'PERMISSIVE' and p.cmd in ('UPDATE', 'ALL') and (p.roles && array['authenticated', 'public']::name[])))
+       or (has_table_privilege('authenticated', c.oid, 'DELETE')
+           and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.permissive = 'PERMISSIVE' and p.cmd in ('DELETE', 'ALL') and (p.roles && array['authenticated', 'public']::name[]))));
+  if bad is not null then raise exception 'FAIL authenticated write grant without a browser policy: %', bad; end if;
+end $grants$;
+
 -- AI cost rule: members cannot read AI trace cost from public."billingLedgerTraces".
 -- The server writes the trace; platform admins and the server can read it; owners, viewers
 -- and strangers get no row. Browser writes stay refused.
@@ -1845,6 +1874,7 @@ select pg_temp.expect_count('viewer reads no Flo execution cost from the browser
 select pg_temp.expect_count('stranger reads no Flo execution cost from the browser', 'u-out', $$select count(*) from public."floExecutions" where id = 'flo-cost-1'$$, 0);
 select pg_temp.expect_denied('owner cannot write a Flo execution from the browser', 'u-owner',
   $$insert into public."floExecutions"(id, data) values ('flo-cost-2', '{"workspaceId":"ws1"}')$$);
+
 
 select 'ALL RLS TESTS PASSED' as result;
 

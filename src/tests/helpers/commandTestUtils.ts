@@ -247,6 +247,7 @@ class MemoryCollection {
     return new MemoryRef(this.db, this.name, nextId);
   }
   where(field: string, op: string, value: unknown): MemoryQuery { return new MemoryQuery(this.db, this.name).where(field, op, value); }
+  count(): { get: () => Promise<{ data: () => { count: number } }> } { return new MemoryQuery(this.db, this.name).count(); }
 }
 
 class MemoryTransaction {

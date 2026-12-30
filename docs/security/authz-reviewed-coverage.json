@@ -8720,7 +8720,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:createUserWithEmailAndPassword#1",
-      "fingerprint": "af3e2ffdf12f983fed1ab9191c0133a6334bccf806a310ad8594c882c48b6c9e",
+      "fingerprint": "b9d3f393e7ea181320456d59b33cc8713745daef9ce48653b6d49cb93cd19420",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -29228,22 +29228,6 @@
       "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.signOut in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "c18e8248db5dd8c473375ff09c9a4422ac52a656547c03f9009fc34af261110f",
-      "reviewedPolicy": "outbound-unreviewed"
-    },
-    {
-      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.signUp#1",
-      "fingerprint": "0639736de7357ae0c74b418b7773ce3d5847ca23a0b8dccebcbcba4e38ec1056",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "{ email, password, options: { emailRedirectTo: redirectTo, data: { policyAcceptance: policyAcceptanceRecord('signup') } } }",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
-      ],
-      "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.signUp in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l. Re-reviewed 20 Dec 2026: options.data carries only the policy acceptance record; same GoTrue sign-up endpoint.",
-      "reviewedAtRevision": "bf7696243c7bb05033fb424c7a3df85c95ecb3bd",
-      "reviewedFingerprint": "89a603fdd977ef2a6888830ba66c0689835a9d4c36b5df8c3a59bed019c313c7",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

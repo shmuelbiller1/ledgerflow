@@ -267,10 +267,19 @@ function requestBody(body: RequestInit['body']): Buffer | undefined {
 
 function decoded(res: http.IncomingMessage): Readable {
   const encoding = String(res.headers['content-encoding'] || '').toLowerCase();
-  if (encoding === 'gzip' || encoding === 'x-gzip') return res.pipe(zlib.createGunzip());
-  if (encoding === 'deflate') return res.pipe(zlib.createInflate());
-  if (encoding === 'br') return res.pipe(zlib.createBrotliDecompress());
-  return res;
+  const decoder = encoding === 'gzip' || encoding === 'x-gzip' ? zlib.createGunzip()
+    : encoding === 'deflate' ? zlib.createInflate()
+      : encoding === 'br' ? zlib.createBrotliDecompress() : null;
+  if (!decoder) return res;
+  // A compressed stream can stall after its headers: forward the source ending to the decoder so a
+  // body read rejects when the request is aborted instead of waiting on the decoder forever.
+  res.on('error', err => decoder.destroy(err));
+  res.on('aborted', () => decoder.destroy(new Error('safeFetch: response stream ended before the body completed.')));
+  res.on('close', () => {
+    if (!res.complete) decoder.destroy(new Error('safeFetch: response stream closed before the body completed.'));
+  });
+  res.pipe(decoder);
+  return decoder;
 }
 
 /** Counts decompressed bytes so a large JSON reply cannot be buffered whole by `.json()`. */
@@ -352,11 +361,45 @@ export async function safeFetch(inputUrl: string, options: SafeFetchOptions = {}
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await requestPinned(target, fetchOptions, controller.signal, maxResponseBytes);
-  } finally {
+  const response = await requestPinned(target, fetchOptions, controller.signal, maxResponseBytes).catch(err => {
     clearTimeout(timeoutId);
+    throw err;
+  });
+  return withBodyDeadline(response, () => clearTimeout(timeoutId));
+}
+
+/**
+ * Keeps a request's deadline alive until its response body ends or is cancelled. The caller's
+ * timer aborts the underlying request; this wrapper clears the timer on finish and turns the
+ * stream error caused by the abort into an error on the body read.
+ */
+export function withBodyDeadline(response: Response, clearDeadline: () => void): Response {
+  if (!response.body) {
+    clearDeadline();
+    return response;
   }
+  const reader = response.body.getReader();
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const step = await reader.read();
+        if (step.done) {
+          clearDeadline();
+          controller.close();
+          return;
+        }
+        controller.enqueue(step.value);
+      } catch (err) {
+        clearDeadline();
+        controller.error(err);
+      }
+    },
+    async cancel(reason) {
+      clearDeadline();
+      await reader.cancel(reason).catch(() => {});
+    },
+  });
+  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers });
 }
 
 export interface BoundedResponseReadOptions {
