@@ -5,7 +5,7 @@ import { LANGUAGES } from '../../locales/config';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { notify } from '../services/notificationService';
-import { EmailSendError, reconcileDunning, customerEmailLog, emailInvoice, emailLog, emailStatements, logEmailEvent } from '../services/documentEmailService';
+import { EmailSendError, reconcileDunning, customerEmailLog, emailInvoice, emailLog, emailStatements, logEmailEvent, recordInvoiceEmailState } from '../services/documentEmailService';
 import { redactForLogs } from '../../lib/logRedaction';
 
 /**
@@ -159,6 +159,10 @@ emailWebhookRouter.post('/', async (req, res) => {
       event: r.event, recipient: r.recipient, messageId: r.messageId || null,
       workspaceId: sent?.workspaceId || null, documentType: sent?.documentType || null, documentId: sent?.documentId || null,
     });
+    if (sent?.workspaceId && sent?.documentType === 'invoice' && sent?.documentId) {
+      const state = r.event === 'delivered' ? 'arrived' : 'bounced';
+      await recordInvoiceEmailState(db, String(sent.workspaceId), String(sent.documentId), state, new Date().toISOString(), r.messageId || null);
+    }
     if (sent?.workspaceId && (r.event === 'bounced' || r.event === 'complaint')) {
       await notify(db, {
         workspaceId: String(sent.workspaceId), kind: 'email.bounced',

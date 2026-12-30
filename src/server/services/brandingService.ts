@@ -30,12 +30,13 @@ function compactPay(pay: HowToPay | null | undefined): HowToPay | undefined {
  * does not mention one (Flo, an app, a screen opened before the field existed) keeps it; null or empty fields clear it.
  */
 export function keepUnmentioned(sent: unknown, next: WorkspaceBranding, stored: unknown): WorkspaceBranding {
-  const { howToPay, companyName } = (stored ?? {}) as WorkspaceBranding;
+  const { howToPay, companyName, replyToEmail } = (stored ?? {}) as WorkspaceBranding;
   const said = (typeof sent === 'object' && sent !== null ? sent : {}) as WorkspaceBranding;
   return {
     ...next,
     ...(howToPay && said.howToPay === undefined ? { howToPay } : {}),
     ...(companyName && said.companyName === undefined ? { companyName } : {}),
+    ...(replyToEmail && said.replyToEmail === undefined ? { replyToEmail } : {}),
   };
 }
 
@@ -63,6 +64,7 @@ export function compactBranding(branding: SentBranding): WorkspaceBranding {
   if (branding.logoDataUrl) out.logoDataUrl = branding.logoDataUrl;
   if (branding.color) out.color = branding.color.toUpperCase();
   if (branding.companyName?.trim()) out.companyName = branding.companyName.trim();
+  if (branding.replyToEmail?.trim()) out.replyToEmail = branding.replyToEmail.trim();
   if (branding.address?.trim()) out.address = branding.address.trim();
   if (branding.footer?.trim()) out.footer = branding.footer.trim();
   if (Object.keys(terms).length) out.terms = terms;

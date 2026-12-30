@@ -8930,7 +8930,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:setNewPassword#1",
-      "fingerprint": "99e2f8da49dab795fcb2ad27aea359249c4ab7d31ba15ffee1f5c03267f7dde4",
+      "fingerprint": "4f256040c97d88fb3cbfa4ab010914a8ee27063daf655c904bd1ceb5cba85b05",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -8944,7 +8944,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithEmailAndPassword#1",
-      "fingerprint": "5285df252d0ce07cea54bbe043c8e53e168ab44571231c1303e366075dfbb3de",
+      "fingerprint": "af3d38a8e77b816e680d1650e78dba559532b52344bbf980aa730284c2da8f1c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -22990,7 +22990,7 @@
     },
     {
       "id": "express-route:src/server/routes/emailRoutes.ts:emailWebhookRouter.post '/'#1",
-      "fingerprint": "9f6288b3754c43bedf331975c9b69c2bc980c0181c23d450019d0649e0c197ae",
+      "fingerprint": "4492854ca1924c66542ae714c94a24f08e4d86b2ed11e231dd776ea683bf56b7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -28877,16 +28877,16 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:fetch#1",
-      "fingerprint": "d12f2f892f74a6c5c4f604caba897e35584759532be97460ab8662adfc693d59",
+      "fingerprint": "56dfe5acea9e47377b9e24f78d3247dec8a571869de4f9d9e1f03517ec96c684",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "'/api/v1/auth/password-sign-in'",
+        "targetExpression": "path",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "tests": [
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): browser auth/client SDK call (fetch in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l.",
+      "assertions": "SEC-13(l): browser auth/client SDK call (fetch in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in for sign-in and same-origin /api/v1/auth/audit for the best-effort password-reset security email, using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "d12f2f892f74a6c5c4f604caba897e35584759532be97460ab8662adfc693d59",
       "reviewedPolicy": "outbound-unreviewed"
@@ -30108,7 +30108,7 @@
     },
     {
       "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#4",
-      "fingerprint": "f9f43faa2b097e154a842b129b14f26ecea15eefa4247121d7ae2ae195116bb3",
+      "fingerprint": "92c3f798f7348e99dfbf6b17968cfd72923b87e79d12aec6f11bcea4af2ffcb6",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'https://api.sendgrid.com/v3/mail/send'",

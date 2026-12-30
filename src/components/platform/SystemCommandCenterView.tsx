@@ -1,5 +1,5 @@
 
-import { Server, AlertOctagon, CheckCircle2, Loader2, Building, Users, History, Gauge } from 'lucide-react';
+import { Server, AlertOctagon, CheckCircle2, Loader2, Building, Users, History, Gauge, Mail } from 'lucide-react';
 import AuditLogViewer from '../admin/AuditLogViewer';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -20,6 +20,7 @@ import { WorkspaceDetailPanel } from './WorkspaceDetailPanel';
 import { GlobalDefaultsPanel } from './GlobalDefaultsPanel';
 import { FloQualityPanel } from './FloQualityPanel';
 import { AdminAiCostsPanel } from '../../areas/platform/ui/AdminAiCostsPanel';
+import { EmailSendingPanel } from '../../areas/platform/ui/EmailSendingPanel';
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
@@ -52,6 +53,15 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
 
         <div className="space-y-8">
           <div className="flex flex-wrap gap-4 border-b border-[var(--line)] pb-4">
+            <button
+              type="button"
+              aria-pressed={activeMainTab === 'email'}
+              onClick={() => setActiveMainTab('email')}
+              className="option-state btn-tonal px-5 text-xs uppercase tracking-widest"
+            >
+              <Mail aria-hidden="true" className="inline-block w-3.5 h-3.5 mr-2 -mt-0.5" />
+              {t('systemCommandCenterView.emailSending')}
+            </button>
             <button
               type="button"
               aria-pressed={activeMainTab === 'workspaces'}
@@ -99,7 +109,9 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
             </button>
           </div>
 
-          {activeMainTab === 'audit' ? (
+          {activeMainTab === 'email' ? (
+            <EmailSendingPanel />
+          ) : activeMainTab === 'audit' ? (
             <AuditLogViewer />
           ) : activeMainTab === 'flo' ? (
             <FloQualityPanel />

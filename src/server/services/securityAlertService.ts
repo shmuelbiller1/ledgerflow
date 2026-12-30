@@ -15,6 +15,7 @@ import type { Firestore } from '../db/firestore';
 import { notify } from './notificationService';
 import { writeServerAuditLog, type AuditLogEntryInput } from './auditLogService';
 import { logger } from '../utils/logger';
+import { sendSecurityEmail } from '../../areas/platform/server/securityEmail';
 
 export type SecurityAlertKind = 'security.api_key_created' | 'security.owner_added' | 'security.two_step_off' | 'security.large_export';
 
@@ -80,12 +81,17 @@ export function alertOwnerAdded(db: Firestore, input: { workspaceId: string; ema
   });
 }
 
-export function alertTwoStepOff(db: Firestore, input: { workspaceId: string; email?: string; now?: number }) {
-  return securityAlert(db, {
+export async function alertTwoStepOff(db: Firestore, input: { workspaceId: string; email?: string; now?: number }) {
+  const sent = await securityAlert(db, {
     workspaceId: input.workspaceId, kind: 'security.two_step_off', now: input.now,
     title: 'Two-step login is no longer required',
     message: `${who(input.email)} turned off the two-step login requirement for this workspace. Members can now sign in with a password alone.`,
   });
+  await sendSecurityEmail(db, {
+    workspaceId: input.workspaceId, email: input.email, kind: 'twoStepOff',
+    values: { time: `${new Date(input.now ?? Date.now()).toISOString().slice(0, 16).replace('T', ' ')} UTC` },
+  }).catch(() => undefined);
+  return sent;
 }
 
 /**
