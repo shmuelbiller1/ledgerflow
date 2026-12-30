@@ -514,5 +514,17 @@
   "invoiceRecordPage.emailState": "Correo",
   "invoiceRecordPage.emailState.sent": "Enviado",
   "invoiceRecordPage.emailState.arrived": "Llegó",
-  "invoiceRecordPage.emailState.bounced": "Rebotó"
+  "invoiceRecordPage.emailState.bounced": "Rebotó",
+  "invoiceModal.reviewTitle": "Revisar factura",
+  "invoiceModal.reviewNote": "No se guarda nada hasta que pulses uno de los botones de abajo.",
+  "invoiceModal.reviewCustomer": "Cliente",
+  "invoiceModal.reviewInvoiceNumber": "Número de factura",
+  "invoiceModal.reviewInvoiceDate": "Fecha de la factura",
+  "invoiceModal.reviewDueDate": "Fecha de vencimiento",
+  "invoiceModal.reviewPaymentTerms": "Condiciones de pago",
+  "invoiceModal.reviewLines": "Líneas",
+  "invoiceModal.reviewNoLines": "Aún no hay líneas",
+  "invoiceModal.reviewNoCustomer": "Aún no has elegido un cliente",
+  "invoiceModal.reviewNumberTaken": "Otra factura ya usa este número.",
+  "invoiceModal.reviewTotal": "Total"
 }

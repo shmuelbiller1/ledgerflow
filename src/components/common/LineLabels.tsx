@@ -11,6 +11,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { DEFAULT_WORKSPACE_DIMENSIONS, resolveDimensionLabel } from '../../lib/dimensionUtils';
 import { requiredLabelWarnings } from '../../lib/requiredLabels';
+import { locationChoices } from '../../areas/sales/domain/usualInvoice';
 import { DimensionValueActions, InlineAddDimensionAxis } from './DimensionValueActions';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
@@ -82,13 +83,15 @@ export function LineLabels({ value, onChange, onPatch, accountId, date, lineNumb
               const axisKey = axis.id.toLowerCase();
               const listId = `${id}-${axis.id}`;
               const known = nodes.filter(n => n.dimensionId === axis.id && n.status !== 'archived');
+              // the workspace's own values; a Location shop saved twice is offered once (step 9)
+              const offered = axisKey === 'location' ? locationChoices(nodes) : known.map(n => ({ id: n.id, description: n.description }));
               const currentValue = labels[axisKey] || '';
               return (
                 <div key={axis.id}>
                   <label htmlFor={`${listId}-input`} className="block text-[var(--muted)]">{displayDimensionName(axis)}{lineNumber !== undefined && <span className="sr-only"> {t('lineLabels.line', { lineNumber })}</span>}</label>
                   <input id={`${listId}-input`} list={listId} value={currentValue} onChange={e => change(axis.id, e.target.value)}
                     className="input-field mt-0.5 w-full px-2 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
-                  <datalist id={listId}>{known.map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
+                  <datalist id={listId}>{offered.map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
                   <DimensionValueActions
                     dimensionId={axis.id}
                     dimensionName={displayDimensionName(axis)}
