@@ -253,7 +253,7 @@ export interface TaxReturnDocument {
   taxCents: number;
   /** Reverse charge on a purchase: the tax the buyer accounts for. */
   selfAssessedCents?: number;
-  /** A purchase whose tax cannot be claimed back: its net already holds the tax, and what the buyer owes itself is a cost. */
+  /** A purchase whose tax cannot be claimed back: the tax is in the cost and does not lower the return. */
   taxIsCost?: boolean;
 }
 
@@ -315,12 +315,14 @@ export function computeTaxReturn(input: {
       if (!counted.has(String(doc.status)) || !inPeriod(doc, input.startDate, input.endDate)) continue;
       const treatment = doc.taxTreatment || (doc.taxCents > 0 ? 'standard' : 'out_of_scope');
       totals[treatment].netCents += sign * toBase(doc.netCents, doc.exchangeRate, doc.currency, input.baseCurrency);
-      totals[treatment].taxCents += sign * toBase(doc.taxCents, doc.exchangeRate, doc.currency, input.baseCurrency);
+      const docTax = sign * toBase(doc.taxCents, doc.exchangeRate, doc.currency, input.baseCurrency);
+      totals[treatment].taxCents += docTax;
       if (purchase && treatment === 'reverse_charge') {
         const owed = sign * toBase(doc.selfAssessedCents || 0, doc.exchangeRate, doc.currency, input.baseCurrency);
         reverseChargeCents += owed;
         if (doc.taxIsCost) costCents += owed;
       }
+      if (purchase && doc.taxIsCost) costCents += docTax;
       documentCount++;
     }
   };

@@ -45,6 +45,7 @@ const taxSummarySchema = z.object({
   rows: z.array(taxRowSchema),
   metadata: z.object({
     outputTaxCents: amount.optional(), inputTaxCents: amount.optional(),
+    recoverableInputTaxCents: amount.optional(), inputTaxInCostCents: amount.optional(),
     netTaxLiabilityCents: amount.optional(), documentCount: z.number().int().safe().optional(),
   }).optional(),
   totals: z.object({ taxCents: amount.nullable().optional() }).optional(),
@@ -166,7 +167,7 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
     }
     const meta = data.metadata;
     const outputCents = meta?.outputTaxCents ?? outputTaxCents;
-    const inputCents = meta?.inputTaxCents ?? inputTaxCents;
+    const inputCents = meta?.recoverableInputTaxCents ?? meta?.inputTaxCents ?? inputTaxCents;
     const netCents = meta?.netTaxLiabilityCents ?? outputCents - inputCents;
     row(reportWords.t('reportPack.totalOutputTax'), outputCents, true);
     row(reportWords.t('reportPack.totalInputTax'), inputCents, true);
