@@ -147,7 +147,7 @@ test.describe('CONNECTED-APPS: short list and Manage at 1440 and 390 px, light a
         await page.getByRole('button', { name: 'Manage' }).first().click();
         await expect(page.getByRole('heading', { name: 'ChatGPT — what may it do?' })).toBeVisible();
         await expect(page.getByRole('radio', { name: /Do it without asking/ })).toBeChecked();
-        await expect(page.getByText('What it may record')).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'What it may record', exact: true })).toBeVisible();
         await noSidewaysScroll(page);
         await page.screenshot({ path: `docs/verification/images/connected-apps/manage-${width}-${theme}.png`, fullPage: true });
         expect(errors).toEqual([]);
