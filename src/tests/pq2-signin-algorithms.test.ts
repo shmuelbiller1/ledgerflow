@@ -6,7 +6,7 @@
 import test, { after, afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type JWTPayload, type KeyLike } from 'jose';
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type JWTPayload, type CryptoKey } from 'jose';
 import { AuthError, setSigningKeysForTests, verifyIdToken } from '../server/auth/supabaseAuth';
 import { SIGNIN_TOKEN_ALGORITHMS } from '../server/auth/signingPolicy';
 
@@ -23,7 +23,7 @@ async function keyPair(alg: string, kid: string) {
   return { jwk, privateKey };
 }
 
-async function signed(alg: string, kid: string, privateKey: KeyLike, claims: JWTPayload = { sub: crypto.randomUUID(), role: 'authenticated' }) {
+async function signed(alg: string, kid: string, privateKey: CryptoKey, claims: JWTPayload = { sub: crypto.randomUUID(), role: 'authenticated' }) {
   return new SignJWT(claims).setProtectedHeader({ alg, kid, typ: 'JWT' }).setIssuer(ISSUER).setAudience('authenticated')
     .setIssuedAt().setExpirationTime('1h').sign(privateKey);
 }

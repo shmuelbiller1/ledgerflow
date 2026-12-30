@@ -3,6 +3,7 @@ import net from 'node:net';
 import tls from 'node:tls';
 import { cleanDisplayName, parseMailbox } from '../domain/emailIdentity';
 import { logger } from '../../../server/utils/logger';
+import { preferredTlsCurve } from './cryptoPolicy';
 
 /**
  * The fourth way to send: SMTP. Port 587 upgrades with STARTTLS before any sign-in or message
@@ -348,6 +349,7 @@ function connectPlain(host: string, port: number): net.Socket {
 }
 
 function connectTls(options: { host: string; port: number; socket?: net.Socket }): tls.TLSSocket {
+  const ecdhCurve = preferredTlsCurve();
   return tls.connect({
     host: options.host,
     port: options.port,
@@ -355,6 +357,7 @@ function connectTls(options: { host: string; port: number; socket?: net.Socket }
     servername: net.isIP(options.host) ? undefined : options.host,
     rejectUnauthorized: true,
     minVersion: 'TLSv1.2',
+    ...(ecdhCurve ? { ecdhCurve } : {}),
   });
 }
 

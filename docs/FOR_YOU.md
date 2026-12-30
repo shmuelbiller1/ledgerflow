@@ -536,6 +536,12 @@ These are built with the default shown. Say so if you want one changed. The full
 - Pictures are checked for a sound start, a complete end and no extra bytes behind them, except the small tails that Samsung (`SEFT`) and Pixel (`ftyp`) phones add. They are not saved again as a new picture, because the server has no image encoder; say if you want one added.
 - Owner decision (28 Dec 2026): a locked PDF (`/Encrypt` in the trailer or the cross-reference stream dictionary, read by the server) is kept with a warning instead of being refused: “This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.” The server saves the mark (`pdfLocked: true`) in the document row JSON; the browser never sets it. The warning shows in the Vault list and preview, the files panel list and preview, and the supplier and receipt-follow-up review lists and preview. Everything visible without opening the lock is still checked: the start, the true end, a file behind it, the text outside packed parts and the names in it. A script or program start found there is still refused.
 
+## H-3 post-quantum readiness (30 Dec, AI #3)
+
+- **Safe defaults kept:** no sign-in token or Plaid webhook algorithm changes until Supabase or Plaid publishes a post-quantum key type. The app can generate and test ML-DSA-65 with Node 24's WebCrypto, but Production still accepts only the algorithms already on the sign-in policy list (ES256/ES384/ES512/RS256/EdDSA) and Plaid's ES256. Say if you want a different acceptance policy.
+- **Transport:** when the runtime offers OpenSSL 3.5+, the app's own TLS connections prefer the hybrid group `X25519MLKEM768`, with classic `X25519`/`P-256` as fallback; older runtimes keep today's defaults. This changes no secret, no key rotation and no Production setting. Supabase/Vercel HTTPS and Postgres keep the runtime/provider defaults.
+- **Runtime:** `Dockerfile.dev` now uses `node:24-alpine` to match CI (Node 24), which includes OpenSSL 3.5+. The handshake test skips cleanly on an older runtime and runs the real handshake on 3.5+.
+
 ## 28 Dec — Flo chats on legal hold (#2048)
 
 - [ ] **Chats and legal hold:** May a person delete their chats while the books are on legal hold? **Safe default used now:** automatic chat retention is paused while the books are on legal hold, in the daily job and when a person opens the chat list. A person can still delete their own chats or all their chats; what they delete stays deleted.

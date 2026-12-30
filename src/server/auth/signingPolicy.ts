@@ -1,5 +1,5 @@
 /**
- * PQ-2 (docs/security/crypto-inventory.md): the one list of public-key algorithms a person's sign-in token may be
+ * PQ-2 (docs/crypto-inventory.md): the one list of public-key algorithms a person's sign-in token may be
  * signed with. Supabase chooses the algorithm and publishes its keys (JWKS); we accept only these, and only when
  * the published key itself declares the same algorithm (jose matches a token to a key by `kid` and `alg`).
  *
