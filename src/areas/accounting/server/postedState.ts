@@ -7,24 +7,26 @@
  */
 import type { DocumentData, Firestore } from '../../../server/db/firestore';
 
-/** Quote one table name for the posted-row SQL without pulling the Postgres driver into browser reports. */
-const quoteIdent = (name: string) => `"${name.replace(/"/g, '""')}"`;
-
 type PostedRow = { id: string; data: string };
 type Reader = { readRows?: (sql: string, params: unknown[]) => Promise<PostedRow[]> };
 
-async function readPosted(db: Firestore, t: unknown, sql: string, params: unknown[]): Promise<PostedRow[]> {
+async function readPosted(db: Firestore, t: unknown, collection: string, sql: string, params: unknown[]): Promise<PostedRow[]> {
   if (!db.sandboxId) return [];
   const reader = t as Reader | null | undefined;
-  return reader && typeof reader.readRows === 'function' ? reader.readRows(sql, params) : [];
+  if (!reader || typeof reader.readRows !== 'function') return [];
+  const rows = await reader.readRows(sql, params);
+  // Raw SQL bypasses the data layer's read tracking; record the posted rows as dependencies so a
+  // later replay against live rows sees the same reads (and a changed live row still asks again).
+  if (rows.length) db.recordReads(collection, rows.map(row => row.id));
+  return rows;
 }
 
 /** The posted row of one collection, or undefined when the record exists only in a draft. */
 export async function postedDocument(
   db: Firestore, t: unknown, collection: string, id: string, workspaceId: string,
 ): Promise<DocumentData | undefined> {
-  const rows = await readPosted(db, t,
-    `select id, data::text as data from public.${quoteIdent(collection)} where id = $1 and workspace_id = $2`,
+  const rows = await readPosted(db, t, collection,
+    `select id, data::text as data from ${db.tableSource(collection, 'posted')} where id = $1 and workspace_id = $2`,
     [id, workspaceId]);
   return rows[0] ? JSON.parse(rows[0].data) as DocumentData : undefined;
 }
@@ -33,8 +35,8 @@ export async function postedDocument(
 export async function postedWhere(
   db: Firestore, t: unknown, collection: string, workspaceId: string, field: string, value: string,
 ): Promise<Array<{ id: string; data: DocumentData }>> {
-  const rows = await readPosted(db, t,
-    `select id, data::text as data from public.${quoteIdent(collection)} where workspace_id = $1 and data #>> $2::text[] = $3`,
+  const rows = await readPosted(db, t, collection,
+    `select id, data::text as data from ${db.tableSource(collection, 'posted')} where workspace_id = $1 and data #>> $2::text[] = $3`,
     [workspaceId, field.split('.'), value]);
   return rows.map(row => ({ id: row.id, data: JSON.parse(row.data) as DocumentData }));
 }

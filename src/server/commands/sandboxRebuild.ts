@@ -86,12 +86,13 @@ const SHARED_RECORDS = new Set(['workspaces', 'chartAccounts']);
  */
 const basisWith = (justMade: ReadonlySet<string>) => (step: StoredStep) => {
   const builds = justMade.size > 0 && stepRisk(step.command) !== 'high';
-  return requestPayloadHash([step.input, step.dependencies.map(ref => {
+  const refs = step.dependencies.map(ref => {
     if (builds && justMade.has(refKey(ref))) return { ...ref, fromOverlay: false, baseVersion: 'accepted' };
     if (ref.written) return ref;
     if (SHARED_RECORDS.has(ref.collectionId) && (ref.fromOverlay || ref.baseVersion !== null)) return { ...ref, fromOverlay: false, baseVersion: 'shared' };
     return ref;
-  }), step.preview]);
+  }).filter(ref => !(ref.read && !ref.written && ref.fromOverlay && ref.baseVersion === null));
+  return requestPayloadHash([step.input, refs, step.preview]);
 };
 
 async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: StoredStep, strict: boolean, blocked: boolean): Promise<StoredStep> {
