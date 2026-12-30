@@ -1,23 +1,57 @@
 import { canonicalLineDimensions, entryWithLabelKeys } from '../../lib/canonicalLineDimensions';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { isDeepStrictEqual } from 'node:util';
-import { Transaction, type DimensionDefinition } from '../../types';
+import { Transaction, type ChartAccount, type DimensionDefinition } from '../../types';
 import { DoubleEntryValidator, PostingInputError } from './DoubleEntryValidator';
 import { getDb, type Firestore } from '../../server/db/firestore';
 import { TransactionSchema } from '../../schemas';
-import { getAbsoluteTotal } from '../../lib/txFilters';
+import { getAbsoluteTotal, isCashAccount } from '../../lib/txFilters';
+import { UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { SecurityService } from '../../services/securityService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
 
+export interface ValidationAccount {
+  workspaceId?: string;
+  name?: string;
+  type?: string;
+  category?: string;
+  subtype?: string;
+  role?: string;
+  currency?: string;
+}
+
 export interface ValidationContext {
   workspaceId: string;
   user: { uid: string; admin?: boolean };
   wsData: import("../../lib/periodLock").PeriodLockSettings | undefined;
   db?: Firestore;
-  accountsMap?: Map<string, { workspaceId?: string; name?: string } | undefined>;
+  accountsMap?: Map<string, ValidationAccount | undefined>;
+}
+
+const TRANSFER_CURRENCY_REFUSAL = 'The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved.';
+
+/** #1762 / OPEN-3573: an entry that moves money between two cash accounts needs one currency on both sides. */
+function crossCurrencyTransferRefusal(
+  transaction: Transaction,
+  accountsMap: Map<string, ValidationAccount | undefined>,
+  homeCurrency: string | undefined,
+): string | null {
+  const cash = new Map<string, ValidationAccount>();
+  for (const line of transaction.lines || []) {
+    const account = accountsMap.get(line.accountId);
+    if (account && isCashAccount(account as ChartAccount)) cash.set(line.accountId, account);
+  }
+  if (cash.size < 2) return null;
+  const books = String(homeCurrency || UNNAMED_BOOKS_CURRENCY).trim().toUpperCase() || UNNAMED_BOOKS_CURRENCY;
+  const entryCurrency = String(transaction.currency || books).trim().toUpperCase() || books;
+  for (const account of cash.values()) {
+    const accountCurrency = String(account.currency || books).trim().toUpperCase() || books;
+    if (accountCurrency !== entryCurrency) return TRANSFER_CURRENCY_REFUSAL;
+  }
+  return null;
 }
 
 export interface ValidationOptions {
@@ -158,9 +192,9 @@ export class TransactionValidator {
         if (!accMap) {
           const accRefs = accountIds.map(id => db.collection('chartAccounts').doc(id));
           const accSnaps = t ? await t.getAll(...accRefs) : await db.getAll(...accRefs);
-          accMap = new Map<string, { workspaceId?: string; name?: string } | undefined>();
+          accMap = new Map<string, ValidationAccount | undefined>();
           for (const snap of accSnaps) {
-            accMap.set(snap.id, snap.data() as { workspaceId?: string; name?: string } | undefined);
+            accMap.set(snap.id, snap.data() as ValidationAccount | undefined);
           }
         }
         for (const id of accountIds) {
@@ -174,6 +208,9 @@ export class TransactionValidator {
             line.accountName = accMap.get(line.accountId)?.name || 'Account';
           }
         }
+        // #1762 / OPEN-3573: never move money between two cash accounts in different currencies without an owner rule.
+        const currencyRefusal = crossCurrencyTransferRefusal(validatedTx, accMap, homeCurrency);
+        if (currencyRefusal) throw new PostingInputError(currencyRefusal);
       }
     }
 

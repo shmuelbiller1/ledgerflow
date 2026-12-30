@@ -3301,5 +3301,6 @@
   "crm.notesMetadataList": "מטא-דאטה של הערות חייבת להיות רשימה",
   "crm.customerMaybeMatch": "לקוח {why}: {name} ({id}). יש לבחור את הלקוח הזה או ליצור לקוח חדש",
   "crm.reasonNeedsStage": "שולחים את השלב \"lost\" יחד עם הסיבה",
-  "connectAi.invalidStage": "שלב אירוע לא תקין"
+  "connectAi.invalidStage": "שלב אירוע לא תקין",
+  "transactionValidator.transferBetweenCurrencies": "שני חשבונות המזומנים במטבעות שונים, ולכן ההעברה נדחתה. לא מניחים שער חליפין ולא נשמר דבר."
 }

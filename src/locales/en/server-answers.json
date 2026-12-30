@@ -3301,5 +3301,6 @@
   "crm.notesMetadataList": "Notes metadata must be a list",
   "crm.customerMaybeMatch": "A customer {why}: {name} ({id}). Choose that customer or make a new one",
   "crm.reasonNeedsStage": "Send the stage \"lost\" together with the reason",
-  "connectAi.invalidStage": "Invalid event stage"
+  "connectAi.invalidStage": "Invalid event stage",
+  "transactionValidator.transferBetweenCurrencies": "The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved."
 }

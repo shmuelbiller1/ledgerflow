@@ -176,4 +176,40 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
       await db.collection('transactions').doc(`other_${suffix}`).delete();
     }
   });
+
+  test('#1762: a transfer between cash accounts in different currencies is refused and saves no entry', async () => {
+    const refusal = 'The two cash accounts use different currencies, so the transfer was refused. No exchange rate is guessed, and nothing was saved.';
+    await db.collection('chartAccounts').doc(id('eur_bank')).set({ workspaceId: ws, name: 'Euro Bank', type: 'asset', category: 'Cash', code: '1005', currency: 'EUR' });
+    const crossCurrency = {
+      id: id('fx-transfer'), workspaceId: ws, date: '2026-06-15', description: 'USD to EUR transfer', totalAmountCents: 10000,
+      currency: 'USD', status: 'completed', type: 'journal',
+      lines: [{ accountId: id('bank'), amountCents: -10000 }, { accountId: id('eur_bank'), amountCents: 10000 }],
+    };
+    const refused = await post('owner-1', '', { transaction: crossCurrency });
+    assert.equal(refused.status, 400, JSON.stringify(refused.body));
+    assert.equal(refused.body.message, refusal);
+    assert.equal((await db.collection('transactions').doc(id('fx-transfer')).get()).exists, false, 'no entry is saved');
+    const { serverAnswerIn } = await import('../server/services/serverAnswers');
+    assert.equal(serverAnswerIn(refusal, 'es'), 'Las dos cuentas de efectivo usan monedas distintas, por lo que se rechazó la transferencia. No se calcula ningún tipo de cambio y no se guardó nada.');
+    const { serverAnswer, serverAnswersReady } = await import('../locales/serverAnswer');
+    const { setChosenLanguage } = await import('../locales/table');
+    setChosenLanguage('he');
+    try {
+      await serverAnswersReady();
+      assert.equal(serverAnswer(refusal), 'שני חשבונות המזומנים במטבעות שונים, ולכן ההעברה נדחתה. לא מניחים שער חליפין ולא נשמר דבר.');
+    } finally {
+      setChosenLanguage('en');
+    }
+
+    // A same-currency transfer still works, including a legacy account without its own currency field.
+    await db.collection('chartAccounts').doc(id('usd_bank')).set({ workspaceId: ws, name: 'Second USD Bank', type: 'asset', category: 'Cash', code: '1006', currency: 'USD' });
+    const sameCurrency = {
+      id: id('usd-transfer'), workspaceId: ws, date: '2026-06-15', description: 'USD to USD transfer', totalAmountCents: 10000,
+      currency: 'USD', status: 'completed', type: 'journal',
+      lines: [{ accountId: id('bank'), amountCents: -10000 }, { accountId: id('usd_bank'), amountCents: 10000 }],
+    };
+    const saved = await post('owner-1', '', { transaction: sameCurrency });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    assert.equal((await db.collection('transactions').doc(id('usd-transfer')).get()).exists, true);
+  });
 });
