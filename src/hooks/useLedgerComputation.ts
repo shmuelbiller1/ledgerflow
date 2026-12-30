@@ -254,5 +254,15 @@ export function useLedgerComputation(
     };
   }, [smartFilteredTransactions, accounts, accountMap, bookCurrency]);
 
-  return { smartFilteredTransactions, transactionsWithBalance, stats, conflicts: stats.conflicts };
+  const effectiveStats = useMemo(() => {
+    const { inflowCents, outflowCents, totalExposure } = calculateFilteredTotals(
+      smartFilteredTransactions,
+      accounts,
+      bookCurrency,
+      { includeReversed: false },
+    );
+    return { inflowCents, outflowCents, totalExposure };
+  }, [smartFilteredTransactions, accounts, bookCurrency]);
+
+  return { smartFilteredTransactions, transactionsWithBalance, stats, effectiveStats, conflicts: stats.conflicts };
 }

@@ -549,6 +549,10 @@ These are built with the default shown. Say so if you want one changed. The full
 - **Owner decision — bank statements:** safe default used now: a handed-in bank statement must be CSV or Excel `.xlsx`; old `.xls` asks to save as `.xlsx` or `.csv`; a PDF or picture is refused for bank import (it can still be handed in as a bill file). Say if you want `.xls` read or PDF statements OCR'd.
 - **Owner decision — sales by product:** safe default used now: issued invoice lines are grouped by inventory item, or by the line description when no item is named; credit notes reduce the product rows (returned goods first, otherwise spread over the invoice's lines); lines without an item are shown, not dropped. Say if you want another grouping.
 
+## 30 Dec — Zero-quantity invoice lines (review fix)
+
+- [ ] **A line with quantity 0 on an invoice.** It used to save as a `0.00` line; a negative quantity was refused but zero was not. **Safe default used now:** refuse quantity 0 or less on an invoice with a plain sentence that says why. Estimates may still keep a zero quantity. Tell me if invoices should accept zero-quantity lines, for example for a free note line.
+
 ## 29 Dec — Menu by topic and CRM in the sample books (#2055, guest example #2052)
 
 - [ ] **Topic names and grouping for "Show all tools".** The menu uses nine topics: Every day, Sales, Purchases, Bank, Bookkeeping, Month end, Payroll and loans, Reports, and Settings and help. The same names and groups are used in the menu, the phone's More panel, the page buttons at the top, breadcrumbs and search. **Safe default used now:** keep these nine topics and this grouping as built in #2055. Tell me if you want different names or a tool moved to another topic.

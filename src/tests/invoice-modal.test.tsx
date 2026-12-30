@@ -51,6 +51,30 @@ describe('Invoice dialog', () => {
     assert.equal(Array.from(paidStatus.options).find(option => option.value === 'paid')?.disabled, true);
   });
 
+  test('editing a partially paid invoice keeps its payment-managed status and saves', async () => {
+    const saved = setup({
+      id: 'part-pay', number: 'INV-PP', customerId: 'c1', customerName: 'Acme Ltd', status: 'partially_paid',
+      amountCents: 1000, lineSumCents: 1000, amountPaidCents: 400, currency: 'USD', date: '2026-01-01', dueDate: '2026-01-31',
+      items: [{ id: 'l1', description: 'Design', quantity: 1, rateCents: 1000, amountCents: 1000, accountId: 'rev' }],
+    } as Partial<Invoice>);
+    type(input('Item / Description'), 'Design revised');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(saved[0].status, 'partially_paid', 'the edit must not try to set a payment-managed status');
+    assert.equal(saved[0].items?.[0].description, 'Design revised');
+  });
+
+  test('a zero-quantity invoice line is refused with a plain reason and is not saved', async () => {
+    const saved = setup();
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Free line');
+    type(input('Qty'), '0');
+    type(input(/^Rate/), '10');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    assert.equal(saved.length, 0);
+    assert.match(document.getElementById('inv-item-qty-0-error')?.textContent || '', /Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0\.00 to the invoice/);
+  });
+
   test('a number another invoice has is pointed out, and can still be saved', async () => {
     useLedgerStore.setState({ invoices: [{ id: 'other', number: 'INV-7' } as Invoice, { id: 'own', number: 'INV-8' } as Invoice] });
     const saved = setup({ id: 'own', number: 'INV-8', customerId: 'c1', customerName: 'Acme Ltd', status: 'draft', amountCents: 1000, lineSumCents: 1000, items: [{ id: 'l1', description: 'Design', quantity: 1, rateCents: 1000, amountCents: 1000, accountId: 'rev' }] } as Partial<Invoice>);

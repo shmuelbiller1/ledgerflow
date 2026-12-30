@@ -17,15 +17,15 @@ export function PageHeader({ icon, title, description, children, className = '' 
   className?: string;
 }) {
   return (
-    <div className={`flex flex-col md:flex-row md:items-center justify-between gap-4 ${className}`}>
-      <div className="min-w-0">
+    <div className={`flex flex-wrap items-start justify-between gap-x-4 gap-y-3 ${className}`}>
+      <div className="min-w-[min(100%,18rem)] flex-1">
         <h1 className="text-2xl font-semibold text-[var(--text)] tracking-tight flex items-center gap-2 leading-tight">
           {icon}
           <span className="min-w-0 break-words">{title}</span>
         </h1>
         {description && <p className="mt-1 text-sm text-[var(--muted)]">{description}</p>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2 md:justify-end shrink-0">{children}</div>}
+      {children && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 md:justify-end">{children}</div>}
     </div>
   );
 }

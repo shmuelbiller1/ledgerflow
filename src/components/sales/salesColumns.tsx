@@ -21,6 +21,7 @@ import InvoiceApprovalFlag from './InvoiceApprovalFlag';
 import { StageChip } from '../collaboration/StageChip';
 import { PartyDetailButton } from '../common/PartyDetailButton';
 import PartyRowActions, { ArchivedBadge } from '../common/PartyRowActions';
+import RowActionsMenu, { type RowActionItem } from '../ui/RowActionsMenu';
 import { salesWords } from '../../locales/areas/sales';
 import { freshCopy } from '../../lib/freshCopy';
 
@@ -115,6 +116,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
       header: salesText('table.due', 'Due'),
       cell: ({ row }) => {
         const inv = row.original;
+        const daysLeft = inv.dueDate ? differenceInDays(parseLocalDate(inv.dueDate), new Date()) : NaN;
         return (
           <div className="flex flex-col">
             <InlineEdit
@@ -127,9 +129,9 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               onSave={v => updateEntity('invoices', inv.id, { dueDate: String(v) }, salesWords.t('salesColumns.dueDateSaved'))}
               className={cn('whitespace-nowrap font-semibold text-[var(--text)]', inv.status === 'overdue' && 'text-[var(--neg)]')}
             />
-            {inv.status === 'pending' && (
+            {inv.status === 'pending' && Number.isFinite(daysLeft) && (
               <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 opacity-60">
-                {differenceInDays(parseLocalDate(inv.dueDate), new Date())} {salesText('status.daysLeft', 'T-Days Left')}
+                {daysLeft === 0 ? salesText('status.dueToday', 'Due today') : `${daysLeft} ${salesText('status.daysLeft', 'T-Days Left')}`}
               </span>
             )}
           </div>
@@ -150,7 +152,8 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
       header: salesText('table.state', 'State'),
       cell: ({ row }) => {
         const inv = row.original;
-        const statusLabel = salesText(`status.${inv.status}`, inv.status);
+        const statusKey = String(inv.status || '').toLowerCase();
+        const statusLabel = salesText(`status.${statusKey}`, statusKey.replaceAll('_', ' '));
         return (
           <div className="flex flex-col items-center gap-1">
             <div className="flex flex-wrap items-center justify-center gap-1">
@@ -211,8 +214,53 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
           canEditContacts && deposit && deposit.unappliedCents > 0 && due > 0 &&
           !['draft', 'void', 'rejected', 'cancelled', 'paid'].includes(String(inv.status)),
         );
+        const menuActions: RowActionItem[] = [];
+        if (canEditContacts && inv.status !== 'void') {
+          menuActions.push({ key: 'edit', label: salesWords.t('invoiceRecordPage.editInvoice'), onSelect: () => onEditInvoice(inv) });
+        }
+        if (canEditContacts && inv.status !== 'paid') {
+          menuActions.push({ key: 'payment', label: salesWords.t('salesColumns.receivePayment'), primary: true, onSelect: () => onOpenPayment(inv) });
+        }
+        if (canApplyDeposit && deposit) {
+          menuActions.push({ key: 'deposit', label: `${salesText('action.applyDeposit', 'Apply deposit')} ${formatCurrency(Math.min(deposit.unappliedCents, due), inv.currency)}`, onSelect: () => { void applyEstimateDeposits(currentWorkspaceId || '', inv, deposit.waiting, due); } });
+        }
+        if (canEditContacts && !['draft', 'void', 'rejected', 'cancelled'].includes(String(inv.status))) {
+          menuActions.push(inv.revenueSchedule ? {
+            key: 'undo-spread',
+            label: salesText('action.undoSpread', 'Undo spread'),
+            onSelect: () => { if (safeConfirm(salesWords.t('salesColumns.undoSpreadInvoiceItsMonthly', { number: inv.number || '' }))) void undoSpreadRequest('invoice', currentWorkspaceId || '', inv.id).then(ok => { if (ok) toast.success(salesWords.t('salesColumns.spreadUndone')); }); },
+          } : {
+            key: 'spread',
+            label: salesText('action.spread', 'Spread'),
+            onSelect: () => onSpreadInvoice(inv),
+          });
+        }
+        if (canEditContacts && (inv.writtenOffCents || 0) > 0) {
+          menuActions.push({ key: 'reverse-writeoff', label: salesWords.t('salesColumns.reverseBadDebtWriteOff'), onSelect: () => onReverseWriteOff(inv) });
+        }
+        if (canEditContacts && inv.status !== 'draft' && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && daysOverdue(inv, getLocalDateISO()) > 0))) {
+          menuActions.push({ key: 'writeoff', label: salesText('action.writeOff', 'Write off'), danger: true, onSelect: () => onWriteOffInvoice(inv) });
+        }
+        if (canEditContacts && inv.status !== 'draft' && inv.status !== 'void') {
+          menuActions.push({ key: 'email', label: salesWords.t('salesColumns.emailInvoice'), onSelect: () => onEmailInvoice(inv) });
+        }
+        menuActions.push({ key: 'preview', label: salesWords.t('invoiceModalOptionsAndFooter.previewPdf'), onSelect: () => onPreviewPdf(inv) });
+        menuActions.push({ key: 'download', label: salesWords.t('invoiceModalOptionsAndFooter.downloadPdf'), onSelect: () => { void downloadDocumentPdf('invoice', inv.id, currentWorkspaceId || 'default', `invoice_${inv.number || inv.id}.pdf`); } });
+        if (canEditContacts) {
+          menuActions.push({ key: 'duplicate', label: salesWords.t('salesColumns.duplicateAsNewDraft'), onSelect: () => {
+            const { type: _type, recurringInterval: _interval, ...fields } = freshCopy(inv);
+            onDuplicateInvoice({ ...fields, ...(inv.type === 'recurring' ? {} : { type: inv.type }), date: getLocalDateISO(), status: 'draft' });
+          } });
+        }
+        if (canEditContacts) {
+          menuActions.push({ key: 'void', label: salesWords.t('salesColumns.voidInvoice'), danger: true, onSelect: () => {
+            const spread = inv.revenueSchedule ? ` ${salesWords.t('salesColumns.itsSpreadOverMonthsUndone')}` : '';
+            if (safeConfirm(salesWords.t('salesColumns.voidInvoiceStaysRecordAs', { number: inv.number || '', customerName: inv.customerName || salesWords.t('salesColumns.customer'), amount: formatCurrency(inv.amountCents || 0, inv.currency), spread }))) void onVoidInvoice(inv);
+          } });
+        }
         return (
-          <div className="flex items-center justify-end gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
+          <div className="flex items-center justify-end gap-1.5">
+          <div className="hidden xl:flex flex-wrap items-center justify-end gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
             {canEditContacts && inv.status !== 'void' && (
               <button
                 type="button"
@@ -349,6 +397,13 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <Trash2 aria-hidden="true" size={15} />
             </button>
             )}
+          </div>
+          <div className="xl:hidden">
+            <RowActionsMenu
+              label={salesWords.t('salesColumns.invoiceActionsFor', { number: inv.number || inv.id })}
+              actions={menuActions}
+            />
+          </div>
           </div>
         );
       },

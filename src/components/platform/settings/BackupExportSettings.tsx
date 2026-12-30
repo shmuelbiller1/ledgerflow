@@ -385,7 +385,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
         <AlertCircle aria-hidden="true" className="text-[var(--warn)] shrink-0 mt-0.5" size={20} />
         <div>
           <h4 className="font-bold text-[var(--warn)] text-sm">{t('backupExportSettings.accountantAccessQboExport')}</h4>
-          <p className="text-sm text-[var(--warn)]/80 mt-1">
+          <p className="text-sm text-[var(--warn)] mt-1">
             {t('backupExportSettings.needDirectIifQuickbooksFormatted')}
           </p>
         </div>

@@ -282,7 +282,16 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError('inv-customer', t('invoiceModal.pleaseSelectCustomer'));
       return;
     }
-    if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionStatus, saved: initialInvoice })) {
+    const zeroQuantityLine = items.findIndex(item => !(Number(item.quantity) > 0));
+    if (zeroQuantityLine >= 0) {
+      showFieldError(`inv-item-qty-${zeroQuantityLine}`, t('invoiceModal.quantityMustBeAboveZero'));
+      return;
+    }
+    // Payment, credit, write-off and reversal records own the paid/partially paid status. An edit keeps it
+    // as it was saved so a correction to a part-paid invoice is not refused as a status change.
+    const paymentManaged = Boolean(initialInvoice && ['paid', 'partially_paid'].includes(String(initialInvoice.status)));
+    const actionToSave = paymentManaged ? initialInvoice!.status! : actionStatus;
+    if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionToSave, saved: initialInvoice })) {
       showFieldError('inv-exchange-rate', currencyText('rateNeeded', { currency, home: workspaceCurrency }));
       return;
     }
@@ -295,11 +304,11 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       return;
     }
 
-    setIsSubmitting(true); lastStatus.current = actionStatus; reportCreditLimitRefusal(null);
+    setIsSubmitting(true); lastStatus.current = actionToSave; reportCreditLimitRefusal(null);
     try {
       await onSave({
         ...invoice,
-        status: actionStatus, ...(creditLimitOverride ? { creditLimitOverride } : {}), // EG-5: sent beside the document (postingKit)
+        status: actionToSave, ...(creditLimitOverride ? { creditLimitOverride } : {}), // EG-5: sent beside the document (postingKit)
         ...(receipt ? { paymentTerms: 'due_on_receipt', dueDate: invoice.date, receiptPayment: { cashAccountId: paidIntoId, method: receiptMethod } as ReceiptPayment } : {}),
         currency,
         // the total owed (after the discount, tax included) and the tax, explicitly (taxCodes.ts)
@@ -323,15 +332,15 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         metadata: {
           ...(invoice.metadata || {}),
           // a draft's catalogue lines still follow the catalogue when it is opened again (useCataloguePrices.ts)
-          catalogueLines: actionStatus === 'draft' ? catalogue.forDraft : undefined,
-          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, priceCode: invoice.metadata?.priceCode, catalogueLines: actionStatus === 'draft' && catalogue.forDraft }),
+          catalogueLines: actionToSave === 'draft' ? catalogue.forDraft : undefined,
+          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, priceCode: invoice.metadata?.priceCode, catalogueLines: actionToSave === 'draft' && catalogue.forDraft }),
           customFields: invoiceCustomValues,
           ...(receipt ? { saleReceipt: true } : {}),
           memo,
           terms,
           emailSubject,
           emailBody,
-          ...saleDestinationSnapshot({ status: actionStatus, customerId: invoice.customerId, initial: initialInvoice, customers: safeCustomers }), // #255: where the sale went, kept
+          ...saleDestinationSnapshot({ status: actionToSave, customerId: invoice.customerId, initial: initialInvoice, customers: safeCustomers }), // #255: where the sale went, kept
         },
         // files picked for a new invoice are kept with it once it has an id (Sales.tsx)
         ...(attachments.length > 0 && !invoice.id ? { attachmentFiles: attachments } : {}),

@@ -30,5 +30,10 @@
   "journal.flag": "Marcar",
   "journal.void": "Anular",
   "journal.clearSelection": "Quitar la selección de transacciones",
-  "journal.exported": "Transacciones exportadas a CSV."
+  "journal.exported": "Transacciones exportadas a CSV.",
+  "journal.totalsView": "Vista de totales de entradas/salidas",
+  "journal.totalsEffective": "Actividad efectiva",
+  "journal.totalsEffectiveHint": "Tras las correcciones: se excluyen los asientos anulados y sus reversiones",
+  "journal.totalsAll": "Toda la actividad (auditoría)",
+  "journal.totalsAllHint": "Incluye reversiones y asientos corregidos"
 }

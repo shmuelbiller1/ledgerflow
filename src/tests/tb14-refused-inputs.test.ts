@@ -110,6 +110,43 @@ describe('TB-14 the inputs that are refused', () => {
     assert.notEqual(keptBody.data?.numberRepeated?.documentId, String(firstBody.data?.documentId));
   });
 
+  test('a zero-quantity invoice line is refused, with the reason in plain words', async () => {
+    const h = await harness();
+    const zero = await refusal(await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ lines: [{ description: 'Free line', quantity: 0, unitPriceCents: 10000, amountCents: 10000 }] }),
+    }));
+    assert.equal(zero.status, 400, zero.message);
+    assert.match(zero.message, /Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0\.00 to the invoice/);
+    assert.equal(h.db.read(`invoices/${id('inv-zero')}`), undefined, 'nothing was saved');
+    const negative = await refusal(await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ lines: [{ description: 'Negative', quantity: -1, unitPriceCents: 10000, amountCents: 10000 }] }),
+    }));
+    assert.equal(negative.status, 400, negative.message);
+  });
+
+  test('a legal correction on a partially paid invoice still saves', async () => {
+    const h = await harness();
+    const docId = id('inv-part');
+    h.db.seed(`invoices/${docId}`, {
+      id: docId, workspaceId: WS, uid: OWNER, number: 'INV-PART', customerId: id('c1'), customerName: 'Acme',
+      status: 'partially_paid', amountCents: 10000, amountPaidCents: 4000, currency: TEST_CURRENCY,
+      date: '2026-03-10', dueDate: '2026-04-10',
+      items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: id('sales') }],
+    });
+    const saved = await h.run(OWNER, 'invoice.update', {
+      id: docId,
+      data: {
+        status: 'partially_paid', notes: 'Corrected description',
+        amountCents: 12000,
+        items: [{ id: 'l1', description: 'Work revised', quantity: 1, rateCents: 12000, amountCents: 12000, accountId: id('sales') }],
+      },
+    });
+    assert.equal(saved.status, 200, await saved.clone().text());
+    const stored = h.db.read(`invoices/${docId}`) as Record<string, unknown> | undefined;
+    assert.equal(stored?.status, 'partially_paid');
+    assert.equal(stored?.notes, 'Corrected description');
+  });
+
   test('an invoice due before it was issued', async () => {
     const h = await harness();
     const due = await refusal(await h.run(OWNER, 'invoice.create', { invoice: invoice({ dueDate: '2026-03-01' }) }));

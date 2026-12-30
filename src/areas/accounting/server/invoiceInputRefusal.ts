@@ -59,9 +59,20 @@ export async function invoiceInputRefusal(
       const missing = missingPartyProblem('customer', data.customerId, !!stored && stored.workspaceId === workspaceId);
       if (missing) throw new InvoiceInputRefusal(missing, stored ? 403 : 400, stored ? 'WRONG_WORKSPACE' : 'INVALID_INPUT');
     }
+    const rows = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>;
+    // Zero (or negative) quantity used to save as a 0.00 line. Estimates may still keep a zero quantity;
+    // this refusal is asked only for invoices. A plain sentence says why the line cannot be saved.
+    if (asked('lines', 'items', 'quantity')) {
+      for (const row of rows) {
+        if (row.quantity === undefined || row.quantity === null || row.quantity === '') continue;
+        const quantity = Number(row.quantity);
+        if (Number.isFinite(quantity) && quantity <= 0) {
+          throw new InvoiceInputRefusal('Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0.00 to the invoice', 400, 'INVALID_INPUT', { line: String(row.description || '') });
+        }
+      }
+    }
     // an invoice line names the account its revenue goes to; the posting quietly moves it to Sales when that account
     // is not a sales account, so a bank account there was a sale nobody could find. The posting's own rule, said out loud.
-    const rows = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>;
     for (const row of asked('lines', 'items', 'revenueAccountId') ? rows : []) {
       const accountId = typeof row.accountId === 'string' ? row.accountId : '';
       if (!accountId) continue;

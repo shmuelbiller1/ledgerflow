@@ -18,6 +18,14 @@ describe('Error remedies', () => {
     assert.match(describeError({ message: 'Amount must be greater than zero' }).remedy, /Amount must be greater than zero/);
   });
 
+  test('a refused invoice save shows the real payment-status reason and the next step, not a generic error', () => {
+    const described = describeError(new Error('Payment status changes only when a payment, credit, write-off or its reversal is recorded.'), 'update');
+    assert.equal(described.title, 'Payment status changes only when a payment is recorded');
+    assert.match(described.remedy, /save your changes without changing the payment status/i);
+    assert.match(described.remedy, /record a payment, credit, write-off or its reversal first, then try again/i);
+    assert.doesNotMatch(described.title + described.remedy, /Something went wrong/i);
+  });
+
   test('anything else names what failed and how to report it', () => {
     const d = describeError(new Error('weird'), 'create');
     assert.equal(d.title, 'Something went wrong while saving');
