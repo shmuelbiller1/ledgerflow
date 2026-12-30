@@ -2,7 +2,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import Sidebar from '../components/layout/Sidebar';
 import { APP_TABS } from '../config/registry';
 import { TOOL_TOPICS } from '../ui/toolTopics';
@@ -22,13 +22,21 @@ beforeEach(() => {
   useUIStore.setState({ language: 'en', activeTab: 'dashboard', isProMode: false, developerMode: true });
   useLedgerStore.setState({ accounts, projects: [] });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.removeItem('ledgerflow:all-tools-topics:v1');
+  document.documentElement.dir = 'ltr';
+});
 
-function menu() {
-  return render(<Sidebar activeTab={'dashboard' as never} setActiveTab={() => {}} onLogout={() => {}} projects={[]}
+function sidebar(activeTab = 'dashboard') {
+  return <Sidebar activeTab={activeTab as never} setActiveTab={() => {}} onLogout={() => {}} projects={[]}
     onNewProject={() => {}} workspaces={useAuthStore.getState().workspaces}
     currentWorkspaceId={useAuthStore.getState().currentWorkspaceId} onSelectWorkspace={() => {}}
-    onNewWorkspace={() => {}} onAction={() => {}} />);
+    onNewWorkspace={() => {}} onAction={() => {}} />;
+}
+
+function menu() {
+  return render(sidebar());
 }
 
 test('MENU-B: one categorized menu has every tool with an icon, bookmarks at the top and no old lists or Pro switch', () => {
@@ -55,6 +63,30 @@ test('MENU-B: one categorized menu has every tool with an icon, bookmarks at the
   assert.equal(screen.queryByLabelText('Pro mode'), null);
   assert.equal(screen.queryByRole('heading', { name: 'Projects' }), null);
   assert.ok(screen.getByRole('heading', { name: 'Balances by account type' }));
+});
+
+test('MENU-B: the selected page opens its category on load, stays open across language and RTL, and opens a new category on navigation', () => {
+  useUIStore.setState({ isSidebarOpen: true, language: 'en' });
+  localStorage.setItem('ledgerflow:all-tools-topics:v1', JSON.stringify(['sales']));
+
+  const { rerender } = render(sidebar('reports'));
+  const reports = screen.getByTestId('nav-reports').closest('details')!;
+  assert.equal(reports.open, true, 'a deep link or reload opens the category of the active page');
+  assert.equal(screen.getByTestId('nav-reports').getAttribute('aria-current'), 'page');
+
+  fireEvent.click(reports.querySelector('summary')!);
+  assert.equal(reports.open, true, 'the active page category stays open while the page is selected');
+
+  document.documentElement.dir = 'rtl';
+  act(() => { useUIStore.setState({ language: 'he' }); });
+  assert.equal(document.documentElement.dir, 'rtl');
+  assert.equal(screen.getByTestId('nav-reports').closest('details')!.open, true, 'the active category stays open after a language change in RTL');
+  assert.equal(screen.getByTestId('nav-reports').getAttribute('aria-current'), 'page');
+
+  rerender(sidebar('ledger'));
+  const ledger = screen.getByTestId('nav-ledger').closest('details')!;
+  assert.equal(ledger.open, true, 'navigating to a page in a closed category opens that category');
+  assert.equal(screen.getByTestId('nav-ledger').getAttribute('aria-current'), 'page');
 });
 
 test('MENU-B: the closed rail centres the star, shortcuts and all-tools icon on one line', () => {

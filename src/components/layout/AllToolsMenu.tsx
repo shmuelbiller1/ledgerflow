@@ -84,15 +84,25 @@ export default function AllToolsMenu({ onSelect, activeTab, topSlot }: { onSelec
   // The person's own order (dragging, or Alt+↑/↓) only sorts the list: what is listed is still
   // decided by the permission and module checks and the shared feature search below.
   const order = useButtonOrder('sidebar.all', ALL_TOOL_IDS);
+  const activeTopic = topicForTab(activeTab);
   const [openTopics, setOpenTopics] = useState<Set<ToolTopicId>>(() => {
     const saved = savedOpenTopics();
-    if (saved) return saved;
-    if (!activeTab) return new Set(TOOL_TOPICS.map(topic => topic.id));
-    const current = topicForTab(activeTab);
-    return new Set(current ? [current] : []);
+    if (saved) {
+      const next = new Set(saved);
+      if (activeTopic) next.add(activeTopic);
+      return next;
+    }
+    if (!activeTopic) return new Set(TOOL_TOPICS.map(topic => topic.id));
+    return new Set([activeTopic]);
   });
+  const [openTopicFor, setOpenTopicFor] = useState<ToolTopicId | null>(activeTopic);
+  if (activeTopic !== openTopicFor) {
+    setOpenTopicFor(activeTopic);
+    if (activeTopic && !openTopics.has(activeTopic)) setOpenTopics(new Set(openTopics).add(activeTopic));
+  }
   const [topicStatus, setTopicStatus] = useState('');
   const changeTopic = (id: ToolTopicId, open: boolean) => {
+    if (!open && id === activeTopic) return;
     setOpenTopics(previous => {
       const next = new Set(previous);
       if (open) next.add(id); else next.delete(id);
@@ -155,7 +165,7 @@ export default function AllToolsMenu({ onSelect, activeTab, topSlot }: { onSelec
           })}
         </div>
       ) : topicSections.map(({ topic, tabs }) =>
-        <ToolTopicSection key={topic.id} topic={topic} tabs={tabs} open={openTopics.has(topic.id)}
+        <ToolTopicSection key={topic.id} topic={topic} tabs={tabs} open={openTopics.has(topic.id) || topic.id === activeTopic}
           onOpenChange={open => changeTopic(topic.id, open)} activeTab={activeTab} onSelect={onSelect}
           order={order} labelOf={labelOf} language={language} onStatus={setTopicStatus} />,
       )}
