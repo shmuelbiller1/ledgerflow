@@ -279,7 +279,7 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
     }
   });
 
-  it('refuses signed-out callers on portal-link, sign-link, and status routes, and hides totalUsers on unauthenticated registration-status', async () => {
+  it('refuses signed-out callers on portal-link, pay-link, sign-link, and status routes, and hides totalUsers on unauthenticated registration-status', async () => {
     assert.equal((await request(base, 'POST', '/api/v1/workspaces/ws_a/customers/cust_a/portal-link', undefined, {})).status, 401);
     assert.equal((await request(base, 'DELETE', '/api/v1/workspaces/ws_a/customers/cust_a/portal-link')).status, 401);
     assert.equal((await request(base, 'DELETE', '/api/v1/workspaces/ws_a/invoices/inv_a/pay-link')).status, 401);
@@ -795,6 +795,7 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
     const payLinkPath = `/api/v1/workspaces/${wsA}/invoices/${invoiceId}/pay-link`;
     assert.equal((await request(base, 'DELETE', payLinkPath)).status, 401);
     assert.equal((await request(base, 'DELETE', payLinkPath, tokViewerA)).status, 403);
+    assert.ok(refused((await request(base, 'DELETE', `/api/v1/workspaces/${wsB}/invoices/${foreignInvoiceId}/pay-link`, tokOwnerA)).status), 'another workspace address is refused');
     assert.equal((await request(base, 'DELETE', `/api/v1/workspaces/${wsA}/invoices/${foreignInvoiceId}/pay-link`, tokOwnerA)).status, 404);
     assert.equal((await read('invoices', foreignInvoiceId))?.paymentToken, foreignToken, 'cross-workspace refusal left the link untouched');
     assert.equal((await request(base, 'DELETE', payLinkPath, tokBookkeeperA)).status, 200);
