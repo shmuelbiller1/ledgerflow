@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 
 import { HttpError } from '../auth/requestUser';
 import type { Transaction } from '../db/firestore';
-import type { ChartAccount } from '../../types';
+import type { ChartAccount, Transaction as LedgerTransaction } from '../../types';
 import { accountParentProblem, type AccountGroupMember } from '../../lib/accountGroups';
 import { ACCOUNT_KINDS, kindIsFixed, kindsForType, type AccountKind } from '../../areas/accounting/domain/accountKind';
 import { archiveMoneyProblem, receivableKindProblem } from '../../areas/accounting/domain/accountGuards';
@@ -147,10 +147,11 @@ async function openInvoicesOn(ctx: CommandContext, tx: Transaction, id: string, 
   // TB-13 review: an invoice that names no account stands where its own posting put it, not where today's default
   // would — with the receivable moved since it was issued, the debt is on the older account, and that is the one whose
   // kind cannot be taken back while the invoice is open.
-  const posted = new Map<string, Transaction[]>();
-  for (const entry of (await tx.get(ctx.db.collection('transactions').where('workspaceId', '==', ctx.workspaceId))).docs
-    .map(doc => ({ ...(doc.data() as Transaction), id: doc.id }))) {
-    const invoiceId = entry.metadata?.invoiceId;
+  const posted = new Map<string, LedgerTransaction[]>();
+  const entries = (await tx.get(ctx.db.collection('transactions').where('workspaceId', '==', ctx.workspaceId))).docs
+    .map(doc => ({ ...doc.data(), id: doc.id }) as unknown as LedgerTransaction);
+  for (const entry of entries) {
+    const invoiceId = (entry.metadata as Record<string, unknown> | undefined)?.invoiceId;
     if (typeof invoiceId !== 'string' || !isPostable(entry)) continue;
     posted.set(invoiceId, [...(posted.get(invoiceId) || []), entry]);
   }
