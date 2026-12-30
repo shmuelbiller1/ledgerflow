@@ -182,9 +182,16 @@ export function assertBatchShape(steps: readonly { command: string }[], pending:
  * drafts), or a first import of hundreds would stop at 200 and the larger allowance would mean nothing. The number
  * is the books' own, read from the same counters the draft limits use — never a figure a caller sends.
  */
-async function sandboxStepCap(db: Firestore, workspaceId: string): Promise<number> {
+async function sandboxStepCap(db: Firestore, workspaceId: string, runner: SandboxBatch['runner']): Promise<number> {
   const { day } = draftWindows(Date.now());
-  const stored = (await db.collection(AGENT_DRAFT_USAGE_COLLECTION).doc(workspaceId).get()).data() as { firstImportDay?: string | null } | undefined;
+  let stored: { firstImportDay?: string | null } | undefined;
+  // The batch already owns a pool connection. Read on that runner: checking out another connection here can
+  // deadlock a small pool when several drafts start at once.
+  if ((await db.tables(runner)).has(AGENT_DRAFT_USAGE_COLLECTION)) {
+    const { rows } = await runner.query<{ data: { firstImportDay?: string | null } }>(
+      `select data from ${db.tableSource(AGENT_DRAFT_USAGE_COLLECTION)} where id = $1`, [workspaceId]);
+    stored = rows[0]?.data;
+  }
   // the allowance is running only when these books claimed it *today*; a books that never drafted has the ordinary cap
   const limits = draftLimitsInForce(stored?.firstImportDay ?? null, day);
   return Math.max(MAX_PENDING_STEPS, limits.waitingPause);
@@ -598,7 +605,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       }
     }
     let result: SandboxReview;
-    const maxPendingSteps = intent.kind === 'add' || intent.kind === 'add-batch' ? await sandboxStepCap(db, binding.workspaceId) : MAX_PENDING_STEPS;
+    const maxPendingSteps = intent.kind === 'add' || intent.kind === 'add-batch' ? await sandboxStepCap(db, binding.workspaceId, batch.runner) : MAX_PENDING_STEPS;
     if (intent.kind === 'add') {
       if (active.length >= maxPendingSteps) throw new CommandRefusal(`This sandbox has ${maxPendingSteps} unresolved steps`, 409, 'SANDBOX_STEP_LIMIT');
       await batch.draft(id, async phase => {
