@@ -43,7 +43,7 @@ function stableLineText(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
   if (Array.isArray(value)) return `[${value.map(stableLineText).join(',')}]`;
   const record = value as Record<string, unknown>;
-  return `{${Object.keys(record).sort().filter(key => key !== 'id')
+  return `{${Object.keys(record).sort((a, b) => a.localeCompare(b)).filter(key => key !== 'id')
     .map(key => `${JSON.stringify(key)}:${stableLineText(record[key])}`).join(',')}}`;
 }
 
