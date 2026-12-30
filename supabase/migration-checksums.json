@@ -314,6 +314,6 @@
     "20261229030000_search_fold_unicode_and_crm_grants.sql": "89882403e3b9aa9e178a68f4fcaf12181e82563f1678093c81943bf9a56f1ca8",
     "20261229040000_revoke_trigger_function_execute.sql": "ee93692d2a8b23dbbb94b1ebfc7b319e09daad32d271d2c49a8a95c08e821834",
     "20261229050000_workspace_invoice_settings.sql": "e39b2c3c1cf962ba1176247d92366c2f895c1aa9260ffde2cec6fddbfbefadfc",
-    "20261230000000_browser_write_grant_cleanup.sql": "720fef6cd06e2b785ef44f28cf248a20c70c9c2c5b61fd6588e23874712d9b28"
+    "20261230000000_browser_write_grant_cleanup.sql": "1571af5ad7bcb06109641f3c5382ae8a34503bdfd0b4763cbe85af10ae573d27"
   }
 }

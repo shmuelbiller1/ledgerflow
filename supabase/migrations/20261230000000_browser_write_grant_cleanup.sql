@@ -60,3 +60,9 @@ begin
     end if;
   end loop;
 end $$;
+
+-- These trigger functions are invoked only by their table triggers, never directly as SQL.
+-- Revoke direct EXECUTE from API roles the same way 20261229040000 did for the other triggers.
+revoke execute on function public.lf_flo_access_log_immutable() from public, anon, authenticated;
+revoke execute on function public.lf_documents_kind_guard() from public, anon, authenticated;
+revoke execute on function public.lf_asset_accounting_guard() from public, anon, authenticated;
