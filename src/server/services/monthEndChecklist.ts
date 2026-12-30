@@ -33,7 +33,7 @@ export async function monthEndChecklist(db: Firestore, workspaceId: string, work
   // books without a currency hold no amounts that can be compared
   const agreements = baseCurrency ? await monthEndAgreements({ db, workspaceId, workspace, baseCurrency, transactions, asOf: monthEnd(month) }) : [];
   const foreign = baseCurrency ? await monthEndRates({ db, workspaceId, workspace, baseCurrency, transactions, invoices, bills, asOf: monthEnd(month) }) : undefined;
-  const input: CloseChecklistInput = { month, baseCurrency, agreements, rates: foreign?.rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets };
+  const input: CloseChecklistInput = { month, baseCurrency, agreements, rates: foreign?.rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets, dimensions: Array.isArray(books.dimensions) ? books.dimensions : undefined };
   const own = closeChecklistRecords(input);
   const records: Partial<Record<string, CloseRecord[]>> = { ...own, rates: foreign?.documents };
   const signOffs = ((period.exists ? period.data() : undefined) as { signOffs?: Record<string, SignOff> } | undefined)?.signOffs || {};

@@ -249,7 +249,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.equal(sale.status, 201, sale.text);
     const paid = await prepare([{ action: 'payment.receive', input: { amountCents: 20000, paymentDate: '2026-03-05', cashAccountId: checking, customerId: `${id}_c`, allocations: [{ documentId: `${id}_inv`, documentType: 'invoice', amountCents: 20000 }] } }], 'chain-paid', chain);
     assert.equal(paid.status, 201, paid.text);
-    assert.match(paid.text, /recorded for Bluebird Cycling Club/, 'the payment says who paid, although only the id was given');
+    assert.match(paid.text, /Receive \$200\.00 from Bluebird Cycling Club/, 'the payment says who paid, although only the id was given');
 
     const scope = { workspaceId: id, sandboxId: accounts.json.sandboxId };
     let review = await reviewSandbox(asPerson, scope, { kind: 'review' }, db);

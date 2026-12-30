@@ -16,6 +16,7 @@ import { importMapRestoreInput } from './importMaps';
 import { requestPayloadHash } from '../utils/idempotency';
 import { pendingEntries, withMonthlyQuota } from '../quotaMeter';
 import { formatMoney } from '../../lib/moneyFormat';
+import { reportFilterLabels } from '../../lib/dimensionUtils';
 import type { AnyCommandDefinition, CommandAuditSummary } from './types';
 
 /**
@@ -48,6 +49,56 @@ const storedTemplate = z.object({ id: z.string(), workspaceId: z.string(), kind:
 
 interface StepActor { user: RequestUser; workspaceId: string; workspace: Record<string, unknown> }
 
+/**
+ * What a waiting step will do, in plain words. An audit sentence was written after the fact ("recorded"), and a bare
+ * command name or internal id tells a person nothing to check. The words below use only what the step would do.
+ */
+export function plainDraftTitle(command: string, input: unknown, saved: Record<string, unknown> | undefined, summary: CommandAuditSummary | null,
+  own: string | undefined, sentence: string | undefined): string {
+  const fields = object(input);
+  const money = (cents: unknown, currency: unknown) => (typeof cents === 'number' && Number.isFinite(cents) && typeof currency === 'string' && currency ? formatMoney(cents, currency) : undefined);
+  const audit = summary?.description?.trim();
+  if (audit && !/\brecorded\b/i.test(audit) && audit !== command) return audit;
+  if (own) return own;
+  if (command === 'payment.receive') {
+    const payment = object(saved?.payment);
+    const amount = money(payment?.amountCents ?? fields?.amountCents, payment?.currency);
+    const incoming = payment?.direction ? payment.direction === 'received' : !fields?.vendorId;
+    const name = [payment?.entityName, fields?.entityName].find((value): value is string => typeof value === 'string' && value.trim() !== '')?.trim();
+    if (amount) return `${incoming ? 'Receive' : 'Pay'} ${amount}${name ? ` ${incoming ? 'from' : 'to'} ${name}` : ''}`;
+    return incoming ? 'Receive a payment' : 'Pay a vendor';
+  }
+  if (command === 'payment.creditapply') {
+    const kind = fields?.kind === 'vendor' ? 'vendor credit' : 'credit note';
+    const totals = Array.isArray(saved?.currencyTotals) ? saved.currencyTotals.map(object).filter(Boolean) as Array<Record<string, unknown>> : [];
+    const currency = typeof saved?.currency === 'string' ? saved.currency : totals.length === 1 && typeof totals[0]?.currency === 'string' ? totals[0].currency : undefined;
+    const amount = money(fields?.amountCents, currency);
+    return amount ? `Apply ${amount} of a ${kind}` : `Apply a ${kind}`;
+  }
+  if (command === 'payment.creditrefund') {
+    const amount = money(fields?.amountCents, saved?.currency);
+    return amount ? `Refund ${amount} of a credit` : 'Refund a credit';
+  }
+  if (command === 'payment.creditsautoapply') return fields?.kind === 'vendor' ? 'Apply every open vendor credit' : 'Apply every open credit note';
+  if (command === 'payment.deposit') {
+    const count = Array.isArray(fields?.paymentIds) ? fields.paymentIds.length : 0;
+    return count ? `Deposit ${count} ${count === 1 ? 'payment' : 'payments'}` : 'Make a bank deposit';
+  }
+  if (command === 'payment.apply') return 'Apply a payment to open documents';
+  if (command === 'payment.void') return fields?.returnedByBank ? 'The bank returned the payment' : 'Void the payment';
+  const first = sentence?.split(/[.;]/)[0]?.trim();
+  return first && first !== command ? first : 'Prepare this change';
+}
+
+/** Label axes capabilities lists for this workspace: its own (not Category), else the default report labels. */
+export function labelAxisIdForWorkspace(workspace: Record<string, unknown> | undefined, dimensionId: unknown): string | undefined {
+  const own = Array.isArray(workspace?.dimensions) ? workspace.dimensions as Array<{ id: string; name?: string }> : [];
+  const wanted = typeof dimensionId === 'string' ? dimensionId.normalize('NFC').toLowerCase().trim() : '';
+  if (!wanted) return undefined;
+  const axis = reportFilterLabels(own).find(item => String(item?.id || '').normalize('NFC').toLowerCase().trim() === wanted);
+  return axis ? String(axis.id) : undefined;
+}
+
 /** The same accepted handler, input parser, commit access, date rule and audit path as direct CMD-1. */
 async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
   proposed: unknown, afterCommit: (callback: CommandAfterCommit) => void) {
@@ -71,8 +122,7 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
       throw new CommandRefusal('Flo can only create a new active label value without consignment or timestamps', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     }
     const currentWorkspace = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
-    const axes = Array.isArray(currentWorkspace?.dimensions) ? currentWorkspace.dimensions : [];
-    if (!axes.some(axis => object(axis)?.id === node.dimensionId)) {
+    if (!labelAxisIdForWorkspace(currentWorkspace, node.dimensionId)) {
       throw new CommandRefusal('Choose a label axis in this workspace', 409, 'SANDBOX_LINK_NOT_FOUND');
     }
     if (typeof node.parentId === 'string') {
@@ -107,13 +157,12 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   if (command.name === 'workspace.dimensionnodes') {
     const nodes = fields?.nodes;
     const ws = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
-    const axes = Array.isArray(ws?.dimensions) ? ws.dimensions : [];
     if (!Array.isArray(nodes) || nodes.length > 50) throw new CommandRefusal('Flo can create at most 50 label values at once', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
     const rowIds = new Set<string>();
     for (const value of nodes) {
       const node = object(value);
       if (!node || node.consignment !== undefined || node.createdAt !== undefined || node.updatedAt !== undefined ||
-        (node.status !== undefined && node.status !== 'active') || !axes.some(axis => object(axis)?.id === node.dimensionId)) {
+        (node.status !== undefined && node.status !== 'active') || !labelAxisIdForWorkspace(ws, node.dimensionId)) {
         throw new CommandRefusal('Flo can only create active non-consignment values on existing axes', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
       }
       const rowId = `${workspaceId}_${String(node.dimensionId)}_${String(node.id)}`;
@@ -287,7 +336,7 @@ function ownWords(command: string, input: unknown, saved: Record<string, unknown
 }
 
 function describeStep(command: string, input: unknown, result: unknown, beforeQuery: unknown, beforeSettings: unknown, costingAccount: unknown, summary: CommandAuditSummary | null,
-  effects: EffectIntent[], date: string | undefined, draft: boolean, payroll?: PayrollView): Omit<StepPreview, 'allocatedIds'> {
+  effects: EffectIntent[], date: string | undefined, draft: boolean, payroll?: PayrollView, sentence?: string): Omit<StepPreview, 'allocatedIds'> {
   const saved = object(result);
   const number = command === 'payment.receive' ? object(saved?.payment)?.number : undefined;
   const provisionalNumber = draft && typeof number === 'string' && number ? number : undefined;
@@ -500,7 +549,7 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
       : deliveryLines.length ? requestPayloadHash(deliveryLines)
         : command === 'invoice.email' && typeof saved?.basis === 'string' ? saved.basis : undefined;
   return {
-    title: summary?.description || ownWords(command, input, saved) || command,
+    title: draft ? plainDraftTitle(command, input, saved, summary, ownWords(command, input, saved), sentence) : (summary?.description || ownWords(command, input, saved) || command),
     lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...remarks, ...deliveryLines, ...emailLines, ...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
     effects,
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),
@@ -517,7 +566,7 @@ export async function prepareDraftStep(actor: StepActor, db: Firestore, tx: Tran
   const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, () => {
     refuseSandboxEffect('Draft commands must describe effects rather than queue arbitrary callbacks');
   }));
-  return { input: value.input, preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, true, value.payroll) };
+  return { input: value.input, preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, true, value.payroll, command.describe.sentence) };
 }
 
 export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Transaction, command: AnyCommandDefinition,
@@ -535,7 +584,7 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
   }
   if (command.capacity !== 'transactions') {
     const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
-    return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
+    return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll, command.describe.sentence), inverse: value.inverse };
   }
   // QT1: the slot is taken in this step's own transaction, like any other save of the command. The counter's read
   // happens before the step's reads; the helper hands back the write so it lands after the reviewed writes.
@@ -550,7 +599,7 @@ export async function replayReviewedStep(actor: StepActor, db: Firestore, tx: Tr
   let spend: (() => void) | undefined;
   const replay = await withMonthlyQuota(tx as never, getDb(), actor.workspaceId, latest, pendingEntries(input), async () => {
     const { value, intents } = await captureEffects(db, () => executeStep(actor, db, tx, command, input, callback => { callbacks.push(callback); }));
-    return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll), inverse: value.inverse };
+    return { preview: describeStep(command.name, value.input, value.result, value.beforeQuery, value.beforeSettings, value.costingAccount, value.summary, intents, value.date, false, value.payroll, command.describe.sentence), inverse: value.inverse };
   }, new Date(), reserve => { spend = reserve; });
   // the stage above validated and recorded the reviewed writes; the meter's row is the gate's own record, so it
   // is written after them, still inside this transaction

@@ -14,6 +14,7 @@ import { BILL_IS_ISSUED, INVOICE_IS_ISSUED } from '../server/reports/computeRepo
 import { findTaxDifferences } from '../areas/tax/domain/taxRecompute';
 import { missingLabels } from './requiredLabels';
 import { labelRoleFindings } from './labelRoles';
+import { companyBalanceGaps, crossCompanyCosts } from '../areas/accounting/domain/companyBooks';
 import { stockHistoryProblem, type StockMove } from './stockMoves';
 import { STOCK_INVARIANT_CHECKS, type StockClosing } from '../lib/stockInvariants';
 import { contactsMissingFilingDetails, filingDetailsSkippedChecks, itemsMissingPricing } from './dataQualityChecks';
@@ -567,6 +568,46 @@ export const DATA_CHECKS: DataCheck[] = [
         });
       }
       return findings;
+    },
+  },
+  {
+    id: 'company-balance',
+    get label() { return booksShared.t('dataChecks.companyBalanceLabel'); },
+    get remedy() { return booksShared.t('dataChecks.companyBalanceRemedy'); },
+    run: ({ transactions, dimensions, baseCurrency }) => {
+      const reversed = new Set(transactions.map(t => t.metadata?.reversesTxId || t.metadata?.reversedTransactionId).filter(Boolean));
+      return transactions.filter(tx => isPostable(tx) && !(tx.reversalEventId || tx.metadata?.isReversal || tx.metadata?.reversesTxId || reversed.has(tx.id))).flatMap(tx => {
+        const gaps = companyBalanceGaps(tx, dimensions);
+        if (!gaps.length) return [];
+        const first = gaps[0];
+        const title = first.kind === 'missing-company'
+          ? booksShared.t('dataChecks.companyLabelOneSide', { description: tx.description || tx.id, line: first.line })
+          : booksShared.t('dataChecks.companyBalanceFinding', { description: tx.description || tx.id, company: first.company, amount: formatCurrency(Math.abs(first.cents), tx.currency || baseCurrency) });
+        return [{
+          id: `company-balance-${tx.id}`, checkId: 'company-balance', severity: 'high' as const,
+          title,
+          description: booksShared.t('dataChecks.companyBalanceRemedy'),
+          record: { type: 'transaction' as const, id: tx.id },
+        }];
+      });
+    },
+  },
+  {
+    id: 'company-pays-other-cost',
+    get label() { return booksShared.t('dataChecks.companyOtherCostLabel'); },
+    get remedy() { return booksShared.t('dataChecks.companyOtherCostRemedy'); },
+    run: ({ transactions, dimensions, accounts }) => {
+      const reversed = new Set(transactions.map(t => t.metadata?.reversesTxId || t.metadata?.reversedTransactionId).filter(Boolean));
+      return transactions.filter(tx => isPostable(tx) && !(tx.reversalEventId || tx.metadata?.isReversal || tx.metadata?.reversesTxId || reversed.has(tx.id))).flatMap(tx => {
+        const found = crossCompanyCosts(tx, dimensions, accounts)[0];
+        if (!found) return [];
+        return [{
+          id: `company-pays-other-cost-${tx.id}`, checkId: 'company-pays-other-cost', severity: 'high' as const,
+          title: booksShared.t('dataChecks.companyOtherCostFinding', { description: tx.description || tx.id, payer: found.payer, company: found.company }),
+          description: booksShared.t('dataChecks.companyOtherCostRemedy'),
+          record: { type: 'transaction' as const, id: tx.id },
+        }];
+      });
     },
   },
   {

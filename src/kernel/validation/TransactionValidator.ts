@@ -13,6 +13,7 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
+import { companyBalanceRefusal } from '../../areas/accounting/domain/companyBooks';
 
 export interface ValidationAccount {
   workspaceId?: string;
@@ -260,6 +261,9 @@ export class TransactionValidator {
     if (!legacyExactReversal) {
       const strictRefusal = strictPostingRefusal(validatedTx, dimensions);
       if (strictRefusal) throw new PostingInputError(strictRefusal);
+      // TB-7: books per Company must balance per Company; overall balance is not enough.
+      const companyRefusal = companyBalanceRefusal(validatedTx, dimensions);
+      if (companyRefusal) throw new PostingInputError(companyRefusal);
     }
     // #654: settling can move a rounding cent onto a line; the total follows the settled home amounts
     if (Array.isArray(validatedTx.lines) && validatedTx.lines.length > 0) validatedTx.totalAmountCents = getAbsoluteTotal(validatedTx, homeCurrency);

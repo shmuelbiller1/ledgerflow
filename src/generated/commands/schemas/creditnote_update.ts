@@ -12,6 +12,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "customerName": COMMAND_SCHEMA_PARTS.part27,
         "number": COMMAND_SCHEMA_PARTS.part27,
         "invoiceId": COMMAND_SCHEMA_PARTS.part27,
+        "invoiceLineId": COMMAND_SCHEMA_PARTS.part112,
+        "lines": COMMAND_SCHEMA_PARTS.part_2a3180e65d879aab77e8b60d56b4aae5b4153b83568073a65f8e57765cce07ea,
         "amountCents": COMMAND_SCHEMA_PARTS.part157,
         "remainingCents": COMMAND_SCHEMA_PARTS.part144,
         "date": COMMAND_SCHEMA_PARTS.part133,

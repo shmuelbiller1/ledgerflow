@@ -86,6 +86,7 @@ function CreditNotesView() {
   const [customerId, setCustomerId] = useState('');
   const [vendorId, setVendorId] = useState('');
   const [invoiceId, setInvoiceId] = useState('');
+  const [invoiceLineId, setInvoiceLineId] = useState('');
   // the goods a sale of a closed year took out can come back too
   const older = useOlderEntries(useMemo(() => (invoiceId ? { kind: 'invoice', id: invoiceId } : null), [invoiceId]));
   const transactions = older.entries;
@@ -150,6 +151,7 @@ function CreditNotesView() {
       customerName: customer?.name || 'Customer',
       number,
       invoiceId: invoiceId || undefined,
+      ...(invoiceLineId ? { invoiceLineId } : {}),
       amountCents,
       remainingCents: amountCents,
       date: dateStr,
@@ -220,6 +222,7 @@ function CreditNotesView() {
     setCustomerId('');
     setVendorId('');
     setInvoiceId('');
+    setInvoiceLineId('');
     setReturned({});
     setBillId('');
     setSentBack({});
@@ -467,7 +470,7 @@ columns={[
                   <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditNotesView.selectCustomer')}>
                     <select
                       value={customerId}
-                      onChange={(e) => setCustomerId(e.target.value)}
+                      onChange={(e) => { setCustomerId(e.target.value); setInvoiceId(''); setInvoiceLineId(''); setReturned({}); }}
                       required
                       className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                     >
@@ -481,7 +484,7 @@ columns={[
                   {customerId && (
                     <div className="mt-3 space-y-3">
                       <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditNotesView.invoiceOptional')}>
-                        <select value={invoiceId} onChange={(e) => { setInvoiceId(e.target.value); setReturned({}); }}
+                        <select value={invoiceId} onChange={(e) => { setInvoiceId(e.target.value); setInvoiceLineId(''); setReturned({}); }}
                           className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]">
                           <option value="">{t('creditNotesView.notOneInvoice')}</option>
                           {invoices.filter(i => i.customerId === customerId && !['draft', 'void', 'cancelled'].includes(String(i.status))).map(i => (
@@ -492,6 +495,18 @@ columns={[
                       {invoiceId && (() => {
                         const invoice = invoices.find(i => i.id === invoiceId);
                         return invoice ? (<>
+                          {invoice.items?.some(item => item.id) && (
+                            <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditNotesView.creditedLine')}>
+                              <select className="input-field w-full" value={invoiceLineId} onChange={e => setInvoiceLineId(e.target.value)}>
+                                <option value="">{t('creditNotesView.chooseCreditedLine')}</option>
+                                {invoice.items.filter(item => item.id).map(item => (
+                                  <option key={item.id} value={item.id}>
+                                    {item.description || item.id} · {formatDecimal(item.amountCents, invoice.currency || workspaceCurrency)}
+                                  </option>
+                                ))}
+                              </select>
+                            </Labelled>
+                          )}
                           <OlderEntriesNote read={older} />
                           <ReturnedGoodsFields lines={returnableLines(invoice, transactions)} value={returned} onChange={setReturned}
                             currency={invoice.currency || workspaceCurrency} onUsePrice={cents => setAmountStr(formatDecimal(cents, invoice.currency || workspaceCurrency))} />

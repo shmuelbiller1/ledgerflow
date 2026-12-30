@@ -2,7 +2,7 @@ import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { commandStageId } from '../db/pg/commandStage';
 import crypto from 'crypto';
-import { itemsExceedTotal } from '../../lib/documentItemsCheck';
+import { itemsExceedTotal, totalDifference } from '../../lib/documentItemsCheck';
 import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { postInvoiceLedger } from '../../services/ledgerPost/invoicePosting';
@@ -349,6 +349,16 @@ function assertDocumentMutationAllowed(
   }
 }
 
+/** Why a document's total is refused: it does not equal its lines plus tax, discount or retainage. */
+export function totalMismatchMessage(document: Record<string, unknown>, moneyCurrency: string): string | null {
+  const mismatch = totalDifference(document as never);
+  if (!mismatch) return null;
+  const money = (cents: number) => formatMoney(cents, moneyCurrency);
+  return `The total ${money(mismatch.totalCents)} does not equal its lines plus tax: lines ${money(mismatch.linesCents)} plus tax ${money(mismatch.taxCents)}`
+    + `${mismatch.discountCents ? ` less discount ${money(mismatch.discountCents)}` : ''}${mismatch.retainageCents ? ` less retainage ${money(mismatch.retainageCents)}` : ''}`
+    + ` is ${money(mismatch.linesCents + mismatch.taxCents - mismatch.discountCents - mismatch.retainageCents)}, a difference of ${money(mismatch.differenceCents)}. Work out the total again and save.`;
+}
+
 /**
  * Read and run the existing posting builders without committing. Both the command preview and the
  * eventual commit use this preparation path, so previews show the exact server-built ledger lines.
@@ -451,6 +461,9 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const money = documentCurrency(document as never, wsRecord as never);
       throw new BulkRefusal(400, { error: `The total ${formatMoney(off.totalCents, money)} is less than its lines allow: ${formatMoney(off.itemsCents, money)}, less ${formatMoney(off.discountCents, money)} discount and ${formatMoney(off.retainageCents, money)} retainage. Work out the total again and save.` });
     }
+    // TB-8: a total that does not equal lines plus tax is refused, never recorded at the total
+    const mismatchMessage = totalMismatchMessage(document, documentCurrency(document as never, wsRecord as never));
+    if (mismatchMessage) throw new BulkRefusal(400, { error: mismatchMessage });
   }
 
   // a document in the books' own currency has no rate: one that carried 3.65 was counted 3.65 times over by every

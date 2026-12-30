@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import type { ChartAccount, DimensionDefinition, Transaction } from '../types';
+import { companyBalanceGaps, companyBalanceRefusal } from '../areas/accounting/domain/companyBooks';
+import { DATA_CHECKS, runDataChecks } from '../lib/dataChecks';
+import { buildCloseChecklist, readyToClose } from '../lib/closeChecklist';
+
+const dimensions = [{ id: 'world', name: 'Company', isWorld: true }, { id: 'project', name: 'Project' }] as DimensionDefinition[];
+const tx = (id: string, lines: Transaction['lines'], extra: Partial<Transaction> = {}) => ({
+  id, workspaceId: 'ws', date: '2026-12-10', description: 'Test entry', status: 'posted', currency: 'USD', lines, ...extra,
+}) as Transaction;
+const line = (accountId: string, amountCents: number, company?: string) => ({
+  accountId, amountCents, ...(company ? { dimensions: { world: company } } : {}),
+});
+const accounts = [
+  { id: 'bank', name: 'Bank', type: 'asset', category: 'Cash', code: '1000' },
+  { id: 'expense', name: 'Office expense', type: 'expense', category: 'Operating', code: '5000' },
+] as unknown as ChartAccount[];
+const checks = (ids: string[]) => DATA_CHECKS.filter(check => ids.includes(check.id));
+const context = (transactions: Transaction[]) => ({
+  transactions, accounts: accounts as never, invoices: [], bills: [], recurring: [], today: '2026-12-30', baseCurrency: 'USD', dimensions,
+});
+
+describe('TB-7 books per company must balance', () => {
+  test('an entry that balances overall but not per company is refused', () => {
+    const bad = tx('t1', [line('expense', 10000, 'Alpha'), line('bank', -10000, 'Beta')]);
+    assert.equal(bad.lines.reduce((sum, l) => sum + (l.amountCents || 0), 0), 0);
+    const gaps = companyBalanceGaps(bad, dimensions);
+    assert.equal(gaps.length, 2);
+    const refusal = companyBalanceRefusal(bad, dimensions);
+    assert.ok(refusal);
+    assert.match(refusal, /does not balance for Company/);
+    assert.match(refusal, /Alpha|Beta/);
+  });
+
+  test('a company label on one side only is refused', () => {
+    const bad = tx('t2', [line('expense', 10000, 'Alpha'), line('bank', -10000)]);
+    assert.deepEqual(companyBalanceGaps(bad, dimensions), [{ kind: 'missing-company', line: 2 }]);
+    assert.match(companyBalanceRefusal(bad, dimensions) || '', /line 2 has no Company/);
+  });
+
+  test('an entry that balances within each company is accepted', () => {
+    const good = tx('t3', [line('expense', 10000, 'Alpha'), line('bank', -10000, 'Alpha'), line('expense', 5000, 'Beta'), line('bank', -5000, 'Beta')]);
+    assert.equal(companyBalanceRefusal(good, dimensions), null);
+  });
+
+  test('intercompany due-to and due-from lines balance each company in foreign currency', () => {
+    // Alpha pays JPY 1,250 for Beta. Each company also has the corresponding intercompany line.
+    const entry = tx('intercompany', [
+      line('due-from', 1250, 'Alpha'), line('bank', -1250, 'Alpha'),
+      line('expense', 1250, 'Beta'), line('due-to', -1250, 'Beta'),
+    ], { currency: 'JPY' });
+    assert.deepEqual(companyBalanceGaps(entry, dimensions), []);
+    assert.equal(companyBalanceRefusal(entry, dimensions), null);
+  });
+
+  test('yen and dinar entries must balance within each company as well as overall', () => {
+    const yen = tx('yen', [line('expense', 1_250, 'Alpha'), line('bank', -1_250, 'Beta')], { currency: 'JPY' });
+    const dinar = tx('kwd', [line('expense', 12_500, 'Alpha'), line('bank', -12_500, 'Beta')], { currency: 'KWD' });
+    for (const [entry, amount] of [[yen, 1_250], [dinar, 12_500]] as const) {
+      assert.equal(entry.lines.reduce((sum, l) => sum + (l.amountCents || 0), 0), 0, 'the whole entry balances');
+      assert.equal(companyBalanceGaps(entry, dimensions).length, 2, 'each company is off by the full amount');
+      assert.match(companyBalanceRefusal(entry, dimensions) || '', new RegExp(`off by ${amount} minor units`));
+      assert.match(companyBalanceRefusal(entry, dimensions) || '', /Alpha|Beta/);
+    }
+    const balancedYen = tx('yen-ok', [line('expense', 1_250, 'Alpha'), line('bank', -1_250, 'Alpha'), line('expense', 12_500, 'Beta'), line('bank', -12_500, 'Beta')], { currency: 'JPY' });
+    assert.equal(companyBalanceRefusal(balancedYen, dimensions), null);
+  });
+
+  test('Data Health flags company imbalance and one company paying another cost', () => {
+    const split = tx('split', [line('expense', 10000, 'Alpha'), line('bank', -10000, 'Beta')]);
+    const paidOther = tx('other', [line('expense', 7000, 'Beta'), line('bank', -7000, 'Alpha')], { description: 'Alpha paid Beta cost' });
+    const duplicate = tx('dup', [line('expense', 2000), line('bank', -2000)]);
+    const duplicateAgain = tx('dup2', [line('expense', 2000), line('bank', -2000)]);
+    const negative = tx('neg', [line('expense', 30000), line('bank', -30000)], { description: 'Overdrawn' });
+    const found = runDataChecks(context([split, paidOther, duplicate, duplicateAgain, negative]), checks([
+      'company-balance', 'company-pays-other-cost',
+    ]));
+    assert.ok(found.some(f => f.checkId === 'company-balance' && f.record?.id === 'split'));
+    assert.ok(found.some(f => f.checkId === 'company-pays-other-cost' && f.record?.id === 'other'));
+  });
+
+  test('the month is not ready while a company does not balance', () => {
+    const split = tx('split', [line('expense', 10000, 'Alpha'), line('bank', -10000, 'Beta')]);
+    const items = buildCloseChecklist({
+      month: '2026-12', baseCurrency: 'USD', transactions: [split], bankLines: [], invoices: [], bills: [], dimensions,
+    });
+    const trial = items.find(item => item.id === 'trial-balance')!;
+    assert.equal(trial.status, 'blocker');
+    assert.match(trial.detail, /Alpha|Beta/);
+    assert.equal(readyToClose(items).ready, false);
+  });
+});
