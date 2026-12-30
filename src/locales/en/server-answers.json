@@ -3433,6 +3433,12 @@
   "smtpClient.authRefused": "The mail service did not accept the SMTP sign-in",
   "smtpClient.addressInvalid": "The sender or recipient address is not valid",
   "smtpClient.connectionFailed": "The mail service connection failed: {detail}",
+  "paymentService.moneySideNeverExpenseAccount": "“{cashAccountId}” is an expense account: the money side of a payment goes in a bank, cash, card or loan account",
+  "paymentService.moneySideNeverIncomeAccount": "“{cashAccountId}” is an income account: the money side of a payment goes in a bank, cash, card or loan account",
+  "journalEdit.missingTransaction": "Invalid payload: missing transaction",
+  "journalEdit.atLeastTwoLines": "An entry has at least two lines",
+  "journalEdit.postedLinesReverseAndRepost": "A posted entry’s lines are not corrected in place. Post a reversing entry and a corrected one instead",
+  "documents.salesAccountNotInBooks": "The sales account named on this invoice is not one of these books' accounts; choose one from the chart",
   "storedFileCheck.sf50PdfTooDeep": "This PDF has too many nested dictionaries to check, so it was refused. Export it again as a plain PDF and re-attach it",
   "storedFileCheck.sf52SaysAddressNot": "The file address says it is {label} but its contents are not. Export it again and re-attach it",
   "emailInbox.receivedLookupFailed": "Resend answering the received-email lookup failed ({status})",
@@ -3473,5 +3479,6 @@
   "emailInbox.fileCouldNotBeFetchedNow": "The file could not be fetched from the mail provider just now; try again later",
   "emailInbox.fileCouldNotBeKeptNow": "The file could not be kept just now; try again later",
   "emailInbox.replySendUnconfirmed": "We could not confirm whether that reply was sent. Pressing Send again will not send it twice",
-  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again"
+  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again",
+  "ledgerBulk.entryOfBatch": "Entry {index} of {transactions}: {problem}"
 }

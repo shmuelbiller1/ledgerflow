@@ -21,6 +21,7 @@ import { BRAND_NAME } from '../../config/brand';
 export function isPersonOnlyPath(path: string): boolean {
   const clean = path.toLowerCase().split('?')[0].replace(/\/$/, '');
   if (/^\/api\/v1\/(auth|account)(\/|$)/.test(clean)) return true;
+  if (/^\/api\/v1\/billing\/(checkout|portal|verify-session|status)(\/|$)/.test(clean)) return true;
   const match = /\/commands\/([^/]+)/.exec(clean);
   if (!match) return false;
   let name = match[1];

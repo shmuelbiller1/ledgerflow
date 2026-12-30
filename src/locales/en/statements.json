@@ -17,6 +17,7 @@
   "balanceSheetReport.cashBasisWhatCustomersOwe": "Cash basis: what customers owe and what is owed to vendors is not on it, and the profit to date is the cash-basis profit (invoices and bills count when paid).",
   "balanceSheetReport.cashWhenPaid": "Cash (when paid)",
   "balanceSheetReport.clickDrillDownIntoRetained": "Click to drill down into Retained Earnings transaction activity",
+  "balanceSheetReport.clickDrillDownIntoNetIncome": "Click to drill down into this year's Net Income transaction activity",
   "balanceSheetReport.comparativeYearYear": "Comparative Year-on-Year",
   "balanceSheetReport.comparison": "Comparison",
   "balanceSheetReport.driftAlert": "Does not balance",
@@ -289,5 +290,9 @@
   "profitAndLossView.profitLoss": "Profit & Loss",
   "pivotSheet.setWorkspaceCurrencyFirst": "Set the workspace currency before this report or document is built: its amounts are kept in it.",
   "pivotSheetView.eachLineStillCountsOnce": "Each line still counts once in the totals.",
-  "pivotSheetView.addLowerLevelsIntoOnes": "Add lower levels into the ones above"
+  "pivotSheetView.addLowerLevelsIntoOnes": "Add lower levels into the ones above",
+  "balanceSheetReport.retainedEarningsBeforeThisYear": "Retained Earnings (Before This Year)",
+  "balanceSheetReport.retainedEarningsBeforeThisYearSub": "Profit of earlier years, kept in equity",
+  "balanceSheetReport.netIncomeThisYear": "Net Income (This Year)",
+  "balanceSheetReport.netIncomeThisYearSub": "Profit and loss of this fiscal year"
 }

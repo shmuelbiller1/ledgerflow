@@ -3,6 +3,9 @@ import { optionalText, unknownDict, optionalDict, z } from '../../lib/validation
 import { BankLineImportSchema, TransactionSchema } from '../../schemas';
 import type { Transaction } from '../../types';
 import { BulkRefusal, prepareLedgerBulkCommit, type BulkResult, type PreparedLedgerBulkCommit } from '../services/ledgerBulkCommit';
+import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
+import { resolveAccountRole } from '../../lib/accountUtils';
+import type { ChartAccount } from '../../types';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
@@ -36,9 +39,21 @@ type Input = z.output<typeof legacyInputSchema>;
 type Result = BulkResult & { bankLineCount: number };
 type Context = Pick<CommandContext, 'db' | 'user' | 'workspaceId'>;
 
-function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey?: string; hashOf: unknown }) {
+async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey?: string; hashOf: unknown }) {
   const doc = documentPostedByServer({ ...input, entityMutation: input.entityMutation ?? undefined });
   if (doc) throw new BulkRefusal(400, { error: `${doc} are saved and posted by the server: POST /api/v1/documents/:type/:id/post with the document` });
+  // TB-14 (#2086): a batch is a door onto the ledger like any other, so each entry gets the checks journal.create
+  // asks — a day not on the calendar, an unknown currency, an entry of nothing, a credit to customers with nobody
+  // named — and answers with the same words, naming which entry of the batch it was.
+  if (input.transactions?.length) {
+    const chart = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
+      .map(doc_ => ({ id: doc_.id, ...doc_.data() } as ChartAccount));
+    const roles = new Map(chart.map(account => [account.id, resolveAccountRole(account)]));
+    for (const [index, entry] of input.transactions.entries()) {
+      const problem = entryInputProblem(entry as never, accountId => roles.get(accountId));
+      if (problem) throw new BulkRefusal(400, { error: `Entry ${index + 1} of ${input.transactions.length}: ${problem}` }, 'INVALID_INPUT');
+    }
+  }
   return prepareLedgerBulkCommit(ctx.db, ctx.user, {
     workspaceId: ctx.workspaceId,
     bankLines: input.bankLines,

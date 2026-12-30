@@ -3433,6 +3433,12 @@
   "smtpClient.authRefused": "El servicio de correo no aceptó el inicio de sesión SMTP",
   "smtpClient.addressInvalid": "La dirección del remitente o del destinatario no es válida",
   "smtpClient.connectionFailed": "Falló la conexión con el servicio de correo: {detail}",
+  "paymentService.moneySideNeverExpenseAccount": "«{cashAccountId}» es una cuenta de gasto: el lado del dinero de un pago va en una cuenta bancaria, de efectivo, de tarjeta o de préstamo",
+  "paymentService.moneySideNeverIncomeAccount": "«{cashAccountId}» es una cuenta de ingresos: el lado del dinero de un pago va en una cuenta bancaria, de efectivo, de tarjeta o de préstamo",
+  "journalEdit.missingTransaction": "Datos no válidos: falta la transacción",
+  "journalEdit.atLeastTwoLines": "Un asiento tiene al menos dos líneas",
+  "journalEdit.postedLinesReverseAndRepost": "Las líneas de un asiento registrado no se corrigen en el sitio. Registra un asiento de reversión y uno corregido",
+  "documents.salesAccountNotInBooks": "La cuenta de ventas indicada en esta factura no es una cuenta de estos libros; elige una del plan de cuentas",
   "storedFileCheck.sf50PdfTooDeep": "Este PDF tiene demasiados diccionarios anidados para revisarlo, así que se rechazó. Expórtalo de nuevo como PDF simple y vuelve a adjuntarlo",
   "storedFileCheck.sf52SaysAddressNot": "La dirección del archivo dice que es {label}, pero su contenido no lo es. Expórtalo de nuevo y vuelve a adjuntarlo",
   "emailInbox.receivedLookupFailed": "Resend no respondió a la búsqueda del correo recibido ({status})",
@@ -3473,5 +3479,6 @@
   "emailInbox.fileCouldNotBeFetchedNow": "El archivo no se pudo traer del proveedor de correo ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.fileCouldNotBeKeptNow": "El archivo no se pudo guardar ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.replySendUnconfirmed": "No se pudo confirmar si aquella respuesta se envió. Pulsar Enviar de nuevo no la enviará dos veces",
-  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo"
+  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo",
+  "ledgerBulk.entryOfBatch": "Asiento {index} de {transactions}: {problem}"
 }

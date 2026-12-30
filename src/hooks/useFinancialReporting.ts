@@ -18,6 +18,15 @@ export interface ServerBalanceSheetData {
   totalLiabilities: number;
   totalEquity: number;
   netIncome: number;
+  /**
+   * TB-6 (#2086): the profit of the years before this one, kept in equity as Retained Earnings, and the profit of
+   * the fiscal year that holds the date — the figure the profit and loss of that year shows. Together they are
+   * `netIncome`. Absent when the answer could not tell the two apart (cash basis, or a one-day read).
+   */
+  retainedEarnings?: number;
+  netIncomeThisYear?: number;
+  /** TB-6: the first day of the fiscal year the line between the two was drawn at */
+  fiscalYearStart?: string;
   totalClaims: number;
   isBalanced: boolean;
   orphanedLines?: Array<{ accountId: string; transactionId?: string; date?: string; amountCents: number }>;
@@ -111,8 +120,10 @@ export function useFinancialReporting() {
   // RCC-1: `labels` is the label filter's text form (src/lib/labelExpression.ts); the server applies it or refuses it
   const fetchPL = useCallback((startDate?: string, endDate?: string, basis?: 'cash', labels?: string) =>
     fetchReport<ServerPLData>('pl', { startDate, endDate, basis, labels }), [fetchReport]);
+  // TB-6: `splitEarnings` asks the server to say how much of the profit is this fiscal year's (the profit and loss of
+  // that year) and how much earlier years left as Retained Earnings; without it the answer is the sheet as it was
   const fetchBalanceSheet = useCallback((endDate?: string, basis?: 'cash') =>
-    fetchReport<ServerBalanceSheetData>('bs', { endDate, basis }), [fetchReport]);
+    fetchReport<ServerBalanceSheetData>('bs', { endDate, basis, splitEarnings: '1' }), [fetchReport]);
   const fetchTrialBalance = useCallback((asOfDate?: string) =>
     fetchReport<ServerTrialBalanceData>('tb', { asOfDate }), [fetchReport]);
   const fetchCashFlow = useCallback((startDate?: string, endDate?: string) =>

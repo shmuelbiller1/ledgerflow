@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import fs from 'fs';
 import path from 'path';
 import { settleAnimations, waitForFiniteAnimations } from './support/a11yGate';
+import { openTool } from './support/openTool';
 
 let a11yBaseline: Record<string, number> = {};
 try {
@@ -200,7 +201,7 @@ test.describe('View Registry & Navigation Coverage Suite', () => {
   }
 
   test('Warehouse operations workflows are reachable from Inventory Cycle Count', async ({ page }) => {
-    await page.locator('button:has-text("Reports")').first().click();
+    await openTool(page, 'Reports');
     await chooseReport(page, 'Inventory Cycle Count');
     await page.getByRole('tab', { name: 'Warehouse operations' }).click();
     await expect(page.getByRole('heading', { name: 'Warehouse operations' })).toBeVisible();
@@ -215,7 +216,7 @@ test.describe('View Registry & Navigation Coverage Suite', () => {
   for (const report of reportTabs) {
     test(`Report tab mounts: ${report.label} (${report.componentName})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.locator('button:has-text("Reports")').first().click();
+      await openTool(page, 'Reports');
       await chooseReport(page, report.label);
       await settleAnimations(page, 500);
 
@@ -267,7 +268,7 @@ test.describe('View Registry & Navigation Coverage Suite', () => {
   for (const tab of settingsTabs) {
     test(`Settings tab mounts: ${tab.label} (${tab.componentName})`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.locator('button:has-text("Settings")').first().click();
+      await openTool(page, 'Preferences');
       const sections = page.getByRole('navigation', { name: 'Settings sections', exact: true });
       await expect(sections).toBeVisible({ timeout: 10000 });
       for (const group of await sections.locator('details[data-testid^="settings-group-"]').all()) {

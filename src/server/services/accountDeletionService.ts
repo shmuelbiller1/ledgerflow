@@ -58,6 +58,11 @@ export function withoutMember(uid: string, data: Record<string, unknown>): Recor
   delete roles[uid];
   const members = (Array.isArray(data.members) ? (data.members as string[]) : []).filter(m => m !== uid);
   const update: Record<string, unknown> = { roles, members };
+  if (data.admins && typeof data.admins === 'object' && !Array.isArray(data.admins) && Object.prototype.hasOwnProperty.call(data.admins, uid)) {
+    const admins = { ...(data.admins as Record<string, unknown>) };
+    delete admins[uid];
+    update.admins = admins;
+  }
   if (Array.isArray(data.approvalDelegates)) {
     update.approvalDelegates = data.approvalDelegates.filter(delegate => {
       if (!delegate || typeof delegate !== 'object' || Array.isArray(delegate)) return false;
@@ -110,6 +115,7 @@ export async function deleteAccount(db: Firestore, user: { uid: string; email?: 
   }
 
   // personal data
+  for (const d of (await db.collection('apiKeys').where('uid', '==', user.uid).get()).docs) await d.ref.delete();
   await db.collection('users').doc(user.uid).delete().catch((err) => {
     console.warn('[accountDeletion] Optional users doc cleanup warning:', err instanceof Error ? err.message : String(err));
   });

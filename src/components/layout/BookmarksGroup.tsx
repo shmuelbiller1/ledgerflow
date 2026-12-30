@@ -16,6 +16,7 @@ import { resolveBookmarkTarget } from '../../lib/featureActions';
 import type { FeatureActionId } from '../../lib/featureSearch';
 import { useDragReorder } from '../../hooks/useDragReorder';
 import ButtonOrderNote from '../ui/ButtonOrderNote';
+import { DisclosureChevron } from '../ui/ExpandableSection';
 import { layoutWords } from '../../locales/areas/layout';
 import { useArea } from '../../locales/useArea';
 
@@ -30,6 +31,7 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
   const words = useArea(layoutWords);
   const { pages, save, storageError, setStorageError } = useBookmarks();
   const [notice, setNotice] = useState('');
+  const [open, setOpen] = useState(true);
   const activeTab = useUIStore(s => s.activeTab), activeReportTab = useUIStore(s => s.activeReportTab), activeSettingsTab = useUIStore(s => s.activeSettingsTab);
   const language = useUIStore(s => s.language);
   const isAdmin = useAuthStore(s => s.isAdmin), developerMode = useUIStore(s => s.developerMode);
@@ -68,7 +70,7 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
     return Boolean(tab && isTabVisible(tab, { isOwner: isAdmin, isProMode: false, developerMode, modules, showAll: true }));
   };
   const current = () => (useAuthStore.getState().user?.uid || 'guest') === uid && (useAuthStore.getState().currentWorkspaceId || 'none') === workspaceId;
-  function open(target: Bookmark) {
+  function openTarget(target: Bookmark) {
     if (!current() || !canOpen(target)) return;
     if (target.action) {
       resolveBookmarkTarget({ actionId: target.action as FeatureActionId });
@@ -124,15 +126,39 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
   });
   const label = page ? labelFor(page) : '';
   const actionLabel = (target: Bookmark) => labelFor(target);
-  return <section aria-label={words('bookmarksGroup.bookmarks')} className="min-w-0 space-y-1">
-    {expanded && <h2 className="text-xs font-bold">{words('bookmarksGroup.bookmarks')}</h2>}
-    <button type="button" disabled={!page} aria-label={words(expanded ? (starred ? 'bookmarksGroup.bookmarkedPage' : 'bookmarksGroup.bookmarkThisPage') : (starred ? 'bookmarksGroup.removeBookmarkFor' : 'bookmarksGroup.bookmarkNamed'), { label })} aria-pressed={Boolean(starred)} onClick={toggle} className="option-state min-h-11 w-full flex items-center gap-2 rounded-lg border border-[var(--line)] px-1 text-[var(--text)]" title={label}><Star size={16} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} />{expanded && <span className="text-xs truncate">{starred ? words('bookmarksGroup.bookmarked') : page?.record ? t('bookmark.record', { name: label }) : words('bookmarksGroup.bookmarkPage')}</span>}</button>
-    {expanded && pages.length === 0 && <p className="text-xs text-[var(--muted)]">{words('bookmarksGroup.starPageReturnHere')}</p>}
-    {expanded && <ol className="space-y-1">{visible.map(target => { const key = bookmarkKey(target), name = actionLabel(target), index = pages.findIndex(p => bookmarkKey(p) === key); return <li key={key} className="min-w-0">
-      <button type="button" {...reorder.itemProps(key)} onClick={() => open(target)} className="min-h-11 w-full text-start text-xs break-words link-affordance rounded-lg px-1" aria-label={words('bookmarksGroup.openBookmark', { name })}>{name}</button>
-      <div className="flex gap-1"><button type="button" disabled={index === 0} onClick={event => move(key, -1, event.currentTarget, name)} aria-label={words('bookmarksGroup.moveUp', { name })} className="btn-quiet btn-icon border border-[var(--line)]">↑</button><button type="button" disabled={index === pages.length - 1} onClick={event => move(key, 1, event.currentTarget, name)} aria-label={words('bookmarksGroup.moveDown', { name })} className="btn-quiet btn-icon border border-[var(--line)]">↓</button><button type="button" onClick={() => save(pages.filter(p => bookmarkKey(p) !== key))} aria-label={words('bookmarksGroup.removeBookmark', { name })} className="btn-quiet btn-icon border border-[var(--line)]">×</button></div>
-    </li>; })}</ol>}
-    {expanded && pages.length > 0 && <ButtonOrderNote listName={words('bookmarksGroup.bookmarks2')} isCustom={false} onReset={() => {}} status={reorder.status} storageError={false} />}
+  const targetIcon = (target: Bookmark) => APP_TABS.find(tab => tab.id === target.tab)?.icon || Star;
+  const starLabel = expanded
+    ? words(starred ? 'bookmarksGroup.bookmarkedPage' : 'bookmarksGroup.bookmarkThisPage', { label })
+    : words(starred ? 'bookmarksGroup.removeBookmarkFor' : 'bookmarksGroup.bookmarkNamed', { label });
+
+  if (!expanded) return <section aria-label={words('bookmarksGroup.bookmarks')} className="min-w-0">
+    <button type="button" disabled={!page} aria-label={starLabel} aria-pressed={Boolean(starred)} onClick={toggle} className="option-state min-h-11 w-full flex items-center justify-center rounded-lg border border-[var(--line)] text-[var(--text)]" title={label}><Star size={18} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} /></button>
+    {storageError && <p role="alert" className="text-xs break-words text-[var(--neg)]">{words('bookmarksGroup.upBookmarksBrowserStorageUnavailable', { count: MAX_BOOKMARKS })}</p>}<p role="status" className="sr-only">{notice}</p>
+  </section>;
+
+  return <section aria-label={words('bookmarksGroup.bookmarks')} className="min-w-0">
+    <div className="overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-sm">
+      <div className="flex items-center gap-1 px-2 py-1">
+        <button type="button" disabled={!page} aria-label={starLabel} aria-pressed={Boolean(starred)} onClick={toggle} title={label} className="option-state btn-quiet btn-icon border-0 text-[var(--text)]"><Star size={18} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} /></button>
+        <button type="button" onClick={() => setOpen(value => !value)} aria-expanded={open} className="flex min-h-11 flex-1 items-center gap-2 rounded-lg px-1 text-start text-sm font-semibold text-[var(--text)]">
+          <span className="min-w-0 flex-1 break-words leading-snug">{words('bookmarksGroup.bookmarks')}</span>
+          <DisclosureChevron open={open} size={18} className="shrink-0 text-[var(--muted)]" />
+        </button>
+      </div>
+      {open && <div className="border-t border-[var(--line)]">
+        {pages.length === 0 && <p className="px-3 py-2 text-xs text-[var(--muted)]">{words('bookmarksGroup.starPageReturnHere')}</p>}
+        {pages.length > 0 && <ol className="divide-y divide-[var(--line)]">
+          {visible.map(target => { const key = bookmarkKey(target), name = actionLabel(target), index = pages.findIndex(p => bookmarkKey(p) === key); const TargetIcon = targetIcon(target); return <li key={key} className="min-w-0 px-2 py-1">
+            <div className="flex items-center gap-1">
+              <button type="button" {...reorder.itemProps(key)} onClick={() => openTarget(target)} className="min-h-11 min-w-0 flex-1 flex items-center gap-2.5 text-start text-sm break-words link-affordance rounded-lg px-1" aria-label={words('bookmarksGroup.openBookmark', { name })}><TargetIcon aria-hidden="true" size={16} className="shrink-0 text-[var(--muted)]" /><span className="min-w-0 break-words">{name}</span></button>
+              <button type="button" onClick={() => save(pages.filter(p => bookmarkKey(p) !== key))} aria-label={words('bookmarksGroup.removeBookmark', { name })} title={words('bookmarksGroup.removeBookmark', { name })} className="btn-quiet btn-icon border-0 text-[var(--brass-text)] shrink-0"><Star size={17} aria-hidden="true" fill="currentColor" /></button>
+            </div>
+            <div className="flex gap-1 ps-6"><button type="button" disabled={index === 0} onClick={event => move(key, -1, event.currentTarget, name)} aria-label={words('bookmarksGroup.moveUp', { name })} className="btn-quiet btn-icon border border-[var(--line)]">↑</button><button type="button" disabled={index === pages.length - 1} onClick={event => move(key, 1, event.currentTarget, name)} aria-label={words('bookmarksGroup.moveDown', { name })} className="btn-quiet btn-icon border border-[var(--line)]">↓</button></div>
+          </li>; })}
+        </ol>}
+      </div>}
+    </div>
+    {pages.length > 0 && <ButtonOrderNote listName={words('bookmarksGroup.bookmarks2')} isCustom={false} onReset={() => {}} status={reorder.status} storageError={false} />}
     {storageError && <p role="alert" className="text-xs break-words text-[var(--neg)]">{words('bookmarksGroup.upBookmarksBrowserStorageUnavailable', { count: MAX_BOOKMARKS })}</p>}<p role="status" className="sr-only">{notice}</p>
   </section>;
 }
