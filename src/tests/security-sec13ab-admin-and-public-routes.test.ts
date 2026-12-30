@@ -21,6 +21,7 @@ import express from 'express';
 import { TestSignIn } from './helpers/testSignIn';
 import { registerAdminRoutes } from '../server/routes/adminRoutes';
 import { portalLinkRouter, publicPortalRouter } from '../server/routes/customerPortalRoutes';
+import { invoicePayLinkRouter } from '../areas/sales/server/invoicePayLinkRoutes';
 import { signLinkRouter, publicEstimateRouter } from '../server/routes/estimateSignRoutes';
 import {
   dispatchInboundWebhookRequest,
@@ -195,6 +196,7 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
     registerApiStatusRoutes(app, ctx);
     registerRegistrationStatusRoutes(app, ctx);
     app.use('/api/v1/workspaces/:workspaceId/customers/:customerId/portal-link', portalLinkRouter);
+    app.use('/api/v1/workspaces/:workspaceId/invoices/:invoiceId/pay-link', invoicePayLinkRouter);
     app.use('/api/v1/invoices/public/portal', publicPortalRouter);
     app.use('/api/v1/workspaces/:workspaceId/estimates/:estimateId/sign-link', signLinkRouter);
     app.use('/api/v1/invoices/public/estimate', publicEstimateRouter);
@@ -280,6 +282,7 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
   it('refuses signed-out callers on portal-link, sign-link, and status routes, and hides totalUsers on unauthenticated registration-status', async () => {
     assert.equal((await request(base, 'POST', '/api/v1/workspaces/ws_a/customers/cust_a/portal-link', undefined, {})).status, 401);
     assert.equal((await request(base, 'DELETE', '/api/v1/workspaces/ws_a/customers/cust_a/portal-link')).status, 401);
+    assert.equal((await request(base, 'DELETE', '/api/v1/workspaces/ws_a/invoices/inv_a/pay-link')).status, 401);
     assert.equal((await request(base, 'POST', '/api/v1/workspaces/ws_a/estimates/est_a/sign-link', undefined, {})).status, 401);
     assert.equal((await request(base, 'GET', '/api/v1/status?workspaceId=ws_a')).status, 401);
 
