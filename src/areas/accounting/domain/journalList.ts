@@ -29,6 +29,7 @@ export function journalList(transactions: readonly Transaction[], accounts: read
       return {
         accountId: l.accountId,
         accountName: names.get(l.accountId) || l.accountName || '',
+        ...(l.vendorId ? { vendorId: l.vendorId, vendorName: l.vendorName } : {}),
         debit: amt > 0 ? amt : 0,
         credit: amt < 0 ? Math.abs(amt) : 0,
         description: l.description,

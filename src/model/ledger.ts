@@ -118,6 +118,9 @@ export interface TransactionLine {
   project?: string;
   department?: string;
   location?: string;
+  /** F-7: the vendor a journal expense line is for (expense lines only); reports use it. */
+  vendorId?: string;
+  vendorName?: string;
   class?: string;        // Explicit Class dimension
   dimensions?: Record<string, string>; // Hierarchical coordinate map: { world: 'bookco', property: 'homes/maui', class: 'ops' }
   splitAllocations?: SplitAllocation[]; // Split allocations with 1.0 weight integrity
@@ -318,6 +321,9 @@ export interface JournalLine {
   accountName: string;
   debit: number;
   credit: number;
+  /** F-7: the vendor a journal expense line is for (expense lines only). */
+  vendorId?: string;
+  vendorName?: string;
   project?: string;
   class?: string;
   location?: string;

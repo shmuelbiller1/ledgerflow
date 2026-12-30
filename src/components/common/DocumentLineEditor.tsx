@@ -14,6 +14,7 @@ import {
   taxCodeToFillFromItem,
 } from '../../lib/invoiceLines';
 import { cn, formatCurrency } from '../../lib/utils';
+import { isExpenseAccount } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { goodsCentsOf } from '../../areas/sales/domain/shippingPrice';
 import { ShippingNote } from '../../areas/sales/ui/ShippingNote';
@@ -63,6 +64,8 @@ export interface JournalEditorLine extends LineBase {
   accountName: string;
   debit: number;
   credit: number;
+  vendorId?: string;
+  vendorName?: string;
   quantity?: number;
   class?: string;
   location?: string;
@@ -111,6 +114,8 @@ interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   documentId?: string;
   /** The existing repeat-last action stays beside the Add button. */
   repeatAction?: ReactNode;
+  /** Journal-only vendors for the optional vendor on an expense line. */
+  vendors?: ReadonlyArray<{ id: string; name: string }>;
   /** Journal-only dimension toggle and columns. */
   showDimensions?: boolean;
   onShowDimensionsChange?: (show: boolean) => void;
@@ -151,6 +156,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   exchangeRate = 1,
   documentId,
   repeatAction,
+  vendors = [],
   showDimensions = false,
   onShowDimensionsChange,
   dimensionsShown = false,
@@ -232,7 +238,7 @@ rowKey={({ line }) => line.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={"group hover:bg-[var(--ink)]/50 transition-colors"}
 footer={<><tr className="bg-[var(--ink)]/50 font-bold">
-                <td className="p-4 text-right uppercase tracking-widest text-xs text-[var(--muted)]" colSpan={dimensionsShown ? 1 + activeDimensions.length : 1}>{t('documentLineEditor.totals')}</td>
+                <td className="p-4 text-right uppercase tracking-widest text-xs text-[var(--muted)]" colSpan={2 + (dimensionsShown ? activeDimensions.length : 0)}>{t('documentLineEditor.totals')}</td>
                 <td className="p-4 text-right font-mono text-[var(--text)] tabular-nums">{money(totalDebit)}</td>
                 <td className="p-4 text-right font-mono text-[var(--text)] tabular-nums">{money(totalCredit)}</td>
                 <td></td>
@@ -251,7 +257,8 @@ columns={[
                               ...current,
                               accountId: acc ? acc.id : e.target.value,
                               accountName: acc?.name || '',
-                            }) as T);
+                              ...(isExpenseAccount(acc) ? {} : { vendorId: undefined, vendorName: undefined }),
+                            }) as T, line.id);
                           }}
                           placeholder={t('documentLineEditor.selectAccount')}
                           className="input-field w-full min-h-11 px-3 py-2 bg-transparent border-none focus:ring-0 font-bold text-[var(--text)] min-w-[150px]"
@@ -262,6 +269,20 @@ columns={[
                           )); })()}
                         </datalist>
                       </div>) },
+{ header: t('documentLineEditor.vendor'), headClassName: "p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs", className: "p-2.5", cell: ({ line, idx, matchedAcc }: { line: T; idx: number; matchedAcc?: ChartAccount }) => { if (!isJournalLine(line) || !isExpenseAccount(matchedAcc)) return null;
+                      return (<select
+                        aria-label={t('documentLineEditor.vendorLine', { idx: idx + 1 })}
+                        value={line.vendorId || ''}
+                        onChange={e => {
+                          const vendor = vendors.find(v => v.id === e.target.value);
+                          updateAt(idx, current => ({ ...current, vendorId: vendor?.id, vendorName: vendor?.name }) as T, line.id);
+                        }}
+                        className="input-field w-full min-h-11 px-3 py-2 bg-[var(--ink)]/50 border border-transparent rounded-lg focus:bg-[var(--surface)] focus:border-[var(--line)] font-bold min-w-[140px] text-[var(--text)]"
+                      >
+                        <option value="">{t('documentLineEditor.noVendor')}</option>
+                        {vendors.map(vendor => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}
+                        {line.vendorId && !vendors.some(vendor => vendor.id === line.vendorId) && <option value={line.vendorId}>{line.vendorName || line.vendorId}</option>}
+                      </select>); } },
 ...(dimensionsShown ? activeDimensions.map((dim) => ({key: dim.id, header: displayDimensionName(dim), headClassName: cn('p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs', dim.isWorld && 'text-[var(--brass-text)]'), className: "p-2.5 align-top", cell: ({ line, idx }: { line: T; idx: number }) => { const dimKey = dim.id.toLowerCase();
                       const dimValue = line.dimensions && dimKey in line.dimensions
                         ? line.dimensions[dimKey]

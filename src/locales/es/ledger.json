@@ -640,5 +640,7 @@
   "accountKind.cost_of_goods": "Coste de lo vendido",
   "accountKind.operating_expense": "Gasto corriente",
   "journalEntryModal.savingTemplate": "Guardando…",
-  "journalView.reversing": "Reversando…"
+  "journalView.reversing": "Reversando…",
+  "journalView.vendor": "Proveedor",
+  "journalEntryModal.vendorOnlyExpenseLine": "Solo se puede indicar un proveedor en una línea de gasto."
 }

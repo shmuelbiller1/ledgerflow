@@ -12,7 +12,12 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added; F-7 journal vendor money choices added).
+
+## 30 Dec — Vendor on journal expenses: money choices (F-7 from #2086)
+
+- [ ] **Which 1099 box a journal expense falls into.** The current 1099 totals report has one total per vendor under the 1099-NEC box 1a rules, and bills feed that same total. **Safe default used now:** a journal expense line with a vendor feeds the same 1099-NEC total as bills, classified by its expense account once box reporting exists for bills; no separate box is invented. Tell me if rent, royalty or attorney expense accounts should move to 1099-MISC boxes instead.
+- [ ] **Which year a journal cost counts in.** **Safe default used now:** the journal entry's own date, in the tax year that holds it. No payment date is required, so a journal cost posted before it is paid still counts in the year it is dated. Tell me if a journal cost should wait for a payment instead.
 
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 

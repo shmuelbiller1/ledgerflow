@@ -66,6 +66,9 @@ export const TransactionLineSchema = /* @__PURE__ */ (() => z.object({
   location: optionalText,
   project: optionalText,
   department: optionalText,
+  /** F-7: a vendor on a journal expense line (validated as an expense line by TransactionValidator). */
+  vendorId: optionalShortText,
+  vendorName: optionalShortText,
   dimensions: optionalMetadata,
   tags: optionalTags,
   splitAllocations: z.array(SplitAllocationSchema).optional(),

@@ -20,6 +20,7 @@ import EntryLinks from './EntryLinks';
 import EntryQuestions from './EntryQuestions';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import type { TransactionEditModalModel } from './TransactionEditModal';
+import { isExpenseAccount } from '../../lib/txFilters';
 import { runCommand } from '../../lib/runCommand';
 import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { fillNodes } from '../../locales/fillNodes';
@@ -33,7 +34,7 @@ const OPEN_SOURCE = {
 } as const;
 
 /** Presentation modal for editing or reversing a multi-line ledger transaction and its dimension labels. */
-export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, guessedPayee, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
+export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, vendors, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, guessedPayee, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
   const t = useArea(transactionsWords);
   const source = entrySource(transaction);
   const workspaceProjects = useLedgerStore(s => s.projects || []);
@@ -450,7 +451,8 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                           const acc = accounts.find(a => a.id === e.target.value);
                           handleLineChange(idx, { 
                             accountId: e.target.value, 
-                            accountName: acc ? acc.name : '' 
+                            accountName: acc ? acc.name : '',
+                            ...(isExpenseAccount(acc) ? {} : { vendorId: undefined, vendorName: undefined }),
                           });
                         }}
                         className="input-field w-full bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--text)] outline-none"
@@ -462,6 +464,25 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                           </option>
                         ))}
                       </select>
+                      {isExpenseAccount(accounts.find(a => a.id === line.accountId)) && (
+                        <div className="space-y-1 pt-1">
+                          <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">{t('transactionEditModalView.vendor')}</div>
+                          <select
+                            aria-label={t('transactionEditModalView.vendorLine', { idx: idx + 1 })}
+                            disabled={isLocked}
+                            value={line.vendorId || ''}
+                            onChange={(e) => {
+                              const vendor = vendors.find(v => v.id === e.target.value);
+                              handleLineChange(idx, { vendorId: e.target.value || undefined, vendorName: vendor?.name || undefined });
+                            }}
+                            className="input-field w-full bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--text)] outline-none"
+                          >
+                            <option value="">{t('transactionEditModalView.noVendor')}</option>
+                            {vendors.map(vendor => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}
+                            {line.vendorId && !vendors.some(vendor => vendor.id === line.vendorId) && <option value={line.vendorId}>{line.vendorName || line.vendorId}</option>}
+                          </select>
+                        </div>
+                      )}
                     </div>
 
                     <div className="md:col-span-5 space-y-1">

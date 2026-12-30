@@ -225,5 +225,8 @@
   "transactionRow.entry": "this entry",
   "transactionEditModalView.openInvoice": "Open the invoice",
   "transactionEditModalView.openBill": "Open the bill",
-  "transactionEditModalView.openPayment": "Open the payment"
+  "transactionEditModalView.openPayment": "Open the payment",
+  "transactionEditModalView.vendor": "Vendor",
+  "transactionEditModalView.vendorLine": "Vendor for line {idx}",
+  "transactionEditModalView.noVendor": "No vendor"
 }

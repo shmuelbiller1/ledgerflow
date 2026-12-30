@@ -640,5 +640,7 @@
   "accountKind.cost_of_goods": "Cost of what is sold",
   "accountKind.operating_expense": "Running cost",
   "journalEntryModal.savingTemplate": "Saving…",
-  "journalView.reversing": "Reversing…"
+  "journalView.reversing": "Reversing…",
+  "journalView.vendor": "Vendor",
+  "journalEntryModal.vendorOnlyExpenseLine": "A vendor can be set only on an expense line."
 }

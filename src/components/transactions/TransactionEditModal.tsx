@@ -19,6 +19,7 @@ import { suggestCategory, suggestPayee } from '../../lib/entrySuggestions';
 import { previewExchangeDifference, includeExchangeDifference, exchangeDifferenceAccount, sharedExchangeLabels, type ExchangeDifferenceLabels } from '../../lib/exchangeDifferenceDraft';
 import { transactionsWords } from '../../locales/areas/transactions';
 import { useArea } from '../../locales/useArea';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Assigns deterministic React keys to repeated transaction lines even when lines lack explicit IDs. */
@@ -66,6 +67,8 @@ function useTransactionEditModalModel({
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const baseCurrency = currentWorkspace?.currency || storeBaseCurrency || openBooksCurrency();
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const vendors = useLedgerStore(s => s.vendors || []);
+  useLedgerCollections('vendors');
   const todayISO = getLocalDateISO();
   const [isReverseMode, setIsReverseMode] = useState(initialReverseMode);
   const [reversalDate, setReversalDate] = useState(() => todayISO);
@@ -440,7 +443,7 @@ function useTransactionEditModalModel({
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
   if (!isOpen) return null;
 
-  return { refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose: requestClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, guessedPayee, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
+  return { refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, vendors, lockDate, onClose: requestClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, guessedPayee, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId };
 }
 
 export type TransactionEditModalModel = NonNullable<ReturnType<typeof useTransactionEditModalModel>>;

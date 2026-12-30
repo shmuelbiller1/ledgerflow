@@ -248,6 +248,7 @@ rowKey={({ key }) => key}
 rowHeaderClassName={'font-normal text-start'}
 columns={[
 { header: reportText('r.account', 'Account'), headClassName: "text-left font-semibold", className: "py-0.5", cell: ({ line: l }) => (l.accountName || l.accountId) },
+...(e.lines.some(l => Boolean(l.vendorId)) ? [{ header: words('journalView.vendor'), headClassName: "text-left font-semibold", className: "py-0.5", cell: ({ line: l }: { line: JournalListEntry['lines'][number] }) => (l.vendorName || l.vendorId || '') }] : []),
 { header: reportText('r.debit', 'Debit'), headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.debit ? formatCurrency(l.debit, bookCurrency) : '') },
 { header: reportText('r.credit', 'Credit'), headClassName: "text-right font-semibold", className: "text-right font-mono", cell: ({ line: l }) => (l.credit ? formatCurrency(l.credit, bookCurrency) : '') }
 ]}

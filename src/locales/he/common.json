@@ -186,5 +186,8 @@
   "saving": "שומר…",
   "sending": "שולח…",
   "working": "פועל…",
-  "loading": "טוען…"
+  "loading": "טוען…",
+  "documentLineEditor.vendor": "ספק",
+  "documentLineEditor.vendorLine": "ספק לשורה {idx}",
+  "documentLineEditor.noVendor": "ללא ספק"
 }

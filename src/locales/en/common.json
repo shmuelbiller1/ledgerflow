@@ -186,5 +186,8 @@
   "saving": "Saving…",
   "sending": "Sending…",
   "working": "Working…",
-  "loading": "Loading…"
+  "loading": "Loading…",
+  "documentLineEditor.vendor": "Vendor",
+  "documentLineEditor.vendorLine": "Vendor for line {idx}",
+  "documentLineEditor.noVendor": "No vendor"
 }

@@ -640,5 +640,7 @@
   "accountKind.cost_of_goods": "עלות המכר",
   "accountKind.operating_expense": "הוצאה שוטפת",
   "journalEntryModal.savingTemplate": "שומרים…",
-  "journalView.reversing": "מבטלים…"
+  "journalView.reversing": "מבטלים…",
+  "journalView.vendor": "ספק",
+  "journalEntryModal.vendorOnlyExpenseLine": "אפשר לבחור ספק רק בשורת הוצאה."
 }

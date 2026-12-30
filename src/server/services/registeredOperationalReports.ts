@@ -5,7 +5,9 @@
 import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { z, trimmedNonempty } from '../../lib/validation';
 import { allocations } from '../../accounting';
-import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../types';
+import type { Bill, ChartAccount, CreditNote, Customer, Invoice, Transaction, Vendor, VendorCredit } from '../../types';
+import { isExpenseAccount, isPostable, lineAmount } from '../../lib/txFilters';
+import { isManualJournal } from '../../lib/manualJournalMarker';
 import { computeGeneralLedger } from '../reports/computeReports';
 import { cashBasisEntries } from '../reports/cashBasis';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
@@ -290,12 +292,12 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
     category: isCust ? 'receivables' : 'payables',
     description: isCust
       ? 'Issued invoice volume, credit notes, net sales in workspace base currency, and revenue share by customer.'
-      : 'Issued vendor bills, vendor credits, net spend in workspace base currency, and spend share by vendor.',
+      : 'Issued vendor bills, vendor credits, journal expense lines with a vendor, net spend in workspace base currency, and spend share by vendor.',
     paramsSchema: labelledDateRangeParams,
     contract: {
       dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable',
       labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'not-applicable' },
-      notes: 'Issued documents dated in the period, converted per document. With a label filter: the part of each document under those labels, tax included, as the receivable (payable) side of its own entry divides it, so a label changed later on the income (cost) line alone shows in profit-and-loss and not here; the count is of the documents with such a part.',
+      notes: 'Issued documents dated in the period, converted per document. Posted journal expense lines dated in the period with a vendor add to that vendor’s gross billed and net spend in the books’ currency, but not to the bill count; a line with no vendor adds nothing, and a journal cost outside the period is left out. With a label filter: the part of each document under those labels, tax included, as the receivable (payable) side of its own entry divides it, so a label changed later on the income (cost) line alone shows in profit-and-loss and not here; the count is of the documents with such a part.',
     },
     columns: [
       reportCol(partyCol, isCust ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isCust ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text', undefined, isCust ? registeredReportsRows['registeredOperationalReports.customer'].es : registeredReportsRows['registeredOperationalReports.vendor'].es),
@@ -307,7 +309,7 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
     ],
     emptyMessage: isCust
       ? 'No issued customer invoices or credit notes in the selected period.'
-      : 'No issued vendor bills or vendor credits in the selected period.',
+      : 'No issued vendor bills, vendor credits or journal expense lines in the selected period.',
     async compute(ctx, { startDate, endDate, labels: labelText }) {
       const { workspaceId, baseCurrency } = ctx.scope;
       const labels = await documentLabelsOrRefusal(ctx, labelText);
@@ -349,9 +351,31 @@ function buildPartyVolumeReport(side: 'customer' | 'vendor') {
         }
       }
 
+      // F-7: posted journal expense lines that name a vendor. The cost is already in the books'
+      // currency (lineAmount settles it) and adds to gross and net, never to the bill count. A line
+      // with no vendor, a non-expense line, or a source-document entry adds nothing.
+      if (!isCust) {
+        const { accounts, transactions } = await loadWorkspaceAccountsAndTransactions(ctx.db, workspaceId, undefined, endDate);
+        const accountById = new Map<string, ChartAccount>(accounts.map(a => [a.id, a]));
+        const scoped = labels ? scopeTransactionsToExpression(transactions, labels) : transactions;
+        for (const tx of scoped as Transaction[]) {
+          if (!isPostable(tx) || !inOptionalDateRange(tx.date, startDate, endDate)) continue;
+          if (!(tx.type === 'journal' || isManualJournal(tx))) continue;
+          const meta = (tx.metadata || {}) as Record<string, unknown>;
+          if (meta.billId || meta.invoiceId || meta.paymentId || meta.creditNoteId || meta.vendorCreditId) continue;
+          for (const line of tx.lines || []) {
+            if (!line.vendorId || !(line.amountCents > 0)) continue;
+            if (!isExpenseAccount(accountById.get(line.accountId))) continue;
+            const cents = lineAmount(line, tx, baseCurrency);
+            if (cents <= 0) continue;
+            ensure({ vendorId: line.vendorId, vendorName: line.vendorName }).gross += cents;
+          }
+        }
+      }
+
       const list = [...byId.values()]
         .map(a => ({ ...a, net: a.gross - a.creds }))
-        .filter(a => a.count > 0 || a.creds !== 0)
+        .filter(a => a.count > 0 || a.creds !== 0 || a.gross !== 0)
         .sort((a, b) => b.net - a.net || a.name.localeCompare(b.name));
 
       const totalCount = list.reduce((s, r) => s + r.count, 0);

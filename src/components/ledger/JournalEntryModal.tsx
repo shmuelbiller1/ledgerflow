@@ -18,7 +18,8 @@ import { cn, getLocalDateISO, formatCurrency, safeConfirm, formatDate } from '..
 import { getIdToken } from '../../firebase';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { isPostable } from '../../lib/txFilters';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { isExpenseAccount, isPostable } from '../../lib/txFilters';
 import { convertMinorUnits, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import AsyncButton from '../ui/AsyncButton';
 import { MatchingEngine } from '../../lib/MatchingEngine';
@@ -82,6 +83,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   const isGuest = useAuthStore(state => state.isGuest);
   
   const baseCurrency = useLedgerStore(state => state.baseCurrency);
+  const vendors = useLedgerStore(state => state.vendors || []);
+  useLedgerCollections('vendors');
   const lockDate = useLedgerStore(state => state.lockDate);
   const lockException = useLedgerStore(state => state.lockException);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
@@ -112,6 +115,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     debit: l.debit || 0,
     credit: l.credit || 0,
     amountCents: (l.debit || 0) > 0 ? (l.debit || 0) : -(l.credit || 0),
+    vendorId: l.vendorId,
+    vendorName: l.vendorName,
     class: l.class,
     location: l.location,
     project: l.project,
@@ -330,12 +335,20 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
         return;
       }
 
+      for (const l of filteredLines) {
+        if (l.vendorId && !isExpenseAccount(accounts.find(a => a.id === l.accountId))) {
+          toast.error(tx('journalEntryModal.vendorOnlyExpenseLine'));
+          return;
+        }
+      }
       const workspaceProjects = useLedgerStore.getState().projects || [];
       const mappedLines: Array<{
         accountId: string;
         accountName: string;
         amountCents: number;
         baseAmountCents?: number;
+        vendorId?: string;
+        vendorName?: string;
         class: string | undefined;
         location: string | undefined;
         project: string | undefined;
@@ -366,11 +379,13 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
           useLedgerStore.getState().dimensionNodes,
         );
 
+        const vendor = l.vendorId ? vendors.find(v => v.id === l.vendorId) : undefined;
         mappedLines.push({
           accountId: l.accountId,
           accountName: l.accountName,
           amountCents: baseCents,
           ...(isForeignCurrency ? { baseAmountCents: baseCents } : {}),
+          ...(l.vendorId ? { vendorId: l.vendorId, vendorName: vendor?.name || l.vendorName } : {}),
           class: dims.class || undefined,
           location: dims.location || undefined,
           project: matchedProjectId ?? (dims.project || undefined),
@@ -698,6 +713,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 onChange={setLines}
                 createLine={createJournalLine}
                 accounts={accounts}
+                vendors={vendors}
                 currency={activeCurrency}
                 date={date}
                 showDimensions={showDimensions}

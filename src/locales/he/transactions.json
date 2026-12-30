@@ -225,5 +225,8 @@
   "transactionRow.entry": "הרישום הזה",
   "transactionEditModalView.openInvoice": "פתיחת החשבונית",
   "transactionEditModalView.openBill": "פתיחת חשבון הספק",
-  "transactionEditModalView.openPayment": "פתיחת התשלום"
+  "transactionEditModalView.openPayment": "פתיחת התשלום",
+  "transactionEditModalView.vendor": "ספק",
+  "transactionEditModalView.vendorLine": "ספק לשורה {idx}",
+  "transactionEditModalView.noVendor": "ללא ספק"
 }

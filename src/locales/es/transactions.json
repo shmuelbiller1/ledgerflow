@@ -225,5 +225,8 @@
   "transactionRow.entry": "este asiento",
   "transactionEditModalView.openInvoice": "Abrir la factura",
   "transactionEditModalView.openBill": "Abrir la factura del proveedor",
-  "transactionEditModalView.openPayment": "Abrir el pago"
+  "transactionEditModalView.openPayment": "Abrir el pago",
+  "transactionEditModalView.vendor": "Proveedor",
+  "transactionEditModalView.vendorLine": "Proveedor de la línea {idx}",
+  "transactionEditModalView.noVendor": "Sin proveedor"
 }

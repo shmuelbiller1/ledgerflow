@@ -8237,6 +8237,14 @@
                       "department": {
                         "type": "string"
                       },
+                      "vendorId": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "vendorName": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
                       "dimensions": {
                         "type": "object",
                         "propertyNames": {
@@ -8688,6 +8696,14 @@
                     },
                     "department": {
                       "type": "string"
+                    },
+                    "vendorId": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "vendorName": {
+                      "type": "string",
+                      "maxLength": 200
                     },
                     "dimensions": {
                       "type": "object",

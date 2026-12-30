@@ -5,6 +5,7 @@ import { isPostable, lineAmount } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { threshold1099CentsFor } from '../../areas/tax/domain/tax/us1099Thresholds';
 import { insightWords } from '../../locales/areas/insight-words';
+import { isManualJournal } from '../manualJournalMarker';
 
 /** Whether the text holds the supplier's whole name, on word boundaries ("Acme Ltd." matches "Acme Ltd"). */
 export function namesSupplier(text: string | undefined, name: string): boolean {
@@ -140,6 +141,9 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       // 2. Also find direct cash expense transactions paid to vendor (not mapped to a bill)
       transactions.forEach(tx => {
         if (!isPostable(tx) || !tx.date.startsWith(year)) return;
+        // F-7: a journal entry is counted by the vendor on its expense lines below, never by
+        // matching words in the description. A journal line with no vendor adds nothing.
+        if (tx.type === 'journal' || isManualJournal(tx)) return;
         
         const isVendorMatch = paidTo(tx) === vendor.id;
 
@@ -162,6 +166,27 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
               sourceTransactionIds.add(tx.id);
             }
           }
+        }
+      });
+
+      // 3. F-7: posted journal expense lines that name this vendor. The entry date decides the tax
+      // year and lineAmount brings the line into the books' currency. Source-document entries are
+      // left out so a bill or payment is never counted twice.
+      transactions.forEach(tx => {
+        if (!isPostable(tx) || !tx.date || !tx.date.startsWith(year)) return;
+        if (!(tx.type === 'journal' || isManualJournal(tx))) return;
+        const meta = (tx as { metadata?: { billId?: string; invoiceId?: string; paymentId?: string; vendorCreditId?: string; creditNoteId?: string } }).metadata;
+        if (meta?.billId || meta?.invoiceId || meta?.paymentId || meta?.vendorCreditId || meta?.creditNoteId) return;
+        let journalCents = 0;
+        for (const line of tx.lines || []) {
+          if (line.vendorId !== vendor.id || !(line.amountCents > 0)) continue;
+          if (!(accounting.isExpense?.(line.accountId) || accounting.isCOGS?.(line.accountId))) continue;
+          const cents = lineAmount(line, tx, baseCurrency);
+          if (cents > 0) journalCents += cents;
+        }
+        if (journalCents > 0) {
+          paidCents += journalCents;
+          sourceTransactionIds.add(tx.id);
         }
       });
 

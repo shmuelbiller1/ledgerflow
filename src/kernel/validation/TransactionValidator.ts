@@ -10,7 +10,7 @@ import { holdsMoney } from '../../lib/accountUtils';
 import { UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { SecurityService } from '../../services/securityService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
-import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
+import { isExpenseAccount, lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
 
@@ -242,6 +242,30 @@ export class TransactionValidator {
         for (const line of validatedTx.lines) {
           if (!line.accountName && accMap.has(line.accountId)) {
             line.accountName = accMap.get(line.accountId)?.name || 'Account';
+          }
+        }
+        // F-7: a vendor belongs only on a journal expense line; a non-expense line, or a vendor
+        // from another workspace, is refused before anything is saved.
+        const vendorIds = Array.from(new Set(validatedTx.lines.map(line => line.vendorId).filter((id): id is string => Boolean(id))));
+        if (vendorIds.length > 0) {
+          for (const line of validatedTx.lines) {
+            if (!line.vendorId) continue;
+            if (!isExpenseAccount(accMap.get(line.accountId) as ChartAccount | undefined)) {
+              throw new PostingInputError('A vendor can be set only on an expense line.');
+            }
+          }
+          const vendorRefs = vendorIds.map(id => db.collection('vendors').doc(id));
+          const vendorSnaps = t ? await t.getAll(...vendorRefs) : await db.getAll(...vendorRefs);
+          const vendorNames = new Map<string, string>();
+          for (const snap of vendorSnaps) {
+            const vendorData = snap.data() as { workspaceId?: string; name?: string } | undefined;
+            if (!snap.exists || vendorData?.workspaceId !== context.workspaceId) {
+              throw new PostingInputError(`Vendor ${snap.id} does not exist or does not belong to authorized workspace.`);
+            }
+            if (vendorData?.name) vendorNames.set(snap.id, vendorData.name);
+          }
+          for (const line of validatedTx.lines) {
+            if (line.vendorId && vendorNames.has(line.vendorId)) line.vendorName = vendorNames.get(line.vendorId);
           }
         }
         // #1762 / OPEN-3573: never move money between two cash accounts in different currencies without an owner rule.
