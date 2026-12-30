@@ -25,6 +25,7 @@ async function readPosted(db: Firestore, t: unknown, collection: string, sql: st
 export async function postedDocument(
   db: Firestore, t: unknown, collection: string, id: string, workspaceId: string,
 ): Promise<DocumentData | undefined> {
+  if (!db.sandboxId) return undefined; // only a draft has a separate posted row
   const rows = await readPosted(db, t, collection,
     `select id, data::text as data from ${db.tableSource(collection, 'posted')} where id = $1 and workspace_id = $2`,
     [id, workspaceId]);
@@ -35,6 +36,7 @@ export async function postedDocument(
 export async function postedWhere(
   db: Firestore, t: unknown, collection: string, workspaceId: string, field: string, value: string,
 ): Promise<Array<{ id: string; data: DocumentData }>> {
+  if (!db.sandboxId) return []; // only a draft has a separate posted row
   const rows = await readPosted(db, t, collection,
     `select id, data::text as data from ${db.tableSource(collection, 'posted')} where workspace_id = $1 and data #>> $2::text[] = $3`,
     [workspaceId, field.split('.'), value]);
