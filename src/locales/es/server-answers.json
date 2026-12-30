@@ -1066,6 +1066,7 @@
   "plaidRoutes.bankFeedDidMove": "El flujo bancario no avanzó",
   "plaidRoutes.bankKeptChangingWhileReadTry": "El banco siguió cambiando mientras se leía; inténtalo de nuevo",
   "plaidRoutes.couldSyncBankFeed": "No se pudo sincronizar el flujo bancario",
+  "plaidRoutes.plaidRequestFailed": "Falló la solicitud a Plaid",
   "plaidWebhookRoutes.plaidVerificationKeyLookupFailed": "Falló la búsqueda de la clave de verificación de Plaid",
   "plaidWebhookRoutes.webhookVerified": "Webhook no verificado",
   "plaidWebhookRoutes.webhookCouldVerified": "No se pudo verificar el webhook",

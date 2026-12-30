@@ -1066,6 +1066,7 @@
   "plaidRoutes.bankFeedDidMove": "The bank feed did not move on",
   "plaidRoutes.bankKeptChangingWhileReadTry": "The bank kept changing while it was read; try again",
   "plaidRoutes.couldSyncBankFeed": "Could not sync the bank feed",
+  "plaidRoutes.plaidRequestFailed": "Plaid request failed",
   "plaidWebhookRoutes.plaidVerificationKeyLookupFailed": "Plaid verification key lookup failed",
   "plaidWebhookRoutes.webhookVerified": "Webhook not verified",
   "plaidWebhookRoutes.webhookCouldVerified": "Webhook could not be verified",

@@ -24879,7 +24879,7 @@
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/create_link_token\"#1",
-      "fingerprint": "eb5de99e87430cce8fd399324d70daea1805f454a9c97459fb43d0d5119ca5b0",
+      "fingerprint": "6108015b2b3cf76664b5032ee741b3fd7443d45beff3884e2bc2433c0f2c106d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24900,12 +24900,12 @@
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "eb5de99e87430cce8fd399324d70daea1805f454a9c97459fb43d0d5119ca5b0",
+      "reviewedFingerprint": "6108015b2b3cf76664b5032ee741b3fd7443d45beff3884e2bc2433c0f2c106d",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/disconnect\"#1",
-      "fingerprint": "18d8ec07c22a2384937400b05d84ffc608fd53ff18bd3913df961db3b77ddff7",
+      "fingerprint": "5cd8af1040f5a633a128e4a20446ed196dffd159b81d006decef3ae235e91661",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24927,12 +24927,12 @@
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "18d8ec07c22a2384937400b05d84ffc608fd53ff18bd3913df961db3b77ddff7",
+      "reviewedFingerprint": "5cd8af1040f5a633a128e4a20446ed196dffd159b81d006decef3ae235e91661",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/exchange_public_token\"#1",
-      "fingerprint": "44983fc11509a290b2d867adff486b9fca9fe42d5b4b7165996a1d34054e2e22",
+      "fingerprint": "5ae88c3b93c0bfcaf6922f41f25dfa8938c20236047dc7865975ed58dc7f57c7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24979,7 +24979,7 @@
     },
     {
       "id": "express-route:src/server/routes/plaidRoutes.ts:plaidRouter.post \"/sync\"#1",
-      "fingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
+      "fingerprint": "baa6105018aff7953bde03b9b16b4a75fe70ce01d18e31a2596c6a18ca4e1794",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -25000,7 +25000,7 @@
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "032766f4b45bad558f8d38e9ed1cd0734cadf1703101b748959e4a241fc13763",
+      "reviewedFingerprint": "baa6105018aff7953bde03b9b16b4a75fe70ce01d18e31a2596c6a18ca4e1794",
       "reviewedPolicy": "route-unreviewed"
     },
     {

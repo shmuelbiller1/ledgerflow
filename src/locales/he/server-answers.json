@@ -1066,6 +1066,7 @@
   "plaidRoutes.bankFeedDidMove": "קריאת תנועות הבנק לא התקדמה",
   "plaidRoutes.bankKeptChangingWhileReadTry": "נתוני הבנק השתנו בזמן הקריאה; יש לנסות שוב",
   "plaidRoutes.couldSyncBankFeed": "לא ניתן היה לסנכרן את תנועות הבנק",
+  "plaidRoutes.plaidRequestFailed": "הבקשה ל-Plaid נכשלה",
   "plaidWebhookRoutes.plaidVerificationKeyLookupFailed": "לא ניתן היה להביא את מפתח האימות של Plaid",
   "plaidWebhookRoutes.webhookVerified": "ה-Webhook לא אומת",
   "plaidWebhookRoutes.webhookCouldVerified": "לא ניתן היה לאמת את ה-Webhook",
