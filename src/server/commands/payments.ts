@@ -469,7 +469,7 @@ export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<Ret
   },
   async preview(ctx, input) {
     return {
-      title: input.returnedByBank ? `The bank returned the payment ${input.paymentId}` : `Void the payment ${input.paymentId}`,
+      title: input.returnedByBank ? 'The bank returned the payment' : 'Void the payment',
       lines: [
         input.date ? `Reversed on ${input.date}` : input.returnedByBank ? 'Reversed today' : "Reversed on the payment's own date",
         ...(input.returnedByBank ? ['The payment and its bank deposit stay as they were until that day'] : []),

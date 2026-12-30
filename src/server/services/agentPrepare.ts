@@ -24,6 +24,7 @@ import { listOpenSandboxes, stepsOf, waitingDraftsInBooks, type StoredStep } fro
 import { stepRisk } from '../commands/sandboxStepCommands';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { formatMoney } from '../../lib/moneyFormat';
 import { draftEffectHash, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRecordingMode } from './partnerRecording';
 import { recordInRounds, recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
 import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
@@ -244,12 +245,56 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
 }
 
 const DRAFTS_KEPT = 100;
-const stepView = (step: StoredStep): PartnerDraftStep => ({
-  stepId: step.id, action: step.command, title: cutLongNumbers(step.preview.title), lines: (step.preview.lines ?? []).map(cutLongNumbers),
-  status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : step.preview.closedMonth ? 'closed_month' : 'failed') : step.state,
-  ...(step.failureReason ? { reason: cutLongNumbers(step.failureReason) } : {}),
-  ...(step.preview.beforePerson || step.preview.changedByPerson ? { changedByPerson: true as const } : {}),
-});
+const NEEDS_RECHECK_REASON = 'The books changed since this step was prepared. Check it before accepting.';
+const NO_CURRENCY_NOTE = 'amounts are in minor units; the books have no currency set';
+
+export interface PartnerStepViewOptions {
+  currency?: string;
+  accountNames?: ReadonlyMap<string, string>;
+}
+
+/** A waiting step as the person sees it: plain title, lines, and the posting lines it would make. */
+export const stepView = (step: StoredStep, options: PartnerStepViewOptions = {}): PartnerDraftStep => {
+  const accounts = Array.isArray(step.preview.accounts) ? step.preview.accounts : [];
+  const postingLines = accounts.flatMap(account => {
+    const accountId = typeof account?.accountId === 'string' ? account.accountId : '';
+    const cents = account?.amountCents;
+    if (!accountId || typeof cents !== 'number' || !Number.isFinite(cents)) return [];
+    const name = options.accountNames?.get(accountId) || accountId;
+    const amount = options.currency ? formatMoney(cents, options.currency) : `${cents} (${NO_CURRENCY_NOTE})`;
+    return [`${name}: ${amount}`];
+  });
+  const reason = step.failureReason ?? (step.state === 'needs-recheck' ? NEEDS_RECHECK_REASON : undefined);
+  return {
+    stepId: step.id, action: step.command, title: cutLongNumbers(step.preview.title), lines: [...(step.preview.lines ?? []), ...postingLines].map(cutLongNumbers),
+    status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : step.preview.closedMonth ? 'closed_month' : 'failed') : step.state,
+    ...(reason ? { reason: cutLongNumbers(reason) } : {}),
+    ...(step.preview.beforePerson || step.preview.changedByPerson ? { changedByPerson: true as const } : {}),
+  };
+};
+
+/** Account names are books data: shown to a caller that may read the books, else the step keeps the id it has. */
+async function partnerAccountNames(db: Firestore, context: AgentGrantContext): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  if (!context.operations.includes('books.read')) return names;
+  const chart = await db.collection('chartAccounts').where('workspaceId', '==', context.workspaceId).get();
+  for (const row of chart.docs) {
+    const name = row.data()?.name;
+    if (typeof name === 'string' && name.trim()) names.set(row.id, cutLongNumbers(name));
+  }
+  return names;
+}
+
+async function stepsView(db: Firestore, context: AgentGrantContext, steps: StoredStep[], stripStatus = false): Promise<Array<PartnerDraftStep | Omit<PartnerDraftStep, 'stepId' | 'status'>>> {
+  const currency = bookCurrencyFrom(context.workspace);
+  const accountNames = await partnerAccountNames(db, context);
+  return steps.map(step => {
+    const view = stepView(step, { currency, accountNames });
+    if (!stripStatus) return view;
+    const { stepId: _id, status: _status, ...tried } = view;
+    return tried;
+  });
+}
 
 /** A link that works outside the app and opens exactly this work: the person may read it in their assistant. */
 function reviewLink(workspaceId: string, draft: Pick<AgentPreparedDraft, 'id' | 'sandboxId'>): string {
@@ -260,12 +305,12 @@ function reviewLink(workspaceId: string, draft: Pick<AgentPreparedDraft, 'id' | 
 const stepsOfDraft = async (db: Firestore, draft: Pick<AgentPreparedDraft, 'id' | 'sandboxId'>) =>
   (await stepsOf(db.pool, draft.sandboxId)).filter(step => step.preview.submittedDraft === draft.id);
 
-function draftView(context: AgentGrantContext, draft: AgentPreparedDraft, steps: StoredStep[], created: boolean): PartnerDraftView {
+async function draftView(db: Firestore, context: AgentGrantContext, draft: AgentPreparedDraft, steps: StoredStep[], created: boolean): Promise<PartnerDraftView> {
   const recordedCount = steps.filter(step => step.state === 'accepted').length;
   return {
     draftId: draft.id, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft), created,
     recorded: steps.length > 0 && recordedCount === steps.length, recordedCount,
-    revision: draft.effectHash ?? draftEffectHash(draft.id, steps), steps: steps.map(stepView),
+    revision: draft.effectHash ?? draftEffectHash(draft.id, steps), steps: await stepsView(db, context, steps) as PartnerDraftStep[],
   };
 }
 
@@ -323,6 +368,18 @@ function grantRecordingHolder(db: Firestore, context: AgentGrantContext, live: A
  * Keep which draft an idempotency key belongs to before anything is drafted, so an answer lost on the way is found again.
  * The steps carry the draft's id, and the review service adds a draft id only once, also when two copies of a request race.
  */
+/** A prepare that failed leaves no empty draft in the grant. */
+async function releaseDraft(db: Firestore, context: AgentGrantContext, draftId: string): Promise<void> {
+  const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
+  await db.runTransaction(async tx => {
+    const grant = (await tx.get(ref)).data() as AgentGrantRecord | undefined;
+    if (!grant || grant.workspaceId !== context.workspaceId) return;
+    const rows = grant.drafts ?? [];
+    if (!rows.some(row => row.id === draftId)) return;
+    tx.set(ref, { ...grant, drafts: rows.filter(row => row.id !== draftId) }, { merge: false });
+  });
+}
+
 async function reserveDraft(db: Firestore, context: AgentGrantContext, draft: AgentPreparedDraft): Promise<AgentPreparedDraft> {
   const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
   let kept = draft;
@@ -458,7 +515,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     // beside the work that already waits from this app, as the real call would be
     const waiting = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).find(row => row.id === live.openSandboxId);
     const tried = await trySteps(grantRequest, { workspaceId: context.workspaceId, sandboxId: waiting?.id ?? randomUUID() }, batch(`try_${randomUUID()}`), db).catch(error => { throw asRefusal(error); });
-    return { triedOut: true, steps: await withLearned(db, context, tried, tried.map(step => { const { stepId: _id, status: _status, ...view } = stepView(step); return view; })) };
+    return { triedOut: true, steps: await withLearned(db, context, tried, await stepsView(db, context, tried, true)) };
   }
   const at = new Date(now).toISOString();
   const id = `dr_${sha256(`${context.workspaceId}\u001f${context.grant.id}\u001f${key}`).slice(0, 40)}`;
@@ -471,7 +528,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
       // the steps are saved, so the store counts this draft itself: a place left behind by a failure between the two
       // is given back here, or a replay would leave the books counting one draft twice until it lapsed (codex review)
       await releasePartnerDraft(db, { workspaceId: context.workspaceId, draftId: id });
-      return draftView(context, earlier, steps, false);
+      return draftView(db, context, earlier, steps, false);
     }
   }
   // after the look for the same work sent before: that one is answered as it stands
@@ -491,7 +548,10 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   try {
     const review = await reviewSandbox(grantRequest, { workspaceId: context.workspaceId, sandboxId }, batch(id), db);
     steps = (review.steps as StoredStep[]).filter(step => step.preview.submittedDraft === id);
-  } catch (error) { throw asRefusal(error); }
+  } catch (error) {
+    await releaseDraft(db, context, id);
+    throw asRefusal(error);
+  }
   // the steps are saved, so the store counts this draft in the queue itself: its reservation is given back
   await releasePartnerDraft(db, { workspaceId: context.workspaceId, draftId: id });
   const preparedEffect = draftEffectHash(id, steps);
@@ -522,7 +582,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     message: steps.some(step => step.preview.closedMonth) ? 'Nothing is recorded until you accept it. A closed month is part of it: only you can open that month.' : 'Nothing is recorded until you accept it.',
     recordId: sandboxId,
   }, now);
-  const view = draftView(context, keptDraft, steps, true);
+  const view = await draftView(db, context, keptDraft, steps, true);
   return { ...view, steps: await withLearned(db, context, steps, view.steps) };
 }
 
@@ -546,14 +606,14 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   if (!draft) throw new AgentGrantRefused('Draft not found', 404, 'NOT_FOUND');
   let steps = await stepsOfDraft(db, draft);
   if (!steps.length) throw new AgentGrantRefused('Nothing was prepared under this draft id', 404, 'NOT_FOUND');
-  if (steps.every(step => step.state === 'accepted')) return draftView(context, draft, steps, false);
+  if (steps.every(step => step.state === 'accepted')) return draftView(db, context, draft, steps, false);
   // prepared before the owner took this kind of work away, or past a limit its body carries: it is still there for a person
   const taken = steps.find(step => isUnresolved(step) && !partnerMayPrepare(step.command, live.work, step.input));
   if (taken) throw new AgentGrantRefused('The owner no longer allows this app this kind of work. It waits for a person.', 403, 'OPERATION_NOT_GRANTED', { action: taken.command, reviewUrl: reviewLink(context.workspaceId, draft) });
   const currentHash = draftEffectHash(draft.id, steps);
   if (parsed.data.revision !== currentHash) {
     throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',
-      { draft: draftView(context, { ...draft, effectHash: currentHash }, steps, false) });
+      { draft: await draftView(db, context, { ...draft, effectHash: currentHash }, steps, false) });
   }
   const holder = grantRecordingHolder(db, context, live, draft.sandboxId, 'through_app', now);
   if (!holder) throw new AgentGrantRefused('The owner has not turned on recording what you approve in this app', 409, 'RECORDING_NOT_ENABLED');
@@ -562,15 +622,15 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   const reviewedHash = draftEffectHash(draft.id, mine);
   if (reviewedHash !== currentHash) {
     throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',
-      { draft: draftView(context, { ...draft, effectHash: reviewedHash }, mine, false) });
+      { draft: await draftView(db, context, { ...draft, effectHash: reviewedHash }, mine, false) });
   }
   // The shared record-alone code checks corrections, for connected apps and for Flo alike.
   const inside = await stepsInsideLimits(db, holder, fresh, mine, { now, alsoRecheck: true });
   if (!inside.ids.length) {
     const ownWorkRefusal = inside.waiting.find(row => row.reason === CORRECTION_OWN_WORK_WAIT)?.reason;
-    if (mine.every(step => !isUnresolved(step))) return draftView(context, draft, mine, false);
+    if (mine.every(step => !isUnresolved(step))) return draftView(db, context, draft, mine, false);
     throw new AgentGrantRefused(ownWorkRefusal ?? 'This work is outside the owner’s limits. It waits as a draft for a person.', 409, 'OUTSIDE_LIMITS',
-      { draft: draftView(context, { ...draft, effectHash: currentHash }, mine, false) });
+      { draft: await draftView(db, context, { ...draft, effectHash: currentHash }, mine, false) });
   }
   try {
     await recordInsideLimits(db, holder, fresh, inside);
@@ -580,16 +640,17 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   }
   steps = await stepsOfDraft(db, draft);
   const kept = await rememberEffect(db, context, draft, draftEffectHash(draft.id, steps));
-  return draftView(context, kept, steps, false);
+  return draftView(db, context, kept, steps, false);
 }
 
 /** How a draft stands: every step's own answer, and one word for all of them. */
 export async function draftStatus(db: Firestore, context: AgentGrantContext, draft: AgentPreparedDraft): Promise<PartnerStatusView> {
   const steps = await stepsOfDraft(db, draft);
-  const states = new Set(steps.map(step => stepView(step).status));
+  const views = await stepsView(db, context, steps) as PartnerDraftStep[];
+  const states = new Set(views.map(step => step.status));
   const status = steps.length === 0 ? 'not_prepared' : steps.some(isUnresolved) ? 'awaiting_person_review' : states.size === 1 ? [...states][0] : 'decided';
   return {
     id: draft.id, kind: 'draft', status, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft),
-    steps: steps.map(stepView), createdAt: draft.createdAt, updatedAt: draft.createdAt,
+    steps: views, createdAt: draft.createdAt, updatedAt: draft.createdAt,
   };
 }

@@ -15,7 +15,7 @@ import { isCostOfGoods } from '../../../lib/costOfGoods';
 import { loadLabelCatalog } from '../../../server/reports/labelledReports';
 import { AgentGrantRefused } from '../../../server/auth/agentGrant';
 import { partiesOfEntries } from './customersOfEntries';
-import { payeeOfEntries, type Papers } from '../domain/partyOfEntry';
+import { realPartyOfEntries, type Papers } from '../domain/partyOfEntry';
 import type { BooksToolsContext } from './booksTools';
 import { loadAccounts, loadTransactions, textFor } from './booksTools';
 
@@ -119,7 +119,7 @@ export async function runComparePeriods(db: Firestore, ctx: BooksToolsContext, i
   // per-party reasons: the party of each entry, from the same papers the reports read
   const allEntries = [...currentTransactions, ...previousTransactions];
   const papers: Papers = await partiesOfEntries(db, ctx.workspaceId, allEntries);
-  const partyNameOf = payeeOfEntries(papers, allEntries);
+  const partyNameOf = realPartyOfEntries(papers, allEntries);
   const byParty = new Map<string, { currentNetIncomeCents: number; previousNetIncomeCents: number }>();
   for (const tx of currentTransactions) {
     const key = partyNameOf(tx) || 'Unassigned';
