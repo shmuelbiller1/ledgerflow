@@ -388,23 +388,6 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   assertDocumentMutationAllowed(collection, guardAction, existing, sanitizedData, documentCurrency(existing ?? sanitizedData, workspace));
   assertClaimDecision(collection, guardAction, existing, sanitizedData, workspace, user.uid);
 
-  if (action !== 'delete') {
-    const rawCustomer = sanitizedData.customerId ?? existing?.customerId;
-    if (typeof rawCustomer === 'string' && rawCustomer.trim()) {
-      const custDoc = (await db.collection('customers').doc(rawCustomer.trim()).get()).data();
-      if (custDoc && custDoc.workspaceId !== workspaceId) {
-        throw new BulkRefusal(400, { error: 'Customer belongs to another workspace' });
-      }
-    }
-    const rawVendor = sanitizedData.vendorId ?? existing?.vendorId;
-    if (typeof rawVendor === 'string' && rawVendor.trim()) {
-      const vendDoc = (await db.collection('vendors').doc(rawVendor.trim()).get()).data();
-      if (vendDoc && vendDoc.workspaceId !== workspaceId) {
-        throw new BulkRefusal(400, { error: 'Vendor belongs to another workspace' });
-      }
-    }
-  }
-
   // as /transactions/bulk: the save merges into what is saved (an update of a document not saved yet makes it); a
   // second live posting of the same document is refused at commit (INT-2)
   const document: Record<string, unknown> = { ...(existing || {}), ...(action === 'delete' ? {} : sanitizedData), id: docId, workspaceId };
@@ -594,22 +577,6 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     assertPaymentStateMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData, documentCurrency(state.existingEntity ?? sanitizedData, workspace));
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
-    if (action !== 'delete') {
-      const nextCustomer = sanitizedData.customerId ?? state.existingEntity?.customerId ?? document.customerId;
-      if (typeof nextCustomer === 'string' && nextCustomer.trim()) {
-        const custDoc = (await t.get(db.collection('customers').doc(nextCustomer.trim()))).data();
-        if (custDoc && custDoc.workspaceId !== workspaceId) {
-          throw new BulkRefusal(400, { error: 'Customer belongs to another workspace' });
-        }
-      }
-      const nextVendor = sanitizedData.vendorId ?? state.existingEntity?.vendorId ?? document.vendorId;
-      if (typeof nextVendor === 'string' && nextVendor.trim()) {
-        const vendDoc = (await t.get(db.collection('vendors').doc(nextVendor.trim()))).data();
-        if (vendDoc && vendDoc.workspaceId !== workspaceId) {
-          throw new BulkRefusal(400, { error: 'Vendor belongs to another workspace' });
-        }
-      }
-    }
     await checkConsignmentSettlement(t, state.existingEntity);
     const wasIssued = Boolean(state.existingEntity) && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity?.status));
     if (collection === 'bills' && action !== 'delete' && !wasIssued) {

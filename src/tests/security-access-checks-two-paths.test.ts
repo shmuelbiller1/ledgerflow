@@ -10,7 +10,7 @@ import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { MemoryDb, runnerDependencies, type TestCounters } from './helpers/commandTestUtils';
 import { setRequireTwoStep, setTwoPersonRule } from '../server/services/twoStepPolicyService';
 import { emailInvoice, thankForPayment } from '../server/services/documentEmailService';
-import { prepareDocumentPost } from '../server/services/documentPostService';
+import { prepareDocumentPost, commitPreparedDocumentPost } from '../server/services/documentPostService';
 import { estimateSaveCommand } from '../server/commands/estimates';
 import { recordSaveCommand } from '../server/commands/plainRecords';
 import { createPaymentInTransaction } from '../server/services/paymentService';
@@ -68,6 +68,8 @@ function seed(db: MemoryDb): void {
     code: '1000',
     type: 'asset',
   });
+  db.seed(`chartAccounts/acc_opex`, { id: 'acc_opex', workspaceId: WS_A, name: 'Operating Expense', code: '6000', type: 'expense' });
+  db.seed(`chartAccounts/acc_ap`, { id: 'acc_ap', workspaceId: WS_A, name: 'Accounts Payable', code: '2000', type: 'liability' });
   db.seed(`chartAccounts/acc_rev`, {
     id: 'acc_rev',
     workspaceId: WS_A,
@@ -269,9 +271,13 @@ test('documentPostService: refuses customerId or vendorId from another workspace
     aal: 'aal2',
   };
 
+  // the existing party check runs inside the save's commit
+  const saveDocument = async (input: Parameters<typeof prepareDocumentPost>[2]) =>
+    commitPreparedDocumentPost(db as never, user, await prepareDocumentPost(db as never, user, input));
+
   // Creating invoice in WS_A with cust_b (belongs to WS_B)
   await assert.rejects(
-    prepareDocumentPost(db as never, user, {
+    saveDocument({
       collection: 'invoices',
       docId: 'inv_new_1',
       workspaceId: WS_A,
@@ -287,12 +293,12 @@ test('documentPostService: refuses customerId or vendorId from another workspace
         items: [{ description: 'Item 1', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: 'acc_rev' }],
       },
     }),
-    (e: unknown) => (e as { status?: number }).status === 400 && String((e as { body?: { error?: string } }).body?.error).includes('another workspace'),
+    (e: unknown) => (e as { status?: number }).status === 403,
   );
 
   // Creating bill in WS_A with vend_b (belongs to WS_B)
   await assert.rejects(
-    prepareDocumentPost(db as never, user, {
+    saveDocument({
       collection: 'bills',
       docId: 'bill_new_1',
       workspaceId: WS_A,
@@ -308,7 +314,7 @@ test('documentPostService: refuses customerId or vendorId from another workspace
         splits: [{ description: 'Split 1', amountCents: 10000, accountId: 'acc_rev' }],
       },
     }),
-    (e: unknown) => (e as { status?: number }).status === 400 && String((e as { body?: { error?: string } }).body?.error).includes('another workspace'),
+    (e: unknown) => (e as { status?: number }).status === 403,
   );
 
   // Updating existing draft invoice in WS_A to foreign customer cust_b
@@ -323,7 +329,7 @@ test('documentPostService: refuses customerId or vendorId from another workspace
     date: '2026-12-15',
   });
   await assert.rejects(
-    prepareDocumentPost(db as never, user, {
+    saveDocument({
       collection: 'invoices',
       docId: 'inv_draft_1',
       workspaceId: WS_A,
@@ -332,7 +338,7 @@ test('documentPostService: refuses customerId or vendorId from another workspace
         customerId: 'cust_b',
       },
     }),
-    (e: unknown) => (e as { status?: number }).status === 400 && String((e as { body?: { error?: string } }).body?.error).includes('another workspace'),
+    (e: unknown) => (e as { status?: number }).status === 403,
   );
 });
 
