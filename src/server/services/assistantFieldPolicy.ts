@@ -301,7 +301,7 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
   },
   'balance-sheet-by-label': d => {
     const names = new Map(rows(d.rows).map(r => [str(r.id), str(r.name)]));
-    const part = (value: unknown) => balances(value).map(a => ({ ...a, name: names.get(a.accountId) }));
+    const part = (value: unknown) => balances(value).filter(a => a.balanceCents !== 0 && names.has(a.accountId)).map(a => ({ ...a, name: names.get(a.accountId) }));
     const sheet = row(d.sheet), rest = row(d.notLabelled), restSheet = row(rest.sheet);
     return { dimensionId: str(d.dimensionId), value: str(d.value), ...capped('assets', part(sheet.assets)), ...capped('liabilities', part(sheet.liabilities)), ...capped('equity', part(sheet.equity)),
       totalAssetsCents: num(sheet.totalAssets), totalLiabilitiesCents: num(sheet.totalLiabilities), totalEquityCents: num(sheet.totalEquity), netIncomeCents: num(sheet.netIncome),

@@ -286,6 +286,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "workspace.settings",
   "workspace.setupcomplete",
   "workspace.setupplan",
+  "workspace.setupplananswers",
   "workspace.standardcosting",
   "workspace.undoimport",
   "workspace.updaterole"

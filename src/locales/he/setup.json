@@ -92,6 +92,8 @@
   "setup.ai.questions": "Flo רוצה לדעת",
   "setup.ai.assumed": "בינתיים: {answer}",
   "setup.ai.again": "תוכנית חדשה עם התשובות שלי",
+  "setup.ai.sendingAnswers": "התשובות נשלחות ל-AI המחובר...",
+  "setup.ai.answersSent": "התשובות נשלחו ל-AI המחובר. הוא יכול כעת להכין תוכנית חדשה להגדרה הזאת.",
   "setup.ai.leftOut": "{count} חלקים בתוכנית לא הצביעו על דבר והושמטו. בדקו את התוכנית לפני השימוש.",
   "setup.ai.use": "שימוש בתוכנית",
   "setup.ai.startOver": "התחלה מחדש",
