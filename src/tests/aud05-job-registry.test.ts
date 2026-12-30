@@ -157,6 +157,8 @@ describe('no job is started from anywhere else', () => {
     assert.deepEqual(calls(/\bstartStandaloneScheduler\s*\(/), ['src/server/http/serveApp.ts', 'src/server/jobs/standaloneScheduler.ts']);
     // one-off timeouts, each for its own reason; a new one is a question for the registry first
     assert.deepEqual(calls(/\bsetTimeout\s*\(/), [
+      'src/areas/platform/server/emailSending.ts', // bounded DNS check timeout, not a scheduled job
+      'src/areas/platform/server/smtpClient.ts', // SMTP socket inactivity timeout for one send, not a scheduled job
       'src/server/db/pgFirestore.ts', // retry back-off
       'src/server/http/serveApp.ts', // port retry and shutdown deadline
       'src/server/jobs/standaloneScheduler.ts', // the registry's timer

@@ -510,5 +510,9 @@
   "invoiceRecordPage.emailUnknownItArrived": "הוא הגיע",
   "invoiceRecordPage.emailUnknownWorking": "שומר…",
   "invoiceRecordPage.emailUnknownCleared": "המייל שוחרר. אפשר לאשר אותו שוב.",
-  "invoiceRecordPage.emailUnknownFailed": "מצב המייל לא השתנה. בדקו את הראיות ונסו שוב."
+  "invoiceRecordPage.emailUnknownFailed": "מצב המייל לא השתנה. בדקו את הראיות ונסו שוב.",
+  "invoiceRecordPage.emailState": "מייל",
+  "invoiceRecordPage.emailState.sent": "נשלח",
+  "invoiceRecordPage.emailState.arrived": "הגיע",
+  "invoiceRecordPage.emailState.bounced": "הוחזר"
 }

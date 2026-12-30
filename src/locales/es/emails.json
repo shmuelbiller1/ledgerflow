@@ -97,5 +97,17 @@
   "emailService.source": "Origen",
   "emailService.signatureDetails": "Firma y detalles",
   "emailService.noErrors": "No se registraron errores durante este período.",
-  "emailService.errorDigestFooter": "Esta notificación automática fue generada por {product} Telemetría."
+  "emailService.errorDigestFooter": "Esta notificación automática fue generada por {product} Telemetría.",
+  "securityEmail.newDevice.subject": "Nuevo inicio de sesión en tu cuenta de {product}",
+  "securityEmail.newDevice.body": "Un dispositivo nuevo inició sesión en tu cuenta de {product}.\nDirección IP: {ip}\nHora: {time}\nSi no fuiste tú, abre Ajustes, luego Seguridad, cierra las otras sesiones y cambia tu contraseña. No compartas tu contraseña con nadie.",
+  "securityEmail.newPassword.subject": "Se cambió tu contraseña de {product}",
+  "securityEmail.newPassword.body": "Se cambió la contraseña de tu cuenta de {product}.\nHora: {time}\nSi no fuiste tú, restablece tu contraseña y contacta con soporte. No compartas tu contraseña con nadie.",
+  "securityEmail.twoStepOff.subject": "Se desactivó la verificación en dos pasos",
+  "securityEmail.twoStepOff.body": "Se desactivó la verificación en dos pasos para {workspaceName}.\nHora: {time}\nSi no fuiste tú, vuelve a activarla en Ajustes, luego Seguridad.",
+  "securityEmail.newApp.subject": "Se conectó una nueva aplicación",
+  "securityEmail.newApp.body": "Se conectó una nueva aplicación a {workspaceName}: {appName}.\nHora: {time}\nSi no fuiste tú, abre Ajustes, luego Desarrollador, y revoca la aplicación.",
+  "securityEmail.footer": "Este es un aviso de seguridad de {product}. No contiene enlaces y nunca pide tu contraseña.",
+  "platformEmail.testSubject": "Correo de prueba de {product}",
+  "platformEmail.testBody": "Este es un correo de prueba de {product}.\nHora: {time}\nSi lo recibiste, el envío de correo funciona.",
+  "platformEmail.testFooter": "Enviado por el propietario de la plataforma desde {product}."
 }
