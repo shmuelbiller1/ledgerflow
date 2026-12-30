@@ -20,10 +20,17 @@ const BALANCE_SETTLEMENTS = new Set([
 export function parentsOf(step: StoredStep, earlier: readonly StoredStep[]): string[] {
   const paths = new Set(step.dependencies.map(refKey));
   const settlement = BALANCE_SETTLEMENTS.has(step.command);
-  return earlier.filter(candidate => candidate.position < step.position
-    && !(settlement && BALANCE_SETTLEMENTS.has(candidate.command))
-    && candidate.dependencies.some(dep => dep.written && paths.has(refKey(dep))))
-    .map(candidate => candidate.id);
+  return earlier.filter(candidate => {
+    if (candidate.position >= step.position) return false;
+    const shared = candidate.dependencies.filter(dep => dep.written && paths.has(refKey(dep)));
+    if (shared.length === 0) return false;
+    // A settlement does not wait for another waiting settlement's overlay row when every shared record
+    // already exists in the posted books. If the earlier step creates a record the later step uses,
+    // the later step still needs that parent.
+    const independent = settlement && BALANCE_SETTLEMENTS.has(candidate.command)
+      && shared.every(dep => dep.baseVersion !== null);
+    return !independent;
+  }).map(candidate => candidate.id);
 }
 
 /** Known readers cannot be moved before, or left without, the steps that supplied their records. */

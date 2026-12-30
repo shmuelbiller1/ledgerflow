@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { after, before, describe, test, type TestContext } from 'node:test';
 import type { RequestUser, UserRequest } from '../server/auth/requestUser';
-import { openSandbox, reviewSandbox, type SandboxReviewIntent } from '../server/commands/sandboxReview';
+import { openSandbox, previewSandboxSelection, reviewSandbox, type SandboxReviewIntent } from '../server/commands/sandboxReview';
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
 import { openAmountCents } from '../lib/documentMath';
@@ -92,7 +92,7 @@ describe('TB-1 waiting drafts do not reduce what is open (PostgreSQL)', { skip: 
     const draft = live.forSandbox(sandbox.id);
     const change = (intent: SandboxReviewIntent) => reviewSandbox(request(owner), scope, intent, live);
     const add = (command: string, input: unknown) => change({ kind: 'add', command, input });
-    return { id, scope, draft, add, change, customerId, invoiceId, creditId, vendorId, billId };
+    return { id, scope, owner, draft, add, change, customerId, invoiceId, creditId, vendorId, billId };
   }
 
   const draftCreditApply = (f: Awaited<ReturnType<typeof setup>>) => f.add('payment.creditapply',
@@ -139,6 +139,34 @@ describe('TB-1 waiting drafts do not reduce what is open (PostgreSQL)', { skip: 
     const finalCredit = (await live.doc(`creditNotes/${f.creditId}`).get()).data();
     assert.equal(finalCredit?.remainingCents, 0);
     assert.equal(finalCredit?.refundedCents, 10_886);
+  });
+
+  test('an apply of a payment a waiting receive creates needs the receive; it is not accepted alone', { timeout: 20_000 }, async t => {
+    const f = await setup(t);
+    const received = await f.add('payment.receive', { customerId: f.customerId, entityName: 'Acme Design', amountCents: 20_000,
+      paymentDate: '2026-10-06', cashAccountId: f.id('bank'), allocations: [] });
+    const receive = received.steps[0];
+    assert.equal(receive.state, 'pending', receive.failureReason || 'the unapplied receipt is only a draft');
+    const paymentId = receive.preview.allocatedIds['payments:0'];
+    assert.ok(paymentId, 'the draft receipt names the payment it creates');
+
+    const applied = await f.add('payment.apply', { paymentId, date: '2026-10-07',
+      allocations: [{ documentId: f.invoiceId, documentType: 'invoice', amountCents: 20_000 }] });
+    const apply = applied.steps.find(step => step.command === 'payment.apply')!;
+    assert.equal(apply.state, 'pending', apply.failureReason || 'the apply sees the draft payment');
+
+    const selection = await previewSandboxSelection(request(f.owner), f.scope, { stepIds: [apply.id] }, live);
+    assert.deepEqual(selection.plan?.selected?.stepIds, [receive.id, apply.id], 'selecting the apply includes the receipt that creates its payment');
+    assert.deepEqual(selection.plan?.selected?.prerequisiteIds, [receive.id]);
+
+    const accepted = await f.change({ kind: 'accept', stepIds: [apply.id], revision: applied.revision });
+    assert.equal(accepted.outcome, 'accepted');
+    assert.ok(accepted.accepted.includes(apply.id));
+    assert.ok(accepted.accepted.includes(receive.id), 'the apply cannot be accepted without the receipt');
+    const savedPayment = (await live.doc(`payments/${paymentId}`).get()).data();
+    assert.equal(savedPayment?.amountCents, 20_000);
+    const savedInvoice = (await live.doc(`invoices/${f.invoiceId}`).get()).data();
+    assert.equal(savedInvoice?.amountPaidCents, 20_000);
   });
 
   test('an invoice update from draft to sent stays in the overlay for the payment behind it', { timeout: 20_000 }, async t => {
