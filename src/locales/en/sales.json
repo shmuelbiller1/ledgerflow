@@ -257,6 +257,7 @@
   "receivePaymentModal.arrivesAsExchangeLossAgainst": "Arrives as {amount}; exchange loss {amount2} against the document's rate ({rate}){value}",
   "receivePaymentModal.arrivesAsNoExchangeDifference": "Arrives as {amount}; no exchange difference against the document's rate ({rate}){value}",
   "receivePaymentModal.bankTransferWire": "Bank Transfer / Wire",
+  "receivePaymentModal.bankLinePrefill": "Date, amount and account are filled from the matched bank line. Check them before you record.",
   "receivePaymentModal.checkPaymentsListBeforeEntering": "Check the payments list before entering it again.",
   "receivePaymentModal.checkPaymentsListIfNot": "Check the payments list. If it is not there, press Record again: it will not be posted twice.",
   "receivePaymentModal.couldNotLoadSelectedDocument": "Could not load the selected document.",
