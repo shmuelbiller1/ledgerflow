@@ -1,9 +1,9 @@
-import type { Firestore } from '../db/firestore';
+import type { Firestore } from '../../../server/db/firestore';
 import {
   dueBeforeIssueProblem, impossibleDateProblem, missingPartyProblem, revenueAccountProblem, unknownCurrencyProblem,
-} from '../../areas/accounting/domain/entryInputGuards';
-import { isOpeningBalanceEquity } from '../../lib/openingBalances';
-import { resolveAccountRole } from '../../lib/accountUtils';
+} from '../domain/entryInputGuards';
+import { isOpeningBalanceEquity } from '../../../lib/openingBalances';
+import { resolveAccountRole } from '../../../lib/accountUtils';
 
 /**
  * TB-14 (#2086): the invoices nobody should be able to save — a currency that is not a currency, a day that is not on

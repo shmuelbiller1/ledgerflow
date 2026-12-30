@@ -26,7 +26,7 @@ import type { InventoryItem, Transaction as LedgerTransaction } from '../../type
 import type { PriceList } from '../../lib/priceLists';
 
 import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
-import { invoiceInputRefusal } from '../services/invoiceInputRefusal';
+import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
 const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash');
