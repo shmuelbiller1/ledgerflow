@@ -8,7 +8,7 @@ import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { Firestore } from '../server/db/pgFirestore';
 import { searchWorkspace, SearchUnavailableError, type SearchActor } from '../areas/search/server/searchWorkspace';
-import { parseSearchQuery, scoreSearchDocument, type SearchDocument } from '../areas/search/domain/searchQuery';
+import { foldSearchText, parseSearchQuery, scoreSearchDocument, type SearchDocument } from '../areas/search/domain/searchQuery';
 import { searchHelp, figureQuestion, highlightParts } from '../areas/search/ui/searchHelpers';
 import {
   allSearchablePaths, AMOUNT_FIELDS, SEARCH_COLLECTIONS, SEARCHABLE_FIELDS, type SearchRole,
@@ -343,6 +343,10 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
       address: '18 Green Valley Road, Springfield', taxNumber: '515987654', notes: 'Prefers email statements',
       metadata: { taxId: 'TAX-META-7788' },
     });
+    await put('customers', `${wsA}-fold-jp-pre`, { workspaceId: wsA, name: 'ガス 部品' });
+    await put('customers', `${wsA}-fold-jp-dec`, { workspaceId: wsA, name: 'カ\u3099ス 部品' });
+    await put('customers', `${wsA}-fold-ru-pre`, { workspaceId: wsA, name: 'Йод Карта' });
+    await put('customers', `${wsA}-fold-ru-dec`, { workspaceId: wsA, name: 'И\u0306од Карта' });
     await put('vendors', `${wsA}-vend-1`, {
       workspaceId: wsA, name: 'Valley Rentals', phone: '+1 555 0199', notes: 'Warehouse landlord',
       bankDetails: { accountNumber: 'BANK-VENDOR-5566', routing: '021000021' }, taxNumber: '222333444',
@@ -462,6 +466,19 @@ describe('server search on real workspaces', { skip: !process.env.LF_TEST_DATABA
     const masked = await search('viewer', '3987');
     assert.ok(masked.hits.some(hit => hit.id === `${wsA}-vend-2` && hit.field === 'taxNumber'));
     assert.doesNotMatch(JSON.stringify(masked), /514223987/);
+  });
+
+  test('precomposed and decomposed Japanese and Cyrillic use the same search fold and indexed lookup', async () => {
+    for (const text of ['ガス 部品', 'カ\u3099ス 部品', 'Йод Карта', 'И\u0306од Карта']) {
+      const folded = await db.pool.query('select public.lf_search_fold($1) as folded', [text]);
+      assert.equal(String(folded.rows[0]?.folded), foldSearchText(text), `${text}: SQL and TypeScript folds match`);
+    }
+    const jp = await search('owner', 'カス');
+    assert.ok(jp.hits.some(hit => hit.id === `${wsA}-fold-jp-pre`), 'precomposed Japanese record found');
+    assert.ok(jp.hits.some(hit => hit.id === `${wsA}-fold-jp-dec`), 'decomposed Japanese record found');
+    const ru = await search('owner', 'иод');
+    assert.ok(ru.hits.some(hit => hit.id === `${wsA}-fold-ru-pre`), 'precomposed Cyrillic record found');
+    assert.ok(ru.hits.some(hit => hit.id === `${wsA}-fold-ru-dec`), 'decomposed Cyrillic record found');
   });
 
   test('the database search paths and generated search_text columns match the allowlist and have no whole-JSON index', async () => {

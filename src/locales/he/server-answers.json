@@ -1066,6 +1066,7 @@
   "plaidRoutes.bankFeedDidMove": "קריאת תנועות הבנק לא התקדמה",
   "plaidRoutes.bankKeptChangingWhileReadTry": "נתוני הבנק השתנו בזמן הקריאה; יש לנסות שוב",
   "plaidRoutes.couldSyncBankFeed": "לא ניתן היה לסנכרן את תנועות הבנק",
+  "plaidRoutes.plaidRequestFailed": "הבקשה ל-Plaid נכשלה",
   "plaidWebhookRoutes.plaidVerificationKeyLookupFailed": "לא ניתן היה להביא את מפתח האימות של Plaid",
   "plaidWebhookRoutes.webhookVerified": "ה-Webhook לא אומת",
   "plaidWebhookRoutes.webhookCouldVerified": "לא ניתן היה לאמת את ה-Webhook",
@@ -3384,6 +3385,7 @@
   "partnerFileUpload.auditHandedIn": "{clientName} הגיש קובץ",
   "agentRoutes.fileTooLargeOrUnreadable": "הקובץ גדול מדי או שלא ניתן היה לקרות אותו. קובץ אחד יכול להכיל עד 4.4 MB",
   "storedFileCheck.sf50PdfTooDeep": "ל-PDF הזה יש יותר מדי מילונים מקוננים לבדיקה, ולכן הוא נדחה. יש לייצא אותו שוב כ-PDF רגיל ולצרף מחדש",
+  "storedFileCheck.sf52SaysAddressNot": "כתובת הקובץ אומרת שהוא {label} אבל התוכן שלו אינו כזה. יש לייצא אותו שוב ולצרף מחדש",
   "emailInbox.receivedLookupFailed": "חיפוש הדוא״ל שהתקבל ב-Resend נכשל ({status})",
   "emailInbox.fileDownloadFailed": "הורדת הקובץ מ-Resend נכשלה ({status})",
   "emailInbox.fileLookupFailed": "חיפוש הקובץ ב-Resend נכשל ({status})",
@@ -3422,6 +3424,5 @@
   "emailInbox.fileCouldNotBeFetchedNow": "אי אפשר היה להביא את הקובץ מספק הדוא״ל כרגע; נסו שוב מאוחר יותר",
   "emailInbox.fileCouldNotBeKeptNow": "אי אפשר היה לשמור את הקובץ כרגע; נסו שוב מאוחר יותר",
   "emailInbox.replySendUnconfirmed": "אי אפשר היה לאשר אם התשובה נשלחה. לחיצה נוספת על ״שליחה״ לא תשלח אותה פעמיים",
-  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב",
-  "storedFileCheck.sf52SaysAddressNot": "כתובת הקובץ אומרת שהוא {label} אבל התוכן שלו אינו כזה. יש לייצא אותו שוב ולצרף מחדש"
+  "emailInbox.replySendRefused": "ספק הדוא״ל סירב לשלוח את התשובה הזו. ערכו אותה ונסו שוב"
 }

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { commonWords } from '../../locales/areas/common';
 
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -73,7 +72,7 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
             <p className="text-sm text-[var(--muted)]">
               {t('openingBalancesSetup.whatBusinessHadOwedDay', { product: BRAND_NAME })}
             </p>
-            <button type="button" className="btn-tonal min-h-11 px-4 text-sm" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onClose(); }} disabled={busy} aria-busy={busy || undefined} title={busy ? commonWords.t('loading') : undefined}>
+            <button type="button" className="btn-tonal min-h-11 px-4 text-sm" onClick={() => { useUIStore.getState().goToPage({ tab: 'settings', sub: 'import' }); onClose(); }} disabled={busy} aria-busy={false}>
               {t('openingBalancesSetup.fromOldProgram')}
             </button>
             <div className="space-y-1">

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T04:54:06.603Z",
+  "generatedAt": "2026-12-30T00:18:57.713Z",
   "issues": [
     {
       "number": 150,
@@ -3910,6 +3910,51 @@
           "id": "SF-67",
           "checked": false,
           "text": "SF-67 [P3] `conversationStore.ts` reaches the scoped table helper through a made-up object (`tableSource.tableSource(…)`) so that the sandbox SQL guard sees it. It reads the right table. Pass the data layer (or its `tableSource`) in instead. Found in #2048."
+        },
+        {
+          "id": "SF-69",
+          "checked": false,
+          "text": "SF-69 [P2] Setup save: subcommand ids come from the plan's content, so saving plan A, then B, then A again replays A's old results and leaves B's values (`setupPlanSave.ts`, seen on #2063)."
+        },
+        {
+          "id": "SF-70",
+          "checked": false,
+          "text": "SF-70 [P2] Setup save: a revised plan that changes a bank rule's account or labels adds a second rule and leaves the old one active, so the old target can still win (`setupPlanSave.ts`, seen on #2063)."
+        },
+        {
+          "id": "SF-71",
+          "checked": false,
+          "text": "SF-71 [P2] Flo in chat cannot use `workspace.setupplan`: the command is not in the list Flo may propose (`agentOperations.ts`), so setup by chat works only through the setup window and a connected AI (seen on #2063)."
+        },
+        {
+          "id": "SF-72",
+          "checked": false,
+          "text": "SF-72 [P3] Setup save: the lock is not renewed, so a save longer than two minutes can be overtaken by a second one (`setupPlanSave.ts`, seen on #2063)."
+        },
+        {
+          "id": "SF-73",
+          "checked": false,
+          "text": "SF-73 [P3] Setup plan check: ownership percentages of a label value are totalled per owner name, not per value, so 60% + 60% passes (`setupPlan.ts`, seen on #2063)."
+        },
+        {
+          "id": "SF-74",
+          "checked": false,
+          "text": "SF-74 [P2] CI unit shards run close to their 25-minute limit (up to 21 min on main; shard 4/4 was cancelled at 25 min on #2063). Split into more shards or find the slow tests; do not just raise the limit."
+        },
+        {
+          "id": "SF-75",
+          "checked": false,
+          "text": "SF-75 [P3] A pinned \"Settings\" page (or its Alt+number) returns to the category list without asking about an unsaved form on the open settings page (`useUIStore.goToPage`, seen on #2069)."
+        },
+        {
+          "id": "SF-76",
+          "checked": false,
+          "text": "SF-76 [P3] Free invoice builder: \"Email invoice\" looks ready while the customer email field is empty and only explains after a click (`FreeInvoiceMaker.tsx`, tester feedback)."
+        },
+        {
+          "id": "SF-77",
+          "checked": false,
+          "text": "SF-77 [P2] The type check needs about 5 GB on `main` (1.66 M types), at the edge of the default Node heap. Find what expands the most (test helpers are a large part) and trim it, then remove the raised heap."
         }
       ]
     },
@@ -4228,6 +4273,129 @@
       "state": "closed",
       "owner": "unassigned",
       "checkboxes": []
+    },
+    {
+      "number": 2086,
+      "title": "Test-books findings (29 Dec): receivables, exchange gain, drafts, credit notes, record-without-asking",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "TB-1",
+          "checked": false,
+          "text": "TB-1 (High) Waiting drafts count as done. With a credit prepared but waiting for approval, a payment of 452.99 was refused (\"only 344.13 left\") although the invoice screen showed 452.99 open. A waiting draft should not reduce what is open (or the refusal and the screen must say the same and name the draft)."
+        },
+        {
+          "id": "TB-2",
+          "checked": false,
+          "text": "TB-2 (High) Exchange gain is spread over the wrong money. A euro overpayment spread its 8.00 gain over the extra cash too: one project shows 7.11 and 0.89 shows as unassigned. The gain belongs to what was settled, with that invoice's labels."
+        },
+        {
+          "id": "TB-3",
+          "checked": false,
+          "text": "TB-3 (High) Receivables disagree. The ledger says 288.13, the aging report 344.13, and a customer statement is 1.00 off the ledger. The health check flags it, yet the month-end checklist says everything agrees and the month is ready to close. All four must agree, and the checklist must not pass while the health check fails."
+        },
+        {
+          "id": "TB-4",
+          "checked": false,
+          "text": "TB-4 (Medium) Credit notes have no lines. A credit for one project's 99.99 fee was spread over both projects, so the other lost 92.50. A credit note needs lines (or at least a chosen line/label) so it lands where it belongs."
+        },
+        {
+          "id": "TB-5",
+          "checked": false,
+          "text": "TB-5 (Medium) \"Record without asking\" is uneven. New customers, vendors, credit applications and one payment still waited for review, and new project labels could not be added at all. For each: should it record alone under the connection's limits, and does the screen say so before the person relies on it? Anything that widens what records without a person goes to the owner as a question first."
+        },
+        {
+          "id": "TB-6",
+          "checked": false,
+          "text": "TB-6 (High) Balance sheet \"Net Income\" is all-time profit. Last year's profit stays in \"Net Income\" instead of Retained Earnings, so it disagrees with the P&L. Equity should show Retained Earnings (before the fiscal year start) and Net Income for this fiscal year."
+        },
+        {
+          "id": "TB-7",
+          "checked": false,
+          "text": "TB-7 (High) Books per company can stop balancing with no warning. `journal.create` (and tryOut) accepts entries that balance overall but not within each Company value, or with a label on one side only; `check_the_books` and `month-end-checklist` stay green while the labelled trial balance says unbalanced. Also flag: identical duplicate entries, a negative bank or savings balance, one company paying another's personal cost. Month not ready while a company does not balance."
+        },
+        {
+          "id": "TB-8",
+          "checked": false,
+          "text": "TB-8 (High) Invoice posting guards. A total that does not equal lines plus tax only warns \"recorded at the total\" (should refuse); with no receivable or sales account an invoice posted to unrelated asset and income accounts without asking."
+        },
+        {
+          "id": "TB-9",
+          "checked": false,
+          "text": "TB-9 (Medium) Cash flow by company refuses the whole report (`LABEL_UNSUPPORTED`) when some entries have cash in that company and other lines outside; show the rest and put the unexplained cash on its own line. The message counted 1 entry where 3 had the pattern."
+        },
+        {
+          "id": "TB-10",
+          "checked": false,
+          "text": "TB-10 (Low) General ledger: Reference column empty for journal entries saved with one; the Opening/Closing Summary row shows period debit next to closing balance. Balance sheet by label leaves out several account names."
+        },
+        {
+          "id": "TB-11",
+          "checked": false,
+          "text": "TB-11 (Feature, owner approved 29 Dec) Intercompany inside one set of books (design note in `docs/design/` first, then build after AI #1 checks it): no way to mark accounts as intercompany or eliminate them in the whole-book P&L and balance sheet (management fee, due-to/due-from, investment and contributions count on both sides)."
+        },
+        {
+          "id": "TB-12",
+          "checked": false,
+          "text": "TB-12 (High, permissions) A connection's limits must hold on every route to the same effect. Check that bulk entry cannot import bank lines when bank import is not allowed, and that an automation rule cannot do what the connection is not allowed to do (deleting). Audit the other bulk and rule routes the same way; tests per limit."
+        },
+        {
+          "id": "TB-13",
+          "checked": false,
+          "text": "TB-13 (High) Account guards. Archiving a bank account that still holds money, changing the receivable account's kind with invoices open, and depositing a payment into an expense account are accepted without a word."
+        },
+        {
+          "id": "TB-14",
+          "checked": false,
+          "text": "TB-14 (Medium) Inputs accepted that should be refused (tryOut too): a date that does not exist, an unknown currency, a repeated invoice number (at least a warning), due date before invoice date, invoice revenue on a bank account, an all-zero journal, a vendor that does not exist, a journal straight to receivables with no customer."
+        },
+        {
+          "id": "TB-15",
+          "checked": false,
+          "text": "TB-15 (Medium) Actions that fail: a journal's lines cannot be corrected (`journal.edit` asks for a `workspaceId` its schema lacks; `partialUpdate` refuses lines); `journal.bulk` with entries, `watches.create` and `project.create` fail with internal messages."
+        },
+        {
+          "id": "TB-16",
+          "checked": false,
+          "text": "TB-16 (Medium) Figures and checks: sales by customer includes tax (sales by product and P&L do not); a repeated bill sent as evidence with a new external id comes back as \"new\"; the month-end checklist says no drafts are dated in the month while drafts wait; the overview's month-end row shows last month; check that the cash-basis P&L should count an unpaid intercompany fee and non-cash amortization; the company balance sheet's note \"need not balance\" hides a real imbalance."
+        },
+        {
+          "id": "TB-17",
+          "checked": false,
+          "text": "TB-17 (Low, AI #3) Drafts and words: titles say \"recorded\" for waiting steps or show internal ids or command names; a refused prepare leaves an empty draft; drafts turn to \"needs_recheck\" with no reason; tryOut never shows the posting lines; `find_action` needs exact words; payment method defaults to \"cash\" for a bank deposit; compare periods uses journal descriptions as party names."
+        },
+        {
+          "id": "TB-18",
+          "checked": false,
+          "text": "TB-18 (owner decided 29 Dec) Limits on drafts from a connected app: 500 a day for each set of books (not per connection, so several apps share it); about 60 a minute; new drafts pause once about 200 wait for review; a one-time higher allowance for the first import (a fixed higher number, not unlimited, which also lifts the waiting pause during that import); the message says \"drafts\" and when the limit resets. State the numbers in one place."
+        },
+        {
+          "id": "TB-19",
+          "checked": false,
+          "text": "TB-19 Selling stock does not move it: an invoice for 3 units of a stock item booked revenue but no cost of goods sold, and quantity on hand stayed at 15."
+        },
+        {
+          "id": "TB-20",
+          "checked": false,
+          "text": "TB-20 Tax on a bill is folded into the expense lines, and the tax summary shows no tax on purchases. First check the books' tax setting: tax that cannot be reclaimed belongs in the cost, but the summary should still show it."
+        },
+        {
+          "id": "TB-21",
+          "checked": false,
+          "text": "TB-21 A written-off amount shows as paid: an invoice reads 250 paid when 100 was paid and 150 written off."
+        },
+        {
+          "id": "TB-22",
+          "checked": false,
+          "text": "TB-22 Bank lines: importing the same lines again gave no warning; a saved rule for a supplier made no suggestion; only 1 of 5 lines got any suggestion."
+        },
+        {
+          "id": "TB-23",
+          "checked": false,
+          "text": "TB-23 (their bug 28) A draft that creates a project and fails once can never be approved afterwards; two such drafts are stuck."
+        }
+      ]
     }
   ],
   "refs": {
@@ -4431,6 +4599,10 @@
       "type": "pr",
       "state": "merged"
     },
+    "1620": {
+      "type": "issue",
+      "state": "open"
+    },
     "1672": {
       "type": "pr",
       "state": "merged"
@@ -4447,6 +4619,10 @@
       "type": "pr",
       "state": "merged"
     },
+    "1762": {
+      "type": "pr",
+      "state": "open"
+    },
     "1780": {
       "type": "pr",
       "state": "merged"
@@ -4454,6 +4630,14 @@
     "1810": {
       "type": "pr",
       "state": "open"
+    },
+    "1958": {
+      "type": "pr",
+      "state": "open"
+    },
+    "1965": {
+      "type": "pr",
+      "state": "merged"
     },
     "2048": {
       "type": "pr",
@@ -4470,6 +4654,10 @@
     "2055": {
       "type": "pr",
       "state": "open"
+    },
+    "2075": {
+      "type": "pr",
+      "state": "merged"
     }
   },
   "stale": []

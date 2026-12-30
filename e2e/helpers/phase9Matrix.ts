@@ -26,6 +26,8 @@ export interface MatrixSurface {
   surface: Locator;
   /** Main app shell gives us phone navigation targets to measure. */
   checkPhoneNav?: boolean;
+  /** Customer portal is intentionally English LTR whatever the app language is. */
+  forceLtr?: boolean;
   /** Re-opens an overlay or shell overlay that a viewport change closes (for example the mobile sheet). */
   prepareCell?: (page: Page, width: number, theme: Theme, language: Language) => Promise<void>;
   /** Widths to visit; defaults to WIDTHS. */
@@ -61,7 +63,11 @@ async function assertCell(
   await expect(surfaceState.surface, `${label} ${width} ${theme} ${language}: surface visible`).toBeVisible({ timeout: 15_000 });
   const heading = surfaceState.surface.getByRole('heading').first();
   if (await heading.count()) await expect(heading, `${label} ${width} ${theme} ${language}: heading visible`).toBeVisible();
-  await expect(surfaceState.surface, `${label} ${width} ${theme} ${language}: surface direction`).toHaveCSS('direction', language === 'he' ? 'rtl' : 'ltr');
+  if (surfaceState.forceLtr) {
+    await expect(surfaceState.surface, `${label} ${width} ${theme} ${language}: portal stays English LTR`).toHaveCSS('direction', 'ltr');
+  } else {
+    await expect(surfaceState.surface, `${label} ${width} ${theme} ${language}: surface direction`).toHaveCSS('direction', language === 'he' ? 'rtl' : 'ltr');
+  }
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect

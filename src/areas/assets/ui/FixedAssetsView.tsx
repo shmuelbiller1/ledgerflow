@@ -1,5 +1,4 @@
 import { LinkedRecordBoundary } from '../../../components/common/LinkedRecordPage';
-import { commonWords } from '../../../locales/areas/common';
 
 import { TanStackDataGrid } from '../../../components/ui/TanStackDataGrid';
 import { AssetInlineDetails } from './AssetInlineDetails';
@@ -324,7 +323,7 @@ export const FixedAssetsView: React.FC = () => {
             <input type="search" value={find} onChange={e => setFind(e.target.value)} className={`input-field ${inputClass} block`} />
           </label>
           {canWrite && untagged.length > 0 && (
-            <button type="button" disabled={tagging} aria-busy={tagging} onClick={() => void giveTags()} className="px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50" title={tagging ? commonWords.t('loading') : undefined}>{tagging ? words('fixedAssetsView.tagging') : words('fixedAssetsView.giveTags', { count: untagged.length })}</button>
+            <button type="button" disabled={tagging} aria-busy={tagging} onClick={() => void giveTags()} className="px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">{tagging ? words('fixedAssetsView.tagging') : words('fixedAssetsView.giveTags', { count: untagged.length })}</button>
           )}
           <button type="button" onClick={() => setLabels(true)} className="px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)]">{words('fixedAssetsView.printLabels')}</button>
           {/* BD-08: the whole register as a spreadsheet */}
@@ -383,7 +382,7 @@ columns={[
                           {words('fixedAssetsView.sellScrap')}<span className="sr-only"> {asset.name}</span>
                         </button>
                       ) : asset.disposalTransactionId ? (
-                        <button type="button" disabled={undoing === asset.id} aria-busy={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50" title={undoing === asset.id ? commonWords.t('loading') : undefined}>
+                        <button type="button" disabled={undoing === asset.id} aria-busy={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50">
                           {undoing === asset.id ? words('fixedAssetsView.undoing') : words('fixedAssetsView.undoDisposal')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       ) : null}
@@ -394,12 +393,12 @@ columns={[
                         </button>
                       )}
                       {asset.status !== 'disposed' && (asset.transfers || []).length > 0 && (
-                        <button type="button" disabled={undoing === asset.id} aria-busy={undoing === asset.id} onClick={() => void undoMove(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50" title={undoing === asset.id ? commonWords.t('loading') : undefined}>
+                        <button type="button" disabled={undoing === asset.id} aria-busy={undoing === asset.id} onClick={() => void undoMove(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50">
                           {undoing === asset.id ? words('fixedAssetsView.undoing') : words('fixedAssetsView.undoLastMove')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       )}
                       {asset.status !== 'disposed' && (asset.partialDisposals || []).length > 0 && (
-                        <button type="button" disabled={undoing === asset.id} aria-busy={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50" title={undoing === asset.id ? commonWords.t('loading') : undefined}>
+                        <button type="button" disabled={undoing === asset.id} aria-busy={undoing === asset.id} onClick={() => void undoDisposal(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--muted)] link-affordance disabled:opacity-50">
                           {undoing === asset.id ? words('fixedAssetsView.undoing') : words('fixedAssetsView.undoLastPartSold')}<span className="sr-only"> {words('fixedAssetsView.of', { name: asset.name })}</span>
                         </button>
                       )}</>}</div>) }] : [])

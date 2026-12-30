@@ -1066,6 +1066,7 @@
   "plaidRoutes.bankFeedDidMove": "The bank feed did not move on",
   "plaidRoutes.bankKeptChangingWhileReadTry": "The bank kept changing while it was read; try again",
   "plaidRoutes.couldSyncBankFeed": "Could not sync the bank feed",
+  "plaidRoutes.plaidRequestFailed": "Plaid request failed",
   "plaidWebhookRoutes.plaidVerificationKeyLookupFailed": "Plaid verification key lookup failed",
   "plaidWebhookRoutes.webhookVerified": "Webhook not verified",
   "plaidWebhookRoutes.webhookCouldVerified": "Webhook could not be verified",
@@ -3384,6 +3385,7 @@
   "partnerFileUpload.auditHandedIn": "{clientName} handed in a file",
   "agentRoutes.fileTooLargeOrUnreadable": "The file is too large or could not be read. One file may hold up to 4.4 MB",
   "storedFileCheck.sf50PdfTooDeep": "This PDF has too many nested dictionaries to check, so it was refused. Export it again as a plain PDF and re-attach it",
+  "storedFileCheck.sf52SaysAddressNot": "The file address says it is {label} but its contents are not. Export it again and re-attach it",
   "emailInbox.receivedLookupFailed": "Resend answering the received-email lookup failed ({status})",
   "emailInbox.fileDownloadFailed": "Downloading the file from Resend failed ({status})",
   "emailInbox.fileLookupFailed": "Looking up the file at Resend failed ({status})",
@@ -3422,6 +3424,5 @@
   "emailInbox.fileCouldNotBeFetchedNow": "The file could not be fetched from the mail provider just now; try again later",
   "emailInbox.fileCouldNotBeKeptNow": "The file could not be kept just now; try again later",
   "emailInbox.replySendUnconfirmed": "We could not confirm whether that reply was sent. Pressing Send again will not send it twice",
-  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again",
-  "storedFileCheck.sf52SaysAddressNot": "The file address says it is {label} but its contents are not. Export it again and re-attach it"
+  "emailInbox.replySendRefused": "The mail provider refused to send that reply. Edit it and try again"
 }

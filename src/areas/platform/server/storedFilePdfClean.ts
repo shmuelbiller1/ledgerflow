@@ -113,32 +113,10 @@ function isXmlSubtype(name: string | null): boolean {
   return lower === 'text/xml' || lower === 'application/xml';
 }
 
-const PDF_RESOURCE_TYPES = new Set([
-  'Font', 'FontDescriptor', 'XObject', 'ExtGState', 'ColorSpace', 'Pattern', 'Shading', 'Halftone', 'Encoding', 'CMap',
-]);
-const PDF_RESOURCE_SUBTYPES = new Set([
-  'Image', 'Form', 'PS', 'Type1', 'MMType1', 'TrueType', 'Type3', 'Type0', 'CIDFontType0', 'CIDFontType2', 'OpenType',
-]);
-
-/** True only when the dictionary surely describes a font, a picture or another PDF resource. */
-function isPdfResource(context: PDFContext, value: PDFObject | undefined): boolean {
-  const resolved = value instanceof PDFRef ? context.lookup(value) : value;
-  if (!(resolved instanceof PDFDict)) return false;
-  const type = nameOf(resolved, 'Type');
-  if (type && PDF_RESOURCE_TYPES.has(type)) return true;
-  const subtype = nameOf(resolved, 'Subtype');
-  return Boolean(subtype && PDF_RESOURCE_SUBTYPES.has(subtype));
-}
-
 /** A file entry has `/F`-family names or `/Type /Filespec`; it owns embedded files. */
-function isPdfFileEntry(dict: PDFDict, context: PDFContext): boolean {
-  if (nameOf(dict, 'Type') === 'Filespec') return true;
-  const values = ['F', 'UF', 'DOS', 'Mac', 'Unix']
-    .map(key => dict.get(PDFName.of(key)))
-    .filter((value): value is PDFObject => value !== undefined);
-  if (values.length === 0) return false;
-  // A font resource map can name fonts `/F` and `/EF`; those values point at resources, not file names.
-  return !values.every(value => isPdfResource(context, value));
+function isPdfFileEntry(dict: PDFDict): boolean {
+  return nameOf(dict, 'Type') === 'Filespec'
+    || ['F', 'UF', 'DOS', 'Mac', 'Unix'].some(key => dict.get(PDFName.of(key)) !== undefined);
 }
 
 /** True only when an embedded stream holds real XML, not a program that only calls itself XML. */
@@ -615,7 +593,7 @@ function sanitizeContext(context: PDFContext, limits: PdfCleanLimits, started: n
           continue;
         }
       }
-      if (keyName === 'EF' && (isPdfFileEntry(value, context) || (resolved instanceof PDFDict && isPdfFileEntry(resolved, context)))) {
+      if (keyName === 'EF' && (isPdfFileEntry(value) || (resolved instanceof PDFDict && isPdfFileEntry(resolved)))) {
         const ef = resolved instanceof PDFDict ? resolved : null;
         if (ef) {
           let keepsXml = false;

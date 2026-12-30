@@ -1066,6 +1066,7 @@
   "plaidRoutes.bankFeedDidMove": "El flujo bancario no avanzó",
   "plaidRoutes.bankKeptChangingWhileReadTry": "El banco siguió cambiando mientras se leía; inténtalo de nuevo",
   "plaidRoutes.couldSyncBankFeed": "No se pudo sincronizar el flujo bancario",
+  "plaidRoutes.plaidRequestFailed": "Falló la solicitud a Plaid",
   "plaidWebhookRoutes.plaidVerificationKeyLookupFailed": "Falló la búsqueda de la clave de verificación de Plaid",
   "plaidWebhookRoutes.webhookVerified": "Webhook no verificado",
   "plaidWebhookRoutes.webhookCouldVerified": "No se pudo verificar el webhook",
@@ -3384,6 +3385,7 @@
   "partnerFileUpload.auditHandedIn": "{clientName} entregó un archivo",
   "agentRoutes.fileTooLargeOrUnreadable": "El archivo es demasiado grande o no se pudo leer. Un archivo puede contener hasta 4.4 MB",
   "storedFileCheck.sf50PdfTooDeep": "Este PDF tiene demasiados diccionarios anidados para revisarlo, así que se rechazó. Expórtalo de nuevo como PDF simple y vuelve a adjuntarlo",
+  "storedFileCheck.sf52SaysAddressNot": "La dirección del archivo dice que es {label}, pero su contenido no lo es. Expórtalo de nuevo y vuelve a adjuntarlo",
   "emailInbox.receivedLookupFailed": "Resend no respondió a la búsqueda del correo recibido ({status})",
   "emailInbox.fileDownloadFailed": "La descarga del archivo desde Resend falló ({status})",
   "emailInbox.fileLookupFailed": "La búsqueda del archivo en Resend falló ({status})",
@@ -3422,6 +3424,5 @@
   "emailInbox.fileCouldNotBeFetchedNow": "El archivo no se pudo traer del proveedor de correo ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.fileCouldNotBeKeptNow": "El archivo no se pudo guardar ahora mismo; inténtalo de nuevo más tarde",
   "emailInbox.replySendUnconfirmed": "No se pudo confirmar si aquella respuesta se envió. Pulsar Enviar de nuevo no la enviará dos veces",
-  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo",
-  "storedFileCheck.sf52SaysAddressNot": "La dirección del archivo dice que es {label}, pero su contenido no lo es. Expórtalo de nuevo y vuelve a adjuntarlo"
+  "emailInbox.replySendRefused": "El proveedor de correo se negó a enviar esa respuesta. Edítala e inténtalo de nuevo"
 }

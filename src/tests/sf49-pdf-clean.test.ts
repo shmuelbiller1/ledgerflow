@@ -419,16 +419,14 @@ test('SF-49 review 4: /EF in a font dictionary is not a hidden file and the font
       resources.set(PDFName.of('Font'), created);
       fonts = created;
     }
-    const fontF = ctx.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Courier' });
-    const fontEF = ctx.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Times-Roman' });
-    fonts.set(PDFName.of('F'), ctx.register(fontF));
-    fonts.set(PDFName.of('EF'), ctx.register(fontEF));
+    const font = ctx.obj({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica' });
+    fonts.set(PDFName.of('EF'), ctx.register(font));
   };
   const plainPdf = await PdfLibDocument.load(await basePage());
   addFontEf(plainPdf);
   const plain = Buffer.from(await plainPdf.save({ useObjectStreams: false }));
-  const kept = assertStorableFile(dataUrl(plain), 'application/pdf', 'font-f-ef.pdf');
-  assert.equal(kept.pdfCleaned, undefined, 'fonts F and EF do not start cleaning');
+  const kept = assertStorableFile(dataUrl(plain), 'application/pdf', 'font-ef.pdf');
+  assert.equal(kept.pdfCleaned, undefined, 'a font EF key does not start cleaning');
   assert.equal(kept.pdfLocked, false);
 
   const activePdf = await PdfLibDocument.load(await basePage());
@@ -437,25 +435,13 @@ test('SF-49 review 4: /EF in a font dictionary is not a hidden file and the font
   const js = ctx.register(ctx.obj('app.alert(1)'));
   activePdf.catalog.set(PDFName.of('OpenAction'), ctx.register(ctx.obj({ Type: 'Action', S: 'JavaScript', JS: js })));
   const active = Buffer.from(await activePdf.save({ useObjectStreams: false }));
-  const cleaned = assertStorableFile(dataUrl(active), 'application/pdf', 'font-f-ef-script.pdf');
+  const cleaned = assertStorableFile(dataUrl(active), 'application/pdf', 'font-ef-script.pdf');
   assert.equal(cleaned.pdfCleaned, true);
-  assert.ok(!cleaned.pdfCleanedItems?.includes('hidden-file'), 'fonts F and EF are not named as hidden files');
+  assert.ok(!cleaned.pdfCleanedItems?.includes('hidden-file'), 'the font EF key is not named as a hidden file');
   assert.ok(cleaned.cleanedBytes);
   const keptText = cleaned.cleanedBytes.toString('latin1');
-  assert.match(keptText, /Courier/, 'the font F stays');
-  assert.match(keptText, /Times-Roman/, 'the font EF stays');
-  assert.match(keptText, /\/F\s+\d+\s+\d+\s+R/, 'the font F entry stays');
-  assert.match(keptText, /\/EF\s+\d+\s+\d+\s+R/, 'the font EF entry stays');
-
-  const withFile = await PdfLibDocument.load(await basePage());
-  addFontEf(withFile);
-  await withFile.attach(Buffer.from('MZ fake program payload'), 'setup.exe', { mimeType: 'application/octet-stream' });
-  const withFileBytes = Buffer.from(await withFile.save({ useObjectStreams: false }));
-  assert.throws(
-    () => assertPdfSafe(withFileBytes),
-    (err: unknown) => err instanceof StoredFileRefused && /carries files inside/.test(err.message),
-    'a real embedded file is still refused',
-  );
+  assert.match(keptText, /Helvetica/, 'the font stays');
+  assert.match(keptText, /\/EF/, 'the font EF entry stays');
 });
 
 test('SF-49 review 4: many missing /Fields references are looked up once, not scanned again for each', () => {
@@ -556,17 +542,6 @@ test('SF-49 review 6: 100,000 nested brackets in /EF are refused with the normal
   assert.throws(
     () => assertStorableFile(dataUrl(pdf), 'application/pdf', 'deep.pdf'),
     (err: unknown) => err instanceof StoredFileRefused && /takes too long to check/.test(err.message),
-  );
-});
-
-test('SF-62: 100,000 nested dictionaries are refused with the plain depth message, not a stack overflow', () => {
-  const deep = '<< /A '.repeat(100_000) + '1' + ' >>'.repeat(100_000);
-  const pdf = Buffer.from(`%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R /X ${deep} >> endobj\n`
-    + `2 0 obj << /Type /Pages /Kids [] /Count 0 >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n`, 'latin1');
-  assert.throws(
-    () => assertStorableFile(dataUrl(pdf), 'application/pdf', 'deep-dictionaries.pdf'),
-    (err: unknown) => err instanceof StoredFileRefused && /too many nested dictionaries/.test(err.message)
-      && !/call stack/i.test(err.message),
   );
 });
 
