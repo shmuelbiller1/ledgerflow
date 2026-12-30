@@ -12,7 +12,7 @@
 import type { Firestore } from '../db/firestore';
 import { pseudonymiseEmailAddress } from '../../lib/auditHashChain';
 import { writeServerAuditLog } from './auditLogService';
-import { releaseSignUpSlot } from './registrationSlots';
+import { releaseSignUpSlot } from '../../areas/platform/server/registrationSlots';
 import { scheduledPurgeAt as purgeDate } from '../../lib/retention';
 import { forgetPerson } from './conversationStore';
 import type { Runner } from '../db/pg/sql';

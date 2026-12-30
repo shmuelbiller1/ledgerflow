@@ -1,4 +1,4 @@
-import type { Firestore } from '../db/firestore';
+import type { Firestore } from '../../../server/db/firestore';
 
 /** Shared registration counter: admission and the public status read the same number. */
 export const signUpSlotRef = (db: Firestore) => db.collection('admins').doc('registrationSlots');

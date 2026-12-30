@@ -7,7 +7,7 @@ import { globalAdminConfig, invalidateGlobalAdminConfig } from '../server/http/s
 import { registerAuthRoutes, setSignUpProviderForTests, signUpProviderResult, type SignUpProvider } from '../server/routes/authRoutes';
 import { POLICY_VERSION, type PolicyAcceptance } from '../lib/legal/policy';
 import { SerialDb } from './helpers/commandTestUtils';
-import { registrationAccountCount } from '../server/services/registrationSlots';
+import { registrationAccountCount } from '../areas/platform/server/registrationSlots';
 
 type SignUpAnswer = { status: number; body: { user?: { email?: string }; session?: unknown; code?: string; error?: string } };
 

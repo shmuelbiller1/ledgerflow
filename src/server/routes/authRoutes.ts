@@ -16,7 +16,7 @@ import { SharedRateLimiter } from "../middleware/sharedRateLimiter";
 import { listAuthSessions, revokeAuthSession } from "../services/authSessionService";
 import { getWorkspaceMemberSecurity } from "../services/memberSecurityService";
 import { policyAcceptanceRecord, type PolicyAcceptance } from '../../lib/legal/policy';
-import { releaseSignUpSlot, reserveSignUpSlot } from '../services/registrationSlots';
+import { releaseSignUpSlot, reserveSignUpSlot } from '../../areas/platform/server/registrationSlots';
 
 export interface PasswordSignInProviderResult {
   ok: boolean;
