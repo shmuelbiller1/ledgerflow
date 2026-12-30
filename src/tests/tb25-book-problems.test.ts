@@ -16,6 +16,7 @@ const accounts = (): ChartAccount[] => [
   makeChartAccount({ id: 'bank', name: 'Business Checking', type: 'asset', category: 'Cash' }),
   makeChartAccount({ id: 'sales', name: 'Sales', type: 'income' }),
   makeChartAccount({ id: 'supplies', name: 'Office Supplies', type: 'expense' }),
+  makeChartAccount({ id: 'savings', name: 'Personal Savings', type: 'asset', category: 'Cash', subtype: 'savings' }),
 ];
 
 const context = (transactions: Transaction[], dimensions: DimensionDefinition[] = companyAxis): CheckContext => ({
@@ -78,6 +79,27 @@ describe('TB-25: planted book problems', () => {
     assert.equal(item.status, 'blocker');
     assert.match(item.detail, /2026-09-14/);
     assert.match(item.detail, /\$540\.00/);
+    assert.equal(readyToClose(items).ready, false);
+  });
+
+  test('a savings account with a negative balance', () => {
+    const tx = makeTransaction({
+      id: 'sav-1', date: '2026-09-20', description: 'Transfer out', currency: 'USD',
+      lines: [{ accountId: 'savings', amountCents: -1_850_000 }, { accountId: 'supplies', amountCents: 1_850_000 }],
+    });
+    const finding = runDataChecks(context([tx])).find(f => f.checkId === 'negative-savings');
+    assert.ok(finding);
+    assert.equal(finding.record?.id, tx.id);
+    assert.match(finding.title, /Personal Savings/);
+    assert.match(finding.title, /\$18,500\.00/);
+    const he = hebrew('dataChecks.savingsAccountHasNegativeBalance', { account: 'Personal Savings', amount: '$18,500.00' });
+    assert.match(he, /Personal Savings/);
+    assert.match(he, /\$18,500\.00/);
+    const items = checklist([tx]);
+    const item = items.find(i => i.id === 'negative-savings')!;
+    assert.equal(item.status, 'blocker');
+    assert.match(item.detail, /Personal Savings/);
+    assert.match(item.detail, /\$18,500\.00/);
     assert.equal(readyToClose(items).ready, false);
   });
 });

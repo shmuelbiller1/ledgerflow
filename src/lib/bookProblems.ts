@@ -3,6 +3,7 @@
  * Pure: each function reads the records and returns the facts; the callers word them.
  */
 import type { ChartAccount, DimensionDefinition, Transaction } from '../types';
+import { openingDebitCents, resolveAccountRole } from './accountUtils';
 import { plainDimensionName, storedLineDimension } from './dimensionUtils';
 import { isPostable, lineAmount, transactionDate } from './txFilters';
 
@@ -125,5 +126,52 @@ export function duplicateEntryProblems(
         secondDescription: group[1].description || group[1].id,
       };
     });
+}
+
+export interface NegativeSavingsProblem {
+  id: string;
+  accountId: string;
+  accountName: string;
+  cents: number;
+  transactionId?: string;
+}
+
+/** A savings account is money set aside; its balance should not be below zero. */
+export function isSavingsAccount(account: ChartAccount): boolean {
+  if (account.type !== 'asset' && resolveAccountRole(account) !== 'cash') return false;
+  const words = `${account.name || ''} ${account.subtype || ''} ${account.category || ''}`;
+  return /savings?|\u05d7\u05d9\u05e1\u05db\u05d5\u05df|\u05d7\u05e1\u05db\u05d5\u05df|ahorro/i.test(words);
+}
+
+/** Savings accounts whose posted balance through `end` is below zero. */
+export function negativeSavingsProblems(
+  accounts: ChartAccount[] | undefined,
+  transactions: Transaction[],
+  baseCurrency: string,
+  end?: string,
+): NegativeSavingsProblem[] {
+  const savings = (accounts || []).filter(isSavingsAccount);
+  if (savings.length === 0) return [];
+  const balances = new Map(savings.map(account => [account.id, openingDebitCents(account)]));
+  const firstTx = new Map<string, string>();
+  for (const tx of transactions) {
+    if (!isPostable(tx)) continue;
+    const day = transactionDate(tx);
+    if (end && (!day || day > end)) continue;
+    for (const line of tx.lines || []) {
+      if (!balances.has(line.accountId)) continue;
+      balances.set(line.accountId, (balances.get(line.accountId) || 0) + lineAmount(line, tx, baseCurrency));
+      if (!firstTx.has(line.accountId)) firstTx.set(line.accountId, tx.id);
+    }
+  }
+  return savings
+    .filter(account => (balances.get(account.id) || 0) < 0)
+    .map(account => ({
+      id: `negative-savings-${account.id}`,
+      accountId: account.id,
+      accountName: account.name || account.id,
+      cents: balances.get(account.id) || 0,
+      transactionId: firstTx.get(account.id),
+    }));
 }
 

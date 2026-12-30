@@ -282,5 +282,12 @@
   "dataChecks.sameDateAmountAccountsEntries": "Asientos idénticos con la misma fecha, importe y cuentas",
   "dataChecks.checkOneDeleteVoidOther": "Revisa ambos asientos; si uno no es una repetición deliberada, elimínalo o anúlalo.",
   "dataChecks.identicalEntriesSameDateAmountAccounts": "Asientos idénticos el {date} por {amount} usan las mismas cuentas ({accounts})",
-  "dataChecks.entriesSameDateAmountAccounts": "\"{first}\" y \"{second}\" tienen la misma fecha, importe y cuentas. Si uno no es una repetición deliberada, elimínalo o anúlalo."
+  "dataChecks.entriesSameDateAmountAccounts": "\"{first}\" y \"{second}\" tienen la misma fecha, importe y cuentas. Si uno no es una repetición deliberada, elimínalo o anúlalo.",
+  "closeChecklist.negativeSavingsAccounts": "Cuentas de ahorro por debajo de cero",
+  "closeChecklist.noNegativeSavings": "Ninguna cuenta de ahorro está por debajo de cero.",
+  "closeChecklist.negativeSavingsThrough": "La cuenta de ahorro \"{account}\" tiene un saldo negativo de {amount} hasta el {end}. Busca el asiento antes de cerrar.",
+  "dataChecks.savingsAccountsNegativeBalance": "Cuentas de ahorro con saldo negativo",
+  "dataChecks.findEntriesOpeningMakeSavingsNegative": "Busca los asientos o el saldo inicial que dejan la cuenta de ahorro en negativo y corrígelos.",
+  "dataChecks.savingsAccountHasNegativeBalance": "La cuenta de ahorro \"{account}\" tiene un saldo negativo de {amount}",
+  "dataChecks.balanceBelowZeroCheckEntries": "Su saldo está por debajo de cero en {amount}. Revisa los asientos y el saldo inicial de esta cuenta."
 }

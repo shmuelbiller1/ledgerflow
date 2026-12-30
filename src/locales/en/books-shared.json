@@ -282,5 +282,12 @@
   "dataChecks.sameDateAmountAccountsEntries": "Identical entries with the same date, amount and accounts",
   "dataChecks.checkOneDeleteVoidOther": "Check both entries; if one is not a deliberate repeat, delete or void it.",
   "dataChecks.identicalEntriesSameDateAmountAccounts": "Identical entries on {date} for {amount} use the same accounts ({accounts})",
-  "dataChecks.entriesSameDateAmountAccounts": "\"{first}\" and \"{second}\" have the same date, amount and accounts. If one is not a deliberate repeat, delete or void it."
+  "dataChecks.entriesSameDateAmountAccounts": "\"{first}\" and \"{second}\" have the same date, amount and accounts. If one is not a deliberate repeat, delete or void it.",
+  "closeChecklist.negativeSavingsAccounts": "Savings accounts below zero",
+  "closeChecklist.noNegativeSavings": "No savings account is below zero.",
+  "closeChecklist.negativeSavingsThrough": "Savings account \"{account}\" has a negative balance of {amount} through {end}. Find the entry before closing.",
+  "dataChecks.savingsAccountsNegativeBalance": "Savings accounts with a negative balance",
+  "dataChecks.findEntriesOpeningMakeSavingsNegative": "Find the entries or opening balance that make the savings account negative and correct them.",
+  "dataChecks.savingsAccountHasNegativeBalance": "Savings account \"{account}\" has a negative balance of {amount}",
+  "dataChecks.balanceBelowZeroCheckEntries": "Its balance is below zero by {amount}. Check the entries and opening balance on this account."
 }

@@ -15,7 +15,7 @@ import { openDueDay } from '../areas/sales/domain/heldBack';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
 import { booksShared } from '../locales/areas/books-shared';
-import { companyOutOfBalanceProblems, duplicateEntryProblems } from './bookProblems';
+import { companyOutOfBalanceProblems, duplicateEntryProblems, negativeSavingsProblems } from './bookProblems';
 
 export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'drafts', get title() { return booksShared.t('closeChecklist.draftsDatedMonth'); } },
@@ -23,6 +23,7 @@ export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'reconcile', get title() { return booksShared.t('closeChecklist.bankLinesMatched'); } },
   { id: 'trial-balance', get title() { return booksShared.t('closeChecklist.trialBalanceBalances'); } },
   { id: 'duplicate-entry', get title() { return booksShared.t('closeChecklist.identicalEntries'); } },
+  { id: 'negative-savings', get title() { return booksShared.t('closeChecklist.negativeSavingsAccounts'); } },
   { id: 'anomalies', get title() { return booksShared.t('closeChecklist.flaggedTransactionsReviewed'); } },
   { id: 'aging', get title() { return booksShared.t('closeChecklist.oldReceivablesPayablesReviewed'); } },
   { id: 'depreciation', get title() { return booksShared.t('closeChecklist.depreciationPosted'); } },
@@ -102,7 +103,7 @@ export const closeRecord = (collection: string, record: unknown): CloseRecord =>
 const MISMATCHED = { invoice: 'invoices', bill: 'bills', 'credit-note': 'creditNotes', 'vendor-credit': 'vendorCredits' } as const;
 
 /** The records that keep each item from being done: the checklist counts these, and an app or Flo is told which they are. */
-export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | 'duplicate-entry' | CloseAgreement['id']>, CloseRecord[]> {
+export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | 'duplicate-entry' | 'negative-savings' | CloseAgreement['id']>, CloseRecord[]> {
   const { month } = input;
   const end = monthEnd(month);
   const drafts = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['journalEntries', input.journalEntries || []]] as const)
@@ -137,6 +138,7 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
   }
   const companyProblems = companyOutOfBalanceProblems(input.transactions, input.dimensions, input.baseCurrency, end);
   const duplicateProblems = duplicateEntryProblems(input.transactions, input.accounts, input.baseCurrency, end);
+  const savingsProblems = negativeSavingsProblems(input.accounts, input.transactions, input.baseCurrency, end);
   const trialCount = (balance === 0 ? 0 : 1) + companyProblems.length;
   const trialDetail = [
     ...(balance === 0 ? [] : [booksShared.t('closeChecklist.outBalanceCentsThroughEnd', { balance: formatMoney(balance, input.baseCurrency) })]),
@@ -165,6 +167,11 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
           date: problem.date, amount: formatMoney(problem.amountCents, input.baseCurrency), accounts: problem.accountNames.join(', '),
         }),
       })).join(' ') : booksShared.t('closeChecklist.noIdenticalEntriesFound') },
+    { id: 'negative-savings', title: title('negative-savings'), count: savingsProblems.length,
+      status: savingsProblems.length ? 'blocker' : 'done',
+      detail: savingsProblems.length ? savingsProblems.map(problem => booksShared.t('closeChecklist.negativeSavingsThrough', {
+        account: problem.accountName, amount: formatMoney(Math.abs(problem.cents), input.baseCurrency), end,
+      })).join(' ') : booksShared.t('closeChecklist.noNegativeSavings') },
     { id: 'anomalies', title: title('anomalies'), count: flagged,
       status: flagged ? 'attention' : 'done',
       detail: flagged ? (flagged === 1 ? booksShared.t('closeChecklist.1FlaggedTransactionReview') : booksShared.t('closeChecklist.flaggedTransactionsReview', { flagged })) : booksShared.t('closeChecklist.noFlaggedTransactions') },

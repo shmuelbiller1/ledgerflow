@@ -23,7 +23,7 @@ import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
 import { amountMoved } from './openParts';
 import { booksShared } from '../locales/areas/books-shared';
-import { companyOutOfBalanceProblems, duplicateEntryProblems } from './bookProblems';
+import { companyOutOfBalanceProblems, duplicateEntryProblems, negativeSavingsProblems } from './bookProblems';
 
 export { RECORD_TABS } from './recordLinks';
 export type { RecordType } from './recordLinks';
@@ -642,6 +642,20 @@ export const DATA_CHECKS: DataCheck[] = [
       }),
       record: { type: 'transaction' as const, id: problem.transactionIds[1] || problem.transactionIds[0] },
     })),
+  },
+  {
+    id: 'negative-savings',
+    get label() { return booksShared.t('dataChecks.savingsAccountsNegativeBalance'); },
+    get remedy() { return booksShared.t('dataChecks.findEntriesOpeningMakeSavingsNegative'); },
+    run: ({ accounts, transactions, baseCurrency }) => negativeSavingsProblems(accounts, transactions, baseCurrency).map(problem => {
+      const amount = formatCurrency(Math.abs(problem.cents), baseCurrency);
+      return {
+        id: problem.id, checkId: 'negative-savings', severity: 'high' as const,
+        title: booksShared.t('dataChecks.savingsAccountHasNegativeBalance', { account: problem.accountName, amount }),
+        description: booksShared.t('dataChecks.balanceBelowZeroCheckEntries', { amount }),
+        record: problem.transactionId ? { type: 'transaction' as const, id: problem.transactionId } : undefined,
+      };
+    }),
   },
 ];
 

@@ -282,5 +282,12 @@
   "dataChecks.sameDateAmountAccountsEntries": "תנועות זהות באותו תאריך, סכום וחשבונות",
   "dataChecks.checkOneDeleteVoidOther": "בדקו את שתי התנועות; אם אחת מהן אינה חזרה מכוונת, מחקו או בטלו אותה.",
   "dataChecks.identicalEntriesSameDateAmountAccounts": "תנועות זהות ב־{date} בסך {amount} משתמשות באותם חשבונות ({accounts})",
-  "dataChecks.entriesSameDateAmountAccounts": "\"{first}\" ו־\"{second}\" באותו תאריך, אותו סכום ואותם חשבונות. אם אחת מהן אינה חזרה מכוונת, מחקו או בטלו אותה."
+  "dataChecks.entriesSameDateAmountAccounts": "\"{first}\" ו־\"{second}\" באותו תאריך, אותו סכום ואותם חשבונות. אם אחת מהן אינה חזרה מכוונת, מחקו או בטלו אותה.",
+  "closeChecklist.negativeSavingsAccounts": "חשבונות חיסכון מתחת לאפס",
+  "closeChecklist.noNegativeSavings": "אף חשבון חיסכון אינו מתחת לאפס.",
+  "closeChecklist.negativeSavingsThrough": "לחשבון החיסכון \"{account}\" יש יתרה שלילית של {amount} נכון ל־{end}. מצאו את התנועה לפני הסגירה.",
+  "dataChecks.savingsAccountsNegativeBalance": "חשבונות חיסכון עם יתרה שלילית",
+  "dataChecks.findEntriesOpeningMakeSavingsNegative": "מצאו את התנועות או יתרת הפתיחה שגורמות לחשבון החיסכון להיות שלילי ותקנו אותן.",
+  "dataChecks.savingsAccountHasNegativeBalance": "לחשבון החיסכון \"{account}\" יש יתרה שלילית של {amount}",
+  "dataChecks.balanceBelowZeroCheckEntries": "היתרה שלו נמוכה מאפס ב־{amount}. בדקו את התנועות ואת יתרת הפתיחה בחשבון."
 }
