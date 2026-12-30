@@ -44,6 +44,7 @@
   "registeredOperationalReports.account": "Cuenta",
   "registeredOperationalReports.description": "Descripción",
   "registeredOperationalReports.reference": "Referencia",
+  "registeredOperationalReports.openingBalance": "Saldo inicial",
   "registeredOperationalReports.debit": "Debe",
   "registeredOperationalReports.credit": "Haber",
   "registeredOperationalReports.runningBalance": "Saldo acumulado",

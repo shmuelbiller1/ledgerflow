@@ -361,7 +361,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
 
   surface.get('/setup', async (req, res) => {
     const context = agentGrantContext(req);
-    const result = await runPartnerOperation(db, context, 'setup.prepare', async () => ({ ...await readSetupState(db, context.workspaceId), instructions: SETUP_INSTRUCTIONS }));
+    const result = await runPartnerOperation(db, context, 'setup.prepare', async () => ({ ...await readSetupState(db, context.workspaceId, { grantId: context.grant.id, clientName: context.client.name }), instructions: SETUP_INSTRUCTIONS }));
     res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
@@ -370,16 +370,17 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     sampleLines: setupSampleLinesSchema,
     oldAccounts: setupOldAccountsSchema,
     keep: z.boolean().optional(),
+    pendingId: z.string().trim().min(1).max(200).optional(),
   }).strict();
   surface.post('/setup', async (req, res) => {
     const context = agentGrantContext(req);
     const parsed = setupBody.safeParse(req.body ?? {});
     if (!parsed.success) throw new AgentGrantRefused('Send a setup plan in the plan shape', 400, 'INVALID_INPUT', parsed.error.issues);
-    const { plan, sampleLines = [], oldAccounts = [], keep } = parsed.data;
+    const { plan, sampleLines = [], oldAccounts = [], keep, pendingId } = parsed.data;
     const result = await runPartnerOperation(db, context, 'setup.prepare', async () => {
       const preview = setupPlanPreviewShape(plan, sampleLines, oldAccounts as OldAccount[]);
       if (!preview.ready || keep === false) return { ready: preview.ready, problems: preview.problems, preview, pending: false };
-      const pending = await preparePendingSetupPlan(db, { workspaceId: context.workspaceId, uid: context.personId, clientName: context.client.name, plan, sampleLines: [...sampleLines], oldAccounts: oldAccounts as OldAccount[] });
+      const pending = await preparePendingSetupPlan(db, { workspaceId: context.workspaceId, uid: context.personId, clientName: context.client.name, grantId: context.grant.id, ...(pendingId ? { pendingId } : {}), plan, sampleLines: [...sampleLines], oldAccounts: oldAccounts as OldAccount[] });
       return { ready: true, ...pending };
     });
     res.status(result.pending ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });

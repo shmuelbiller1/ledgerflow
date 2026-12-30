@@ -44,6 +44,7 @@
   "registeredOperationalReports.account": "חשבון",
   "registeredOperationalReports.description": "תיאור",
   "registeredOperationalReports.reference": "אסמכתא",
+  "registeredOperationalReports.openingBalance": "יתרת פתיחה",
   "registeredOperationalReports.debit": "חובה",
   "registeredOperationalReports.credit": "זכות",
   "registeredOperationalReports.runningBalance": "יתרה מצטברת",

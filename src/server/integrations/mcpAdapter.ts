@@ -144,6 +144,7 @@ const setupPrepareInput = z.object({
   sampleLines: setupSampleLinesSchema,
   oldAccounts: setupOldAccountsSchema,
   keep: z.boolean().optional(),
+  pendingId: z.string().trim().min(1).max(200).optional().describe('The id of the waiting plan whose answers you read, to replace that same pending setup with the new plan.'),
 }).strict();
 
 const BOOK_READ_TOOLS: ReadonlyArray<{ name: string; read: PartnerBookRead; description: string }> = [
@@ -250,12 +251,12 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
   });
   if (allowed('setup.prepare')) tools.push({
     name: 'ledgerflow_setup_read',
-    description: 'Read first when these books are not set up yet or the business is changing. Returns the one setup instruction text (the same one the setup window and Flo use), what is already set up, what is missing, and any plan waiting for a person. Uses no AI credits and never saves by itself.',
+    description: 'Read first when these books are not set up yet or the business is changing. Returns the one setup instruction text (the same one the setup window and Flo use), what is already set up, what is missing, and any plan waiting for a person, with its questions and any answers the person sent back to this connection. When answers wait on a pending plan, write a new plan that uses them and send it with that pendingId. Uses no AI credits and never saves by itself.',
     inputSchema: { type: 'object', additionalProperties: false, properties: {} },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, {
     name: 'ledgerflow_setup_prepare',
-    description: 'Check and try a setup plan you wrote yourself from the setup instructions: returns problems in words you can act on, where real or usual lines would go, and one small report cut by the new labels. With keep true (the default when there are no problems) the plan waits for an owner or accountant to approve it: this tool never saves a setup by itself and uses no AI credits. Send the same plan again with the same keep after fixing problems.',
+    description: 'Check and try a setup plan you wrote yourself from the setup instructions: returns problems in words you can act on, where real or usual lines would go, and one small report cut by the new labels. With keep true (the default when there are no problems) the plan waits for an owner or accountant to approve it: this tool never saves a setup by itself and uses no AI credits. Send the same plan again with the same keep after fixing problems. To replace the waiting plan whose questions the person answered, send the new plan with pendingId: one prepare call returns the same setup id.',
     inputSchema: toolSchema(setupPrepareInput),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   });
@@ -339,17 +340,17 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
       return { status: 'success', ...result, correlationId };
     }
     case 'ledgerflow_setup_read': {
-      const result = await runPartnerOperation(db, context, 'setup.prepare', async () => ({ ...await readSetupState(db, context.workspaceId), instructions: SETUP_INSTRUCTIONS }), { now });
+      const result = await runPartnerOperation(db, context, 'setup.prepare', async () => ({ ...await readSetupState(db, context.workspaceId, { grantId: context.grant.id, clientName: context.client.name }), instructions: SETUP_INSTRUCTIONS }), { now });
       return { status: 'success', ...result, correlationId };
     }
     case 'ledgerflow_setup_prepare': {
       const parsed = setupPrepareInput.safeParse(args);
       if (!parsed.success) throw new AgentGrantRefused('Send a setup plan in the plan shape', 400, 'INVALID_INPUT', parsed.error.issues);
-      const { plan, sampleLines = [], oldAccounts = [], keep } = parsed.data;
+      const { plan, sampleLines = [], oldAccounts = [], keep, pendingId } = parsed.data;
       const result = await runPartnerOperation(db, context, 'setup.prepare', async () => {
         const preview = setupPlanPreviewShape(plan, sampleLines, oldAccounts as OldAccount[]);
         if (!preview.ready || keep === false) return { ready: preview.ready, problems: preview.problems, preview, pending: false };
-        const pending = await preparePendingSetupPlan(db, { workspaceId: context.workspaceId, uid: context.personId, clientName: context.client.name, plan, sampleLines: [...sampleLines], oldAccounts: oldAccounts as OldAccount[] });
+        const pending = await preparePendingSetupPlan(db, { workspaceId: context.workspaceId, uid: context.personId, clientName: context.client.name, grantId: context.grant.id, ...(pendingId ? { pendingId } : {}), plan, sampleLines: [...sampleLines], oldAccounts: oldAccounts as OldAccount[] });
         return { ready: true, ...pending };
       }, { now });
       return { status: 'success', ...result, correlationId };

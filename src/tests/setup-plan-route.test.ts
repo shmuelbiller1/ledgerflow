@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { SETUP_AI_CREDITS } from '../lib/aiCredits';
 import { Firestore } from '../server/db/firestore';
 import type { ModelClient } from '../server/services/assistantTurn';
+import type { SetupPlan } from '../lib/setupPlan';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 const plan = { business: { currency: 'USD' }, labels: [], accounts: [{ code: '1', name: 'Customers', type: 'asset', kind: 'receivable' }, { code: '2', name: 'Suppliers', type: 'liability', kind: 'payable' }], oldAccounts: [], rules: [], owners: [], whatGoesWhere: [], questions: [] };
@@ -64,6 +65,28 @@ describe('setup plan route (PostgreSQL)', { skip: !url && 'LF_TEST_DATABASE_URL 
     assert.equal(got.body.creditsLeft, Math.floor(SETUP_AI_CREDITS - row.aiCredits));
     assert.doesNotMatch(JSON.stringify(row), /Two shops/, 'the story is not kept');
     assert.equal((await live.pool.query('select 1 from public."chartAccounts" where workspace_id = $1', [one])).rows.length, 0);
+  });
+  test('review answers for a connected-AI pending plan are stored without a model call or AI credit', async () => {
+    const { preparePendingSetupPlan } = await import('../areas/setup/server/setupPlanSave');
+    const waitingPlan = { ...plan, questions: [{ ask: 'Who owns the stand?', assumed: 'You do' }] } as unknown as SetupPlan;
+    const waiting = await preparePendingSetupPlan(live, { workspaceId: one, uid: owner, clientName: 'Outside AI', grantId: 'grant-ui', plan: waitingPlan });
+    const asked = calls, traces = (await rows()).length;
+    const sendAnswer = (uid: string, headers: Record<string, string> = {}) => fetch(`${base}/${one}/setup-plan/pending/${waiting.id}/answers`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': uid, ...headers },
+      body: JSON.stringify({ answers: [{ ask: 'Who owns the stand?', answer: 'My sister' }] }),
+    });
+    const refusedRole = await sendAnswer(keeper);
+    assert.equal(refusedRole.status, 403); assert.equal((await refusedRole.json() as { code?: string }).code, 'ROLE_REQUIRED');
+    const refusedKey = await sendAnswer(owner, { 'x-test-key': '1' });
+    assert.equal(refusedKey.status, 403); assert.equal((await refusedKey.json() as { code?: string }).code, 'PERSON_ONLY');
+    const got = await sendAnswer(owner);
+    assert.equal(got.status, 200);
+    assert.equal((await got.json() as { id?: string }).id, waiting.id);
+    assert.equal(calls, asked, 'no model call');
+    assert.equal((await rows()).length, traces, 'no AI credit trace');
+    const stored = (await live.collection('setupPlanSaves').doc(one).get()).data() as { pending?: Array<{ id: string; answers?: unknown }> };
+    assert.deepEqual(stored.pending?.find(p => p.id === waiting.id)?.answers, [{ ask: 'Who owns the stand?', answer: 'My sister' }]);
+    await live.collection('setupPlanSaves').doc(one).delete();
   });
   test('no usable answer or a failed call charges nothing', async () => {
     const left = (await send(one, owner)).body.creditsLeft;
