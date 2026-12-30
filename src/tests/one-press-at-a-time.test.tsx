@@ -7,7 +7,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { useOneAtATime } from '../hooks/useOneAtATime';
 import { TransactionGridToolbar } from '../components/ledger/TransactionGridToolbar';
 import type { TransactionGridModel } from '../components/ledger/TransactionGrid';
@@ -51,7 +51,7 @@ describe('Journal bulk buttons', () => {
   afterEach(() => { cleanup(); globalThis.fetch = realFetch; });
 
   const entries = [makeTransaction({ id: 'a' }), makeTransaction({ id: 'b' })];
-  function model(bulkBusy: boolean, pressed: string[]): TransactionGridModel {
+  function model(bulkBusy: boolean, pressed: string[], handleBulkUpdate?: (updates: Record<string, unknown>) => Promise<boolean> | void): TransactionGridModel {
     const concrete: Record<string, unknown> = {
       bulkBusy,
       selectedIds: new Set(['a', 'b']),
@@ -63,23 +63,45 @@ describe('Journal bulk buttons', () => {
       searchTerm: '',
       viewMode: 'grid',
       formId: 'bulk-test',
-      handleBulkUpdate: (updates: Record<string, unknown>) => { pressed.push(JSON.stringify(updates)); },
+      handleBulkUpdate: handleBulkUpdate ?? ((updates: Record<string, unknown>) => { pressed.push(JSON.stringify(updates)); }),
     };
     return new Proxy(concrete, { get: (target, key) => (key in target ? target[key as string] : () => {}) }) as unknown as TransactionGridModel;
   }
   const bulkButtons = ['Lock', 'Unlock', 'Approve', 'Flag', 'Void'];
 
-  test('while a bulk save runs its buttons are disabled; once it ends they work', () => {
+  test('a deferred Lock shows only Lock as saving; Approve stays Approve until it is the active action', async () => {
     const pressed: string[] = [];
-    const { rerender } = render(<TransactionGridToolbar model={model(true, pressed)} />);
-    for (const name of bulkButtons) assert.equal((screen.getByRole('button', { name }) as HTMLButtonElement).disabled, true, `${name} is disabled while saving`);
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    assert.deepEqual(pressed, []);
-
-    rerender(<TransactionGridToolbar model={model(false, pressed)} />);
+    const pending: Array<(saved: boolean) => void> = [];
+    const handle = (updates: Record<string, unknown>) => {
+      pressed.push(JSON.stringify(updates));
+      return new Promise<boolean>(resolve => { pending.push(resolve); });
+    };
+    render(<TransactionGridToolbar model={model(false, pressed, handle)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Lock' }));
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Saving…' })));
+    const lockSaving = screen.getByRole('button', { name: 'Saving…' });
+    assert.equal(lockSaving.getAttribute('aria-busy'), 'true');
+    const approveWaiting = screen.getByRole('button', { name: 'Approve' });
+    assert.equal(approveWaiting.getAttribute('aria-busy'), null, 'Approve is disabled but is not the operation running');
+    for (const name of ['Saving…', 'Approve', 'Unlock', 'Flag', 'Void']) {
+      for (const button of screen.getAllByRole('button', { name })) assert.equal((button as HTMLButtonElement).disabled, true, 'all bulk buttons share the disabling guard');
+    }
+    fireEvent.click(approveWaiting);
+    assert.deepEqual(pressed, [JSON.stringify({ isLocked: true })]);
+    await act(async () => { pending.shift()!(true); });
+    await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Lock' }).getAttribute('aria-busy'), null));
     for (const name of bulkButtons) assert.equal((screen.getByRole('button', { name }) as HTMLButtonElement).disabled, false);
+
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
-    assert.deepEqual(pressed, [JSON.stringify({ status: 'approved' })]);
+    await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Approving…' })));
+    const approveSaving = screen.getByRole('button', { name: 'Approving…' });
+    assert.equal(approveSaving.getAttribute('aria-busy'), 'true');
+    const lockWaiting = screen.getByRole('button', { name: 'Lock' });
+    assert.equal(lockWaiting.getAttribute('aria-busy'), null, 'Lock keeps its own label while Approve runs');
+    assert.equal(lockWaiting.textContent, 'Lock');
+    await act(async () => { pending.shift()!(true); });
+    await waitFor(() => assert.equal(screen.getByRole('button', { name: 'Approve' }).getAttribute('aria-busy'), null));
+    assert.deepEqual(pressed, [JSON.stringify({ isLocked: true }), JSON.stringify({ status: 'approved' })]);
   });
 
   const withLabels = () => useAuthStore.setState({ currentWorkspaceId: 'component-workspace', workspaces: [{ id: 'component-workspace', name: 'W', dimensions: [{ id: 'category', name: 'Category' }, { id: 'property', name: 'Property' }] }] as never });

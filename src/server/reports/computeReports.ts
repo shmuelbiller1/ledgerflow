@@ -499,7 +499,7 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
             transactionId: tx.id || '',
             date: tx.date || '',
             description: tx.description || '',
-            reference: line.description || '',
+            reference: (tx.reference || '').trim() || line.description || '',
             debitCents,
             creditCents,
             runningBalanceCents,
