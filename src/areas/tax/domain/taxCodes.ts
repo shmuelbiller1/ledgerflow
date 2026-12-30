@@ -322,7 +322,9 @@ export function computeTaxReturn(input: {
         reverseChargeCents += owed;
         if (doc.taxIsCost) costCents += owed;
       }
-      if (purchase && doc.taxIsCost) costCents += docTax;
+      // only treatments whose document tax enters `inputTax` below can have that tax taken back out as cost;
+      // exempt, out-of-scope and reverse-charge document tax is outside the input-tax sum already
+      if (purchase && doc.taxIsCost && (treatment === 'standard' || treatment === 'zero_rated')) costCents += docTax;
       documentCount++;
     }
   };

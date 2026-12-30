@@ -341,6 +341,7 @@ export const taxSummaryReport = defineReport({
           documentCount: item.documentCount,
           taxableBaseCents: item.taxableBaseCents,
           taxCents: item.signedTaxCents,
+          claimableTaxCents: item.signedClaimableTaxCents,
         },
       })),
       totals: { direction: 'Net Tax Liability', taxName: '', documentCount: totalDocs, taxableBaseCents: null, taxCents: netTaxLiabilityCents },

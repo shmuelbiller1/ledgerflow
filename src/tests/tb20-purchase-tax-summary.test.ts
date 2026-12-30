@@ -18,6 +18,7 @@ import type { Firestore } from '../server/db/firestore';
 import { executeRegisteredReport } from '../server/services/registeredReportsService';
 import { computeWorkspaceTaxReturn } from '../areas/tax/server/taxReturnService';
 import { buildTaxReturn, taxByRate, type TaxableDocument } from '../lib/taxReturnDocs';
+import { shapeAgentToolResult } from '../server/services/assistantFieldPolicy';
 
 const US = { taxProfiles: { books: { place: { country: 'US', state: 'OH' }, registrations: [{ kind: 'sales_tax', number: '1', place: { country: 'US', state: 'OH' }, filing: 'quarterly' }] } } };
 const VAT = { taxProfiles: { books: { place: { country: 'IE' }, registrations: [{ kind: 'vat', number: 'IE1', place: { country: 'IE' }, filing: 'bimonthly' }] } } };
@@ -42,6 +43,29 @@ describe('TB-20: purchase tax in the tax summary', () => {
     assert.deepEqual(['4', '5', '7'].map(key => box(ret.boxes, key)), [400, -400, 5_000]);
     const rates = taxByRate({ invoices: [], bills: [billDoc], claimable: () => true, ...period });
     assert.deepEqual(rates.map(r => [r.purchasesNetCents, r.purchasesTaxCents, r.purchasesTaxInCostCents ?? 0, r.netTaxCents]), [[5_000, 400, 0, -400]]);
+  });
+
+  test('non-claimable tax on an exempt, out-of-scope or reverse-charge bill never becomes negative input tax', () => {
+    for (const treatment of ['exempt', 'out_of_scope'] as const) {
+      const doc = { ...billDoc, taxTreatment: treatment } as TaxableDocument;
+      const ret = buildTaxReturn({ invoices: [], bills: [doc], claimable: () => false, ...period });
+      assert.deepEqual(['4', '5'].map(key => box(ret.boxes, key)), [0, 0], `${treatment} purchase tax is not reclaimable and not taken off twice`);
+    }
+    const reverse = { ...billDoc, taxTreatment: 'reverse_charge', selfAssessedTaxCents: 400 } as TaxableDocument;
+    const ret = buildTaxReturn({ invoices: [], bills: [reverse], claimable: () => false, ...period });
+    assert.deepEqual(['2', '4', '5'].map(key => box(ret.boxes, key)), [400, 0, 400], 'reverse-charge tax the buyer owes stays owed and is not reclaimed');
+  });
+
+  test('Flo per-tax rows separate tax charged from tax that adds to tax owed', () => {
+    const body = {
+      rows: [
+        { cells: { direction: 'Input Tax (Purchases)', taxName: 'Ohio 8%', documentCount: 1, taxableBaseCents: 5_000, taxCents: -400, claimableTaxCents: 0 } },
+        { cells: { direction: 'Input Tax (Purchases)', taxName: 'VAT 20%', documentCount: 1, taxableBaseCents: 5_000, taxCents: -400, claimableTaxCents: -400 } },
+      ],
+      metadata: { outputTaxCents: 800, inputTaxCents: 800, recoverableInputTaxCents: 400, inputTaxInCostCents: 400, netTaxLiabilityCents: 400 },
+    };
+    const shaped = shapeAgentToolResult('run_report', body, 'registry/tax-summary') as { taxes: Array<Record<string, unknown>> };
+    assert.deepEqual(shaped.taxes.map(t => [t.addsToTaxOwedCents, t.taxChargedCents, t.claimableTaxCents]), [[0, -400, 0], [-400, -400, -400]]);
   });
 });
 
