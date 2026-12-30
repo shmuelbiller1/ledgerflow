@@ -197,6 +197,10 @@ export const workspaceSettingsCommand: CommandDefinition<typeof workspaceSetting
       } else if (key === 'invoiceSettings') {
         const stored = (before.invoiceSettings ?? {}) as Record<string, unknown>;
         patch[key] = { ...stored, ...(value as Record<string, unknown>) };
+        // screens read the flat fields: a value sent only inside the map is saved there too
+        for (const [name, nested] of Object.entries(value as Record<string, unknown>)) {
+          if ((input as Record<string, unknown>)[name] === undefined) patch[name] = nested;
+        }
       } else {
         patch[key] = key === 'currency' ? String(value).toUpperCase() : value;
       }

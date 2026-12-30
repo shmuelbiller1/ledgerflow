@@ -74,6 +74,7 @@ test('invoice settings save through workspace.settings and read back; nested fie
   const merged = await run(workspaceSettingsInput.parse({ invoiceSettings: { defaultNotes: 'Pay on receipt.' } }), db);
   assert.equal(merged.ok, true, !merged.ok ? merged.message : '');
   assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.invoiceSettings, { invoicePrefix: 'ACME-2027-', defaultNotes: 'Pay on receipt.' });
+  assert.equal(db.read(`workspaces/${workspaceId}`)?.defaultNotes, 'Pay on receipt.', 'the field screens read follows a nested-only change');
 
   assert.equal(workspaceSettingsInput.safeParse({ invoicePrefix: 'x'.repeat(21) }).success, false);
   assert.equal(workspaceSettingsInput.safeParse({ defaultNotes: 'x'.repeat(501) }).success, false);
