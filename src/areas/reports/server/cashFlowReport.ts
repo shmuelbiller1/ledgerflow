@@ -3,6 +3,8 @@ import { isPostable, lineAmount, isTransactionInDateRange } from "../../../lib/t
 import { isUndepositedFundsAccount, resolveAccountRole } from "../../../lib/accountUtils";
 import type { Transaction, ChartAccount, TransactionLine } from "../../../types";
 import { isUnexplainedCashLine, markUnexplainedCashLine, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../../lib/labelExpression";
+import { accountLabel, accountText, CATEGORY_LABEL, type CashFlowCategoryLine, type CashFlowLine, type CashFlowLineCategory, type CashFlowSectionKey, type CashFlowSectionResult } from '../domain/cashFlow';
+export type { CashFlowCategoryLine, CashFlowLine, CashFlowLineCategory, CashFlowSectionKey, CashFlowSectionResult };
 
 /** Bank and cash accounts for the cash flow statement, including money received but not yet deposited. */
 export function isCashFlowCashAccount(acc: ChartAccount): boolean {
@@ -54,54 +56,6 @@ const FINANCING_LIABILITY = /long[- ]?term|loan|mortgage|note[s]? payable|bond|d
 const FIXED_ASSET_ACCOUNT = /fixed|equipment|property|vehicle|machinery|furniture|building|land|depreciation/;
 const DIVIDEND_ACCOUNT = /dividend/;
 
-/** Where the other side of a cash entry belongs: equity and long-term debt are financing, fixed
- * assets and investments investing, everything else (income, costs, receivables, payables,
- * inventory, tax, short-term balances) operating. */
-export type CashFlowSectionKey = 'operating' | 'investing' | 'financing';
-export type CashFlowLineCategory =
-  | 'fixed-asset-purchases' | 'fixed-asset-sales' | 'other-investing'
-  | 'owner-contributions' | 'owner-drawings' | 'loan-received' | 'loan-repayments' | 'dividends'
-  | 'operating';
-export interface CashFlowLine {
-  transactionId: string;
-  date: string;
-  description: string;
-  amount: number;
-  section: CashFlowSectionKey;
-  category: CashFlowLineCategory;
-  labelKey: string;
-  accountName?: string;
-  /** the cash line could not be placed from its counterpart, so it is shown under operating and marked */
-  unplaced?: boolean;
-  unplacedReason?: 'no-counterpart' | 'unknown-account' | 'residual';
-}
-export interface CashFlowCategoryLine {
-  key: CashFlowLineCategory;
-  labelKey: string;
-  amount: number;
-  lines: CashFlowLine[];
-}
-export interface CashFlowSectionResult {
-  total: number;
-  inflow: number;
-  outflow: number;
-  items: { name: string; amount: number }[];
-  lines: CashFlowLine[];
-  categories: CashFlowCategoryLine[];
-}
-const CATEGORY_LABEL: Record<CashFlowLineCategory, string> = {
-  'fixed-asset-purchases': 'cashFlowView.lineFixedAssetPurchases',
-  'fixed-asset-sales': 'cashFlowView.lineFixedAssetSales',
-  'other-investing': 'cashFlowView.lineOtherInvesting',
-  'owner-contributions': 'cashFlowView.lineOwnerContributions',
-  'owner-drawings': 'cashFlowView.lineOwnerDrawings',
-  'loan-received': 'cashFlowView.lineLoanReceived',
-  'loan-repayments': 'cashFlowView.lineLoanRepayments',
-  'dividends': 'cashFlowView.lineDividends',
-  'operating': 'cashFlowView.operatingActivities',
-};
-const accountText = (acc: ChartAccount) => `${acc.category || ''} ${acc.subtype || ''} ${acc.name || ''}`.toLowerCase();
-const accountLabel = (acc: ChartAccount) => `${acc.code ? `${acc.code} ` : ''}${acc.name || accountText(acc)}`;
 
 /** The fixed line a section movement belongs on, from its counterpart accounts and the cash direction. */
 export function cashFlowLineCategory(section: CashFlowSectionKey, amount: number, accounts: readonly ChartAccount[], disposal = false): CashFlowLineCategory {

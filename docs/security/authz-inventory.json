@@ -16345,7 +16345,7 @@
       "kind": "command",
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
-      "fingerprint": "f3a3386894111c3d507ba706707825e0885c801e33b9aced66329293cfe6cfdb",
+      "fingerprint": "c26eac44194fd3770cebf1a18b6bd43e27fdb94420f91448fb52ac7799bfb43c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23053,6 +23053,23 @@
       "details": {
         "method": "PUT",
         "pathExpression": "'/rates'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/http/serveApp.ts:app.get '/.well-known/security.txt'#1",
+      "kind": "express-route",
+      "source": "src/server/http/serveApp.ts",
+      "operation": "app.get '/.well-known/security.txt'",
+      "fingerprint": "0dd6fad03267da470c06801d116ccf1861e2fbb36723b0f73fb3770a2d0fceaf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/.well-known/security.txt'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -36106,6 +36123,19 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261231000000_credit_note_lines_shape_guard.sql:public.lf_credit_note_lines_guard#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261231000000_credit_note_lines_shape_guard.sql",
+      "operation": "public.lf_credit_note_lines_guard",
+      "fingerprint": "09940a5ce9938c4e21129dd6df664186a8e937e6ec27f48104ca6f3a97321c1a",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "evidence": "SOURCE_PATTERN"

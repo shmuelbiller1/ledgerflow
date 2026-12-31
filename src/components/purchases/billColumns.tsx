@@ -13,6 +13,7 @@ import { daysOverdue } from '../../lib/aging';
 import { billMayBeVoided } from './billVoidEligibility';
 import { purchases } from '../../locales/areas/purchases';
 import { stateWord } from '../../lib/stateWord';
+import { RowActionsMenu, type RowAction } from '../../ui/RowActionsMenu';
 
 type PurchaseText = (key: string, fallback: string) => string;
 
@@ -167,96 +168,89 @@ export function buildBillColumns({
       header: () => <span className="sr-only">{purchasesText('col.actions', 'Actions')}</span>,
       cell: ({ row }) => {
         const b = row.original;
+        const actions: RowAction[] = [
+          {
+            key: 'preview',
+            label: purchasesText('aria.pdf', 'PDF of bill {n}').replace('{n}', b.number || '').trim(),
+            text: purchasesText('title.preview', 'Preview / download PDF'),
+            icon: <Printer size={16} aria-hidden="true" />,
+            tone: 'quiet',
+            onSelect: () => onPreviewPdf(b),
+          },
+        ];
+        if (canEditBill(b) && b.status !== 'void') {
+          actions.push({
+            key: 'edit',
+            label: purchasesText('aria.edit', 'Edit bill {n}').replace('{n}', b.number || '').trim(),
+            text: purchasesText('title.edit', 'Edit bill'),
+            icon: <Pencil size={16} aria-hidden="true" />,
+            tone: 'quiet',
+            onSelect: () => onEdit(b),
+          });
+        }
+        if (canEditContacts && b.status !== 'draft' && b.status !== 'void') {
+          actions.push(b.prepaidSchedule ? {
+            key: 'undo-spread',
+            label: purchasesText('aria.undoSpread', 'Undo the spread of bill {n}').replace('{n}', b.number || '').trim(),
+            text: purchasesText('action.undoSpread', 'Undo spread'),
+            tone: 'quiet',
+            onSelect: () => { void onUndoSpread(b); },
+          } : {
+            key: 'spread',
+            label: purchasesText('aria.spread', 'Spread bill {n} over months').replace('{n}', b.number || '').replace('  ', ' '),
+            text: purchasesText('action.spread', 'Spread'),
+            tone: 'link',
+            onSelect: () => onSpread(b),
+          });
+        }
+        if (canEditContacts && Boolean(b.vendorId) && calculateAmountDue(b) > 0 &&
+          ['approved', 'unpaid', 'overdue', 'partially_paid'].includes(b.status) && claimOf(b)?.state !== 'submitted' && !isHeld(b)) {
+          actions.push({
+            key: 'pay',
+            label: purchasesText('action.pay', 'Pay'),
+            icon: <DollarSign size={16} aria-hidden="true" />,
+            tone: 'primary',
+            onSelect: () => onPay(b),
+          });
+        }
+        // a bill over the limit is decided on its own page, by the people who may; the others open, as on the bill's page
+        if (canEditBill(b) && b.status === 'pending' && !isHeld(b)) {
+          actions.push({
+            key: 'approve',
+            label: purchasesText('aria.approve', 'Review and approve bill {n}').replace('{n}', b.number || '').trim(),
+            text: purchases.t('billRecordPage.reviewApprove'),
+            icon: <CheckCircle size={16} aria-hidden="true" />,
+            tone: 'tonal',
+            onSelect: () => onEdit(b),
+          });
+        }
+        if (canEditContacts && billMayBeVoided(b)) {
+          actions.push({
+            key: 'void',
+            label: purchasesText('action.void', 'Void'),
+            icon: <Ban size={16} aria-hidden="true" />,
+            tone: 'danger',
+            onSelect: () => { inBackground(onVoid(b)); },
+          });
+        }
+        if (canEditBill(b) && b.status === 'draft') {
+          actions.push({
+            key: 'delete',
+            label: purchasesText('aria.deleteDraft', 'Delete draft bill {n}').replace('{n}', b.number || '').trim(),
+            text: purchasesText('title.deleteDraft', 'Delete draft'),
+            icon: <Trash2 size={16} aria-hidden="true" />,
+            tone: 'danger',
+            onSelect: () => { inBackground(onDelete(b)); },
+          });
+        }
+        const number = b.number || b.id;
+        const actionsLabel = purchasesText('billColumns.actionsForBill', 'Actions for bill {number}').replace('{number}', number);
         return (
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={e => { e.stopPropagation(); onPreviewPdf(b); }}
-              className="btn-quiet btn-icon"
-              title={purchasesText('title.preview', 'Preview / download PDF')}
-              aria-label={purchasesText('aria.pdf', 'PDF of bill {n}').replace('{n}', b.number || '').trim()}
-            >
-              <Printer className="w-4 h-4" aria-hidden="true" />
-            </button>
-            {canEditBill(b) && b.status !== 'void' && (
-              <button
-                type="button"
-                onClick={e => { e.stopPropagation(); onEdit(b); }}
-                className="btn-quiet btn-icon"
-                title={purchasesText('title.edit', 'Edit bill')}
-                aria-label={purchasesText('aria.edit', 'Edit bill {n}').replace('{n}', b.number || '').trim()}
-              >
-                <Pencil className="w-4 h-4" aria-hidden="true" />
-              </button>
-            )}
-            {canEditContacts && b.status !== 'draft' && b.status !== 'void' && (b.prepaidSchedule ? (
-              <button
-                type="button"
-                onClick={e => { e.stopPropagation(); void onUndoSpread(b); }}
-                className="btn-quiet"
-                aria-label={purchasesText('aria.undoSpread', 'Undo the spread of bill {n}').replace('{n}', b.number || '').trim()}
-              >
-                {purchasesText('action.undoSpread', 'Undo spread')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={e => { e.stopPropagation(); onSpread(b); }}
-                className="btn-quiet text-[var(--brass-text)]"
-                title={purchasesText('title.spread', 'A prepaid expense: spread the cost over the months it covers')}
-                aria-label={purchasesText('aria.spread', 'Spread bill {n} over months').replace('{n}', b.number || '').replace('  ', ' ')}
-              >
-                {purchasesText('action.spread', 'Spread')}
-              </button>
-            ))}
-            {canEditContacts && Boolean(b.vendorId) && calculateAmountDue(b) > 0 &&
-              ['approved', 'unpaid', 'overdue', 'partially_paid'].includes(b.status) && claimOf(b)?.state !== 'submitted' && !isHeld(b) && (
-              <button
-                type="button"
-                onClick={e => { e.stopPropagation(); onPay(b); }}
-                className="btn-primary"
-              >
-                <DollarSign className="w-3.5 h-3.5" aria-hidden="true" />
-                {purchasesText('action.pay', 'Pay')}
-              </button>
-            )}
-            {/* a bill over the limit is decided on its own page, by the people who may; the others open, as on the bill's page */}
-            {canEditBill(b) && b.status === 'pending' && !isHeld(b) && (
-              <button
-                type="button"
-                onClick={e => { e.stopPropagation(); onEdit(b); }}
-                className="btn-tonal"
-                aria-label={purchasesText('aria.approve', 'Review and approve bill {n}').replace('{n}', b.number || '').trim()}
-              >
-                <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                {purchases.t('billRecordPage.reviewApprove')}
-              </button>
-            )}
-            {canEditContacts && billMayBeVoided(b) && (
-              <button
-                type="button"
-                onClick={e => { e.stopPropagation(); inBackground(onVoid(b)); }}
-                className="btn-danger"
-              >
-                <Ban className="w-3.5 h-3.5" aria-hidden="true" />
-                {purchasesText('action.void', 'Void')}
-              </button>
-            )}
-            {canEditBill(b) && b.status === 'draft' && (
-              <button
-                type="button"
-                onClick={e => {
-                  e.stopPropagation();
-                  inBackground(onDelete(b));
-                }}
-                className="btn-danger btn-icon"
-                title={purchasesText('title.deleteDraft', 'Delete draft')}
-                aria-label={purchasesText('aria.deleteDraft', 'Delete draft bill {n}').replace('{n}', b.number || '').trim()}
-              >
-                <Trash2 className="w-4 h-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          <RowActionsMenu
+            triggerLabel={actionsLabel}
+            menuLabel={actionsLabel}
+            actions={actions}
+          />
         );
       },
     },

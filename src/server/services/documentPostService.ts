@@ -44,8 +44,8 @@ import {
   stripServerManagedFields,
 } from '../../areas/accounting/server/documentMutationRules';
 import { assertClaimDecision } from '../../areas/accounting/server/documentClaimDecision';
-import { isLineTaxMarked, planLineTaxes } from '../../areas/tax/domain/lineTax';
-import { taxCodeFromRate } from '../../areas/tax/domain/taxCodes';
+import { applyBillLineTaxOnSave } from '../../areas/tax/server/billLineTaxSave';
+
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
  * from the document and what the database holds (the chart, the workspace's mappings and closing date, the document's
@@ -306,68 +306,9 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   const document: Record<string, unknown> = { ...(existing || {}), ...(action === 'delete' ? {} : sanitizedData), id: docId, workspaceId };
   // Fields that must be unset in storage when a bill's line-tax plan clears a stale value.
   const clearedBillFields: string[] = [];
-  // AI #3, item 7: a bill whose lines carry their own tax (code, rate or amount) gets its aggregate tax here,
-  // using the same line-tax rules the bill form uses. A bill with no line tax fields never enters this path.
+  // AI #3, item 7: a bill whose lines carry their own tax gets its aggregate tax here, using the bill form's rules.
   if (collection === 'bills' && action !== 'delete' && Array.isArray(sanitizedData.splits)) {
-    const lines = (Array.isArray(document.splits) ? document.splits : []) as Array<Record<string, unknown>>;
-    const linesMarked = lines.some(isLineTaxMarked);
-    const existingLinesMarked = Array.isArray(existing?.splits) && (existing.splits as unknown[]).some(isLineTaxMarked);
-    if (linesMarked) {
-      const rates = await db.collection('taxRates').where('workspaceId', '==', workspaceId).get()
-        .then(snapshot => snapshot.docs.map(doc => doc.data())).catch(() => [] as Record<string, unknown>[]);
-      const codes = rates.map(row => taxCodeFromRate(row as never));
-      const plan = planLineTaxes(lines as never, {
-        pricesIncludeTax: typeof document.pricesIncludeTax === 'boolean' ? document.pricesIncludeTax : undefined,
-        taxInclusive: typeof document.taxInclusive === 'boolean' ? document.taxInclusive : undefined,
-        rounding: workspace?.taxRounding as never,
-        codes,
-        defaultCode: codes.find(code => code.id === document.taxCodeId) ?? null,
-        defaultTaxRate: Number(document.taxRate) || 0,
-      });
-      if (plan) {
-        // Each line carries its true net cost for the posting and stock allocation. These values are
-        // derived from the plan, so every save replaces them.
-        const withNet = lines.map((line, index) => ({
-          ...line,
-          netAmountCents: plan.lines[index]?.netCents ?? Math.max(0, Math.round(Number(line.amountCents) || 0)),
-        }));
-        sanitizedData.splits = withNet;
-        document.splits = withNet;
-        // A mixed plan has no single code: keep the header default this save sent, else clear a stale one.
-        const headerTaxCodeId = typeof sanitizedData.taxCodeId === 'string' && sanitizedData.taxCodeId ? sanitizedData.taxCodeId : null;
-        const aggregate: Record<string, unknown> = {
-          taxAmountCents: plan.taxCents,
-          taxVersion: 2,
-          taxTreatment: plan.treatment,
-          taxBreakdown: plan.components,
-          selfAssessedTaxCents: plan.selfAssessedCents || 0,
-        };
-        Object.assign(sanitizedData, aggregate);
-        Object.assign(document, aggregate);
-        const taxCodeId = plan.taxCodeId ?? headerTaxCodeId;
-        if (taxCodeId) {
-          sanitizedData.taxCodeId = taxCodeId;
-          document.taxCodeId = taxCodeId;
-        } else {
-          delete sanitizedData.taxCodeId;
-          delete document.taxCodeId;
-          if (typeof existing?.taxCodeId === 'string' && existing.taxCodeId) clearedBillFields.push('taxCodeId');
-        }
-      }
-    } else if (guardAction === 'update' && existing && existingLinesMarked) {
-      // The save replaced the lines and none carries tax: the old line-tax plan no longer applies.
-      // Clear figures it wrote unless this save deliberately gives that field a different value.
-      const staleFields = ['taxAmountCents', 'taxVersion', 'taxTreatment', 'taxBreakdown', 'selfAssessedTaxCents', 'taxCodeId'] as const;
-      for (const field of staleFields) {
-        const incomingValue = sanitizedData[field];
-        const deliberatelyChanged = Object.hasOwn(sanitizedData, field) && incomingValue !== undefined
-          && !samePostingValue(incomingValue, existing[field]);
-        if (deliberatelyChanged) continue;
-        delete sanitizedData[field];
-        delete document[field];
-        if (Object.hasOwn(existing, field)) clearedBillFields.push(field);
-      }
-    }
+    await applyBillLineTaxOnSave(db, workspaceId, workspace as Record<string, unknown> | undefined, guardAction, existing, sanitizedData, document, clearedBillFields);
   }
   // TB-14 (#2086): the post route the browser's own screen uses saves an invoice through this door, not through
   // invoice.create, so the invoice checks are asked here too — the same helper the document commands ask, on what

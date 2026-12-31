@@ -97,7 +97,7 @@ const SOURCE_AREA_LABELS = {
   'components/migration': 'Other modules', 'components/onboarding': 'Other modules',
   'components/commercial': 'Other modules', 'components/(root)': 'Other modules',
   'components/auth': 'Public pages', 'components/public': 'Public pages', 'components/legal': 'Public pages',
-  'core': 'Other modules', 'hooks': 'Other modules',
+  'core': 'Other modules', 'hooks': 'Other modules', 'ui': 'Other modules',
 };
 function sourceAreaFor(file) {
   const rel = file.split(path.sep).join('/').replace(/^src\//, '');

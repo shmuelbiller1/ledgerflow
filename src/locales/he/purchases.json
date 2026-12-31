@@ -490,6 +490,7 @@
   "withholdingField.reached": "{name}: {ratePercent}%, כי שילמת לו {from} או יותר בשנה ({paid} עם התשלום הזה).",
   "withholdingField.notReached": "{name}: {ratePercent}% מתחיל מ-{from} בשנה. עם התשלום הזה הגעת ל-{paid}, ולכן לא מנוכה כלום.",
   "withholdingField.latestOnly": "כאן נספרים רק התשלומים האחרונים.",
+  "billColumns.actionsForBill": "פעולות לחשבון הספק {number}",
   "billColumns.dateBill": "תאריך חשבון הספק {number}",
   "billColumns.dueDateBill": "תאריך הפירעון של חשבון הספק {number}",
   "billModal.editBill": "עריכת חשבון הספק {number}",

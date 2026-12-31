@@ -27,14 +27,33 @@ async function openAndReturn(page: Page, opener: Locator, heading: string, back:
   await expect(opener, 'Escape returns to the row that opened this record').toBeFocused();
 }
 
-type RowVisit = { opener: Locator; heading: string; back: string; action: Locator; label: string };
+type RowVisit = {
+  opener: Locator; heading: string; back: string; label: string;
+  action?: Locator;
+  trigger?: Locator;
+  actionName?: string;
+};
 
 /** Exercise both rows in tab order, including a real row action after each focus return. */
 async function visitTwoRows(page: Page, rows: readonly [RowVisit, RowVisit]) {
   for (const [index, row] of rows.entries()) {
     await tabTo(page, row.opener, row.label);
     await openAndReturn(page, row.opener, row.heading, row.back);
-    await tabTo(page, row.action, `${index === 0 ? 'first' : 'second'} ${row.label} action`);
+    if (row.trigger && row.actionName) {
+      const trigger = row.trigger;
+      await tabTo(page, trigger, `${index === 0 ? 'first' : 'second'} ${row.label} actions trigger`);
+      await page.keyboard.press('Enter');
+      const menu = page.getByRole('menu', { name: (await trigger.getAttribute('aria-label')) || '' });
+      await expect(menu).toBeVisible();
+      const action = menu.getByRole('menuitem', { name: row.actionName, exact: true });
+      await tabTo(page, action, `${index === 0 ? 'first' : 'second'} ${row.label} action`);
+      await expect(action).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(menu).toHaveCount(0);
+      await expect(trigger, 'Escape returns focus to the row actions trigger').toBeFocused();
+    } else {
+      await tabTo(page, row.action!, `${index === 0 ? 'first' : 'second'} ${row.label} action`);
+    }
   }
 }
 
@@ -67,9 +86,11 @@ test('A-279 invoice list: Tab through two rows/actions, Enter opens, Escape rest
   await page.getByPlaceholder('Search invoices by customer or number...').focus();
   await visitTwoRows(page, [
     { opener: page.getByRole('button', { name: '1001', exact: true }), heading: 'Invoice 1001', back: 'Back to invoices',
-      action: page.getByRole('button', { name: 'Edit invoice 1001' }), label: 'invoice 1001' },
+      trigger: page.getByRole('button', { name: 'More actions for invoice 1001', exact: true }),
+      actionName: 'Edit invoice 1001', label: 'invoice 1001' },
     { opener: page.getByRole('button', { name: '1002', exact: true }), heading: 'Invoice 1002', back: 'Back to invoices',
-      action: page.getByRole('button', { name: 'Edit invoice 1002' }), label: 'invoice 1002' },
+      trigger: page.getByRole('button', { name: 'More actions for invoice 1002', exact: true }),
+      actionName: 'Edit invoice 1002', label: 'invoice 1002' },
   ]);
   expect(errors).toEqual([]);
 });
@@ -96,9 +117,11 @@ test('A-279 bill list: Tab through two rows/actions, Enter opens, Escape restore
   await page.getByPlaceholder('Search bills...').focus();
   await visitTwoRows(page, [
     { opener: page.getByRole('button', { name: 'Open bill 2001' }), heading: 'Bill 2001', back: 'Back to bills',
-      action: page.getByRole('button', { name: 'Edit bill 2001' }), label: 'bill 2001' },
+      trigger: page.getByRole('button', { name: 'Actions for bill 2001', exact: true }),
+      actionName: 'Edit bill 2001', label: 'bill 2001' },
     { opener: page.getByRole('button', { name: 'Open bill 2002' }), heading: 'Bill 2002', back: 'Back to bills',
-      action: page.getByRole('button', { name: 'Edit bill 2002' }), label: 'bill 2002' },
+      trigger: page.getByRole('button', { name: 'Actions for bill 2002', exact: true }),
+      actionName: 'Edit bill 2002', label: 'bill 2002' },
   ]);
   expect(errors).toEqual([]);
 });

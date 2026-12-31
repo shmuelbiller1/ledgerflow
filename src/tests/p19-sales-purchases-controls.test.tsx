@@ -50,7 +50,8 @@ test('P1.9 source: approval, record and table controls use shared button variant
   noOld('src/components/purchases/BillApprovalDecision.tsx', 'rounded-xl bg-[var(--pos)]', 'disabled:opacity-60');
   hasShared('src/components/purchases/BillRecordPage.tsx', 'btn-tonal', 'btn-danger');
   noOld('src/components/purchases/BillRecordPage.tsx', 'inline-flex min-h-11 items-center gap-1.5 px-3 py-2');
-  hasShared('src/components/purchases/billColumns.tsx', 'btn-primary', 'btn-tonal', 'btn-danger', 'btn-quiet', 'btn-icon');
+  hasShared('src/ui/RowActionsMenu.tsx', 'btn-primary', 'btn-tonal', 'btn-danger', 'btn-quiet', 'btn-icon');
+  assert.match(source('src/components/purchases/billColumns.tsx'), /RowActionsMenu/, 'bill row actions use the one shared menu');
   noOld('src/components/purchases/billColumns.tsx', 'p-2.5 bg-[var(--surface)]', 'min-h-11 px-2 py-1');
   hasShared('src/components/purchases/ExpectedBills.tsx', 'btn-tonal', 'btn-quiet');
   hasShared('src/components/purchases/PurchaseOrderLines.tsx', 'btn-quiet', 'btn-icon');
@@ -147,18 +148,22 @@ describe('P1.9 rendered Sales and Purchases shared controls', () => {
     };
 
     renderActions(makeBill({ id: 'b1', number: 'B-7', vendorId: 'v1', status: 'approved', amountCents: 4000 }));
-    assert.match(screen.getByRole('button', { name: 'Pay' }).className, /\bbtn-primary\b/);
-    assert.match(screen.getByRole('button', { name: 'Edit bill B-7' }).className, /\bbtn-quiet\b.*\bbtn-icon\b/);
-    assert.match(screen.getByRole('button', { name: 'PDF of bill B-7' }).className, /\bbtn-quiet\b.*\bbtn-icon\b/);
-    assert.match(screen.getByRole('button', { name: 'Void' }).className, /\bbtn-danger\b/);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for bill B-7' }));
+    assert.equal(screen.queryByRole('button', { name: 'Pay' }), null, 'row actions live in the one menu');
+    assert.match(screen.getByRole('menuitem', { name: 'Pay' }).className, /\bbtn-primary\b/);
+    assert.match(screen.getByRole('menuitem', { name: 'Edit bill B-7' }).className, /\bbtn-quiet\b/);
+    assert.match(screen.getByRole('menuitem', { name: 'PDF of bill B-7' }).className, /\bbtn-quiet\b/);
+    assert.match(screen.getByRole('menuitem', { name: 'Void' }).className, /\bbtn-danger\b/);
     cleanup();
 
     renderActions(makeBill({ id: 'b2', number: 'B-8', vendorId: 'v1', status: 'pending', amountCents: 4000 }));
-    assert.match(screen.getByRole('button', { name: 'Review and approve bill B-8' }).className, /\bbtn-tonal\b/);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for bill B-8' }));
+    assert.match(screen.getByRole('menuitem', { name: 'Review and approve bill B-8' }).className, /\bbtn-tonal\b/);
     cleanup();
 
     renderActions(makeBill({ id: 'b3', number: 'B-9', vendorId: 'v1', status: 'draft', amountCents: 4000 }));
-    assert.match(screen.getByRole('button', { name: 'Delete draft bill B-9' }).className, /\bbtn-danger\b.*\bbtn-icon\b/);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for bill B-9' }));
+    assert.match(screen.getByRole('menuitem', { name: 'Delete draft bill B-9' }).className, /\bbtn-danger\b/);
   });
 
   test('invoice record actions render shared tonal and danger buttons', () => {
