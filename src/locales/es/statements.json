@@ -294,5 +294,18 @@
   "balanceSheetReport.retainedEarningsBeforeThisYear": "Ganancias retenidas (antes de este año)",
   "balanceSheetReport.retainedEarningsBeforeThisYearSub": "Beneficio de años anteriores, mantenido en el patrimonio",
   "balanceSheetReport.netIncomeThisYear": "Beneficio neto (este año)",
-  "balanceSheetReport.netIncomeThisYearSub": "Ganancias y pérdidas de este ejercicio"
+  "balanceSheetReport.netIncomeThisYearSub": "Ganancias y pérdidas de este ejercicio",
+  "cashFlowView.allCompanies": "Todas las empresas",
+  "cashFlowView.company": "Empresa",
+  "cashFlowView.lineDividends": "Dividendos",
+  "cashFlowView.lineFixedAssetPurchases": "Compras de activos fijos",
+  "cashFlowView.lineFixedAssetSales": "Ventas de activos fijos",
+  "cashFlowView.lineLoanReceived": "Dinero recibido de préstamos",
+  "cashFlowView.lineLoanRepayments": "Pagos de préstamos",
+  "cashFlowView.lineOtherInvesting": "Otras actividades de inversión",
+  "cashFlowView.lineOwnerContributions": "Aportaciones de los propietarios",
+  "cashFlowView.lineOwnerDrawings": "Retiros de los propietarios",
+  "cashFlowView.noFinancingActivity": "Sin actividad de financiación en este periodo",
+  "cashFlowView.noInvestingActivity": "Sin actividad de inversión en este periodo",
+  "cashFlowView.viewRecords": "Ver registros"
 }
