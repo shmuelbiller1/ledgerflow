@@ -3495,5 +3495,20 @@
   "estimateSignService.extrasFieldChanged": "This estimate was changed after you opened it: the extras field is not what the page offered. Open the page again, read it and sign",
   "estimateSignService.totalFieldChanged": "This estimate was changed after you opened it: the totalCents field does not match the extras you chose. Open the page again, read it and sign",
   "estimateSignService.termsFieldChanged": "This estimate was changed after you opened it: the terms field does not match what you read. Open the page again, read it and sign",
-  "ledgerBulk.entryOfBatch": "Entry {index} of {transactions}: {problem}"
+  "ledgerBulk.entryOfBatch": "Entry {index} of {transactions}: {problem}",
+  "documentPostService.changeTotalPaidOrPartiallyPaid": "Cannot change the total of a paid or partially paid {collection}. Void or unapply payments, credits, or write-offs first",
+  "documentPostService.changeDepositPaidOrPartiallyPaid": "Cannot change the deposit of a paid or partially paid {collection}. Void or unapply payments, credits, or write-offs first",
+  "sellerBillingRunService.workspaceAtRest": "Workspace is at rest",
+  "attachments.pendingVendorUpload": "This file is waiting in the vendor upload inbox. Accept or reject the upload first",
+  "agentOperations.draftingUnavailableWorldBoundary": "Drafting is unavailable while an assistant world boundary is active",
+  "agentOperations.draftPreviewsUnavailableWorldBoundary": "Draft previews are unavailable while an assistant world boundary is active",
+  "agentOperations.recordingUnavailableWorldBoundary": "Recording without a person is unavailable while an assistant world boundary is active",
+  "assistantTurnHandler.draftingUnavailableWorldBoundary": "Drafting is unavailable under the assistant world boundary",
+  "agentPartner.draftingUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so drafting is not available",
+  "agentPartner.draftPreviewsUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so draft previews are not available",
+  "agentPartner.recordingUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so recording without a person is not available",
+  "chartAccounts.invalidRegisterId": "Account ID contains invalid characters",
+  "chartAccounts.reservedSystemAccountId": "That account ID is reserved for automatic payment accounts; choose another ID or omit it",
+  "onlinePaymentService.couldNotAllocateStripeClearing": "Could not allocate Stripe clearing account",
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "Could not allocate Customer Deposits account"
 }

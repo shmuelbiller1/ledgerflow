@@ -234,20 +234,22 @@ function docTaxableNet(doc: TaxBearingDoc, rawTax: number): number | null {
   if (Array.isArray(doc.taxBreakdown) && doc.taxBreakdown.length > 0) {
     let taxable = 0;
     let seen = false;
-    let hasBase = false;
+    let missingBase = false;
     for (const r of doc.taxBreakdown) {
       const cd = (r.code ?? '').trim().toUpperCase();
       if (cd === 'EXEMPT' || cd === 'OUT_OF_SCOPE') continue;
       if ((typeof r.rate === 'number' ? r.rate : 0) > 0 || cd === 'ZERO' || cd === 'ZERO_RATED') {
         seen = true;
-        if (typeof r.taxableCents === 'number' || typeof r.netCents === 'number') {
-          hasBase = true;
-          taxable += Math.max(0, Math.round(r.taxableCents ?? r.netCents ?? 0));
-        }
+        // A breakdown that names the tax but not its base (the bill builder's components) carries
+        // no taxable amount to add up: fall through to the line/net calculation below instead of
+        // reporting a zero base for taxed documents.
+        const base = typeof r.taxableCents === 'number' && Number.isFinite(r.taxableCents) ? r.taxableCents
+          : typeof r.netCents === 'number' && Number.isFinite(r.netCents) ? r.netCents : undefined;
+        if (base === undefined) missingBase = true;
+        else taxable += Math.max(0, Math.round(base));
       }
     }
-    // the forms save each part's rate and tax, not its base: fall through to the lines or the document's net
-    if (hasBase) return seen || rawTax > 0 ? taxable : null;
+    if (!missingBase) return seen || rawTax > 0 ? taxable : null;
   }
 
   const { lines, marked } = taxedLinesOf(doc, rawTax);
@@ -278,7 +280,7 @@ export const taxSummaryReport = defineReport({
     labels: { support: FULL_LABEL_SUPPORT, openingBalancesWithLabels: 'not-applicable' },
     notes: 'Issued invoices, bills and credits dated in the period. With a label filter: the part of each document under those labels, its tax as its entry put it on the tax account; a document of two labels counts once under each.',
   },
-  columns: reportColsFromRows(registeredReportsRows, 'registeredComplianceReports', [['direction', 'category', 'text'], ['taxName', 'taxJurisdictionRate', 'text'], ['documentCount', 'documents', 'integer'], ['taxableBaseCents', 'taxableBase', 'money_cents'], ['taxCents', 'taxAmountSignedLiability', 'money_cents']]),
+  columns: reportColsFromRows(registeredReportsRows, 'registeredComplianceReports', [['direction', 'category', 'text'], ['taxName', 'taxJurisdictionRate', 'text'], ['documentCount', 'documents', 'integer'], ['taxableBaseCents', 'taxableBase', 'money_cents'], ['taxCents', 'taxCharged', 'money_cents'], ['claimableTaxCents', 'taxAmountSignedLiability', 'money_cents']]),
   emptyMessage: 'No taxable sales or purchase documents in the selected period.',
   async compute(ctx, params) {
     const { workspaceId, baseCurrency } = ctx.scope;
@@ -295,11 +297,10 @@ export const taxSummaryReport = defineReport({
     type Direction = 'Output Tax (Sales)' | 'Input Tax (Purchases)';
     const buckets = new Map<
       string,
-      { key: string; direction: Direction; taxName: string; documentCount: number; taxableBaseCents: number; signedTaxCents: number }
+      { key: string; direction: Direction; taxName: string; documentCount: number; taxableBaseCents: number; signedTaxCents: number; signedClaimableTaxCents: number }
     >();
     const acc = (direction: Direction, kind: LabelledDocuments, doc: TaxBearingDoc & { id: string }, sign: 1 | -1, liabSign: 1 | -1) => {
-      // tax that cannot be claimed back is part of the price, not input tax: such a purchase is not on this report
-      if (direction === 'Input Tax (Purchases)' && !purchaseTaxClaimable(ctx.workspaceData, doc)) return;
+      const claimable = direction === 'Output Tax (Sales)' || purchaseTaxClaimable(ctx.workspaceData, doc);
       const rawTax = calculateDocumentTax(doc);
       const rawNet = docTaxableNet(doc, rawTax);
       if (rawNet === null || (rawTax === 0 && rawNet === 0)) return;
@@ -309,10 +310,12 @@ export const taxSummaryReport = defineReport({
       if (!part) return;
       const taxName = typeof doc.taxRateName === 'string' && doc.taxRateName.trim() ? doc.taxRateName.trim() : 'Standard';
       const key = `${direction}::${taxName}`;
-      const b = buckets.get(key) ?? { key, direction, taxName, documentCount: 0, taxableBaseCents: 0, signedTaxCents: 0 };
+      const b = buckets.get(key) ?? { key, direction, taxName, documentCount: 0, taxableBaseCents: 0, signedTaxCents: 0, signedClaimableTaxCents: 0 };
       b.documentCount += 1;
       b.taxableBaseCents += sign * part.taxableCents;
-      b.signedTaxCents += sign * liabSign * part.taxCents;
+      const signedTax = sign * liabSign * part.taxCents;
+      b.signedTaxCents += signedTax;
+      if (claimable) b.signedClaimableTaxCents += signedTax;
       buckets.set(key, b);
     };
 
@@ -324,13 +327,18 @@ export const taxSummaryReport = defineReport({
     const sorted = [...buckets.values()].sort((a, b) => a.direction.localeCompare(b.direction) || a.taxName.localeCompare(b.taxName));
     let outputTaxCents = 0;
     let inputTaxCents = 0;
+    let recoverableInputTaxCents = 0;
     let totalDocs = 0;
     for (const item of sorted) {
       totalDocs += item.documentCount;
       if (item.direction === 'Output Tax (Sales)') outputTaxCents += item.signedTaxCents;
-      else inputTaxCents += -item.signedTaxCents;
+      else {
+        inputTaxCents += -item.signedTaxCents;
+        recoverableInputTaxCents += -item.signedClaimableTaxCents;
+      }
     }
-    const netTaxLiabilityCents = outputTaxCents - inputTaxCents;
+    const inputTaxInCostCents = inputTaxCents - recoverableInputTaxCents;
+    const netTaxLiabilityCents = outputTaxCents - recoverableInputTaxCents;
 
     return {
       rows: sorted.map(item => ({
@@ -341,10 +349,14 @@ export const taxSummaryReport = defineReport({
           documentCount: item.documentCount,
           taxableBaseCents: item.taxableBaseCents,
           taxCents: item.signedTaxCents,
+          claimableTaxCents: item.signedClaimableTaxCents,
         },
       })),
-      totals: { direction: 'Net Tax Liability', taxName: '', documentCount: totalDocs, taxableBaseCents: null, taxCents: netTaxLiabilityCents },
-      metadata: { outputTaxCents, inputTaxCents, netTaxLiabilityCents, documentCount: totalDocs },
+      // the tax-charged column adds up signed (sales less purchases); the signed-liability column
+      // is only the claimable part, which is the net liability, so non-recoverable purchase tax
+      // never looks like it lowers what is owed
+      totals: { direction: 'Net Tax Liability', taxName: '', documentCount: totalDocs, taxableBaseCents: null, taxCents: outputTaxCents - inputTaxCents, claimableTaxCents: netTaxLiabilityCents },
+      metadata: { outputTaxCents, inputTaxCents, recoverableInputTaxCents, inputTaxInCostCents, netTaxLiabilityCents, documentCount: totalDocs },
       scope: { period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labels ? { labelFilter: { ...activityNote(labels), note: `Only the part of each document where ${labels.description}, with its tax.` } } : {}) },
     };
   },

@@ -51,6 +51,10 @@ export interface RevaluableDocument {
   amountCents?: number;
   amountPaidCents?: number;
   depositCents?: number;
+  /** TB-21: a written-off part is not open and must never be revalued as if it were still owed */
+  writtenOffCents?: number;
+  writtenOffBaseCents?: number;
+  paidExcludesWriteOff?: boolean;
   status?: string;
   accountId?: string;
   accountName?: string;

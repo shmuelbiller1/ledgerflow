@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { matchLinesByRules, ruleApprovedBy, ruleCannotRecordAlone, ruleTerms, type RuledInput } from '../areas/banking/domain/bankLineRules';
 import type { WaitingBankLine } from '../areas/banking/domain/bankLineMatches';
+import { chartAccountCreateCommand, chartAccountUpdateCommand } from '../server/commands/chartAccounts';
+import { ruleRecordAloneCommand } from '../server/commands/ruleRecording';
+import { runRegisteredCommand } from '../server/utils/commandExecutor';
+import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace } from './helpers/commandTestUtils';
 import type { AutoRule, ChartAccount } from '../types';
 
 const W = 'books-1';
@@ -84,5 +88,104 @@ describe('a rule an owner approved', () => {
   test('asks when an entry typed by hand may hold the same money', () => {
     assert.deepEqual(reasons({ movements: [{ entryId: 'e', date: '2026-12-09', accountId: 'bank', amountCents: -4_500 }] }), [['alreadyRecorded']]);
     assert.deepEqual(reasons({ movements: [{ entryId: 'e', date: '2026-12-09', accountId: 'savings', amountCents: -4_500 }] }), [[]]);
+  });
+
+  test('an approval on a rule naming an account by category is bound to that account id', () => {
+    const namedAccounts = [
+      account('acc_phone', 'expense', { name: 'Phone' }),
+      account('acc_travel', 'expense', { name: 'Travel' }),
+      account('bank', 'asset', { category: 'Cash' }),
+    ];
+    const namedRule = rule('r_named', { action: { targetCategory: 'Phone' } });
+    // Approval stamped while "Phone" belonged to acc_phone
+    const stamped: AutoRule = {
+      ...namedRule,
+      recordAlone: { byUid: 'owner', at: '2026-12-01', terms: ruleTerms(namedRule, W, 'acc_phone'), accountId: 'acc_phone' },
+    };
+    const initial = matchLinesByRules({
+      workspaceId: W, home: 'USD', rules: [stamped],
+      context: { accounts: namedAccounts, contacts: [], currency: 'USD' },
+      lines: [line('a')], settled: [], documents: [], movements: [],
+    });
+    assert.equal(initial.length, 1);
+    assert.equal(initial[0].suggestion.accountId, 'acc_phone');
+
+    // Renaming acc_phone away and renaming acc_travel to "Phone" must NOT keep the approval
+    const renamed = [
+      account('acc_phone', 'expense', { name: 'Legacy Phone' }),
+      account('acc_travel', 'expense', { name: 'Phone' }),
+      account('bank', 'asset', { category: 'Cash' }),
+    ];
+    assert.deepEqual(matchLinesByRules({
+      workspaceId: W, home: 'USD', rules: [stamped],
+      context: { accounts: renamed, contacts: [], currency: 'USD' },
+      lines: [line('a')], settled: [], documents: [], movements: [],
+    }), []);
+
+    // Adding a second active account named "Phone" (even sorted earlier) must NOT redirect or keep the approval
+    const duplicated = [
+      account('acc_aaa', 'expense', { name: 'Phone' }),
+      account('acc_phone', 'expense', { name: 'Phone' }),
+      account('bank', 'asset', { category: 'Cash' }),
+    ];
+    assert.deepEqual(matchLinesByRules({
+      workspaceId: W, home: 'USD', rules: [stamped],
+      context: { accounts: duplicated, contacts: [], currency: 'USD' },
+      lines: [line('a')], settled: [], documents: [], movements: [],
+    }), []);
+    assert.equal(ruleCannotRecordAlone(namedRule, { accounts: duplicated, currency: 'USD' }), 'noAccount');
+
+    // Without an account id bound (e.g. legacy name-only approval), approval does not hold
+    assert.equal(ruleApprovedBy({ ...namedRule, recordAlone: { byUid: 'owner', at: '2026-12-01', terms: JSON.stringify([W, namedRule.condition, namedRule.action, false]) } }, W, 'acc_phone'), null);
+    assert.equal(ruleApprovedBy(stamped, W), null, 'name-only rule requires resolved account id');
+  });
+
+  test('autorule.recordalone binds targetCategory to account id; chartaccount.update and chartaccount.create cannot redirect it', async () => {
+    const db = new MemoryDb();
+    const acct = { uid: 'acct-1', email: 'acct@example.test', aal: 'aal2', auth_time: owner.auth_time };
+    seedWorkspace(db, W, { currency: 'USD', members: [owner.uid, acct.uid], roles: { [owner.uid]: 'owner', [acct.uid]: 'accountant' } });
+    db.seed('chartAccounts/acc_phone', { id: 'acc_phone', workspaceId: W, uid: owner.uid, code: '6100', name: 'Phone', type: 'expense', category: 'Expense', balanceCents: 0, isActive: true });
+    db.seed('chartAccounts/acc_travel', { id: 'acc_travel', workspaceId: W, uid: owner.uid, code: '6200', name: 'Travel', type: 'expense', category: 'Expense', balanceCents: 0, isActive: true });
+    db.seed('chartAccounts/bank', { id: 'bank', workspaceId: W, uid: owner.uid, code: '1000', name: 'Bank', type: 'asset', category: 'Cash', balanceCents: 0, isActive: true });
+    db.seed('autoRules/r_named', {
+      id: 'r_named', uid: owner.uid, workspaceId: W, name: 'Phone by name',
+      condition: { descriptionContains: 'NORTHWIND TELECOM' },
+      action: { targetCategory: 'Phone' },
+      confidence: 1, isHardened: true, isActive: true, createdAt: '2026-12-01',
+    });
+
+    const runCmd = (definition: unknown, user: typeof owner, input: unknown) =>
+      runRegisteredCommand(fakeRequest(user, { workspaceId: W, input }), { definition: definition as never, workspaceId: W, input }, runnerDependencies(db));
+
+    const approvedRes = await runCmd(ruleRecordAloneCommand, owner, { id: 'r_named', on: true });
+    assert.equal(approvedRes.ok, true);
+    assert.equal(((approvedRes as { ok: true; data: { rule: AutoRule } }).data.rule.recordAlone)?.accountId, 'acc_phone');
+
+    const evalRule = async () => {
+      const storedRule = db.read('autoRules/r_named') as unknown as AutoRule;
+      const chartSnap = await db.collection('chartAccounts').where('workspaceId', '==', W).get();
+      const chart = chartSnap.docs.map(d => ({ ...d.data(), id: d.id }) as unknown as ChartAccount);
+      return matchLinesByRules({
+        workspaceId: W, home: 'USD', rules: [storedRule],
+        context: { accounts: chart, contacts: [], currency: 'USD' },
+        lines: [line('a')], settled: [], documents: [], movements: [],
+      });
+    };
+
+    const initial = await evalRule();
+    assert.equal(initial.length, 1);
+    assert.equal(initial[0].suggestion.accountId, 'acc_phone');
+
+    // Accountant renames acc_phone away and renames acc_travel to "Phone"
+    assert.equal((await runCmd(chartAccountUpdateCommand, acct, { id: 'acc_phone', name: 'Old Phone' })).ok, true);
+    assert.equal((await runCmd(chartAccountUpdateCommand, acct, { id: 'acc_travel', name: 'Phone' })).ok, true);
+    assert.deepEqual(await evalRule(), [], 'renaming accounts must not redirect an approved rule');
+
+    // Restore names and add a second active account named "Phone"
+    assert.equal((await runCmd(chartAccountUpdateCommand, acct, { id: 'acc_travel', name: 'Travel' })).ok, true);
+    assert.equal((await runCmd(chartAccountUpdateCommand, acct, { id: 'acc_phone', name: 'Phone' })).ok, true);
+    assert.equal((await evalRule()).length, 1);
+    assert.equal((await runCmd(chartAccountCreateCommand, acct, { code: '6199', name: 'Phone', type: 'expense', category: 'Expense' })).ok, true);
+    assert.deepEqual(await evalRule(), [], 'adding a second account with the same name must invalidate the approval');
   });
 });

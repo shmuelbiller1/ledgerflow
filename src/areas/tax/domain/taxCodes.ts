@@ -15,13 +15,11 @@
  */
 
 import { calculateDocumentNet, calculateDocumentTax, computeTax } from '../../../lib/documentMath';
-import type { TaxBreakdown } from '../../../lib/documentMath';
-import type { DocumentTaxInput } from '../../../lib/documentMath';
+import type { DocumentTaxInput, TaxBreakdown, TaxCode, TaxComponent, TaxRounding, TaxTreatment } from '../../../lib/documentMath';
+export type { TaxBreakdown, TaxCode, TaxComponent, TaxRounding, TaxTreatment } from '../../../lib/documentMath';
 import { minorUnitRate, roundConverted } from '../../../lib/currencyMinorUnits';
 import { taxWords } from '../../../locales/areas/tax-words';
 import { taxShared } from '../../../locales/areas/tax-shared';
-
-export type TaxTreatment = 'standard' | 'zero_rated' | 'exempt' | 'reverse_charge' | 'out_of_scope';
 
 export const TAX_TREATMENTS: Record<TaxTreatment, string> = {
   get standard() { return taxWords.t('taxCodes.taxed'); },
@@ -30,43 +28,6 @@ export const TAX_TREATMENTS: Record<TaxTreatment, string> = {
   get reverse_charge() { return taxWords.t('taxCodes.reverseChargeBuyerAccountsTax'); },
   get out_of_scope() { return taxWords.t('taxCodes.outScopeNotReported'); },
 };
-
-export interface TaxComponent {
-  name: string;
-  /** Percent, e.g. 5 or 9.975. */
-  rate: number;
-  /** Jurisdiction metadata when supplied by a rate provider (for example OpenTaxRate). */
-  level?: 'country' | 'state' | 'county' | 'city' | 'district';
-  code?: string;
-  ids?: string[];
-  /** Charged on the amount plus the parts listed before it. */
-  compound?: boolean;
-}
-
-export interface TaxCode {
-  id: string;
-  name: string;
-  treatment: TaxTreatment;
-  components: TaxComponent[];
-}
-
-export interface TaxBreakdown {
-  treatment: TaxTreatment;
-  netCents: number;
-  /** Tax charged on the document (0 for zero-rated, exempt, reverse charge, out of scope). */
-  taxCents: number;
-  components: Array<TaxComponent & { taxCents: number }>;
-  /** Reverse charge only: the tax the buyer must account for (due and reclaimable). */
-  selfAssessedCents: number;
-}
-
-/**
- * Y-35: how a tax amount is rounded to whole cents, set per workspace (Settings). `half_up` is the
- * default and what every document saved before this setting used; `half_even` (banker's rounding)
- * sends exact halves to the even cent; `down` drops the fraction (some authorities allow it).
- * Only the tax on a document is rounded this way; line amounts and money conversion are unchanged.
- */
-export type TaxRounding = 'half_up' | 'half_even' | 'down';
 
 export const TAX_ROUNDING: Record<TaxRounding, string> = {
   get half_up() { return taxWords.t('taxCodes.halfUp05Cent'); },
@@ -174,7 +135,7 @@ export interface TaxReturnDocument {
   taxCents: number;
   /** Reverse charge on a purchase: the tax the buyer accounts for. */
   selfAssessedCents?: number;
-  /** A purchase whose tax cannot be claimed back: its net already holds the tax, and what the buyer owes itself is a cost. */
+  /** A purchase whose tax cannot be claimed back: the tax is in the cost and does not lower the return. */
   taxIsCost?: boolean;
 }
 
@@ -236,12 +197,16 @@ export function computeTaxReturn(input: {
       if (!counted.has(String(doc.status)) || !inPeriod(doc, input.startDate, input.endDate)) continue;
       const treatment = doc.taxTreatment || (doc.taxCents > 0 ? 'standard' : 'out_of_scope');
       totals[treatment].netCents += sign * toBase(doc.netCents, doc.exchangeRate, doc.currency, input.baseCurrency);
-      totals[treatment].taxCents += sign * toBase(doc.taxCents, doc.exchangeRate, doc.currency, input.baseCurrency);
+      const docTax = sign * toBase(doc.taxCents, doc.exchangeRate, doc.currency, input.baseCurrency);
+      totals[treatment].taxCents += docTax;
       if (purchase && treatment === 'reverse_charge') {
         const owed = sign * toBase(doc.selfAssessedCents || 0, doc.exchangeRate, doc.currency, input.baseCurrency);
         reverseChargeCents += owed;
         if (doc.taxIsCost) costCents += owed;
       }
+      // only treatments whose document tax enters `inputTax` below can have that tax taken back out as cost;
+      // exempt, out-of-scope and reverse-charge document tax is outside the input-tax sum already
+      if (purchase && doc.taxIsCost && (treatment === 'standard' || treatment === 'zero_rated')) costCents += docTax;
       documentCount++;
     }
   };

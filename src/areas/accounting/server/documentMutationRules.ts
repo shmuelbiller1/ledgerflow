@@ -13,6 +13,8 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
   'settledByRecordsCents',
   'settledByRecordsBaseCents',
   'writtenOffCents',
+  'paidExcludesWriteOff',
+  'writtenOffBaseCents',
   'writeOffTransactionId',
   'writeOffReversalTransactionId',
   'writeOffReason',
@@ -26,7 +28,7 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
   'paymentToken',
 ] as const;
 
-const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid']);
+export const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid']);
 
 /** Payment records, not document saves, own both the paid total and payment-derived status. */
 export function assertPaymentStateMutationAllowed(

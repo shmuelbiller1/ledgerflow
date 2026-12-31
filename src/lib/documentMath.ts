@@ -9,7 +9,45 @@
  */
 
 import { convertMinorUnits } from './currencyMinorUnits';
-import type { TaxBreakdown, TaxCode, TaxComponent, TaxRounding, TaxTreatment } from '../areas/tax/domain/taxCodes';
+
+export type TaxTreatment = 'standard' | 'zero_rated' | 'exempt' | 'reverse_charge' | 'out_of_scope';
+
+export interface TaxComponent {
+  name: string;
+  /** Percent, e.g. 5 or 9.975. */
+  rate: number;
+  /** Jurisdiction metadata when supplied by a rate provider (for example OpenTaxRate). */
+  level?: 'country' | 'state' | 'county' | 'city' | 'district';
+  code?: string;
+  ids?: string[];
+  /** Charged on the amount plus the parts listed before it. */
+  compound?: boolean;
+}
+
+export interface TaxCode {
+  id: string;
+  name: string;
+  treatment: TaxTreatment;
+  components: TaxComponent[];
+}
+
+export interface TaxBreakdown {
+  treatment: TaxTreatment;
+  netCents: number;
+  /** Tax charged on the document (0 for zero-rated, exempt, reverse charge, out of scope). */
+  taxCents: number;
+  components: Array<TaxComponent & { taxCents: number }>;
+  /** Reverse charge only: the tax the buyer must account for (due and reclaimable). */
+  selfAssessedCents: number;
+}
+
+/**
+ * Y-35: how a tax amount is rounded to whole cents, set per workspace (Settings). `half_up` is the
+ * default and what every document saved before this setting used; `half_even` (banker's rounding)
+ * sends exact halves to the even cent; `down` drops the fraction (some authorities allow it).
+ * Only the tax on a document is rounded this way; line amounts and money conversion are unchanged.
+ */
+export type TaxRounding = 'half_up' | 'half_even' | 'down';
 
 // a product like 1005 × 10 / 100 can land a hair off its exact value in floating point
 const EPSILON = 1e-7;
@@ -250,6 +288,90 @@ export function recordsClearedBaseCents(
   return convertMinorUnits(doc.settledByRecordsCents || 0, rate, doc.currency || baseCurrency, baseCurrency);
 }
 
+interface WrittenOffFields {
+  amountCents?: number;
+  amountPaidCents?: number;
+  settledByRecordsCents?: number;
+  depositCents?: number;
+  writtenOffCents?: number;
+  /**
+   * Server-written marker (badDebtService): this document's paid/settled counters already exclude the
+   * written-off part, so the split never has to be inferred from the figures. Set by every write-off
+   * and by the void/reverse paths that normalize an older folded document at their mutation boundary.
+   */
+  paidExcludesWriteOff?: boolean;
+  /** Server-written: what the write-off cleared in the books' currency, so balances never reconvert it. */
+  writtenOffBaseCents?: number;
+}
+
+function roundedCents(value?: number): number {
+  return Math.max(0, Math.round(value || 0));
+}
+
+/**
+ * Older write-offs folded the written-off part into amountPaidCents (and the settled-by-records
+ * counters). Detect that stored shape so reads and repairs of old records show the same two figures
+ * as new ones. New write-offs keep them apart at the source and say so with `paidExcludesWriteOff`.
+ *
+ * The marker is the durable signal. Without it the document predates the split, and every writer
+ * from then folded the write-off into both counters: untouched, paid + writtenOff exceeds the
+ * obligation; after a payment was voided under the old rules the counters were lowered by the
+ * payment but still contain the written-off part (each at least it), which is the second shape
+ * below. A document whose paid counter never contained the write-off (paid below it) is not
+ * folded. The services that lower those counters (payment voids, write-off reversal) normalize a
+ * folded document and set the marker in the same write.
+ */
+export function writtenOffFoldedIntoPaid(doc: WrittenOffFields): boolean {
+  if (doc.paidExcludesWriteOff === true) return false;
+  const writtenOff = roundedCents(doc.writtenOffCents);
+  if (writtenOff === 0) return false;
+  const paid = roundedCents(doc.amountPaidCents);
+  const settled = roundedCents(doc.settledByRecordsCents);
+  const netObligation = Math.max(0, roundedCents(doc.amountCents) - depositAppliedCents(doc));
+  if (paid + writtenOff > netObligation) return true;
+  // Folded, then a payment voided under the old rules: the void lowered both counters by the
+  // payment, but the written-off part is still inside each of them.
+  return paid >= writtenOff && settled >= writtenOff;
+}
+
+/**
+ * What the write-off cleared in the books' currency: the figure the write-off itself stored when it
+ * had one (its entry's own base amount), else the written-off part converted at the document's rate,
+ * exactly as the stored-base open balance converts the rest of the document.
+ */
+export function writtenOffBaseCents(
+  doc: WrittenOffFields & { exchangeRate?: number; currency?: string | null },
+  baseCurrency: string,
+): number {
+  // (a stored 0 with a live write-off means none was stored then — fall through to the conversion)
+  if (typeof doc.writtenOffBaseCents === 'number' && Number.isFinite(doc.writtenOffBaseCents) && doc.writtenOffBaseCents > 0) {
+    return Math.round(doc.writtenOffBaseCents);
+  }
+  const rate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
+  return convertMinorUnits(roundedCents(doc.writtenOffCents), rate, doc.currency || baseCurrency, baseCurrency);
+}
+
+/** What was paid on a document, with a written-off part never counted as paid. */
+export function documentPaidCents(doc: WrittenOffFields): number {
+  const paid = roundedCents(doc.amountPaidCents);
+  return writtenOffFoldedIntoPaid(doc) ? Math.max(0, paid - roundedCents(doc.writtenOffCents)) : paid;
+}
+
+/** What payment records and applied credits settled, keeping a written-off part out of that figure. */
+export function documentSettledByRecordsCents(doc: WrittenOffFields & { settledByRecordsCents?: number }): number {
+  const settled = roundedCents(doc.settledByRecordsCents);
+  return writtenOffFoldedIntoPaid(doc) ? Math.max(0, settled - roundedCents(doc.writtenOffCents)) : settled;
+}
+
+/**
+ * Computes remaining amount due for invoices or bills: the total less the deposit received in
+ * advance, the payments and credits made, and any amount written off as bad debt.
+ */
+export function calculateAmountDue(doc: WrittenOffFields): number {
+  const total = roundedCents(doc.amountCents);
+  return Math.max(0, total - depositAppliedCents(doc) - documentPaidCents(doc) - roundedCents(doc.writtenOffCents));
+}
+
 /**
  * The one open amount for an invoice or bill, used by both the invoice screen and every payment or credit check.
  *
@@ -257,26 +379,8 @@ export function recordsClearedBaseCents(
  * settlement check in a sandbox reads the posted document and posted settlements (postedState.ts), so both
  * sides always see the same figure.
  */
-export function openAmountCents(doc: {
-  amountCents?: number;
-  amountPaidCents?: number;
-  depositCents?: number;
-}): number {
-  const total = Math.max(0, doc.amountCents || 0);
-  const paid = Math.max(0, doc.amountPaidCents || 0);
-  return Math.max(0, total - depositAppliedCents(doc) - paid);
-}
-
-/**
- * Computes remaining amount due for invoices or bills: the total less the deposit received in
- * advance and the payments and credits made.
- */
-export function calculateAmountDue(doc: {
-  amountCents?: number;
-  amountPaidCents?: number;
-  depositCents?: number;
-}): number {
-  return openAmountCents(doc);
+export function openAmountCents(doc: WrittenOffFields): number {
+  return calculateAmountDue(doc);
 }
 
 /** Status of a document once `paidCents` in total has been paid or credited on it. */
@@ -295,15 +399,13 @@ export function settledStatus(
  * A document marked paid without a recorded amount counts as paid in full, less its deposit
  * ("mark as paid").
  */
-export function cashPostedWithDocumentCents(doc: {
-  amountCents?: number;
-  amountPaidCents?: number;
-  depositCents?: number;
+export function cashPostedWithDocumentCents(doc: WrittenOffFields & {
   settledByRecordsCents?: number;
   status?: string;
 }): number {
   if (doc.status !== 'paid' && doc.status !== 'partially_paid') return 0;
-  // "Mark as paid" settles what the deposit left
-  const paid = doc.amountPaidCents || (doc.status === 'paid' ? Math.max(0, doc.amountCents || 0) - depositAppliedCents(doc) : 0);
-  return Math.max(0, paid - Math.max(0, doc.settledByRecordsCents || 0));
+  const writtenOff = roundedCents(doc.writtenOffCents);
+  // "Mark as paid" settles what the deposit left, less any amount written off
+  const paid = documentPaidCents(doc) || (doc.status === 'paid' ? Math.max(0, roundedCents(doc.amountCents) - depositAppliedCents(doc) - writtenOff) : 0);
+  return Math.max(0, paid - documentSettledByRecordsCents(doc));
 }

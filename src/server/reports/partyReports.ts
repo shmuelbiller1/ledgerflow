@@ -1,7 +1,7 @@
 import type { Invoice, Bill, Payment, CreditNote, VendorCredit, Customer, Vendor } from "../../types";
 import { getDateInTimezoneISO, getLocalDateISO } from "../../lib/calendarDate";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
-import { calculateAmountDue, depositAppliedCents } from "../../lib/documentMath";
+import { calculateAmountDue, depositAppliedCents, documentPaidCents, documentSettledByRecordsCents, writtenOffBaseCents, writtenOffFoldedIntoPaid } from "../../lib/documentMath";
 import { creditsTaken, paymentCounted, paymentsTaken, type PartySettlements } from "../../lib/partySettlements";
 import { partyTitles } from '../../areas/reports/domain/partyOfEntry';
 
@@ -49,6 +49,7 @@ export function openBaseCents(
   doc: {
     amountCents?: number; amountPaidCents?: number; depositCents?: number; exchangeRate?: number; currency?: string | null;
     settledByRecordsCents?: number; settledByRecordsBaseCents?: number;
+    writtenOffCents?: number; paidExcludesWriteOff?: boolean; writtenOffBaseCents?: number;
   },
   baseCurrency: string | null | undefined,
   openCents = calculateAmountDue(doc),
@@ -60,12 +61,19 @@ export function openBaseCents(
   const totalBase = toBaseCents(total, doc.exchangeRate, doc.currency, baseCurrency);
   if (clearedBaseCents !== undefined) return totalBase - clearedBaseCents;
   if (openCents === calculateAmountDue(doc) && typeof doc.settledByRecordsBaseCents === 'number' && Number.isFinite(doc.settledByRecordsBaseCents)) {
-    const paid = Math.max(0, doc.amountPaidCents || 0);
-    const records = Math.max(0, Math.min(paid, doc.settledByRecordsCents ?? 0));
+    // paid and settled-by-records with any folded write-off part taken back out (documentMath):
+    // a write-off written before the two were kept apart sits inside both stored figures.
+    const paid = documentPaidCents(doc);
+    const records = Math.max(0, Math.min(paid, documentSettledByRecordsCents(doc)));
     const withDocument = Math.max(0, paid - records);
+    // A separate write-off is not in settledByRecordsBaseCents, so its own base figure comes off
+    // here too — the stored one the write-off saved, else the written-off part at the document's
+    // rate. A folded one is already inside the stored settled base and must not come off twice.
+    const writeOffBase = writtenOffFoldedIntoPaid(doc) ? 0 : writtenOffBaseCents(doc, requireBaseCurrency(baseCurrency));
     const cleared = toBaseCents(depositAppliedCents(doc), doc.exchangeRate, doc.currency, baseCurrency)
       + toBaseCents(withDocument, doc.exchangeRate, doc.currency, baseCurrency)
-      + Math.max(0, doc.settledByRecordsBaseCents);
+      + Math.max(0, doc.settledByRecordsBaseCents)
+      + writeOffBase;
     return totalBase - cleared;
   }
   return totalBase - toBaseCents(total - openCents, doc.exchangeRate, doc.currency, baseCurrency);

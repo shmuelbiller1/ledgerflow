@@ -12,7 +12,7 @@ import {
   planInvoiceConsignmentAccruals,
 } from '../../lib/consignmentStock';
 import { goodsLeaveWith } from '../../lib/deliveries';
-import { getAccounts, getDimensionNodes, getTransactions, getWorkspaces, loadInventory, inBaseCurrency, verifyLockDate, findAccount, resolveAccount, lineAccounts, postTxsServerApi, postingToday, documentMinorRate, taxLineStamp, liveDocumentPostings, reversalEntries } from './postingCore';
+import { getAccounts, getDimensionNodes, getInvoices, getTransactions, getWorkspaces, loadInventory, inBaseCurrency, verifyLockDate, findAccount, resolveAccount, lineAccounts, postTxsServerApi, postingToday, documentMinorRate, taxLineStamp, liveDocumentPostings, reversalEntries } from './postingCore';
 import type { EntityMutation, LedgerPostContext } from './postingCore';
 import { isOpeningBalanceEquity } from '../../lib/openingBalances';
 
@@ -24,6 +24,108 @@ function documentBookCurrency(workspace: { currency?: string } | undefined, docu
   const code = bookCurrencyFrom({ currency: documentCurrency || workspace?.currency });
   if (!code) throw new BookCurrencyMissingError();
   return code;
+}
+
+/**
+ * API callers may send invoice lines with no id. Give each such line a stable id in the saved
+ * document before planning cost of goods, so `returnableLines()` can find the line and match its
+ * cost entry (`cogsForLineId`). Only the document and its save get the new ids: the sanitized
+ * request stays as sent for the concurrency checks.
+ *
+ * The generated id is derived from the invoice id and the line's position, never from a random
+ * source: a sandbox step runs once to draft its preview and again on replay from the original
+ * command input, and a dependent step (a credit note returning these goods) names the line by
+ * the id the draft showed it. Position-derived ids are the same in both runs, so the return
+ * still resolves after replay, exactly like the planner's `__no_id_<index>` fallback names the
+ * line for its cost entry before the document is saved.
+ */
+function stableLineText(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map(stableLineText).join(',')}]`;
+  const record = value as Record<string, unknown>;
+  return `{${Object.keys(record).sort((a, b) => a.localeCompare(b)).filter(key => key !== 'id')
+    .map(key => `${JSON.stringify(key)}:${stableLineText(record[key])}`).join(',')}}`;
+}
+
+function invoiceLineHash(invoiceId: string): string {
+  let first = 0x811c9dc5;
+  let second = 0x01000193 ^ 0x9e3779b9;
+  for (let index = 0; index < invoiceId.length; index += 1) {
+    const code = invoiceId.charCodeAt(index);
+    first = Math.imul(first ^ code, 0x01000193) >>> 0;
+    second = Math.imul(second ^ (code + index), 0x85ebca6b) >>> 0;
+    second ^= second >>> 13;
+  }
+  return `${first.toString(16).padStart(8, '0')}${second.toString(16).padStart(8, '0')}`;
+}
+
+/** A generated line id never exceeds the 200 characters `returnedGoods.invoiceLineId` accepts. */
+function generatedLineId(invoiceId: string, index: number, taken: Set<string>): string {
+  const suffix = `__line_${index}`;
+  let core = invoiceId;
+  if (`${core}${suffix}`.length > 200) {
+    const hash = invoiceLineHash(invoiceId);
+    core = `${invoiceId.slice(0, Math.max(0, 200 - suffix.length - hash.length - 1))}_${hash}`;
+  }
+  let collision = '';
+  let id = `${core}${suffix}`;
+  while (taken.has(id)) {
+    collision += '_x';
+    const boundedCore = core.slice(0, Math.max(0, 200 - suffix.length - collision.length));
+    id = `${boundedCore}${collision}${suffix}`;
+  }
+  taken.add(id);
+  return id;
+}
+
+function ensureStoredLineIds(invoiceId: string, invoiceData: Partial<Invoice>, entityMutation?: EntityMutation, context?: LedgerPostContext): void {
+  if (entityMutation?.action === 'delete' || !Array.isArray(invoiceData.items)) return;
+  const taken = new Set(invoiceData.items.flatMap(line => line && typeof line.id === 'string' && line.id.trim() ? [line.id] : []));
+  // On an update the incoming lines may carry no id and may be reordered: match each one back to
+  // the line already saved (by its contents, never by its new position) and keep that line's id —
+  // or, when it had none, generate the id from its saved position — so its cost entry and any
+  // consignment accrual stay attached to the same goods. An ambiguous match gets a fresh
+  // position id rather than inheriting another line's history.
+  const priorLines = getInvoices(context).find(invoice => invoice.id === invoiceId)?.items || [];
+  const priorFree = priorLines.map((line, index) => ({ line, index, used: false }));
+  const matchPrior = (line: NonNullable<Invoice['items']>[number]) => {
+    const exact = priorFree.find(candidate => !candidate.used && candidate.line && stableLineText(candidate.line) === stableLineText(line));
+    if (exact) { exact.used = true; return exact; }
+    let best: (typeof priorFree)[number] | undefined;
+    let bestScore = -1;
+    let secondScore = -1;
+    for (const candidate of priorFree) {
+      if (candidate.used || !candidate.line) continue;
+      const prior = candidate.line;
+      let score = 0;
+      if (line.itemId && prior.itemId === line.itemId) score += 30;
+      else if (!line.itemId && !prior.itemId) score += 5;
+      else if (line.itemId || prior.itemId) score -= 20;
+      if (line.description && prior.description === line.description) score += 20;
+      if (Number(line.quantity) === Number(prior.quantity)) score += 15;
+      if (line.rateCents !== undefined && prior.rateCents === line.rateCents) score += 15;
+      if (line.amountCents !== undefined && prior.amountCents === line.amountCents) score += 10;
+      if (line.accountId && prior.accountId === line.accountId) score += 10;
+      if (stableLineText(line.dimensions) === stableLineText(prior.dimensions)) score += 10;
+      if (score > bestScore) { secondScore = bestScore; bestScore = score; best = candidate; }
+      else if (score > secondScore) secondScore = score;
+    }
+    if (best && bestScore >= 60 && bestScore > secondScore) { best.used = true; return best; }
+    return undefined;
+  };
+  let changed = false;
+  const items = invoiceData.items.map((line, index) => {
+    if (!line || typeof line !== 'object' || (typeof line.id === 'string' && line.id.trim())) return line;
+    changed = true;
+    const prior = matchPrior(line);
+    const priorId = prior?.line && typeof prior.line.id === 'string' && prior.line.id.trim() && !taken.has(prior.line.id)
+      ? prior.line.id : undefined;
+    if (priorId) { taken.add(priorId); return { ...line, id: priorId }; }
+    return { ...line, id: generatedLineId(invoiceId, prior ? prior.index : index, taken) };
+  });
+  if (!changed) return;
+  invoiceData.items = items;
+  if (entityMutation) entityMutation.data = { ...(entityMutation.data || {}), items };
 }
 
 /**
@@ -39,6 +141,7 @@ export async function postInvoiceLedger(
   context?: LedgerPostContext
 ): Promise<{ cogsPendingReason?: string }> {
   if (!workspaceId || !invoiceId) return {};
+  ensureStoredLineIds(invoiceId, invoiceData, entityMutation, context);
 
   // an invoice spread over months (K-16) keeps its monthly entries: undo the spread before un-posting it
   const unposting = ['draft', 'rejected', 'void', 'cancelled'].includes(String(invoiceData.status || 'pending'));
@@ -54,8 +157,13 @@ export async function postInvoiceLedger(
   const currentWs = workspaces.find(w => w.id === workspaceId);
   const mappings = currentWs?.defaultAccountMappings || {};
 
-  // saved again after payments or credits settled part of it: they stand on the account it was posted to, so it stays there
-  const settledAt = Number(invoiceData.settledByRecordsCents) > 0
+  // saved again after payments, credits or a write-off settled part of it: they stand on the account
+  // it was posted to, so it stays there. A write-off-only invoice (nothing ever paid) has an empty
+  // settled counter now that the two figures are kept apart, so a live write-off qualifies too —
+  // otherwise a notes-only save could move the charge to a newly mapped receivable account while
+  // the write-off entry stays on the original one.
+  const hasLiveWriteOff = Number(invoiceData.writtenOffCents) > 0 || Number(invoiceData.writtenOffBaseCents) > 0;
+  const settledAt = Number(invoiceData.settledByRecordsCents) > 0 || hasLiveWriteOff
     ? postedControl(liveDocumentPostings(getTransactions(context), t => t.metadata?.invoiceId === invoiceId), accounts, invoiceData) : undefined;
   const arAccount = settledAt || resolveAccount(
     tradeFirst(accounts),
@@ -260,6 +368,8 @@ export async function postInvoiceLedger(
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),
     originalStandards,
   });
+  // a cost that is unknown, or accounts that are missing, flags the invoice for review
+  // (metadata.cogsPending); it never refuses the invoice
   // when every cost entry would come out the same, the invoice keeps the ones it has: their stock moves and a later cost run
   // (EG-1) know the sale by them. One that changed, or whose cost was corrected since, and all are posted anew together
   const posted = existingTxs.filter(t => t.metadata?.type === INVOICE_COGS_TYPE);

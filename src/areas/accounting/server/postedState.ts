@@ -43,8 +43,13 @@ export async function postedWhere(
   return rows.map(row => ({ id: row.id, data: JSON.parse(row.data) as DocumentData }));
 }
 
-/** Settlement fields a waiting draft may change; the posted row owns these, the overlay owns the rest. */
-const DOCUMENT_BALANCE_FIELDS = ['amountPaidCents', 'settledByRecordsCents', 'settledByRecordsBaseCents'] as const;
+/**
+ * Settlement fields a waiting draft may change; the posted row owns these, the overlay owns the rest.
+ * The write-off figures belong here too: since TB-21 a write-off keeps its own counters apart from
+ * paid, so a waiting write-off (or its reversal) must not change the live amount due or the status
+ * a settlement check sees until it is accepted.
+ */
+const DOCUMENT_BALANCE_FIELDS = ['amountPaidCents', 'settledByRecordsCents', 'settledByRecordsBaseCents', 'writtenOffCents', 'writtenOffBaseCents', 'paidExcludesWriteOff'] as const;
 const CREDIT_BALANCE_FIELDS = ['remainingCents', 'refundedCents', 'refundTransactionIds'] as const;
 
 /** A live document's posted settlement state with the draft's lifecycle and approval changes, else the draft row. */

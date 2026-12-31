@@ -8,6 +8,7 @@ import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 import { assertStorableUpload, storedFileMarks, StoredFileRefused, type StoredFileCheckResult } from '../services/storedFileCheck';
 import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache } from '../services/planLimitEnforcement';
+import { VENDOR_UPLOADS } from '../services/vendorPortalService';
 
 /**
  * A file kept with the books: the Vault's uploads, the receipt a person snapped, the invoice a record was attached to.
@@ -187,6 +188,9 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       }
     }
     const fileReplaced = typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl;
+    if (fileReplaced) {
+      await assertNotPendingVendorUpload(ctx.db, ctx.workspaceId, id, existing as AttachmentRow, tx);
+    }
     const nextMeta = fileReplaced ? { ...existingMeta } : existingMeta;
     if (fileReplaced) { delete nextMeta.contentHash; delete nextMeta.partnerUploadMatched; }
     if (ocrText !== undefined) nextMeta.ocrText = ocrText;
@@ -260,8 +264,30 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
 };
 
 const documentRemoveInput = z.object({ id: nonempty.describe('Id of the attachment row, not the linked record') }).strict();
-type AttachmentRow = { uid?: string; workspaceId?: string; kind?: unknown; name?: string; linkedCollection?: string; linkedId?: string; linkedLabel?: string };
+type AttachmentRow = { uid?: string; workspaceId?: string; kind?: unknown; source?: unknown; name?: string; linkedCollection?: string; linkedId?: string; linkedLabel?: string };
 type RemovedAttachment = { id: string; file: Omit<AttachmentRow, 'uid' | 'workspaceId'> };
+
+const isVendorPortalFile = (file: AttachmentRow | undefined): boolean =>
+  Boolean(file && (file.source === 'vendor_portal' || (typeof file.uid === 'string' && file.uid.startsWith('vendorlink:'))));
+
+async function assertNotPendingVendorUpload(
+  db: CommandContext['db'],
+  workspaceId: string,
+  documentId: string,
+  file: AttachmentRow | undefined,
+  tx?: Parameters<CommandDefinition<typeof documentRemoveInput, RemovedAttachment>['handler']>[1],
+): Promise<void> {
+  if (!isVendorPortalFile(file)) return;
+  const query = db.collection(VENDOR_UPLOADS)
+    .where('workspaceId', '==', workspaceId)
+    .where('documentId', '==', documentId)
+    .where('status', '==', 'pending')
+    .limit(1);
+  const snap = tx ? await tx.get(query) : await query.get();
+  if (!snap.empty) {
+    throw new CommandRefusal('This file is waiting in the vendor upload inbox. Accept or reject the upload first.', 409, 'PENDING_VENDOR_UPLOAD');
+  }
+}
 
 function checkRemoval(ctx: Pick<CommandContext, 'workspaceId' | 'role' | 'actor'>, file: AttachmentRow | undefined) {
   if (!file || file.workspaceId !== ctx.workspaceId) {
@@ -287,12 +313,15 @@ export const documentRemoveCommand: CommandDefinition<typeof documentRemoveInput
   roles: [...ROLES, 'viewer'],
   async handler(ctx, tx, { id }) {
     const ref = ctx.db.collection('documents').doc(id);
-    const { name, linkedCollection, linkedId, linkedLabel } = checkRemoval(ctx, (await tx.get(ref)).data() as AttachmentRow | undefined);
+    const file = checkRemoval(ctx, (await tx.get(ref)).data() as AttachmentRow | undefined);
+    await assertNotPendingVendorUpload(ctx.db, ctx.workspaceId, id, file, tx);
+    const { name, linkedCollection, linkedId, linkedLabel } = file;
     tx.delete(ref);
     return { id, file: { name, linkedCollection, linkedId, linkedLabel } };
   },
   async preview(ctx, { id }) {
     const file = checkRemoval(ctx, (await ctx.db.collection('documents').doc(id).get()).data() as AttachmentRow | undefined);
+    await assertNotPendingVendorUpload(ctx.db, ctx.workspaceId, id, file);
     return {
       title: `Remove the file “${file.name || id}”`,
       lines: [file.linkedLabel ? `From ${file.linkedLabel}` : 'From the workspace files', 'The related record and its ledger entries are not removed.'],

@@ -351,9 +351,22 @@ export function planInvoiceConsignmentAccruals(input: {
 
     const stockUnits = round6(singles(qty, item.unitsPerPackage));
     const lineId = line.id || `position-${position}`;
+    // Accruals posted before stored line ids existed name the line by its position
+    // (`position-<index>`, or `__no_id_<index>` from the cost planner). A stored id generated
+    // from that prior position aliases back to those keys, so the prior accrual is still found
+    // after the line gains an id or is reordered; the new accrual records the current id.
+    const legacyLineIds = (() => {
+      const keys = [lineId];
+      if (!line.id) keys.push(`__no_id_${position}`);
+      else {
+        const generated = /__line_(\d+)(?:_x*)?$/.exec(line.id);
+        if (generated) keys.push(`position-${generated[1]}`, `__no_id_${generated[1]}`);
+      }
+      return [...new Set(keys)];
+    })();
     const previous = (input.originalAccruals || []).find(tx => tx.metadata?.consignmentLocationId === locNode.id &&
-      Array.isArray(tx.metadata?.items) && tx.metadata.items.some((m: { lineId?: string; itemId?: string }) => m.lineId === lineId && m.itemId === item.id));
-    const prior = (previous?.metadata?.items as ConsignedSaleMoveSpec[] | undefined)?.find(m => m.lineId === lineId && m.itemId === item.id);
+      Array.isArray(tx.metadata?.items) && tx.metadata.items.some((m: { lineId?: string; itemId?: string }) => legacyLineIds.includes(String(m.lineId)) && m.itemId === item.id));
+    const prior = (previous?.metadata?.items as ConsignedSaleMoveSpec[] | undefined)?.find(m => legacyLineIds.includes(String(m.lineId)) && m.itemId === item.id);
     const needsNewTerms = !prior || stockUnits > prior.units;
     if (needsNewTerms && (!unitCost || !Number.isFinite(unitCost.cents) || unitCost.cents < 0)) {
       throw new Error(stockShared.t('consignmentSettlement.setAgreedCostConsignorLocation', { locName }));

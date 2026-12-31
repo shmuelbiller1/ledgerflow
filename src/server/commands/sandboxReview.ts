@@ -28,6 +28,7 @@ import type { Runner } from '../db/pg/sql';
 import type { EntryOrigin } from '../../lib/entryOrigin';
 import { recordingRuleOf } from '../../lib/recordingRules';
 import { correctionOwnWorkProblem, correctionReadWithRunner } from '../services/recordingCorrections';
+import { assertAssistantWorldUnscoped } from '../services/agentOperations';
 
 export interface SandboxReviewOptions {
   /** Checked inside the same transaction, before the accepted steps run: turning a switch off or a revocation stops it. */
@@ -573,6 +574,13 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
   ({ result, callbacks } = await db[sandboxBatch](async batch => {
     const started = Date.now();
     const workspace = await requireLiveAccess(batch, user, binding.workspaceId);
+    // Assistant drafts, draft previews, and recording without a person are refused under a world boundary
+    // against the live workspace row; a signed-in person reviewing pre-existing drafts is unaffected.
+    if (options?.recording) {
+      assertAssistantWorldUnscoped(workspace, 'recording');
+    } else if (user.assistantSandboxId || user.agentGrantId || execution || options?.tryOut) {
+      assertAssistantWorldUnscoped(workspace, intent.kind === 'review' || options?.tryOut ? 'preview' : 'draft');
+    }
     rememberPlanAccounts(workspace, await planAccountsOf(db, binding.workspaceId, batch.runner));
     const actor = { user, workspace, workspaceId: binding.workspaceId, sandboxId: id };
     if (!await lockBinding(batch.runner, binding) && !(options?.tryOut && await createBinding(batch.runner, binding, true) === 'created')) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');

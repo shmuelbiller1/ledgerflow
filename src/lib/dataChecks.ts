@@ -544,16 +544,19 @@ export const DATA_CHECKS: DataCheck[] = [
       const withoutRows: Record<'invoice' | 'bill', string[]> = { invoice: [], bill: [] };
       for (const { d, type } of openDocuments(invoices, bills)) {
         const paid = Math.round(paidCents(d));
+        const writtenOff = Math.max(0, Math.round(Number((d as { writtenOffCents?: number }).writtenOffCents) || 0));
+        // settled by payment/credit records plus the document's write-off row
+        const expected = paid + writtenOff;
         // what was paid with the document has no payment record and so no row: the rows cover the rest
         const withDocument = Math.round(cashPostedWithDocumentCents(d));
         const rowsOnly = sums.get(`${type}|${d.id}`);
-        if (rowsOnly === undefined) { if (paid - withDocument !== 0) withoutRows[type].push(label(d)); continue; }
+        if (rowsOnly === undefined) { if (expected - withDocument !== 0) withoutRows[type].push(label(d)); continue; }
         const rows = withDocument + rowsOnly;
-        if (rows === paid) continue;
+        if (rows === expected) continue;
         findings.push({
           id: `settlement-ledger-${type}-${d.id}`, checkId: 'settlement-ledger', severity: 'medium',
           title: type === 'invoice' ? withDocument ? booksShared.t('dataChecks.invoiceSaysPaidItsPayment', { label: label(d), amount: formatCurrency(paid, d.currency), amount2: formatCurrency(rows, d.currency) }) : booksShared.t('dataChecks.invoiceSaysPaidItsPayment2', { label: label(d), amount: formatCurrency(paid, d.currency), amount2: formatCurrency(rows, d.currency) }) : withDocument ? booksShared.t('dataChecks.billSaysPaidItsPayment', { label: label(d), amount: formatCurrency(paid, d.currency), amount2: formatCurrency(rows, d.currency) }) : booksShared.t('dataChecks.billSaysPaidItsPayment2', { label: label(d), amount: formatCurrency(paid, d.currency), amount2: formatCurrency(rows, d.currency) }),
-          description: booksShared.t('dataChecks.difference', { amount: formatCurrency(paid - rows, d.currency) }),
+          description: booksShared.t('dataChecks.difference', { amount: formatCurrency(expected - rows, d.currency) }),
           record: { type, id: d.id },
         });
       }

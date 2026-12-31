@@ -12,6 +12,7 @@
   "registeredComplianceReports.documents": "Documentos",
   "registeredComplianceReports.taxableBase": "Base imponible",
   "registeredComplianceReports.taxAmountSignedLiability": "Importe del impuesto (pasivo con signo)",
+  "registeredComplianceReports.taxCharged": "Impuesto repercutido",
   "registeredComplianceReports.inventory-valuation.title": "Resumen de valoración de existencias",
   "registeredComplianceReports.sku": "SKU",
   "registeredComplianceReports.item": "Artículo",

@@ -61,7 +61,8 @@ describe('tax on supplier bills, by country (PostgreSQL)', { skip: !url && 'LF_T
   test('a supplier\'s credit with tax, for a bill that had none: the books and the return say the same', async () => {
     const credit = (id: string) => ({ vendorId: 'v', vendorName: 'Tin & Copper Supply', billId: `${id}-B1`, status: 'open', amountCents: 1_080, remainingCents: 1_080, taxAmountCents: 80 });
     // where there is VAT the 0.80 is owed back and the goods cost 50.00 − 10.00; in the United States all 10.80 comes off the cost
-    for (const [over, tax, cost, returned] of [[VAT, -80, 4_000, [0, -80, 80, 4_000]], [US, undefined, 3_920, [0, 0, 0, 3_920]]] as const) {
+    // and box 7 counts purchases without tax: 50.00 − 10.00
+    for (const [over, tax, cost, returned] of [[VAT, -80, 4_000, [0, -80, 80, 4_000]], [US, undefined, 3_920, [0, 0, 0, 4_000]]] as const) {
       const b = await books(over);
       await b.post('bills', 'B1', { ...purchase(b.id), amountCents: 5_000, taxAmountCents: 0 });
       await b.post('vendorCredits', 'VC1', credit(b.id));
@@ -76,14 +77,14 @@ describe('tax on supplier bills, by country (PostgreSQL)', { skip: !url && 'LF_T
     await us.post('invoices', 'INV-1', sale);
     await us.post('bills', 'BILL-1', purchase(us.id));
     assert.deepEqual(await us.balances(), { 1100: 10_800, 2000: -5_400, 2100: -800, 4000: -10_000, 5000: 5_400 });
-    assert.deepEqual(await us.boxes(), [800, 0, 800, 5_400]);
+    assert.deepEqual(await us.boxes(), [800, 0, 800, 5_000]);
     const told = await summary(us.id);
-    assert.deepEqual([told.outputTaxCents, told.inputTaxCents, told.netTaxLiabilityCents, told.documentCount], [800, 0, 800, 1]);
+    assert.deepEqual([told.outputTaxCents, told.inputTaxCents, told.recoverableInputTaxCents, told.inputTaxInCostCents, told.netTaxLiabilityCents, told.documentCount], [800, 400, 0, 400, 800, 2]);
 
     // half the goods go back: the cost falls by all of it, and what is owed to the state does not move
     await us.post('vendorCredits', 'VC-1', { vendorId: 'v', vendorName: 'Tin & Copper Supply', status: 'open', billId: `${us.id}-BILL-1`, amountCents: 2_700, remainingCents: 2_700, taxAmountCents: 200 });
     assert.deepEqual(await us.balances(), { 1100: 10_800, 2000: -2_700, 2100: -800, 4000: -10_000, 5000: 2_700 });
-    assert.deepEqual(await us.boxes(), [800, 0, 800, 2_700]);
+    assert.deepEqual(await us.boxes(), [800, 0, 800, 2_500]);
   });
 
   test('where there is VAT nothing changes: it is claimed back on the bill and given back on the credit', async () => {
@@ -93,7 +94,7 @@ describe('tax on supplier bills, by country (PostgreSQL)', { skip: !url && 'LF_T
     assert.deepEqual(await vat.balances(), { 1100: 10_800, 2000: -5_400, 2100: -400, 4000: -10_000, 5000: 5_000 });
     assert.deepEqual(await vat.boxes(), [800, 400, 400, 5_000]);
     const told = await summary(vat.id);
-    assert.deepEqual([told.outputTaxCents, told.inputTaxCents, told.netTaxLiabilityCents], [800, 400, 400]);
+    assert.deepEqual([told.outputTaxCents, told.inputTaxCents, told.recoverableInputTaxCents, told.inputTaxInCostCents, told.netTaxLiabilityCents], [800, 400, 400, 0, 400]);
     await vat.post('vendorCredits', 'VC-1', { vendorId: 'v', vendorName: 'Tin & Copper Supply', status: 'open', billId: `${vat.id}-BILL-1`, amountCents: 2_700, remainingCents: 2_700, taxAmountCents: 200 });
     assert.deepEqual(await vat.balances(), { 1100: 10_800, 2000: -2_700, 2100: -600, 4000: -10_000, 5000: 2_500 });
   });

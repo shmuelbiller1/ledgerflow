@@ -170,8 +170,13 @@ export interface Invoice {
   settledByRecordsCents?: number;
   /** What those records cleared in the books' currency, each settlement rounded on its own (server-written). */
   settledByRecordsBaseCents?: number;
-  /** Written off as bad debt (src/server/services/badDebtService.ts); counted in amountPaidCents. */
+  /** Written off as bad debt (src/server/services/badDebtService.ts). New write-offs keep it out of
+   * amountPaidCents; older ones folded it in (see paidExcludesWriteOff). */
   writtenOffCents?: number;
+  /** Server-written: true when amountPaidCents / settledByRecordsCents already exclude writtenOffCents. */
+  paidExcludesWriteOff?: boolean;
+  /** Server-written: what the write-off cleared in the books' currency. */
+  writtenOffBaseCents?: number;
   writeOffTransactionId?: string | null;
   writeOffReason?: string | null;
   writtenOffAt?: string;
