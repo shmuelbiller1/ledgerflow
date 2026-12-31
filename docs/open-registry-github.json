@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T03:33:14.647Z",
+  "generatedAt": "2026-12-31T04:31:49.448Z",
   "issues": [
     {
       "number": 150,
@@ -4278,7 +4278,7 @@
       "number": 2086,
       "title": "Test-books findings (29 Dec): receivables, exchange gain, drafts, credit notes, record-without-asking",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #21",
       "checkboxes": [
         {
           "id": "TB-1",
@@ -4524,6 +4524,29 @@
           "id": "H-7",
           "checked": false,
           "text": "H-7 (Low, AI #21) Further small security items: details come from the owner, not this public list."
+        }
+      ]
+    },
+    {
+      "number": 2137,
+      "title": "P2: Preserve actionable payout-account setup messages after #2133",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": null,
+          "checked": false,
+          "text": "Preserve the safe, actionable message when a vendor payout account is not connected, including the existing bank-file alternative where applicable."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Use the existing typed business-refusal contract so expected setup problems are distinguishable from unexpected failures. Preserve #2133's generic unexpected-error responses and existing authorization, approval and payment safeguards."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Add regression coverage for the setup refusal and unexpected-error behavior, including the user-facing payout dialog. Verify no transfer or payment is recorded when preflight refuses the operation."
         }
       ]
     }

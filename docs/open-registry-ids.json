@@ -3831,5 +3831,8 @@
   "docs/coordination/AI-3.md:CONNECTED-APPS — the screen for outside assistants (owner approved, 29 Dec). After MENU-B. Draft PR from `ai3/connected-apps-screen`, screenshots in `docs/verification/images/connected-apps/`. Drawings: [`connected-apps-": "OPEN-3830",
   "docs/FOR_YOU.md:30 Dec — Input (purchase) tax on vendor bills, including tax on each bill line (AI #3, item 7)": "OPEN-3831",
   "docs/FOR_YOU.md:31 Dec — database updates for #2092, #2127, #2128: applied": "OPEN-3832",
-  "docs/FOR_YOU.md:TB-5 — Recording without asking": "OPEN-3833"
+  "docs/FOR_YOU.md:TB-5 — Recording without asking": "OPEN-3833",
+  "GitHub #2137:Preserve the safe, actionable message when a vendor payout account is not connected, including the existing bank-file alternative where applicable.": "OPEN-3834",
+  "GitHub #2137:Use the existing typed business-refusal contract so expected setup problems are distinguishable from unexpected failures. Preserve #2133's generic unexpected-error responses and existing authorization, approval and payme": "OPEN-3835",
+  "GitHub #2137:Add regression coverage for the setup refusal and unexpected-error behavior, including the user-facing payout dialog. Verify no transfer or payment is recorded when preflight refuses the operation.": "OPEN-3836"
 }
