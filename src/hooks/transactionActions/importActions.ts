@@ -85,6 +85,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
           date: tx.date,
           description: tx.description,
           amountCents: tx.amountCents || 0,
+          ...(typeof tx.reference === 'string' && tx.reference.trim() ? { reference: tx.reference.trim() } : {}),
           // OPEN-148 (BL1b): an AI categorisation is saved as a draft, which cannot clear the bank yet: the line
           // stays pending with the draft as its suggestion until a person reconciles it (the server enforces this too)
           status: isResolvedCategory && !tx.isAI ? 'matched' : 'pending',
@@ -170,7 +171,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
           body: {
             workspaceId: currentWorkspaceId,
             transactions: processedTxs,
-            bankLines: bankLineRecords.map(({ id, date, description, amountCents, status, matchedTransactionId, accountId, importIdentity, importFile, importRow }) => ({ id, date, description, amountCents, status, matchedTransactionId, ...(accountId ? { accountId } : {}), ...(importIdentity ? { importIdentity } : {}), ...(importFile ? { importFile } : {}), ...(importRow !== undefined ? { importRow } : {}) }))
+            bankLines: bankLineRecords.map(({ id, date, description, amountCents, reference, status, matchedTransactionId, accountId, importIdentity, importFile, importRow }) => ({ id, date, description, amountCents, ...(reference ? { reference } : {}), status, matchedTransactionId, ...(accountId ? { accountId } : {}), ...(importIdentity ? { importIdentity } : {}), ...(importFile ? { importFile } : {}), ...(importRow !== undefined ? { importRow } : {}) }))
           }
         }) ?? {};
 

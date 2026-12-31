@@ -20,6 +20,7 @@ import { asManualJournal } from '../journalEntryClass';
 import { ledgerInputRefusal } from '../../areas/accounting/server/inputValueChecks';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
+import { duplicateMessage, findDuplicate, journalDuplicateCandidate } from '../../areas/accounting/server/duplicateDetector';
 
 const JournalEntryInputSchema = TransactionSchema.extend({
   uid: optionalText,
@@ -30,8 +31,8 @@ const JournalEntryInputSchema = TransactionSchema.extend({
 export const journalCreateInput = z.object({ transaction: JournalEntryInputSchema }).strict();
 
 type JournalInput = z.output<typeof journalCreateInput>;
-type JournalPrepared = { transaction: Transaction; planned: BudgetWarning[] };
-type JournalResult = { transaction: Transaction; budgetWarnings: BudgetWarning[] };
+type JournalPrepared = { transaction: Transaction; planned: BudgetWarning[]; duplicateWarning?: string };
+type JournalResult = { transaction: Transaction; budgetWarnings: BudgetWarning[]; warnings?: string[] };
 
 async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: JournalInput): Promise<JournalPrepared> {
   const db = ctx.db;
@@ -63,7 +64,12 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   const missing = refusedLabels(validated, dimensions);
   if (missing.length > 0) throw new HttpError(refusedLabelsMessage(missing), 400);
   const planned = await budgetWarningsFor(db, validated.workspaceId, ctx.workspace, [validated]);
-  return { transaction: validated, planned };
+  // A draft in a sandbox checks only the saved books: staged draft rows are not saved entries, and reading
+  // them here would tie this step to another draft step (and mark it changed when that step moves).
+  const duplicate = !db.sandboxId
+    ? await findDuplicate(db, validated.workspaceId, journalDuplicateCandidate(validated, booksCurrency(ctx.workspace)))
+    : null;
+  return { transaction: validated, planned, ...(duplicate ? { duplicateWarning: duplicateMessage(duplicate) } : {}) };
 }
 
 function accountNameFor(line: Transaction['lines'][number], accounts: Array<Record<string, unknown>>): string | undefined {
@@ -96,7 +102,7 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       }));
-      return { transaction: prepared.transaction, budgetWarnings };
+      return { transaction: prepared.transaction, budgetWarnings, ...(prepared.duplicateWarning ? { warnings: [prepared.duplicateWarning] } : {}) };
     } catch (error) {
       if (error instanceof BudgetBlocked) throw Object.assign(new HttpError(error.message, 409), { code: 'OVER_BUDGET' });
       throw error;

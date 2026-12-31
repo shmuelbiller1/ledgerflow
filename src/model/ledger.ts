@@ -485,6 +485,8 @@ export interface BankStatementLine {
   date: string;
   description: string;
   amountCents: number;
+  /** Bank or statement reference (check number, bank reference, FITID). */
+  reference?: string;
   exchangeRate?: number;
   matchedTransactionId?: string;
   /** entries shown with the matched one (a posting and its reversal) that the same match reconciled */

@@ -197,6 +197,7 @@ export async function importPartnerBankStatement(
     date: line.date,
     description: line.description.slice(0, 1000),
     amountCents: line.amountCents,
+    ...(line.reference ? { reference: line.reference.slice(0, 200) } : {}),
     status: 'pending' as const,
     accountId,
     importIdentity: identities[index],

@@ -144,6 +144,7 @@ type DocumentCommandResult = {
   totalDifference?: TotalDifference;
   priceDifferences?: PriceDifference[];
   cogsPendingReason?: string;
+  warnings?: string[];
   /** TB-14: the number this document repeats from another live one (a warning, not a refusal) */
   numberRepeated?: { documentId: string; number: string };
   approvalNotice?: {
@@ -301,6 +302,7 @@ function previewLines(prepared: PreparedDocumentCommand, workspace: { currency?:
     `${prepared.plan.transactions.length} ledger posting${prepared.plan.transactions.length === 1 ? '' : 's'} prepared`,
     `${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
     ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices, numberRepeated: prepared.numberRepeated }, documentCurrency(prepared.document, workspace)),
+    ...(prepared.plan.duplicateWarning ? [prepared.plan.duplicateWarning] : []),
   ];
 }
 
@@ -372,9 +374,10 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     ...(off || prepared.prices?.length || prepared.numberRepeated ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
     ...(off ? { totalDifference: off } : {}),
     ...(prepared.prices?.length ? { priceDifferences: prepared.prices } : {}),
+    ...(result.warnings?.length ? { warnings: result.warnings } : {}),
+    ...(prepared.numberRepeated ? { numberRepeated: prepared.numberRepeated } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
-    ...(prepared.numberRepeated ? { numberRepeated: prepared.numberRepeated } : {}),
   };
 }
 
