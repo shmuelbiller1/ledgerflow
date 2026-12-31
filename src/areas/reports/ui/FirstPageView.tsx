@@ -28,6 +28,9 @@ import { useValuesWithProjects } from './useLabelValues';
 import { useArea } from '../../../locales/useArea';
 import { firstPageWords } from '../../../locales/areas/first-page';
 import SnapReceiptDialog from '../../../components/layout/SnapReceiptDialog';
+import { createRetryableLazy } from '../../../lib/lazyWithRetry';
+
+const ReceivePaymentModal = createRetryableLazy(() => import('../../../components/sales/ReceivePaymentModal'));
 
 type Settled = { ok: true; value: FirstPageReportOutput } | { ok: false; status: number; message: string };
 type ReportName = 'pl' | 'plBefore' | 'openBills' | 'openInvoices' | 'balanceSheet' | 'overview';
@@ -107,6 +110,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const [round, setRound] = useState(0);
   const [showAll, setShowAll] = useState(false);
   const [snapping, setSnapping] = useState(false);
+  const [receiving, setReceiving] = useState(false);
   const [busyUndo, setBusyUndo] = useState('');
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [whoResult, setWhoResult] = useState<{ key: string; answer?: WhoAnswer; status?: number; failed?: boolean } | null>(null);
@@ -204,6 +208,11 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const canUndo = !isGuest && hasRoleAtLeast(role, 'bookkeeper');
   const canCreate = isGuest || role !== 'viewer';
   const canUseSnap = canCreate;
+  const hasIncome = accounts.some(account => String(account.type).toLowerCase() === 'income');
+  const hasCosts = accounts.some(account => ['expense', 'cost_of_goods', 'cogs'].includes(String(account.type).toLowerCase()));
+  const showSale = canCreate && !emptyBooks && (hasInvoices || hasIncome);
+  const showBill = canCreate && !emptyBooks && (hasBills || hasCosts);
+  const showMoney = canCreate && !emptyBooks;
   const { first, rest } = splitFirstNeed(model?.needs ?? []);
   const shownNeeds = showAll ? rest : rest.slice(0, 5);
   const selectedGroup = labelGroups.find(group => group.values.some(value => `${group.id}=${value.id}` === activePickedLabel));
@@ -233,7 +242,11 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const needLine = (need: FirstPageNeed): string => {
     if (need.kind === 'bank') return t('bankLinesSince');
     if (need.kind === 'month-end') return need.month ? t('monthEndSince', { month: monthTitle(need.month) }) : t('monthEndSinceUnknown');
-    if (need.kind === 'late-invoices' || need.kind === 'late-bills') return '';
+    if (need.kind === 'late-invoices' || need.kind === 'late-bills') {
+      if (!need.dueDate) return '';
+      const days = need.daysLate ?? 0;
+      return days === 1 ? t('oldestDueOne', { date: formatDate(need.dueDate) }) : t('oldestDue', { date: formatDate(need.dueDate), days });
+    }
     const amount = formatCurrency(need.amountCents ?? 0, baseCurrency);
     const due = need.dueDate ? formatDate(need.dueDate) : '';
     if (!due) return amount;
@@ -323,37 +336,7 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
   const firstSub = first ? needLine(first) : emptyBooks ? t('emptyFirstSub') : '';
 
   return (
-    <section aria-labelledby="first-page-title" className="space-y-5" data-testid="first-page">
-      <div data-print-hide className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 id="first-page-title" className="text-xl font-bold">{t('title')}</h2>
-          <button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:feedback'))} className="min-h-11 text-sm text-[var(--muted)] underline">{t('newFeedback')}</button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={retry} className="btn-tonal min-h-11 px-3 text-sm" disabled={loading} aria-busy={loading}>{loading ? t('loading') : t('retry')}</button>
-          <button type="button" onClick={onBack} className="btn-tonal min-h-11 px-4 text-sm">{t('back')}</button>
-        </div>
-      </div>
-
-      {labelGroups.length > 0 && (
-        <div data-print-hide className="flex flex-wrap items-center gap-2 text-sm">
-          <label className="font-semibold">
-            {t('show')}{' '}
-            <select className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" value={activePickedLabel} onChange={event => setPickedLabel(event.target.value)} aria-label={t('show')}>
-              <option value="">{t('allBooks')}</option>
-              {labelGroups.map(group => (
-                <optgroup key={group.id} label={group.name}>
-                  {group.values.map(value => (
-                    <option key={`${group.id}=${value.id}`} value={`${group.id}=${value.id}`}>{value.description || value.id}</option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
-      {labelMissing && <p role="status" className="text-sm text-[var(--muted)]">{t('labelGone')}</p>}
-
+    <section aria-label={t('title')} className="space-y-5" data-testid="first-page">
       {loading && <p role="status" className="text-sm text-[var(--muted)]">{t('loading')}</p>}
 
       {fatal && !loading && (
@@ -420,13 +403,31 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
 
           {!model.emptyBooks && (
           <section aria-labelledby="first-stand-title" className="space-y-2" data-testid="first-stand">
-            <div>
-              <h3 id="first-stand-title" className="text-base font-bold">{t('howYouStand')}</h3>
-              <p className="text-sm text-[var(--muted)]">
-                <bdi>{t('comparedWith', { period: `${formatDate(model.period.startDate)}–${formatDate(model.period.endDate)}`, year: model.before.endDate.slice(0, 4) })}</bdi>
-                {label && <> · <bdi>{scopeName}</bdi></>}
-              </p>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 id="first-stand-title" className="text-base font-bold">{t('howYouStand')}</h3>
+                <p className="text-sm text-[var(--muted)]">
+                  <bdi>{t('comparedWith', { period: `${formatDate(model.period.startDate)}–${formatDate(model.period.endDate)}`, year: model.before.endDate.slice(0, 4) })}</bdi>
+                  {label && <> · <bdi>{scopeName}</bdi></>}
+                </p>
+              </div>
+              {labelGroups.length > 0 && (
+                <label className="text-sm font-semibold">
+                  {t('show')}{' '}
+                  <select className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" value={activePickedLabel} onChange={event => setPickedLabel(event.target.value)} aria-label={t('show')}>
+                    <option value="">{t('allBooks')}</option>
+                    {labelGroups.map(group => (
+                      <optgroup key={group.id} label={group.name}>
+                        {group.values.map(value => (
+                          <option key={`${group.id}=${value.id}`} value={`${group.id}=${value.id}`}>{value.description || value.id}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
+            {labelMissing && <p role="status" className="text-sm text-[var(--muted)]">{t('labelGone')}</p>}
                 <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--surface)] md:grid-cols-4">
                   {model.figures.map(figure => (
                     <div key={figure.id} className="border-b border-[var(--line)] p-3 md:border-b-0 md:border-e md:last:border-e-0">
@@ -467,9 +468,9 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
               <p className="text-sm text-[var(--muted)]">{t('viewerNote')}</p>
             ) : null}
             <div className="flex flex-wrap gap-2">
-              {canCreate && hasInvoices && <button type="button" onClick={() => openNewRecord('invoice')} className="btn-tonal min-h-11 px-3 text-sm">{t('newInvoice')}</button>}
-              {canCreate && hasBills && <button type="button" onClick={() => openNewRecord('bill')} className="btn-tonal min-h-11 px-3 text-sm">{t('enterBill')}</button>}
-              {canCreate && !emptyBooks && !hasInvoices && !hasBills && <button type="button" onClick={() => openNewRecord('journalEntry')} className="btn-tonal min-h-11 px-3 text-sm">{t('newJournal')}</button>}
+              {showSale && <button type="button" onClick={() => openNewRecord('invoice')} className="btn-tonal min-h-11 px-3 text-sm">{t('recordSale')}</button>}
+              {showBill && <button type="button" onClick={() => openNewRecord('bill')} className="btn-tonal min-h-11 px-3 text-sm">{t('enterBill')}</button>}
+              {showMoney && <button type="button" onClick={() => setReceiving(true)} className="btn-tonal min-h-11 px-3 text-sm">{t('moneyReceived')}</button>}
               {canUseSnap && <button type="button" onClick={() => setSnapping(true)} className="btn-tonal min-h-11 px-3 text-sm">{t('uploadReceipt')}</button>}
               {hasProjects && <button type="button" onClick={() => goToPage({ tab: 'projects' })} className="btn-tonal min-h-11 px-3 text-sm">{t('openProjects')}</button>}
               {!canCreate && (
@@ -523,9 +524,18 @@ export default function FirstPageView({ onBack }: { onBack: () => void }) {
               </ul>
             )}
           </section>
+
+          <footer data-testid="first-page-footer" data-print-hide className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-[var(--line)] pt-3 text-sm text-[var(--muted)]">
+            <div className="flex flex-wrap items-center gap-x-4">
+              <button type="button" onClick={onBack} aria-label={t('back')} title={t('back')} className="min-h-11 underline">{t('viewsSettings')}</button>
+              <button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:feedback'))} className="min-h-11 underline">{t('newFeedback')}</button>
+            </div>
+            <button type="button" onClick={retry} className="min-h-11 underline">{t('retry')}</button>
+          </footer>
         </>
       )}
       {snapping && <SnapReceiptDialog onClose={() => setSnapping(false)} />}
+      {receiving && <ReceivePaymentModal isOpen onClose={() => setReceiving(false)} defaultDirection="received" />}
     </section>
   );
 }
