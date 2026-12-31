@@ -36,7 +36,41 @@ const ACCOUNT_NUMBER_LABELS = ['account number', 'account no', 'account no.', 'i
 const ROUTING_LABELS = ['routing code', 'routing', 'sort code'];
 
 const clean = (value: string) => value.trim().replace(/\s+/g, ' ');
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
+const isLetterCode = (c: number) => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+const isDigitCode = (c: number) => c >= 48 && c <= 57;
+const isLocalCode = (c: number) => isLetterCode(c) || isDigitCode(c) || c === 46 || c === 95 || c === 37 || c === 43 || c === 45;
+const isDomainCode = (c: number) => isLetterCode(c) || isDigitCode(c) || c === 45;
+
+/** The first email in text, in linear time so a long line cannot stall a save screen. */
+export function firstEmail(text: string): string | undefined {
+  let i = 0;
+  while (i < text.length) {
+    if (!isLocalCode(text.charCodeAt(i))) { i++; continue; }
+    const start = i;
+    while (i < text.length && isLocalCode(text.charCodeAt(i))) i++;
+    if (i >= text.length || text[i] !== '@') continue;
+    let j = i + 1;
+    if (j >= text.length || !isDomainCode(text.charCodeAt(j))) { i = j; continue; }
+    const segments: Array<{ end: number; lettersOnly: boolean; length: number }> = [];
+    while (j < text.length) {
+      const segmentStart = j;
+      let lettersOnly = true;
+      while (j < text.length && isDomainCode(text.charCodeAt(j))) {
+        if (!isLetterCode(text.charCodeAt(j))) lettersOnly = false;
+        j++;
+      }
+      segments.push({ end: j, lettersOnly, length: j - segmentStart });
+      if (j < text.length && text[j] === '.' && j + 1 < text.length && isDomainCode(text.charCodeAt(j + 1))) { j++; continue; }
+      break;
+    }
+    for (let k = segments.length - 1; k >= 1; k--) {
+      const segment = segments[k];
+      if (segment.lettersOnly && segment.length >= 2) return text.slice(start, segment.end);
+    }
+    i = j > i ? j : i + 1;
+  }
+  return undefined;
+}
 
 function labelValue(text: string, labels: readonly string[]): string {
   for (const raw of text.split(/\r?\n/)) {
@@ -79,7 +113,7 @@ function readText(text: string, side: Side): PartyProposal {
   const nameLine = labelValue(text, NAMES[side]);
   const parsedName = nameLine ? nameAndEmail(nameLine) : { name: '' };
   const emailLabel = labelValue(text, ['email', 'e-mail', 'email address', 'billing email']).toLowerCase();
-  const email = EMAIL.exec(emailLabel)?.[0]?.toLowerCase() ?? EMAIL.exec(text)?.[0]?.toLowerCase();
+  const email = (firstEmail(emailLabel) ?? firstEmail(text))?.toLowerCase();
   const aliasLine = labelValue(text, ALIAS_LABELS);
   const aliases = parseAliases(aliasLine).filter(alias => normalizeSearchText(alias) !== normalizeSearchText(parsedName.name));
   const phone = labelValue(text, PHONE_LABELS);
