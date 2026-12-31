@@ -140,7 +140,7 @@ async function undo(db: Firestore, send: Send, transfer: PayoutTransfer, why: st
   if (!await markRefused(db, send.paymentId, transfer)) throw unconfirmed();
   try {
     await voidPayment(db, { workspaceId: send.workspaceId, uid: send.uid, paymentId: send.paymentId, reason: `Bank transfer refused: ${why}` });
-  } catch (err) {
+  } catch {
     throw new PayoutTransferError('The bank transfer was refused and nothing was sent, but the payment could not be undone. Void it so the bill opens again.', 'PAYOUT_NOT_UNDONE');
   }
   throw new PayoutTransferError('The bank transfer was refused. Nothing was sent, and the bill is open again.', 'PAYOUT_REFUSED');
