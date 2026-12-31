@@ -381,7 +381,7 @@ return (<MoneyInput
           <div
             key={line.id}
             className={invoice
-              ? 'grid grid-cols-12 gap-3 items-end bg-[var(--ink)] p-4 rounded-xl border border-[var(--line)]'
+              ? 'grid grid-cols-12 md:grid-cols-[repeat(10,minmax(0,1fr))_auto_auto] gap-3 items-end bg-[var(--ink)] p-4 rounded-xl border border-[var(--line)]'
               : 'grid grid-cols-12 gap-3 md:gap-4 items-end bg-[var(--ink)] p-3 sm:p-4 rounded-2xl sm:rounded-xl border border-[var(--line)]'}
           >
             <div className={`${invoice ? 'col-span-12 md:col-span-4' : 'col-span-12 md:col-span-5'} min-w-0 space-y-1`}>
@@ -565,7 +565,7 @@ return (<MoneyInput
 
             {invoice && isInvoiceLine(line) ? (
               <div className="col-span-10 md:col-span-1 space-y-1 flex flex-col justify-end">
-                <div className="px-2 py-2 text-right font-mono font-bold text-[var(--text)] border border-transparent tabular-nums">
+                <div className="whitespace-nowrap px-2 py-2 text-right font-mono font-bold text-[var(--text)] border border-transparent tabular-nums">
                   {money(line.amountCents)}
                 </div>
               </div>

@@ -349,6 +349,7 @@
   "salesColumns.customerPaidAfterAllReverse": "Customer paid after all: reverse the bad debt write-off",
   "salesColumns.dateSaved": "Date saved",
   "salesColumns.downloadPdfInvoice": "Download PDF for invoice {number}",
+  "salesColumns.moreActionsInvoice": "More actions for invoice {number}",
   "salesColumns.dueDateSaved": "Due date saved",
   "salesColumns.duplicateAsNewDraft": "Duplicate as a new draft",
   "salesColumns.email": "Email of {name}",

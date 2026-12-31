@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ColumnDef } from '@tanstack/react-table';
 import { differenceInDays } from 'date-fns/differenceInDays';
 import { toast } from 'sonner';
 import {
-  Bell, BellOff, Ban, Copy, DollarSign, Download, Eye, Mail, Pencil, Plus, Trash2, Undo2, Users,
+  Bell, BellOff, Ban, Copy, DollarSign, Download, Eye, Mail, MoreHorizontal, Pencil, Plus, Trash2, Undo2, Users,
 } from 'lucide-react';
 import type { Customer, Invoice, Payment } from '../../types';
 import type { InvoiceApprovalSettings } from '../../lib/invoiceApproval';
@@ -59,6 +60,117 @@ function getStatusColor(status: Invoice['status']) {
     case 'void': return 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)] line-through';
     default: return 'bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]';
   }
+}
+
+interface InvoiceMenuAction {
+  key: string;
+  label: string;
+  icon?: React.ReactNode;
+  onSelect: () => void;
+  danger?: boolean;
+}
+
+/** Primary row buttons stay in the row; the rest live in a fixed menu so a long status never cuts them off. */
+function InvoiceRowActions({ moreLabel, edit, pay, writeOff, actions }: {
+  moreLabel: string;
+  edit?: { label: string; title: string; onSelect: () => void };
+  pay?: { label: string; title: string; onSelect: () => void };
+  writeOff?: { label: string; onSelect: () => void };
+  actions: InvoiceMenuAction[];
+}) {
+  const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const close = useCallback((returnFocus: boolean) => {
+    setOpen(false);
+    if (returnFocus) requestAnimationFrame(() => triggerRef.current?.focus());
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && (menuRef.current?.contains(target) || triggerRef.current?.contains(target))) return;
+      close(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      close(true);
+    };
+    const onDismiss = () => close(false);
+    document.addEventListener('pointerdown', onPointer, true);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onDismiss);
+    window.addEventListener('scroll', onDismiss, true);
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    return () => {
+      document.removeEventListener('pointerdown', onPointer, true);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onDismiss);
+      window.removeEventListener('scroll', onDismiss, true);
+    };
+  }, [open, close]);
+  const toggle = () => {
+    if (open) { close(true); return; }
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const width = 240;
+    const margin = 8;
+    const estimatedHeight = Math.min(actions.length * 44 + 16, window.innerHeight - margin * 2);
+    const openingUp = rect.bottom + 4 + estimatedHeight > window.innerHeight && rect.top - 4 > estimatedHeight;
+    setPlace({
+      left: Math.max(margin, Math.min(rect.right - width, window.innerWidth - width - margin)),
+      ...(openingUp ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
+    });
+    setOpen(true);
+  };
+  const onMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? []);
+    if (!items.length) return;
+    event.preventDefault();
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : event.key === 'ArrowDown' ? (at < 0 ? 0 : (at + 1) % items.length) : (at <= 0 ? items.length - 1 : at - 1);
+    items[next].focus();
+  };
+  const run = (action: () => void) => { setOpen(false); triggerRef.current?.focus(); action(); };
+  const iconButton = 'btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]';
+  return (
+    <div className="flex items-center justify-end gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
+      {edit && (
+        <button type="button" onClick={edit.onSelect} className={iconButton} title={edit.title} aria-label={edit.label}>
+          <Pencil aria-hidden="true" size={15} />
+        </button>
+      )}
+      {pay && (
+        <button type="button" onClick={pay.onSelect} className="btn-primary btn-icon min-h-0 min-w-0 inline-block border-0 p-2.5 rounded-lg text-base font-normal shadow-sm" title={pay.title} aria-label={pay.label}>
+          <DollarSign aria-hidden="true" size={15} />
+        </button>
+      )}
+      {writeOff && (
+        <button type="button" onClick={writeOff.onSelect} className="btn-danger btn-icon min-h-0 min-w-0 inline-block bg-[var(--neg)]/10 border-[var(--neg)]/30 p-2.5 rounded-lg text-base font-normal" title={writeOff.label} aria-label={writeOff.label}>
+          <Ban aria-hidden="true" size={15} />
+        </button>
+      )}
+      <button ref={triggerRef} type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} aria-label={moreLabel} title={moreLabel} className={iconButton}>
+        <MoreHorizontal aria-hidden="true" size={15} />
+      </button>
+      {open && place && createPortal(
+        <div ref={menuRef} id={menuId} role="menu" aria-label={moreLabel} tabIndex={-1} onKeyDown={onMenuKeyDown}
+          style={{ position: 'fixed', left: place.left, top: place.top, bottom: place.bottom, width: 240, maxHeight: 'min(70vh, 420px)' }}
+          className="z-[150] overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1.5 shadow-xl">
+          {actions.map(action => (
+            <button key={action.key} type="button" role="menuitem" onClick={() => run(action.onSelect)}
+              className={cn('flex min-h-11 w-full items-center justify-start gap-2 rounded-lg px-3 py-2 text-start text-sm hover:bg-[var(--ink)]', action.danger ? 'btn-danger border-0 bg-transparent text-[var(--neg)]' : 'btn-tonal border-0 bg-transparent font-normal text-[var(--text)] shadow-none')}>
+              {action.icon}{action.label}
+            </button>
+          ))}
+        </div>, document.body)}
+    </div>
+  );
 }
 
 export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice, unknown>[] {
@@ -127,11 +239,14 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               onSave={v => updateEntity('invoices', inv.id, { dueDate: String(v) }, salesWords.t('salesColumns.dueDateSaved'))}
               className={cn('whitespace-nowrap font-semibold text-[var(--text)]', inv.status === 'overdue' && 'text-[var(--neg)]')}
             />
-            {inv.status === 'pending' && (
-              <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 opacity-60">
-                {differenceInDays(parseLocalDate(inv.dueDate), new Date())} {salesText('status.daysLeft', 'T-Days Left')}
-              </span>
-            )}
+            {inv.status === 'pending' && (() => {
+              const daysLeft = differenceInDays(parseLocalDate(inv.dueDate), new Date());
+              return (
+                <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 opacity-60">
+                  {daysLeft === 0 ? salesText('status.dueToday', 'Due today') : `${daysLeft} ${salesText('status.daysLeft', 'T-Days Left')}`}
+                </span>
+              );
+            })()}
           </div>
         );
       },
@@ -150,7 +265,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
       header: salesText('table.state', 'State'),
       cell: ({ row }) => {
         const inv = row.original;
-        const statusLabel = salesText(`status.${inv.status}`, inv.status);
+        const statusLabel = salesText(`status.${inv.status}`, inv.status.replaceAll('_', ' '));
         return (
           <div className="flex flex-col items-center gap-1">
             <div className="flex flex-wrap items-center justify-center gap-1">
@@ -211,146 +326,100 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
           canEditContacts && deposit && deposit.unappliedCents > 0 && due > 0 &&
           !['draft', 'void', 'rejected', 'cancelled', 'paid'].includes(String(inv.status)),
         );
-        return (
-          <div className="flex items-center justify-end gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
-            {canEditContacts && inv.status !== 'void' && (
-              <button
-                type="button"
-                onClick={() => onEditInvoice(inv)}
-                className="btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]"
-                title={salesWords.t('invoiceRecordPage.editInvoice')}
-                aria-label={salesWords.t('invoiceModal.editInvoice', { number: inv.number || '' }).trim()}
-              >
-                <Pencil aria-hidden="true" size={15} />
-              </button>
-            )}
-            {canEditContacts && inv.status !== 'paid' && (
-              <button
-                type="button"
-                onClick={() => onOpenPayment(inv)}
-                className="btn-primary btn-icon min-h-0 min-w-0 inline-block border-0 p-2.5 rounded-lg text-base font-normal shadow-sm"
-                title={salesWords.t('salesColumns.receivePayment')}
-                aria-label={salesWords.t('salesColumns.receivePaymentInvoice', { number: inv.number || inv.id })}
-              >
-                <DollarSign aria-hidden="true" size={15} />
-              </button>
-            )}
-            {canApplyDeposit && deposit && (
-              <button
-                type="button"
-                onClick={() => void applyEstimateDeposits(currentWorkspaceId || '', inv, deposit.waiting, due)}
-                className="btn-tonal min-h-0 min-w-0 inline-block border-[var(--pos)]/30 bg-transparent px-3 py-2 rounded-lg text-xs font-semibold text-[var(--pos)] whitespace-normal hover:bg-[var(--pos)]/10"
-                aria-label={salesWords.t('salesColumns.applyEstimatesDepositInvoice', { number: inv.number || '' }).trim()}
-              >
-                {salesText('action.applyDeposit', 'Apply deposit')} {formatCurrency(Math.min(deposit.unappliedCents, due), inv.currency)}
-              </button>
-            )}
-            {canEditContacts && !['draft', 'void', 'rejected', 'cancelled'].includes(String(inv.status)) && (inv.revenueSchedule ? (
-              <button
-                type="button"
-                onClick={async () => {
-                  if (safeConfirm(salesWords.t('salesColumns.undoSpreadInvoiceItsMonthly', { number: inv.number || '' }))
-                    && await undoSpreadRequest('invoice', currentWorkspaceId || '', inv.id)) toast.success(salesWords.t('salesColumns.spreadUndone'));
-                }}
-                className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-xl text-xs font-normal whitespace-normal"
-                aria-label={salesWords.t('salesColumns.undoSpreadInvoice', { number: inv.number || '' }).trim()}
-              >
-                {salesText('action.undoSpread', 'Undo spread')}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onSpreadInvoice(inv)}
-                className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-lg text-xs font-normal text-[var(--brass-text)] whitespace-normal link-affordance"
-                title={salesWords.t('salesColumns.incomeEarnedOverTimeSubscription')}
-                aria-label={salesWords.t('salesColumns.spreadInvoiceOverMonths', { number: inv.number || '' }).replace('  ', ' ')}
-              >
-                {salesText('action.spread', 'Spread')}
-              </button>
-            ))}
-            {canEditContacts && (inv.writtenOffCents || 0) > 0 && (
-              <button
-                type="button"
-                onClick={() => onReverseWriteOff(inv)}
-                className="btn-tonal btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--brass-text)]"
-                title={salesWords.t('salesColumns.customerPaidAfterAllReverse')}
-                aria-label={salesWords.t('salesColumns.reverseBadDebtWriteOff')}
-              >
-                <Undo2 aria-hidden="true" size={15} />
-              </button>
-            )}
-            {canEditContacts && inv.status !== 'draft' && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && daysOverdue(inv, getLocalDateISO()) > 0)) && (
-              <button
-                type="button"
-                onClick={() => onWriteOffInvoice(inv)}
-                className="btn-danger btn-icon min-h-0 min-w-0 inline-block bg-[var(--neg)]/10 border-[var(--neg)]/30 p-2.5 rounded-lg text-base font-normal"
-                aria-label={salesWords.t('salesColumns.writeOffInvoice', { number: inv.number || inv.id })}
-              >
-                <Ban aria-hidden="true" size={15} />
-              </button>
-            )}
-            {canEditContacts && inv.status !== 'draft' && inv.status !== 'void' && (
-              <button
-                type="button"
-                onClick={() => onEmailInvoice(inv)}
-                className="btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]"
-                title={salesWords.t('salesColumns.emailInvoiceReminderSeeEmails')}
-                aria-label={salesWords.t('salesColumns.emailInvoice')}
-              >
-                <Mail aria-hidden="true" size={15} />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onPreviewPdf(inv)}
-              className="btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]"
-              title={salesWords.t('invoiceModalOptionsAndFooter.previewPdf')}
-              aria-label={salesWords.t('invoiceModalOptionsAndFooter.previewPdf')}
-            >
-              <Eye aria-hidden="true" size={15} />
-            </button>
-            <button
-              type="button"
-              onClick={() => downloadDocumentPdf('invoice', inv.id, currentWorkspaceId || 'default', `invoice_${inv.number || inv.id}.pdf`)}
-              className="btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]"
-              title={salesWords.t('invoiceModalOptionsAndFooter.downloadPdf')}
-              aria-label={salesWords.t('salesColumns.downloadPdfInvoice', { number: inv.number || inv.id })}
-            >
-              <Download aria-hidden="true" size={15} />
-            </button>
-            {canEditContacts && (
-            <button
-              type="button"
-              onClick={() => {
-                // a copy of one that repeats is an ordinary invoice until it is set to repeat itself
-                const { type: _type, recurringInterval: _interval, ...fields } = freshCopy(inv);
-                onDuplicateInvoice({ ...fields, ...(inv.type === 'recurring' ? {} : { type: inv.type }), date: getLocalDateISO(), status: 'draft' });
-              }}
-              className="btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]"
-              title={salesWords.t('salesColumns.duplicateAsNewDraft')}
-              aria-label={salesWords.t('salesColumns.duplicateAsNewDraft')}
-            >
-              <Copy aria-hidden="true" size={15} />
-            </button>
-            )}
-            {canEditContacts && (
-            <button
-              type="button"
-              onClick={async () => {
-                const spread = inv.revenueSchedule ? ` ${salesWords.t('salesColumns.itsSpreadOverMonthsUndone')}` : '';
-                if (safeConfirm(salesWords.t('salesColumns.voidInvoiceStaysRecordAs', { number: inv.number || '', customerName: inv.customerName || salesWords.t('salesColumns.customer'), amount: formatCurrency(inv.amountCents || 0, inv.currency), spread }))) {
-                  await onVoidInvoice(inv);
-                }
-              }}
-              className="btn-danger btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-xl text-base font-normal text-[var(--muted)] hover:border-[var(--line)] hover:text-[var(--neg)]"
-              title={salesWords.t('salesColumns.voidInvoice')}
-              aria-label={salesWords.t('salesColumns.voidInvoice')}
-            >
-              <Trash2 aria-hidden="true" size={15} />
-            </button>
-            )}
-          </div>
-        );
+        const number = inv.number || inv.id;
+        const edit = canEditContacts && inv.status !== 'void' ? {
+          label: salesWords.t('invoiceModal.editInvoice', { number: inv.number || '' }).trim(),
+          title: salesWords.t('invoiceRecordPage.editInvoice'),
+          onSelect: () => onEditInvoice(inv),
+        } : undefined;
+        const pay = canEditContacts && inv.status !== 'paid' ? {
+          label: salesWords.t('salesColumns.receivePaymentInvoice', { number }),
+          title: salesWords.t('salesColumns.receivePayment'),
+          onSelect: () => onOpenPayment(inv),
+        } : undefined;
+        const writeOff = canEditContacts && inv.status !== 'draft' && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && daysOverdue(inv, getLocalDateISO()) > 0)) ? {
+          label: salesWords.t('salesColumns.writeOffInvoice', { number }),
+          onSelect: () => onWriteOffInvoice(inv),
+        } : undefined;
+        const actions: InvoiceMenuAction[] = [];
+        if (canApplyDeposit && deposit) {
+          actions.push({
+            key: 'deposit',
+            label: `${salesText('action.applyDeposit', 'Apply deposit')} ${formatCurrency(Math.min(deposit.unappliedCents, due), inv.currency)}`,
+            onSelect: () => void applyEstimateDeposits(currentWorkspaceId || '', inv, deposit.waiting, due),
+          });
+        }
+        if (canEditContacts && !['draft', 'void', 'rejected', 'cancelled'].includes(String(inv.status))) {
+          if (inv.revenueSchedule) {
+            actions.push({
+              key: 'spread',
+              label: salesText('action.undoSpread', 'Undo spread'),
+              onSelect: async () => {
+                if (safeConfirm(salesWords.t('salesColumns.undoSpreadInvoiceItsMonthly', { number: inv.number || '' }))
+                  && await undoSpreadRequest('invoice', currentWorkspaceId || '', inv.id)) toast.success(salesWords.t('salesColumns.spreadUndone'));
+              },
+            });
+          } else {
+            actions.push({
+              key: 'spread',
+              label: salesText('action.spread', 'Spread'),
+              onSelect: () => onSpreadInvoice(inv),
+            });
+          }
+        }
+        if (canEditContacts && (inv.writtenOffCents || 0) > 0) {
+          actions.push({
+            key: 'reverseWriteOff',
+            label: salesWords.t('salesColumns.reverseBadDebtWriteOff'),
+            icon: <Undo2 aria-hidden="true" size={15} />,
+            onSelect: () => onReverseWriteOff(inv),
+          });
+        }
+        if (canEditContacts && inv.status !== 'draft' && inv.status !== 'void') {
+          actions.push({
+            key: 'email',
+            label: salesWords.t('salesColumns.emailInvoice'),
+            icon: <Mail aria-hidden="true" size={15} />,
+            onSelect: () => onEmailInvoice(inv),
+          });
+        }
+        actions.push({
+          key: 'preview',
+          label: salesWords.t('invoiceModalOptionsAndFooter.previewPdf'),
+          icon: <Eye aria-hidden="true" size={15} />,
+          onSelect: () => onPreviewPdf(inv),
+        });
+        actions.push({
+          key: 'download',
+          label: salesWords.t('invoiceModalOptionsAndFooter.downloadPdf'),
+          icon: <Download aria-hidden="true" size={15} />,
+          onSelect: () => downloadDocumentPdf('invoice', inv.id, currentWorkspaceId || 'default', `invoice_${inv.number || inv.id}.pdf`),
+        });
+        if (canEditContacts) {
+          actions.push({
+            key: 'duplicate',
+            label: salesWords.t('salesColumns.duplicateAsNewDraft'),
+            icon: <Copy aria-hidden="true" size={15} />,
+            onSelect: () => {
+              // a copy of one that repeats is an ordinary invoice until it is set to repeat itself
+              const { type: _type, recurringInterval: _interval, ...fields } = freshCopy(inv);
+              onDuplicateInvoice({ ...fields, ...(inv.type === 'recurring' ? {} : { type: inv.type }), date: getLocalDateISO(), status: 'draft' });
+            },
+          });
+          actions.push({
+            key: 'void',
+            label: salesWords.t('salesColumns.voidInvoice'),
+            icon: <Trash2 aria-hidden="true" size={15} />,
+            danger: true,
+            onSelect: async () => {
+              const spread = inv.revenueSchedule ? ` ${salesWords.t('salesColumns.itsSpreadOverMonthsUndone')}` : '';
+              if (safeConfirm(salesWords.t('salesColumns.voidInvoiceStaysRecordAs', { number: inv.number || '', customerName: inv.customerName || salesWords.t('salesColumns.customer'), amount: formatCurrency(inv.amountCents || 0, inv.currency), spread }))) {
+                await onVoidInvoice(inv);
+              }
+            },
+          });
+        }
+        return <InvoiceRowActions moreLabel={salesWords.t('salesColumns.moreActionsInvoice', { number })} edit={edit} pay={pay} writeOff={writeOff} actions={actions} />;
       },
     },
   ];

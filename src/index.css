@@ -139,7 +139,7 @@
     --focus: #0A5C8A; --paper: #FFFFFF; --paper-ink: #000000;
     --pos: #146A42; --neg: #A9412C; /* ≥ 4.5:1 on surface and ink (were 4.06 / 4.41) */
     --on-pos: #FFFFFF; --on-neg: #FFFFFF; --on-warn: #FFFFFF;
-    --warn: #92400E; --warn-soft: rgba(146, 64, 14, 0.10); --warn-line: rgba(146, 64, 14, 0.35);
+    --warn: #7C350B; --warn-soft: rgba(124, 53, 11, 0.10); --warn-line: rgba(124, 53, 11, 0.35);
     --contrast-bg: #0E2229; --contrast-fg: #FFFFFF;
     --w-personal: #4E6E92; --w-charity: #3F7C5E; --w-book: #7E5DA0; --w-estate: #A5537A;
     --chart-1: #2F6DB3; --chart-2: #A86500; --chart-3: #1F7F52; --chart-4: #B8432B;

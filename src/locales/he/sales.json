@@ -349,6 +349,7 @@
   "salesColumns.customerPaidAfterAllReverse": "הלקוח שילם בסופו של דבר: ביטול מחיקת החוב האבוד",
   "salesColumns.dateSaved": "התאריך נשמר",
   "salesColumns.downloadPdfInvoice": "הורדת PDF של חשבונית {number}",
+  "salesColumns.moreActionsInvoice": "פעולות נוספות לחשבונית {number}",
   "salesColumns.dueDateSaved": "תאריך הפירעון נשמר",
   "salesColumns.duplicateAsNewDraft": "שכפול כטיוטה חדשה",
   "salesColumns.email": "המייל של {name}",

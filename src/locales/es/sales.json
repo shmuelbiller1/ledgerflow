@@ -349,6 +349,7 @@
   "salesColumns.customerPaidAfterAllReverse": "El cliente pagó después de todo: revierte la baja por insolvencia",
   "salesColumns.dateSaved": "Fecha guardada",
   "salesColumns.downloadPdfInvoice": "Descargar PDF de la factura {number}",
+  "salesColumns.moreActionsInvoice": "Más acciones para la factura {number}",
   "salesColumns.dueDateSaved": "Fecha de vencimiento guardada",
   "salesColumns.duplicateAsNewDraft": "Duplicar como borrador nuevo",
   "salesColumns.email": "Correo de {name}",
