@@ -61,10 +61,13 @@ export function isBankAccount(account: Pick<ChartAccount, 'type' | 'subtype' | '
   if (!account) return false;
   const kind = chosenKind(account);
   if (kind) return kind === 'bank' || kind === 'savings';
+  const type = String(account.type || '').toLowerCase();
+  // Only an asset can be a bank account: an expense called "Bank Fees" is not one.
+  if (type && type !== 'asset') return false;
   const subtype = String(account.subtype || '').toLowerCase();
   if (subtype === 'bank' || subtype === 'checking' || subtype === 'savings') return true;
   const category = String(account.category || '').toLowerCase();
-  return category.includes('bank') || /\b(bank|checking|savings)\b/i.test(account.name || '');
+  return category.includes('bank') || category === 'cash' || /\b(bank|checking|savings)\b/i.test(account.name || '');
 }
 
 export function resolveAccountRole(account: ChartAccount | undefined | null): AccountRole {
