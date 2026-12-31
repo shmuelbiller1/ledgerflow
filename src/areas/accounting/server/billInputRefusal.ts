@@ -16,12 +16,17 @@ export async function billInputRefusal(
   if (touched && !touched.has('vendorId')) return null;
   const vendorId = typeof data.vendorId === 'string' ? data.vendorId.trim() : '';
   if (!vendorId) return null;
-  // Evidence Intake prepares a draft bill for a supplier it has not matched yet: its id is a placeholder with the
-  // supplier name beside it, not a reference to a saved vendor.
-  if (vendorId.startsWith('unmatched:') && typeof data.vendorName === 'string' && data.vendorName.trim()) return null;
   const vendor = await db.collection('vendors').doc(vendorId).get();
   const stored = vendor.data() as { workspaceId?: unknown } | undefined;
-  const missing = missingPartyProblem('supplier', vendorId, !!stored && stored.workspaceId === workspaceId);
+  if (stored && stored.workspaceId === workspaceId) return null;
+  const missing = missingPartyProblem('supplier', vendorId, false);
   if (!missing) return null;
-  return new InvoiceInputRefusal(missing, stored ? 403 : 400, stored ? 'WRONG_WORKSPACE' : 'INVALID_INPUT');
+  // An id saved in another set of books is a wrong reference: 403, even when a name is beside it, so the answer
+  // cannot be used to probe ids.
+  if (stored) return new InvoiceInputRefusal(missing, 403, 'WRONG_WORKSPACE');
+  // No saved vendor: a non-empty supplier name means the caller names a supplier that is not saved yet
+  // (Evidence Intake's unmatched: id, an outside assistant's unverified: id, a sandbox correction, or a label edit).
+  // Those paths worked on main, so only a bare made-up id with no name is refused.
+  if (typeof data.vendorName === 'string' && data.vendorName.trim()) return null;
+  return new InvoiceInputRefusal(missing, 400, 'INVALID_INPUT');
 }

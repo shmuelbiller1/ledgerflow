@@ -245,6 +245,27 @@ describe('TB-14 the inputs that are refused', () => {
     assert.equal(good.status, 200, JSON.stringify(await good.clone().json()));
   });
 
+  test('a bill that names a supplier not saved yet goes through with any placeholder id', async () => {
+    const h = await harness();
+    for (const account of [
+      { id: id('ap'), name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' },
+      { id: id('rent'), name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
+    ]) h.db.seed(`chartAccounts/${account.id}`, { workspaceId: WS, uid: OWNER, balanceCents: 0, ...account });
+    const bills = [
+      { vendorId: 'vendor_northfield', vendorName: 'Northfield Supplies' },
+      { vendorId: 'unverified:partner-1', vendorName: 'Partner One' },
+      { vendorId: 'sbx-correct-1', vendorName: 'Sandbox Supplier' },
+    ];
+    for (const [index, party] of bills.entries()) {
+      const answer = await h.run(OWNER, 'bill.create', { bill: {
+        ...party, number: `B-${index + 1}`, date: '2026-03-10', dueDate: '2026-04-10',
+        amountCents: 10000, currency: TEST_CURRENCY, status: 'draft',
+        splits: [{ description: 'Rent', amountCents: 10000, accountId: id('rent') }],
+      } });
+      assert.equal(answer.status, 200, `${party.vendorId}: ${JSON.stringify(await answer.clone().json())}`);
+    }
+  });
+
   test('a try-out asks the same questions as the real save', async () => {
     const h = await harness();
     // `tryOut` is the preview of the same command: it prepares the save, so it meets the same refusals
