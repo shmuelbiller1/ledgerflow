@@ -128,19 +128,55 @@ test('F-26: every new line and control has a non-empty label in en, es and he', 
 });
 
 
-test('F-26 P1: an unlabelled bank line serving two companies is not attributed to either company', () => {
+test('F-26 P1: a $300 receipt split between Company A and B shows each company its share, and the shares add to the whole', () => {
   const splitReceipt = entry([
-    ['bank', 10_000],
-    ['sales', -6_000, { world: 'A' }],
-    ['sales', -4_000, { world: 'B' }],
+    ['bank', 30_000],
+    ['sales', -10_000, { world: 'A' }],
+    ['sales', -20_000, { world: 'B' }],
   ], 'split receipt');
-  for (const id of ['A', 'B']) {
+  const overall = computeCashFlow(accounts, [splitReceipt], '2026-05-01', '2026-05-31', 'USD');
+  assert.deepEqual([overall.netChange, overall.operating.total], [30_000, 30_000]);
+  const shares: Record<string, number> = {};
+  for (const [id, expected] of [['A', 10_000], ['B', 20_000]] as const) {
     const scoped = scopeCashFlowToLabels(accounts, [splitReceipt], company(id), 'USD', { startDate: '2026-05-01', endDate: '2026-05-31' });
-    assert.equal(scoped.length, 0, `company ${id} must not take any part of the unlabelled cash`);
-    assert.ok(!scoped.flatMap(t => t.lines).some(l => l.accountId === 'bank'));
+    assert.equal(scoped.length, 1, `company ${id} keeps its share of the receipt`);
+    const cashLines = scoped.flatMap(t => t.lines).filter(l => l.accountId === 'bank');
+    assert.deepEqual(cashLines.map(l => l.amountCents), [expected], `company ${id} shows its own cash share`);
     const cf = computeCashFlow(accounts, scoped, '2026-05-01', '2026-05-31', 'USD');
-    assert.equal(cf.netChange, 0);
+    assert.equal(cf.operating.total, expected);
+    assert.equal(cf.netChange, expected);
+    shares[id] = cf.netChange;
   }
+  assert.equal(shares.A + shares.B, overall.netChange, 'the company shares add to the whole $300 receipt');
+});
+
+test('F-26 P1: when a split leaves a rounding remainder, each company still shows its share and no cent is dropped', () => {
+  const receipt = makeTransaction({
+    id: `f26-rounding-${++n}`, date: '2026-05-10', description: '$100 receipt split three ways',
+    lines: [
+      { accountId: 'bank', amountCents: 10_000 },
+      {
+        accountId: 'sales', amountCents: -10_000,
+        splitAllocations: [
+          { weight: 1, dimensions: { world: 'A' } },
+          { weight: 1, dimensions: { world: 'B' } },
+          { weight: 1, dimensions: { world: 'C' } },
+        ],
+      },
+    ],
+  } as never);
+  const overall = computeCashFlow(accounts, [receipt], '2026-05-01', '2026-05-31', 'USD');
+  assert.equal(overall.netChange, 10_000);
+  const shares: number[] = [];
+  for (const id of ['A', 'B', 'C']) {
+    const scoped = scopeCashFlowToLabels(accounts, [receipt], company(id), 'USD', { startDate: '2026-05-01', endDate: '2026-05-31' });
+    const cf = computeCashFlow(accounts, scoped, '2026-05-01', '2026-05-31', 'USD');
+    const cashLines = scoped.flatMap(t => t.lines).filter(l => l.accountId === 'bank');
+    assert.deepEqual(cashLines.map(l => l.amountCents), [cf.netChange]);
+    shares.push(cf.netChange);
+  }
+  assert.deepEqual(shares, [3_334, 3_333, 3_333], 'the leftover cent is shown on one company, not dropped');
+  assert.equal(shares.reduce((sum, share) => sum + share, 0), overall.netChange);
 });
 
 test('F-26 P2: one entry with two financing categories splits its cash by counterpart amount', () => {

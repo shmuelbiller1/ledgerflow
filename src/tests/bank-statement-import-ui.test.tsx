@@ -146,6 +146,44 @@ test('AI #3: two identical lines in one file mark the second as a likely duplica
   assert.ok(screen.getByRole('button', { name: 'Import 2 Entries' }), 'the first and the different-reference line stay selected');
 });
 
+test('AI #3: the same statement twice adds nothing, and two real payments on different days both stay', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const account = makeChartAccount({ id: 'bank-1', name: 'Checking', category: 'Cash', currency: 'USD', workspaceId: 'component-workspace' });
+  const priorLine = {
+    id: 'prior-line', uid: 'test-user', workspaceId: 'component-workspace', accountId: 'bank-1',
+    date: '2026-10-05', description: 'October rent', amountCents: -25050, reference: 'RENT-1',
+    status: 'matched', matchedTransactionId: 'prior-payment',
+  } as BankStatementLine;
+  const priorPayment = makeTransaction({
+    id: 'prior-payment', date: '2026-10-05', description: 'October rent', totalAmountCents: -25050, reference: 'RENT-1',
+    lines: [{ accountId: 'bank-1', amountCents: -25050 }, { accountId: 'rent', amountCents: 25050 }],
+    entryOrigin: { via: 'bank_line', from: { kind: 'bankLine', id: 'prior-line' } },
+  } as never);
+  useLedgerStore.setState({ accounts: [account], transactions: [priorPayment], bankLines: [priorLine] });
+
+  // Importing the same statement again: its line is already in the bank lines, so nothing is selected.
+  const first = render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}}
+    existingTransactions={[priorPayment]} existingBankLines={[priorLine]} businessContext="" accounts={[account]} patternCache={{}} />);
+  const same = 'Date,Description,Reference,Amount\n2026-10-05,October rent,RENT-1,-250.50\n';
+  await upload('same.csv', same);
+  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' })); });
+  assert.equal((await screen.findAllByText('Duplicate Detected')).length, 1);
+  assert.ok(screen.getByRole('button', { name: 'Import 0 Entries' }), 'nothing new to import from the same statement');
+  first.unmount();
+
+  // Two real separate payments with the same amount and reference on different days stay selected.
+  const saved: Array<{ date: string; amountCents: number; reference?: string }> = [];
+  render(<StatementImporter isOpen onClose={() => {}} onImport={rows => { saved.push(...(rows as typeof saved)); return false; }}
+    existingTransactions={[priorPayment]} existingBankLines={[priorLine]} businessContext="" accounts={[account]} patternCache={{}} />);
+  const separate = 'Date,Description,Reference,Amount\n2026-10-06,October rent,RENT-1,-250.50\n2026-10-07,October rent,RENT-1,-250.50\n';
+  await upload('separate.csv', separate);
+  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' })); });
+  assert.equal(screen.queryAllByText('Duplicate Detected').length, 0, 'the imported payment does not make a real separate payment a duplicate');
+  assert.ok(screen.getByRole('button', { name: 'Import 2 Entries' }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import 2 Entries' })); });
+  assert.deepEqual(saved.map(row => row.date), ['2026-10-06', '2026-10-07']);
+});
+
 test('BAI2 review preserves existing duplicate fingerprints and keeps duplicates unselected', async () => {
   let saved: unknown[] = [];
   const existing = makeTransaction({ date: '2026-10-05', description: 'Customer payment, Acme תשלום October', totalAmountCents: 25050 });
