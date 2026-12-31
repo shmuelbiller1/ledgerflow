@@ -13695,7 +13695,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.delete#1",
-      "fingerprint": "f730c151ac0dfadf6c563b04a75661656bc13143f45dfc5bc0918a0724fb0d9b",
+      "fingerprint": "55177f9328bba48b8aa7b416b63a4d5e261ec1229ef4d7972561d3fea8f828dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13726,7 +13726,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.edit#1",
-      "fingerprint": "f730c151ac0dfadf6c563b04a75661656bc13143f45dfc5bc0918a0724fb0d9b",
+      "fingerprint": "55177f9328bba48b8aa7b416b63a4d5e261ec1229ef4d7972561d3fea8f828dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13851,7 +13851,7 @@
     },
     {
       "id": "command:src/server/commands/ledgerBulk.ts:journal.bulk#1",
-      "fingerprint": "32e51ab1c6b751dfc3aa3d12cfffb07f926a01792559099253b6c4745a8f3a8c",
+      "fingerprint": "9fb2b200a4702ca00fd53ef66ffc069a02771dd720fdfc6cc59e34769ad2f992",
       "policy": "command-workspace",
       "details": {
         "roles": [
