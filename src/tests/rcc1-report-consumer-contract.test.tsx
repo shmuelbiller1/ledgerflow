@@ -290,25 +290,28 @@ for (const currency of ['USD', 'JPY'] as const) {
       assert.equal((complete.body as Json).totalCents, wholeCash);
     });
 
-    test('a receipt split between two properties on one unlabelled bank line: the labelled cash flow is refused, never guessed', async () => {
-      // Codex on #1349: 10,000 in, 6,000 of it House 1's sale and 4,000 House 2's, the bank line unlabelled. Nothing
-      // says how much of the cash is House 1's (or "not House 1"'s): refused on both cash-flow reports and through Flo
+    test('a receipt split between two properties on one unlabelled bank line: the rest is shown and the cash is on its own named line', async () => {
+      // TB-9: 10,000 in, 6,000 of it House 1's sale and 4,000 House 2's, the bank line unlabelled. Nothing says how
+      // much of the cash is House 1's (or "not House 1"'s): the report is shown, with that 10,000 on its own line.
       await db.collection('transactions').doc(id('T12')).set({
         workspaceId: ws, date: '2026-11-01', description: 'T12', status: 'completed', type: 'actual', currency, dimensions: {},
         lines: [{ accountId: id('cash'), amountCents: 10_000 }, { accountId: id('sales'), amountCents: -6_000, dimensions: { property: 'P1' } }, { accountId: id('sales'), amountCents: -4_000, dimensions: { property: 'P2' } }],
       });
       try {
         for (const labels of ['property=P1', 'property!=P1']) {
-          const legacy = await report('cash-flow', { ...P, labels });
-          assert.equal(legacy.status, 400, `${labels}: ${JSON.stringify(legacy.body)}`);
-          assert.equal((legacy.body as Json).code, 'LABEL_UNSUPPORTED');
-          assert.match(String((legacy.body as Json).message), /1 entry moves cash on an unlabelled line/);
-          const registry = await report('registry/cash-flow-statement', { ...P, labels });
-          assert.equal(registry.status, 400, `registry ${labels}: ${JSON.stringify(registry.body)}`);
-          assert.equal((registry.body as Json).code, 'LABEL_UNSUPPORTED');
+          const legacy = await ok('cash-flow', { ...P, labels, _read: `t12-${labels}` });
+          assert.equal(legacy.unexplained?.name, 'Unexplained cash', labels);
+          assert.equal(legacy.unexplained?.total, 10_000, labels);
+          assert.equal(legacy.unexplainedCash?.count, 1, labels);
+          assert.match(String(legacy.labelScope?.note), /Cash of 1 entry could not be attributed/, labels);
+          const registry = await report('registry/cash-flow-statement', { ...P, labels, _read: `t12-${labels}` });
+          assert.equal(registry.status, 200, `registry ${labels}: ${JSON.stringify(registry.body)}`);
+          const row = (registry.body as Json).rows instanceof Array ? ((registry.body as Json).rows as Json[]).find(r => r.cells?.section === 'Unexplained cash') : undefined;
+          assert.equal(row?.cells?.netCents, 10_000, `registry ${labels} names the line`);
         }
         const flo = await tool('run_report', { report: 'cash-flow', params: { ...P, labels: 'property=P1' } });
-        assert.equal(flo.status, 400);
+        assert.equal(flo.status, 200, JSON.stringify(flo.body));
+        assert.equal((flo.body as Json).unexplained?.total, 10_000);
         // the P&L has no such question: each sale line is House 1's or House 2's
         // (_read: T12 was written straight to the database, past the report cache's invalidation)
         assert.equal((await ok('profit-and-loss', { ...P, labels: 'property=P1', _read: 't12' })).income.total, RCC1_EXPECTED.p1.income + 6_000);
@@ -320,10 +323,31 @@ for (const currency of ['USD', 'JPY'] as const) {
       assert.equal((await ok('cash-flow', { ...P, labels: 'property=P1' })).closingCashCents, RCC1_P1_CASH, 'answered again once the entry is gone');
     });
 
-    test('cash moved between two properties’ bank lines: refused in the period, part of the opening cash before it', async () => {
-      // Codex P1 on #1349: T13 moves 10,000 of cash from House 1's bank line to House 2's. Scoped to House 1 only its
-      // −10,000 leg is left, which no cash-flow section can show: it used to be dropped from the net change while the
-      // labelled cash balance fell, so closing cash ≠ opening + net change. Refused on both reports and through Flo.
+    test('three entries with mixed labels count as 3 entries in the message and on the Unexplained cash line', async () => {
+      const ids = ['T12A', 'T12B', 'T12C'];
+      for (const [i, key] of ids.entries()) {
+        await db.collection('transactions').doc(id(key)).set({
+          workspaceId: ws, date: `2026-11-0${i + 1}`, description: key, status: 'completed', type: 'actual', currency, dimensions: {},
+          lines: [{ accountId: id('cash'), amountCents: 10_000 }, { accountId: id('sales'), amountCents: -6_000, dimensions: { property: 'P1' } }, { accountId: id('sales'), amountCents: -4_000, dimensions: { property: 'P2' } }],
+        });
+      }
+      try {
+        const legacy = await ok('cash-flow', { ...P, labels: 'property=P1', _read: 'tb9-three' });
+        assert.equal(legacy.unexplainedCash.count, 3, 'three entries had the pattern, not 1');
+        assert.equal(legacy.unexplained.total, 30_000);
+        assert.match(String(legacy.labelScope?.note), /Cash of 3 entries could not be attributed/, 'the message counts all 3 entries');
+        const registry = await ok('registry/cash-flow-statement', { ...P, labels: 'property=P1', _read: 'tb9-three-reg' });
+        assert.equal(registry.metadata.unexplainedCashCount, 3);
+        assert.equal(registry.metadata.unexplainedCashCents, 30_000);
+        assert.match(String(registry.scope?.labelFilter?.note), /Cash of 3 entries could not be attributed/);
+      } finally {
+        for (const key of ids) await db.pool.query('delete from public."transactions" where id = $1', [id(key)]);
+      }
+    });
+
+    test('cash moved between two properties’ bank lines: shown on its own line in the period, part of the opening cash before it', async () => {
+      // TB-9: T13 moves 10,000 of cash from House 1's bank line to House 2's. Scoped to House 1 only its −10,000 leg is
+      // left: it is shown on the Unexplained cash line so closing cash still equals opening + net change.
       const transfer = (date: string) => db.collection('transactions').doc(id('T13')).set({
         workspaceId: ws, date, description: 'T13', status: 'completed', type: 'actual', currency, dimensions: {},
         lines: [{ accountId: id('cash'), amountCents: 10_000, dimensions: { property: 'P2' } }, { accountId: id('cash'), amountCents: -10_000, dimensions: { property: 'P1' } }],
@@ -331,18 +355,20 @@ for (const currency of ['USD', 'JPY'] as const) {
       const wholeBefore = await ok('cash-flow', { ...P });
       try {
         await transfer('2026-11-02');
-        for (const labels of ['property=P1', 'property=P2', 'property!=P1']) {
-          const legacy = await report('cash-flow', { ...P, labels, _read: `t13-${labels}` });
-          assert.equal(legacy.status, 400, `${labels}: ${JSON.stringify(legacy.body)}`);
-          assert.equal((legacy.body as Json).code, 'LABEL_UNSUPPORTED');
-          assert.match(String((legacy.body as Json).message), /1 entry moves cash on lines inside .*that do not net to zero.*a transfer between labels/);
+        for (const [labels, amount] of [['property=P1', -10_000], ['property=P2', 10_000], ['property!=P1', 10_000]] as const) {
+          const legacy = await ok('cash-flow', { ...P, labels, _read: `t13-${labels}` });
+          assert.equal(legacy.unexplained?.name, 'Unexplained cash', labels);
+          assert.equal(legacy.unexplained?.total, amount, labels);
+          assert.equal(legacy.unexplainedCash?.count, 1, labels);
+          assert.match(String(legacy.labelScope?.note), /Cash of 1 entry could not be attributed/, labels);
           const registry = await report('registry/cash-flow-statement', { ...P, labels, _read: `t13-${labels}` });
-          assert.equal(registry.status, 400, `registry ${labels}: ${JSON.stringify(registry.body)}`);
-          assert.equal((registry.body as Json).code, 'LABEL_UNSUPPORTED');
+          assert.equal(registry.status, 200, `registry ${labels}: ${JSON.stringify(registry.body)}`);
+          const row = (registry.body as Json).rows instanceof Array ? ((registry.body as Json).rows as Json[]).find(r => r.cells?.section === 'Unexplained cash') : undefined;
+          assert.equal(row?.cells?.netCents, amount, `registry ${labels} names the line`);
         }
         const flo = await tool('run_report', { report: 'cash-flow', params: { ...P, labels: 'property=P1' } });
-        assert.equal(flo.status, 400);
-        assert.equal((flo.body as Json).code, 'LABEL_UNSUPPORTED');
+        assert.equal(flo.status, 200, JSON.stringify(flo.body));
+        assert.equal((flo.body as Json).unexplained?.total, -10_000);
         // the whole company's cash did not move, and a filter on another label (no T13 line in it) is still answered
         const whole = await ok('cash-flow', { ...P, _read: 't13-whole' });
         assert.deepEqual([whole.netChange, whole.closingCashCents], [wholeBefore.netChange, wholeBefore.closingCashCents]);
@@ -818,20 +844,19 @@ for (const currency of ['USD', 'JPY'] as const) {
           again.worksheets[0].eachRow(row => { againRows.push((row.values as unknown[]).slice(1)); });
           assert.equal(minor(againRows.find(row => /^NET /.test(String(row[0])))?.[1]), server.netChange, 'still the server’s House 1 figure');
 
-          // T12: 10,000 in, 6,000 House 1's and 4,000 House 2's, one unlabelled bank line. The server refuses; the
-          // screen used to leave that cash out silently (a smaller House 1 figure). Now it shows the server's words.
+          // TB-9: T12 split receipt with one unlabelled bank line is no longer refused: the screen shows the rest
+          // and puts the 10,000 on its own Unexplained cash line, and the export is still available.
           await db.collection('transactions').doc(id('T12')).set({
             workspaceId: ws, date: '2026-11-01', description: 'T12', status: 'completed', type: 'actual', currency, dimensions: {},
             lines: [{ accountId: id('cash'), amountCents: 10_000 }, { accountId: id('sales'), amountCents: -6_000, dimensions: { property: 'P1' } }, { accountId: id('sales'), amountCents: -4_000, dimensions: { property: 'P2' } }],
           });
           try {
-            const refused = await report('cash-flow', { ...P, labels: 'property=P1', _read: 't12-screen' });
-            assert.equal(refused.status, 400);
+            const shown = await ok('cash-flow', { ...P, labels: 'property=P1', _read: 't12-screen' });
+            assert.equal(shown.unexplained?.total, 10_000);
             await act(async () => { await load(); });
-            const alert = await waitFor(() => screen.getByTestId('cf-label-refusal'), { timeout: 10_000 });
-            assert.ok((alert.textContent || '').includes(String((refused.body as Json).message)), `${alert.textContent} / ${(refused.body as Json).message}`);
-            assert.equal((screen.getByRole('button', { name: 'Export to Excel' }) as HTMLButtonElement).disabled, true, 'no file for a refused filter');
-            assert.equal(screen.queryByText(/Net Increase|Net Cash/i), null, 'no figures beside the refusal');
+            await waitFor(() => assert.ok(screen.getByText('Unexplained cash'), 'the screen names the line'), { timeout: 10_000 });
+            assert.equal(screen.queryByTestId('cf-label-refusal'), null, 'the filter is not refused');
+            assert.equal((screen.getByRole('button', { name: 'Export to Excel' }) as HTMLButtonElement).disabled, false, 'the report can be exported');
           } finally {
             await db.pool.query('delete from public."transactions" where id = $1', [id('T12')]);
           }

@@ -80,8 +80,8 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   }, [compareStartDate, compareEndDate]);
 
   // RCC-1: the server's rule (computeReports.ts scopeCashFlowToLabels), so the screen, the routes and Flo agree. A
-  // receipt whose unlabelled bank line serves lines inside and outside the label cannot be attributed: the screen says
-  // so, as the server refuses, instead of silently leaving that cash out. An unknown value is said, not shown as 0.
+  // receipt whose unlabelled bank line serves lines inside and outside the label cannot be split: the rest is shown
+  // and that cash goes on its own Unexplained cash line. An unknown value is still said, not shown as 0.
   // Codex P2 on #1349: only the entries of the periods on screen (and the comparison's) are checked — the screen shows
   // their activity and no opening cash, so an unattributable receipt in another month cannot make this one unanswerable
   // the books' currency, for the server's cash rule (foreign lines without stored home amounts round at its unit)
@@ -181,9 +181,9 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     // JPY/KWD line that carries no baseAmountCents would be converted into USD minor units.
     const homeCurrency = currentWorkspace?.currency;
     const calcPeriod = (start: string, end: string) => {
-      const { operating, investing, financing, netChange } = computeCashFlow(accounts, scopedTransactions, start, end, homeCurrency);
+      const { operating, investing, financing, unexplained, netChange } = computeCashFlow(accounts, scopedTransactions, start, end, homeCurrency);
       const section = (s: typeof operating) => ({ total: s.total, inflow: s.inflow, outflow: s.outflow });
-      return { operating: section(operating), investing: section(investing), financing: section(financing), netChange };
+      return { operating: section(operating), investing: section(investing), financing: section(financing), unexplained: section(unexplained), netChange };
     };
 
     const currentData = calcPeriod(dateRange.start, dateRange.end);
@@ -191,6 +191,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         operating: { total: 0, inflow: 0, outflow: 0 },
         investing: { total: 0, inflow: 0, outflow: 0 },
         financing: { total: 0, inflow: 0, outflow: 0 },
+        unexplained: { total: 0, inflow: 0, outflow: 0 },
         netChange: 0,
     };
 
@@ -209,6 +210,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         operating: { total: serverData.operating.total, inflow: serverData.operating.inflow, outflow: serverData.operating.outflow },
         investing: { total: serverData.investing.total, inflow: serverData.investing.inflow, outflow: serverData.investing.outflow },
         financing: { total: serverData.financing.total, inflow: serverData.financing.inflow, outflow: serverData.financing.outflow },
+        unexplained: { total: serverData.unexplained?.total ?? 0, inflow: serverData.unexplained?.inflow ?? 0, outflow: serverData.unexplained?.outflow ?? 0 },
         netChange: serverData.netChange,
       };
     }
@@ -223,7 +225,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const historyComplete = effectiveFilter ? !serverFailed && browserFigures.completeness === 'complete'
     : isServerAuthoritative && Boolean(serverData) && !serverFailed
     && provenance?.completeness === 'complete';
-  const noCashMovement = !labelRefusal && !loadingStates.cf && [currentData.operating, currentData.investing, currentData.financing]
+  const noCashMovement = !labelRefusal && !loadingStates.cf && [currentData.operating, currentData.investing, currentData.financing, currentData.unexplained]
     .every(section => section.inflow === 0 && section.outflow === 0 && section.total === 0);
 
   const prevData = useMemo(() => {
@@ -232,6 +234,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         operating: { total: serverPrevData.operating.total, inflow: serverPrevData.operating.inflow, outflow: serverPrevData.operating.outflow },
         investing: { total: serverPrevData.investing.total, inflow: serverPrevData.investing.inflow, outflow: serverPrevData.investing.outflow },
         financing: { total: serverPrevData.financing.total, inflow: serverPrevData.financing.inflow, outflow: serverPrevData.financing.outflow },
+        unexplained: { total: serverPrevData.unexplained?.total ?? 0, inflow: serverPrevData.unexplained?.inflow ?? 0, outflow: serverPrevData.unexplained?.outflow ?? 0 },
         netChange: serverPrevData.netChange,
       };
     }
@@ -271,6 +274,11 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         amount: major(currentData.financing.total),
         prior: isComp ? major(prevData.financing.total) : null
       },
+      ...(currentData.unexplained.total !== 0 ? [{
+        metric: 'UNEXPLAINED CASH',
+        amount: major(currentData.unexplained.total),
+        prior: isComp ? major(prevData.unexplained.total) : null
+      }] : []),
       [],
       {
         metric: labels.netChange.toUpperCase(),
@@ -392,7 +400,10 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
               {[
                   { id: 'operating', label: labels.operating, desc: labels.operatingSub, data: currentData.operating, prev: prevData.operating },
                   { id: 'investing', label: labels.investing, desc: labels.investingSub, data: currentData.investing, prev: prevData.investing },
-                  { id: 'financing', label: labels.financing, desc: labels.financingSub, data: currentData.financing, prev: prevData.financing }
+                  { id: 'financing', label: labels.financing, desc: labels.financingSub, data: currentData.financing, prev: prevData.financing },
+                  ...(currentData.unexplained.total !== 0 || currentData.unexplained.inflow !== 0 || currentData.unexplained.outflow !== 0
+                    ? [{ id: 'unexplained', label: 'Unexplained cash', desc: 'Cash that cannot be attributed to this label', data: currentData.unexplained, prev: prevData.unexplained }]
+                    : [])
               ].map(section => (
                   <div key={section.id} className="space-y-4">
                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--line)] pb-2">

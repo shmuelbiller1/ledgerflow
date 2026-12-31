@@ -7,7 +7,7 @@ import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccoun
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
 import { storedCustomFields } from "../../lib/customFields";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
-import { LabelExpressionError, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
+import { isUnexplainedCashLine, markUnexplainedCashLine, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
 
 export { INVOICE_IS_ISSUED, BILL_IS_ISSUED };
 
@@ -274,8 +274,9 @@ export function isCashFlowCashAccount(acc: ChartAccount): boolean {
 /**
  * RCC-1: a label filter's cash flow, the one rule the cash-flow routes, the registry, Flo and the Cash flow screen share.
  * Only posted entries count (a draft or a voided entry never reaches the cash flow, so it cannot make it unanswerable).
- * Throws LabelExpressionError (LABEL_UNSUPPORTED) when an unlabelled cash line serves lines both inside and outside
- * the filter: the books do not say how much of that cash is the filter's (labelExpression.ts).
+ * Cash the filter cannot attribute (an unlabelled bank line serving lines inside and outside the filter, or kept cash
+ * lines that do not net to zero because the other side is outside it) is marked as unexplained cash, never a refusal.
+ * computeCashFlow shows the rest on its usual lines and that cash on its own named line.
  */
 export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null, homeCurrency: string | undefined, period?: { startDate?: string; endDate?: string }): T[] {
   if (!expr) return [...transactions];
@@ -284,25 +285,19 @@ export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly 
   // (Codex P2 on #1349: an unpaid invoice storing a shared name refused P1's cash flow)
   const withCash = transactions.filter(t => isPostable(t) && (t.lines || []).some(l => cashIds.has(l.accountId)));
   const scoped = scopeCashEntriesToExpression(withCash, expr, line => cashIds.has(line.accountId));
-  // Codex P1 on #1349: an entry whose kept lines are all cash and do not net to zero moves cash between the filter and
-  // the rest — a transfer from one label's cash to another's, or a bank line labelled apart from what it paid for.
-  // computeCashFlow classifies cash by its other lines and has none here, so it would drop the movement while the
-  // labelled cash balance moves (closing cash ≠ opening + net change). Refused, like the split receipt, never dropped.
-  // Only in the period reported: one before it is part of the labelled opening cash, which it moves consistently.
-  const transfers = scoped.filter(t => {
-    if (period && !isTransactionInDateRange(t, period.startDate, period.endDate)) return false;
+  // An entry whose kept lines are all cash and do not net to zero moves cash between the filter and the rest — a
+  // transfer from one label's cash to another's, or a bank line labelled apart from what it paid for. There are no
+  // noncash lines to say what the cash was for, so mark it as unexplained cash rather than drop it or refuse the
+  // whole report. Only the period reported is classified; an earlier one is part of the labelled opening cash.
+  return scoped.map(t => {
+    if (period && !isTransactionInDateRange(t, period.startDate, period.endDate)) return t;
     const lines = t.lines || [];
     // in the books' currency, as computeCashFlow and the labelled opening cash count it (owner review on #1349: a
     // foreign entry with no stored home amounts rounds each line at the books' minor unit, not a dollar's)
-    return lines.length > 0 && lines.every(l => cashIds.has(l.accountId)) && lines.reduce((sum, l) => sum + lineAmount(l, t, homeCurrency), 0) !== 0;
+    const allCash = lines.length > 0 && lines.every(l => cashIds.has(l.accountId));
+    if (!allCash || lines.reduce((sum, l) => sum + lineAmount(l, t, homeCurrency), 0) === 0) return t;
+    return { ...t, lines: lines.map(markUnexplainedCashLine) };
   });
-  if (transfers.length) {
-    const shown = transfers.slice(0, 5).map(t => `${String(t.date || '').slice(0, 10)} ${String(t.id ?? '')}`.trim()).join(', ');
-    throw new LabelExpressionError('LABEL_UNSUPPORTED',
-      `${transfers.length} entr${transfers.length === 1 ? 'y moves' : 'ies move'} cash on lines inside ${expr.text} that do not net to zero, with every other line of the entry outside it (${shown}${transfers.length > 5 ? ', …' : ''}), so the labelled cash moves with nothing in the filter to say what for (a transfer between labels, or a rounding difference left on cash), which no cash-flow section can show. Give the entry's cash lines one label, or read that cash on the general ledger.`,
-      { count: transfers.length, entries: transfers.slice(0, 20).map(t => ({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) })) });
-  }
-  return scoped;
 }
 
 const INVESTING_ASSET = /fixed|equipment|property|vehicle|machinery|furniture|building|land|investment|depreciation|intangible/;
@@ -341,6 +336,9 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     operating: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
     investing: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
     financing: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
+    unexplained: { name: 'Unexplained cash', total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
+    unexplainedCashCents: 0,
+    unexplainedCash: { name: 'Unexplained cash', count: 0, amountCents: 0, entries: [] as { id: string; date: string; amountCents: number }[] },
     netChange: 0
   };
 
@@ -353,11 +351,22 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     };
     if (!lines.some(isCash)) return;
 
+    // Cash the label filter could not attribute to it (a shared unlabelled bank line, or a cash-only transfer between
+    // labels) is shown on its own named line, never guessed into a section and never a refusal of the whole report.
+    const unexplainedCashLines = lines.filter(line => isCash(line) && isUnexplainedCashLine(line));
+    if (unexplainedCashLines.length) {
+      const amount = unexplainedCashLines.reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
+      cashFlow.unexplainedCash.entries.push({ id: String(tx.id ?? ''), date: String(tx.date || '').slice(0, 10), amountCents: amount });
+      cashFlow.unexplained.total += amount;
+      if (amount > 0) cashFlow.unexplained.inflow += amount;
+      else if (amount < 0) cashFlow.unexplained.outflow += -amount;
+    }
+
     // #803: selling a fixed asset is one investing movement of cash; its gain or loss and catch-up
     // depreciation are not cash received, so they are not spread over the operating section
     const kind = String((tx.metadata as { type?: unknown } | undefined)?.type || '');
     if (kind === 'asset-disposal' || kind === 'asset-partial-disposal') {
-      const cash = lines.filter(isCash).reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
+      const cash = lines.filter(line => isCash(line) && !isUnexplainedCashLine(line)).reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
       if (cash !== 0) {
         cashFlow.investing.total += cash;
         if (cash > 0) cashFlow.investing.inflow += cash;
@@ -372,7 +381,7 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     // leaves the $8,000 noncash financing out of the cash sections (it is a separate disclosure).
     // The noncash legs classify the entry: when every noncash leg agrees on a section the cash
     // movement goes there; when they disagree each section carries its own signed share (below).
-    const cashLines = lines.filter(isCash);
+    const cashLines = lines.filter(line => isCash(line) && !isUnexplainedCashLine(line));
     const cashDelta = cashLines.reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
     if (cashDelta === 0) return;
     const nonCashLines = lines.filter(l => !isCash(l));
@@ -421,7 +430,13 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     for (const [sec, amount] of parts) assign(sec, amount);
   });
 
-  cashFlow.netChange = cashFlow.operating.total + cashFlow.investing.total + cashFlow.financing.total;
+  if (cashFlow.unexplained.total !== 0 || cashFlow.unexplainedCash.entries.length > 0) {
+    cashFlow.unexplained.items.push({ name: 'Unexplained cash', amount: cashFlow.unexplained.total });
+  }
+  cashFlow.unexplainedCashCents = cashFlow.unexplained.total;
+  cashFlow.unexplainedCash.count = cashFlow.unexplainedCash.entries.length;
+  cashFlow.unexplainedCash.amountCents = cashFlow.unexplained.total;
+  cashFlow.netChange = cashFlow.operating.total + cashFlow.investing.total + cashFlow.financing.total + cashFlow.unexplained.total;
 
   return cashFlow;
 }
