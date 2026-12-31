@@ -532,7 +532,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                             )}
                             {lines.map((line, idx) => (
                               <button
-                                key={`${line.transactionId}-${line.category}-${line.amount}-${idx}`}
+                                key={`${line.transactionId}-${line.section}`}
                                 type="button"
                                 data-testid={`cf-line-operating-${idx}`}
                                 onClick={() => setDrill({ title: line.description || line.transactionId, section: 'operating', lines: [line] })}
@@ -613,7 +613,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                     rowClassName="border-b border-[var(--line)]/60"
                     rowHeaderColumn={false}
                     rows={drill.lines}
-                    rowKey={(line, idx) => `${line.transactionId}-${line.category}-${line.amount}-${idx}`}
+                    rowKey={line => `${line.transactionId}-${line.section}`}
                     columns={[
                       {
                         header: reportText('r.cash-flow-date', 'Date'),
