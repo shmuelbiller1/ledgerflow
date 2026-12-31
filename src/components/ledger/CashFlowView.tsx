@@ -3,7 +3,7 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useId, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { getComparePeriod } from '../../lib/fiscalCalendar';
-import { cn, getLocalDateISO, monthBoundsISO, formatDate } from '../../lib/utils';
+import { cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
 import { computeCashFlow, scopeCashFlowToLabels, type CashFlowLine, type CashFlowLineCategory, type CashFlowSectionKey } from '../../server/reports/computeReports';
@@ -26,6 +26,8 @@ import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
 import { serverAnswer } from '../../locales/serverAnswer';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { useReportDates } from '../reporting/useReportDates';
+import { RowTable } from '../ui/RowTable';
 import { percentOf } from '../../lib/percentBar';
 
 interface CashFlowViewProps {
@@ -40,6 +42,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const words = useArea(statementsWords);
   const bookCurrency = useBookCurrency();
   const reportText = useReportText();
+  const reportDates = useReportDates();
   const formId = useId();
   const transactions = useLedgerStore(s => s.transactions);
   const rawAccounts = useLedgerStore(s => s.accounts);
@@ -300,7 +303,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
       });
       for (const line of section.data.lines ?? []) {
         rows.push({
-          metric: `  ${section.label} | ${categoryLabel(line.category)} | ${line.date} | ${line.description || line.transactionId}`,
+          metric: `  ${section.label} | ${categoryLabel(line.category)} | ${reportDates.dateText(line.date)} | ${line.description || line.transactionId}`,
           amount: major(line.amount),
           prior: null,
         });
@@ -442,7 +445,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
            <div className="border-b border-[var(--line)] pb-4 flex items-end justify-between">
               <div>
                 <h2 className="text-xl font-bold text-[var(--text)] tracking-tight uppercase italic">{labels.title}</h2>
-                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.for-period-ending', 'For period ending ')}{formatDate(dateRange.end)}</p>
+                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.for-period-ending', 'For period ending ')}{reportDates.dateText(dateRange.end)}</p>
               </div>
               <Waves aria-hidden="true" size={24} className="text-[var(--faint)]" />
            </div>
@@ -529,7 +532,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                             )}
                             {lines.map((line, idx) => (
                               <button
-                                key={`${line.transactionId}-${line.category}-${line.amount}-${line.date}`}
+                                key={`${line.transactionId}-${line.category}-${line.amount}-${idx}`}
                                 type="button"
                                 data-testid={`cf-line-operating-${idx}`}
                                 onClick={() => setDrill({ title: line.description || line.transactionId, section: 'operating', lines: [line] })}
@@ -538,7 +541,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                 <span className="min-w-0">
                                   <span className="block text-sm font-medium text-[var(--text)] break-words"><bdi>{line.description || line.transactionId}</bdi></span>
                                   <span className="block text-xs text-[var(--muted)] break-words">
-                                    {line.date ? formatDate(line.date) : ''}
+                                    {line.date ? reportDates.dateText(line.date) : ''}
                                     {line.unplaced ? ` · ${reportText('r.cash-flow-unclassified', 'Not placed — shown under operating')}` : ''}
                                     {line.accountName ? ` · ${line.accountName}` : ''}
                                   </span>
@@ -582,7 +585,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                 <h2 id={drillDialog.titleId} className="text-lg font-bold text-[var(--text)] break-words"><bdi>{drill.title}</bdi></h2>
                 <p className="text-xs text-[var(--muted)] break-words">
                   {reportText('r.cash-flow-drilldown-description', 'Posted entries in this period, with the same label filter as the statement.')}
-                  {' '}{formatDate(dateRange.start)} – {formatDate(dateRange.end)}
+                  {' '}{reportDates.periodText(dateRange.start, dateRange.end)}
                   {labelScope.description ? ` · ${labelScope.description}` : ''}
                 </p>
               </div>
@@ -600,28 +603,44 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                 <p className="text-sm text-[var(--muted)]">{reportText('r.cash-flow-no-lines', 'No detail lines in this section.')}</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-[var(--line)] text-xs uppercase tracking-wider text-[var(--muted)]">
-                        <th className="py-2 pe-3 text-start font-semibold">{reportText('r.cash-flow-date', 'Date')}</th>
-                        <th className="py-2 pe-3 text-start font-semibold">{reportText('r.description', 'Description')}</th>
-                        <th className="py-2 pe-3 text-start font-semibold">{reportText('r.cash-flow-section', 'Section')}</th>
-                        <th className="py-2 text-end font-semibold">{reportText('r.amount', 'Amount')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {drill.lines.map((line) => (
-                        <tr key={`${line.transactionId}-${line.category}-${line.amount}-${line.date}`} className="border-b border-[var(--line)]/60">
-                          <td className="py-2 pe-3 font-mono text-xs">{line.date ? formatDate(line.date) : '—'}</td>
-                          <td className="py-2 pe-3 break-words"><bdi>{line.description || line.transactionId}</bdi></td>
-                          <td className="py-2 pe-3 text-xs text-[var(--muted)]">
-                            {categoryLabel(line.category)}{line.unplaced ? ` · ${reportText('r.cash-flow-unclassified', 'Not placed — shown under operating')}` : ''}
-                          </td>
-                          <td className={cn("py-2 text-end font-mono tabular-nums", line.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>{signedLineAmount(line.amount)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <RowTable
+                    caption={drill.title}
+                    captionClassName="sr-only"
+                    tableClassName="w-full text-sm"
+                    headRowClassName=""
+                    headerRowClassName="border-b border-[var(--line)] text-xs uppercase tracking-wider text-[var(--muted)]"
+                    bodyClassName=""
+                    rowClassName="border-b border-[var(--line)]/60"
+                    rowHeaderColumn={false}
+                    rows={drill.lines}
+                    rowKey={(line, idx) => `${line.transactionId}-${line.category}-${line.amount}-${idx}`}
+                    columns={[
+                      {
+                        header: reportText('r.cash-flow-date', 'Date'),
+                        headClassName: 'py-2 pe-3 text-start font-semibold',
+                        className: 'py-2 pe-3 font-mono text-xs',
+                        cell: line => line.date ? reportDates.dateText(line.date) : '—',
+                      },
+                      {
+                        header: reportText('r.description', 'Description'),
+                        headClassName: 'py-2 pe-3 text-start font-semibold',
+                        className: 'py-2 pe-3 break-words',
+                        cell: line => <bdi>{line.description || line.transactionId}</bdi>,
+                      },
+                      {
+                        header: reportText('r.cash-flow-section', 'Section'),
+                        headClassName: 'py-2 pe-3 text-start font-semibold',
+                        className: 'py-2 pe-3 text-xs text-[var(--muted)]',
+                        cell: line => <>{categoryLabel(line.category)}{line.unplaced ? ` · ${reportText('r.cash-flow-unclassified', 'Not placed — shown under operating')}` : ''}</>,
+                      },
+                      {
+                        header: reportText('r.amount', 'Amount'),
+                        headClassName: 'py-2 text-end font-semibold',
+                        cellProps: line => ({ className: cn('py-2 text-end font-mono tabular-nums', line.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]') }),
+                        cell: line => signedLineAmount(line.amount),
+                      },
+                    ]}
+                  />
                 </div>
               )}
             </div>

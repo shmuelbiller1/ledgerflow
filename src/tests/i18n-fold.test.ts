@@ -57,7 +57,7 @@ const COUNTS: Record<string, number> = {
   'reports-more7': 93,
   'reports-more8': 22,
   'reports-more9': 50,
-  'reports-main': 477, // the label picker's six rows moved to `common`: a list screen reads them too (D-62); three rows added: statement empty states and PDF button name (SF-38, SF-39); two rows added: tax-by-rate reclaimable caption and In costs column (TB-20)
+  'reports-main': 486, // the label picker's six rows moved to `common`: a list screen reads them too (D-62); three rows added: statement empty states and PDF button name (SF-38, SF-39); two rows added: tax-by-rate reclaimable caption and In costs column (TB-20); nine rows added for the cash flow sections and drill-down (F-26)
   overview: 72,
   onboarding: 73, // two rows added for waiting labels (password reset, policy acceptance)
   setup: 159, // two for sending answers back to the connected AI; 40 added with "Let Flo set up your books"; one added: setup.loading waiting label; eleven for the Connect your AI setup step; two for try/still; thirty-one for plan disclosures; one added: repairs not done yet; five for the setup review link errors and missing books; ten for the connected-AI check, business-kind proposal and chart-gap notes
@@ -126,7 +126,7 @@ describe('I18N-2: the folded tables', () => {
   });
 
   test('the arrays the screens import still hold every row, in the order they did', () => {
-    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4202, 'the Reports bundle: the rows it had before the move, and the ones added since'); // +2: tax-by-rate reclaimable caption and In costs column (TB-20)
+    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4211, 'the Reports bundle: the rows it had before the move, and the ones added since'); // +2: tax-by-rate reclaimable caption and In costs column (TB-20); +9: cash flow sections and drill-down (F-26)
     assert.equal(SHARED_REPORT_STRINGS.length, 69);
     assert.equal(R11_REPORT_STRINGS.length, 40);
     assert.equal(MORE_REPORT_STRINGS.length, 3656);
