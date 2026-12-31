@@ -275,7 +275,8 @@ export function isCashFlowCashAccount(acc: ChartAccount): boolean {
  * RCC-1: a label filter's cash flow, the one rule the cash-flow routes, the registry, Flo and the Cash flow screen share.
  * Only posted entries count (a draft or a voided entry never reaches the cash flow, so it cannot make it unanswerable).
  * Throws LabelExpressionError (LABEL_UNSUPPORTED) when an unlabelled cash line serves lines both inside and outside
- * the filter: the books do not say how much of that cash is the filter's (labelExpression.ts).
+ * a filter that is not the company label: the books do not say how much of that cash is the filter's (labelExpression.ts).
+ * For a company filter, that unlabelled cash is shared across the labelled counterpart parts in whole cents.
  */
 export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null, homeCurrency: string | undefined, period?: { startDate?: string; endDate?: string }): T[] {
   if (!expr) return [...transactions];
@@ -285,9 +286,9 @@ export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly 
   const withCash = transactions.filter(t => isPostable(t) && (t.lines || []).some(l => cashIds.has(l.accountId)));
   const companyLabel = expr.clauses.some(c => c.isWorld === true);
   const kept = scopeCashEntriesToExpression(withCash, expr, line => cashIds.has(line.accountId), { companyLabel });
-  // F-26 P1: a company filter must never carry cash on an unlabelled line. When a receipt's labelled lines
-  // belong to two companies, only the matching labelled lines are kept; if that leaves no cash line, the
-  // entry is out of every company's cash flow (it is not partly attributed by a guessed share).
+  // F-26 P1: for a company filter, an unlabelled bank line serving several companies is split by the labelled
+  // counterpart shares (largest remainder), so each company shows its share and the shares add up to the whole;
+  // every kept entry keeps its cash line, and no cent of the movement is dropped.
   const scoped = kept.filter(t => (t.lines || []).some(l => cashIds.has(l.accountId)));
   // Codex P1 on #1349: an entry whose kept lines are all cash and do not net to zero moves cash between the filter and
   // the rest — a transfer from one label's cash to another's, or a bank line labelled apart from what it paid for.
