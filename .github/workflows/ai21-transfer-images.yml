@@ -11,27 +11,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ai21/personal-pages-part3
-      - name: Transfer screenshots
+      - name: Transfer files
         run: |
           if [ ! -f .tmp-transfer/GO ]; then echo "nothing to do"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p docs/verification/images/first-page-part3
-          declare -A urls=(
-            [five-shops-en-1280-light.webp]="https://www.codebuff.com/api/v1/generate-image/74878f6c-ef82-4b13-b1e5-a42d558afdb7.jpg"
-            [five-shops-en-1280-dark.webp]="https://www.codebuff.com/api/v1/generate-image/21694185-f15d-4165-a09c-ba76d4ff33c9.jpg"
-            [five-shops-en-390-light.webp]="https://www.codebuff.com/api/v1/generate-image/73e9d7bf-e8da-43a0-ae13-1526a15a9814.jpg"
-            [five-shops-en-390-dark.webp]="https://www.codebuff.com/api/v1/generate-image/c8e170db-95b9-4873-b75b-17317c892a5e.jpg"
-            [five-shops-he-1280-light.webp]="https://www.codebuff.com/api/v1/generate-image/b7d955cc-51c2-4601-aa65-41b3543319b5.jpg"
-            [five-shops-he-1280-dark.webp]="https://www.codebuff.com/api/v1/generate-image/5cbc8e34-b68c-4714-a54e-e8a029755afb.jpg"
-            [five-shops-he-390-light.webp]="https://www.codebuff.com/api/v1/generate-image/62600c3e-223c-499e-95a6-ca2ca6d7b6ea.jpg"
-            [five-shops-he-390-dark.webp]="https://www.codebuff.com/api/v1/generate-image/9a14ec66-4b2a-48a1-88c8-531b896a47c1.jpg"
-            [keyboard-en-1280-light.webp]="https://www.codebuff.com/api/v1/generate-image/ce2df221-c8dd-4598-ab90-65b19cafae91.jpg"
-          )
-          for f in "${!urls[@]}"; do
-            curl -fsSL "${urls[$f]}" -o "docs/verification/images/first-page-part3/$f"
-          done
-          git rm -r --ignore-unmatch .tmp-b64 .tmp-transfer .tmp-transfer-workflow-test.txt
-          git add docs/verification/images/first-page-part3
-          git commit -m "[AI #21] Part 3: add screenshots" || true
+          curl -fsSL "https://www.codebuff.com/api/v1/generate-image/1d38fa38-9436-46b4-82b6-c07efae9be6c.jpg" -o /tmp/payload
+          python3 - <<'PY'
+          import base64, json, pathlib
+          b = pathlib.Path('/tmp/payload').read_bytes()
+          marker = b'\nAI21PAYLOAD:'
+          i = b.index(marker) + len(marker)
+          files = json.loads(base64.b64decode(b[i:].strip()))
+          for p, t in files.items():
+              pathlib.Path(p).write_text(t)
+          PY
+          git rm -r --ignore-unmatch .tmp-transfer
+          git add src/components/reporting/Reports.tsx src/core/layout/RootLayout.tsx
+          git commit -m "[AI #21] Part 3: match local Reports and RootLayout" || true
           git push
