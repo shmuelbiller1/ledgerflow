@@ -50,6 +50,7 @@ const INVENTORY: Record<string, string[]> = {
     'src/areas/assets/server/assetDisposalService.ts',
     'src/areas/setup/server/setupLabelRepairs.ts',
     'src/areas/assets/server/assetTransferService.ts',
+    'src/areas/stock/server/cogsRecognitionService.ts',
     'src/areas/stock/server/consignmentMoveService.ts',
     'src/server/services/creditService.ts',
     'src/server/services/deliveryService.ts',
