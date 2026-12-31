@@ -1,6 +1,8 @@
 import { trimmedText, integer, nonempty, recordId, z } from '../../lib/validation';
 
 import { ATTACHMENT_COLLECTIONS, mayRemoveAttachment } from '../../lib/attachments';
+import { isPostable } from '../../lib/txFilters';
+import type { Transaction } from '../../types';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
@@ -56,7 +58,8 @@ export const documentSaveInput = z.object({
 
 type SaveInput = z.output<typeof documentSaveInput>;
 const ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
-export type DocumentSaved = { id: string; created: boolean };
+const EVIDENCE_ACTORS = ['owner', 'accountant'] as const;
+export type DocumentSaved = { id: string; created: boolean; linkedTransactionId?: string };
 
 const EVIDENCE_LINK_FIELDS = ['linkedTransactionId', 'linkedCollection', 'linkedId'] as const;
 const EVIDENCE_FILE_FIELDS = ['fileUrl', 'storagePath', 'mimeType', 'sizeBytes'] as const;
@@ -112,10 +115,19 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     }
     // #912: evidence can only point at a real entry of these books
     const linkTarget = typeof fields.linkedTransactionId === 'string' ? fields.linkedTransactionId.trim() : '';
+    const existingLink = typeof existingDoc?.linkedTransactionId === 'string' ? existingDoc.linkedTransactionId.trim() : '';
+    const linkSent = fields.linkedTransactionId !== undefined;
+    if (linkSent && linkTarget !== existingLink && !EVIDENCE_ACTORS.includes(ctx.role as (typeof EVIDENCE_ACTORS)[number]) && !ctx.user.admin) {
+      throw Object.assign(new HttpError('Only an owner or accountant can link accounting evidence to a journal entry.', 403), { code: 'ROLE_REQUIRED' });
+    }
     if (linkTarget) {
       const entry = await tx.get(ctx.db.collection('transactions').doc(linkTarget));
-      if (!entry.exists || (entry.data() as Record<string, unknown> | undefined)?.workspaceId !== ctx.workspaceId) {
+      const entryData = entry.data() as Record<string, unknown> | undefined;
+      if (!entry.exists || entryData?.workspaceId !== ctx.workspaceId) {
         throw Object.assign(new HttpError('That journal entry is not in this workspace.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
+      }
+      if (entryData?.reversalEventId || !isPostable(entryData as unknown as Transaction)) {
+        throw Object.assign(new HttpError('That journal entry is not posted in these books.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
       }
     }
     // SEC-2e: prevent parent-child linking of an attachment to an existing record owned by another workspace
@@ -150,7 +162,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
         updatedAt: now,
       });
       writeStorageBytesCache(tx, ctx.db, storageCache);
-      return { id: rowId, created: true };
+      return { id: rowId, created: true, ...(linkTarget ? { linkedTransactionId: linkTarget } : {}) };
     }
     const ref = docRef!;
     const existing = existingDoc!;
@@ -213,10 +225,10 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       sizePatch = { sizeBytes: nextBytes, storageBytes: nextBytes };
       tx.update(ref, { ...fields, ...markPatch, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
       writeStorageBytesCache(tx, ctx.db, storageCache.filter(update => update.id !== id));
-      return { id, created: false };
+      return { id, created: false, ...(linkTarget ? { linkedTransactionId: linkTarget } : {}) };
     }
     tx.update(ref, { ...fields, ...markPatch, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
-    return { id, created: false };
+    return { id, created: false, ...(linkTarget ? { linkedTransactionId: linkTarget } : {}) };
   },
   async preview(ctx: CommandContext, input: SaveInput) {
     if (!input.id) return { title: `Keep the file “${input.name || ''}”`, lines: [input.mimeType || 'a file', input.linkedLabel ? `with ${input.linkedLabel}` : 'not linked to a record yet'] };
@@ -233,6 +245,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       entityType: 'documents',
       entityId: result.id,
       description: result.created ? `Kept the document ${result.id}` : `Changed the document ${result.id}`,
+      ...(result.linkedTransactionId ? { details: { linkedTransactionId: result.linkedTransactionId } } : {}),
     };
   },
   inverse() { return null; },
@@ -243,7 +256,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     refusals: [
       { code: 'INVALID_INPUT', when: 'A new document has no name or no file, or a link names only half of what it points at.', next: 'Send the name and the file for a new document, and both the collection and the record for a link.' },
       { code: 'NOT_FOUND', when: 'The document being changed is not in the selected workspace.', next: 'Reload the documents and choose one in this workspace.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to keep the file.' },
+      { code: 'ROLE_REQUIRED', when: 'The caller cannot keep the file or link accounting evidence.', next: 'Ask an owner, accountant or bookkeeper to keep the file; only an owner or accountant can link it to a journal entry.' },
       { code: 'STORAGE_CAPACITY_EXCEEDED', when: 'The file would exceed the workspace plan storage allowance.', next: 'Remove old files or upgrade the workspace plan in Settings → Billing & Plan.' },
     ],
     next: [{ command: 'bill.create', label: 'Record the bill it supports' }],

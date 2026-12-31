@@ -160,7 +160,10 @@ export async function documentOpen(db: Firestore, t: unknown, d: DocumentToSettl
   // bill posting credits the whole bill to the payable: only an invoice has a part kept back on an account of its own
   const retained = d.type === 'invoice' ? Math.min(amount, Math.max(0, Number(doc.retainageCents) || 0)) : 0;
   const retainageAccount = retained > 0 ? findRetainageReceivable(d.chart, d.mappings) : undefined;
-  const rows = d.ledgerReady && paid > 0
+  // a written-off document can have no paid amount left after its payments are voided, but its live
+  // write-off row still says which labels it cleared
+  const writtenOff = Number(doc.writtenOffCents) > 0 || Number(doc.writtenOffBaseCents) > 0 || Boolean(doc.writeOffTransactionId);
+  const rows = d.ledgerReady && (paid > 0 || writtenOff)
     ? (await liveStoredRowsOf(db, t as never, d.workspaceId, d.id, settled.posted)).filter(r => r.data.documentType === d.type && r.data.kind !== 'deposit' && r.data.kind !== 'manual')
       .sort((a, b) => String(a.data.createdAt || '').localeCompare(String(b.data.createdAt || '')) || a.id.localeCompare(b.id))
     : [];

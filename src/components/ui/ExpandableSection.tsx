@@ -29,6 +29,7 @@ export default function ExpandableSection({
   summaryClassName,
   bodyClassName,
   summaryLabel,
+  summaryTitle,
   summaryDescribedBy,
   id,
   detailsRef,
@@ -52,6 +53,8 @@ export default function ExpandableSection({
   bodyClassName?: string;
   /** Optional accessible name when the visible title is not plain text. */
   summaryLabel?: string;
+  /** Full visible heading shown on hover when the heading wraps. */
+  summaryTitle?: string;
   summaryDescribedBy?: string;
   id?: string;
   detailsRef?: React.Ref<HTMLDetailsElement>;
@@ -87,6 +90,7 @@ export default function ExpandableSection({
     >
       <summary
         aria-label={summaryLabel}
+        title={summaryTitle}
         aria-describedby={summaryDescribedBy}
         onClick={controlled ? event => { event.preventDefault(); onOpenChange?.(!open, 'summary'); } : undefined}
         className={cn('lf-expandable-summary focus-ring-inset', summaryClassName)}

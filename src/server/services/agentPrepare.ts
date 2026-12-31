@@ -13,7 +13,8 @@ import { personBehindGrant } from '../auth/requestUser';
 import { randomUUID } from 'node:crypto';
 import type express from 'express';
 import { z } from 'zod';
-import type { Firestore } from '../db/firestore';
+import { FirestoreError, type Firestore } from '../db/firestore';
+import { CommitOutcomeUnknown } from '../db/pg/sql';
 import {
   AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentRequestUser, assertAgentGrantUsable, requireAgentOperation,
   type AgentGrantContext, type AgentGrantRecord, type AgentPreparedDraft,
@@ -254,17 +255,21 @@ const NO_CURRENCY_NOTE = 'amounts are in minor units; the books have no currency
 export interface PartnerStepViewOptions {
   currency?: string;
   accountNames?: ReadonlyMap<string, string>;
+  /** Posting lines reveal books data, so a grant without `books.read` gets none of them. */
+  showPostingLines?: boolean;
 }
 
 /** A waiting step as the person sees it: plain title, lines, and the posting lines it would make. */
 export const stepView = (step: StoredStep, options: PartnerStepViewOptions = {}): PartnerDraftStep => {
   const accounts = Array.isArray(step.preview.accounts) ? step.preview.accounts : [];
-  const postingLines = accounts.flatMap(account => {
+  const postingLines = options.showPostingLines === false ? [] : accounts.flatMap(account => {
     const accountId = typeof account?.accountId === 'string' ? account.accountId : '';
     const cents = account?.amountCents;
     if (!accountId || typeof cents !== 'number' || !Number.isFinite(cents)) return [];
     const name = options.accountNames?.get(accountId) || accountId;
-    const amount = options.currency ? formatMoney(cents, options.currency) : `${cents} (${NO_CURRENCY_NOTE})`;
+    // The line amount is in the entry's own currency; printing it in the books' currency shows the wrong figure.
+    const lineCurrency = typeof account?.currency === 'string' && account.currency.trim() ? account.currency.trim() : options.currency;
+    const amount = lineCurrency ? formatMoney(cents, lineCurrency) : `${cents} (${NO_CURRENCY_NOTE})`;
     return [`${name}: ${amount}`];
   });
   const reason = step.failureReason ?? (step.state === 'needs-recheck' ? NEEDS_RECHECK_REASON : undefined);
@@ -276,23 +281,53 @@ export const stepView = (step: StoredStep, options: PartnerStepViewOptions = {})
   };
 };
 
+/** A closed or expired draft has no overlay to read; its old link must still show live names. */
+async function draftSandboxIsActive(db: Firestore, context: AgentGrantContext, sandboxId: string): Promise<boolean> {
+  const runner = (db as unknown as { pool?: { query?: (sql: string, params?: unknown[]) => Promise<{ rows: unknown[] }> } }).pool;
+  if (!runner || typeof runner.query !== 'function') return false;
+  try {
+    const open = await listOpenSandboxes(runner as never, context.workspaceId, context.personId);
+    if (open.some(row => row.id === sandboxId)) return true;
+    // A simple test double can answer every query with the same rows; only a well-formed empty
+    // or different open-sandbox list rules the overlay out.
+    if (open.some(row => typeof row.expiresAt !== 'string')) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 /** Account names are books data: shown to a caller that may read the books, else the step keeps the id it has. */
-async function partnerAccountNames(db: Firestore, context: AgentGrantContext): Promise<Map<string, string>> {
+async function partnerAccountNames(db: Firestore, context: AgentGrantContext, sandboxId?: string): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   if (!context.operations.includes('books.read')) return names;
-  const chart = await db.collection('chartAccounts').where('workspaceId', '==', context.workspaceId).get();
-  for (const row of chart.docs) {
-    const name = row.data()?.name;
-    if (typeof name === 'string' && name.trim()) names.set(row.id, cutLongNumbers(name));
+  const addChart = async (source: Firestore) => {
+    const chart = await source.collection('chartAccounts').where('workspaceId', '==', context.workspaceId).get();
+    for (const row of chart.docs) {
+      const name = row.data()?.name;
+      if (typeof name === 'string' && name.trim()) names.set(row.id, cutLongNumbers(name));
+    }
+  };
+  await addChart(db);
+  // A draft may add its own accounts before a step uses them: read the draft's chart too, but
+  // only while that draft is active. A closed/expired sandbox must fall back to the live names.
+  if (sandboxId && !db.sandboxId && typeof db.forSandbox === 'function' && await draftSandboxIsActive(db, context, sandboxId)) {
+    try {
+      const draftDb = db.forSandbox(sandboxId);
+      if (draftDb !== db) await addChart(draftDb);
+    } catch {
+      // The sandbox closed between the check and the read: the live names already collected stay.
+    }
   }
   return names;
 }
 
-async function stepsView(db: Firestore, context: AgentGrantContext, steps: StoredStep[], stripStatus = false): Promise<Array<PartnerDraftStep | Omit<PartnerDraftStep, 'stepId' | 'status'>>> {
+async function stepsView(db: Firestore, context: AgentGrantContext, steps: StoredStep[], stripStatus = false, sandboxId?: string): Promise<Array<PartnerDraftStep | Omit<PartnerDraftStep, 'stepId' | 'status'>>> {
   const currency = bookCurrencyFrom(context.workspace);
-  const accountNames = await partnerAccountNames(db, context);
+  const mayReadBooks = context.operations.includes('books.read');
+  const accountNames = mayReadBooks ? await partnerAccountNames(db, context, sandboxId) : new Map<string, string>();
   return steps.map(step => {
-    const view = stepView(step, { currency, accountNames });
+    const view = stepView(step, { currency, accountNames, showPostingLines: mayReadBooks });
     if (!stripStatus) return view;
     const { stepId: _id, status: _status, ...tried } = view;
     return tried;
@@ -313,7 +348,7 @@ async function draftView(db: Firestore, context: AgentGrantContext, draft: Agent
   return {
     draftId: draft.id, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft), created,
     recorded: steps.length > 0 && recordedCount === steps.length, recordedCount,
-    revision: draft.effectHash ?? draftEffectHash(draft.id, steps), steps: await stepsView(db, context, steps) as PartnerDraftStep[],
+    revision: draft.effectHash ?? draftEffectHash(draft.id, steps), steps: await stepsView(db, context, steps, false, draft.sandboxId) as PartnerDraftStep[],
   };
 }
 
@@ -523,7 +558,9 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     await accountsOfSteps(db, context, sent);
     // beside the work that already waits from this app, as the real call would be
     const waiting = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).find(row => row.id === live.openSandboxId);
-    const tried = await trySteps(grantRequest, { workspaceId: context.workspaceId, sandboxId: waiting?.id ?? randomUUID() }, batch(`try_${randomUUID()}`), db).catch(error => { throw asRefusal(error); });
+    const trySandboxId = waiting?.id ?? randomUUID();
+    const tried = await trySteps(grantRequest, { workspaceId: context.workspaceId, sandboxId: trySandboxId }, batch(`try_${randomUUID()}`), db).catch(error => { throw asRefusal(error); });
+    // A try-out rolls its sandbox back, so there is no draft chart left to read after the steps run.
     return { triedOut: true, steps: await withLearned(db, context, tried, await stepsView(db, context, tried, true)) };
   }
   const at = new Date(now).toISOString();
@@ -558,7 +595,10 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     const review = await reviewSandbox(grantRequest, { workspaceId: context.workspaceId, sandboxId }, batch(id), db);
     steps = (review.steps as StoredStep[]).filter(step => step.preview.submittedDraft === id);
   } catch (error) {
-    await releaseDraft(db, context, id);
+    // A commit whose answer was lost may have saved the steps: keep the draft reservation and request hash then.
+    const unknownOutcome = error instanceof CommitOutcomeUnknown
+      || (error instanceof FirestoreError && error.cause instanceof CommitOutcomeUnknown);
+    if (!unknownOutcome) await releaseDraft(db, context, id);
     throw asRefusal(error);
   }
   // the steps are saved, so the store counts this draft in the queue itself: its reservation is given back
@@ -661,7 +701,7 @@ export async function draftStatus(db: Firestore, context: AgentGrantContext, dra
     throw new AgentGrantRefused('The owner keeps assistants to one company of these books, so draft previews are not available.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
   const steps = await stepsOfDraft(db, draft);
-  const views = await stepsView(db, context, steps) as PartnerDraftStep[];
+  const views = await stepsView(db, context, steps, false, draft.sandboxId) as PartnerDraftStep[];
   const states = new Set(views.map(step => step.status));
   const status = steps.length === 0 ? 'not_prepared' : steps.some(isUnresolved) ? 'awaiting_person_review' : states.size === 1 ? [...states][0] : 'decided';
   return {

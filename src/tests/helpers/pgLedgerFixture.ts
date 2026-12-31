@@ -1,8 +1,10 @@
 /**
- * Shared real-PostgreSQL fixtures for ledger tests: a workspace with a bank and a supplies account, and the
- * transactions router mounted on a throwaway Express server signed in as the workspace owner.
+ * Shared real-PostgreSQL fixtures for ledger tests: a workspace with a bank and a supplies account, the
+ * transactions router mounted on a throwaway Express server signed in as the workspace owner, and the
+ * document router mounted the same way for document posting tests.
  */
 import type { AddressInfo } from 'node:net';
+import crypto from 'node:crypto';
 import type pg from 'pg';
 import express from 'express';
 import type { Firestore } from '../../server/db/firestore';
@@ -16,6 +18,44 @@ export async function seedBankAndSupplies(client: pg.Client, ws: string, owner: 
     `${ws}_bank`, { workspaceId: ws, name: 'Checking', type: 'asset', category: 'Cash' },
     `${ws}_supplies`, { workspaceId: ws, name: 'Supplies', type: 'expense', category: 'Expense' },
   ]);
+}
+
+export type DocumentRoutes = {
+  db: Firestore;
+  owner: string;
+  base: string;
+  made: string[];
+  close: () => Promise<void>;
+};
+
+/** Serves /api/v1/documents as one generated owner, cleaning up workspaces created through `made`. */
+export async function startDocumentRoutes(label: string): Promise<DocumentRoutes> {
+  const url = process.env.LF_TEST_DATABASE_URL;
+  if (!url) throw new Error('LF_TEST_DATABASE_URL is not set');
+  process.env.DATABASE_URL = url;
+  const { getDb } = await import('../../server/db/firestore');
+  const { documentRouter } = await import('../../server/routes/documentRoutes');
+  const db = getDb();
+  const owner = `${label}-owner-${crypto.randomUUID()}`;
+  const made: string[] = [];
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json());
+  app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: owner }; next(); });
+  app.use('/api/v1/documents', documentRouter);
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return {
+    db, owner, base, made,
+    async close() {
+      await new Promise<void>(resolve => server.close(() => resolve()));
+      for (const table of ['transactions', 'invoices', 'bills', 'vendorCredits', 'chartAccounts', 'taxRates', 'idempotencyKeys', 'auditLogs']) {
+        await db.pool.query(`delete from public."${table}" where workspace_id = any($1)`, [made]).catch(() => {});
+      }
+      await db.pool.query('delete from public.workspaces where id = any($1)', [made]);
+      await db.terminate();
+    },
+  };
 }
 
 export type TransactionRoutes = {

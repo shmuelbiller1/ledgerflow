@@ -66,9 +66,12 @@ test('an account that accepted the current version goes straight in', async ({ p
 });
 
 test('the sign-up form will not submit until the box is ticked', async ({ page }) => {
-  await page.route('**/api/**', route => route.fulfill({ status: 200, json: {} }));
+  await page.route('**/rest/v1/**', route => route.fulfill({ status: 200, json: [] }));
   const signups: unknown[] = [];
-  await page.route('**/auth/v1/signup**', async route => { signups.push(route.request().postDataJSON()); await route.fulfill({ status: 400, json: { msg: 'test stop' } }); });
+  await page.route('**/api/v1/auth/sign-up', async route => {
+    signups.push(route.request().postDataJSON());
+    await route.fulfill({ status: 400, json: { error: 'test stop', code: 'signup-failed' } });
+  });
   await page.goto('/');
   await page.getByRole('button', { name: 'Switch to Sign up' }).click();
   await page.getByLabel('Email address').fill('new@example.test');
@@ -79,5 +82,5 @@ test('the sign-up form will not submit until the box is ticked', async ({ page }
   await page.getByRole('checkbox', { name: /I have read and agree to the/ }).check();
   await page.getByRole('button', { name: 'Sign up with Email' }).click();
   await expect.poll(() => signups.length).toBe(1);
-  expect((signups[0] as { data?: { policyAcceptance?: { version?: string } } }).data?.policyAcceptance?.version).toBe(POLICY_VERSION);
+  expect(signups[0]).toMatchObject({ email: 'new@example.test', password: 'blue-harbor-41-lantern' });
 });

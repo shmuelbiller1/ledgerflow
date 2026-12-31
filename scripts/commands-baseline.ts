@@ -308,6 +308,11 @@ export const PROVIDER_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
     why: 'S-13 (#945) provider password-grant session start: exchanges credentials with Supabase GoTrue without accepting caller-supplied UIDs, records server-verified failed_login audit events for burst alerting, and never writes any workspace or book record.',
   },
   {
+    file: 'src/server/routes/authRoutes.ts',
+    route: '/api/v1/auth/sign-up',
+    why: 'Public sign-up reserves one account slot in the shared admins/registrationSlots counter at the identity boundary before calling Supabase GoTrue, so concurrent or repeated requests cannot pass a count check. There is no signed-in actor or workspace for a book command to run as, and no book record is written.',
+  },
+  {
     file: 'src/server/routes/agentRoutes.ts', route: '/files/uploads',
     why: 'Connected-app hand-in place: returns a one-time upload path and stores no file or book record. It is an external app handshake; the file bytes themselves are taken only by the content route below.',
   },

@@ -6,6 +6,7 @@ import { Bill } from '../../types';
 import { cashPostedWithDocumentCents } from '../../lib/documentMath';
 import { claimableTaxCents, purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
 import { TransactionTemplates, labelKey, shareOverLines, spreadLabels } from '../../kernel/templates/TransactionTemplates';
+import { isLineTaxMarked, lineTax } from '../../areas/tax/domain/lineTax';
 import { BILL_ACCRUAL_TYPE, billItemProblem, billStockLines, planStandardReceipt } from '../../lib/billStock';
 import {
   ensureConsignmentAccruedAccount,
@@ -132,7 +133,8 @@ export async function postBillLedger(
 
   // 2. Transaction 1: Accrual Posting
   // tax that cannot be claimed back (United States sales tax) stays in the cost of the lines
-  const taxAmount = roundConverted(claimableTaxCents(currentWs, billData) * rate);
+  const claimableDocTax = Math.max(0, Number(claimableTaxCents(currentWs, billData)) || 0);
+  const taxAmount = roundConverted(claimableDocTax * rate);
   const selfAssessed = roundConverted((billData.selfAssessedTaxCents || 0) * rate);
 
   // only a bill with tax needs a tax account (a workspace without one could record no bill at all; L-183)
@@ -274,6 +276,27 @@ export async function postBillLedger(
   // BA-03: freight and duties spread over the items go to Inventory too (without items, they stay ordinary lines)
   const splits = (billData.splits || []).map(sp => ((sp.itemId || sp.landedCost) && inventoryAccount ? { ...sp, accountId: inventoryAccount.id } : sp));
   weights = lineAccounts(splits, accounts, expenseAccount, a => !['cash', 'ar', 'ap'].includes(resolveAccountRole(a)));
+  // Inclusive bills carry each line's own net cost: gross split amounts would share a taxed line's
+  // tax over an untaxed line. Use the saved plan's net per line, falling back to the line tax rules.
+  const inclusive = billData.pricesIncludeTax ?? billData.taxInclusive ?? false;
+  // Only bills with a marked line-tax plan use line net costs; a document-tax bill keeps its old weights.
+  if (weights && inclusive && splits.some(isLineTaxMarked)) {
+    const docAmounts = splits.map(sp => Math.max(0, Math.round(Number(sp.amountCents) || 0)));
+    const lineNets = splits.map(sp => {
+      if (sp.netAmountCents !== undefined && Number.isFinite(Number(sp.netAmountCents))) {
+        return Math.max(0, Math.round(Number(sp.netAmountCents)));
+      }
+      const amount = Math.max(0, Math.round(Number(sp.amountCents) || 0));
+      if (!isLineTaxMarked(sp)) return amount;
+      return lineTax(sp as never, { pricesIncludeTax: inclusive, defaultTaxRate: Number(billData.taxRate) || 0 }).netCents;
+    });
+    const taxInLines = docAmounts.reduce((sum, value, index) => sum + Math.max(0, value - lineNets[index]), 0);
+    const claimableRatio = taxInLines > 0 ? Math.min(1, claimableDocTax / taxInLines) : 0;
+    // Tax that cannot be claimed stays in the cost of the line that carries it.
+    const lineCosts = docAmounts.map((value, index) =>
+      Math.max(0, Math.round(value - Math.max(0, value - lineNets[index]) * claimableRatio)));
+    weights = weights.map((weight, index) => ({ ...weight, weightCents: lineCosts[index] ?? weight.weightCents }));
+  }
   const stockIn = itemSplits.length && weights ? billStockLines(splits, shareOverLines(amount - taxAmount, weights.map(w => w.weightCents))) : [];
 
   // M-21 step 2: a workspace posting at standard receives the items at their standard cost. The lines below
