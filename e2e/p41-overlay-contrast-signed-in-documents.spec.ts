@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { clickVisible, goTo, signedInOverlay, signedInOverlayTests } from './helpers/p41OverlayMatrix';
+import { rowAction } from './support/rowActions';
 
 const openOpeningDocuments = async (page: Page) => {
   await goTo(page, 'sales');
@@ -12,34 +13,37 @@ const openBulkPayment = async (page: Page) => {
   await clickVisible(page.getByRole('button', { name: 'Record payment', exact: true }), 'record payment');
 };
 
+const invoiceRow = (page: Page) => page.getByRole('row').filter({ hasText: 'INV-17' }).first();
+const billRow = (page: Page) => page.getByRole('row').filter({ hasText: 'B-12' }).first();
+
 const openReceivePayment = async (page: Page) => {
   await goTo(page, 'sales');
-  await clickVisible(page.getByRole('button', { name: /Receive payment for invoice INV-17/ }), 'receive payment');
+  await clickVisible(await rowAction(page, invoiceRow(page), 'Receive payment for invoice INV-17'), 'receive payment');
 };
 
 const openSpreadInvoice = async (page: Page) => {
   await goTo(page, 'sales');
-  await clickVisible(page.getByRole('button', { name: /Spread invoice INV-17 over months/ }), 'spread invoice');
+  await clickVisible(await rowAction(page, invoiceRow(page), 'Spread invoice INV-17 over months'), 'spread invoice');
 };
 
 const openSpreadBill = async (page: Page) => {
   await goTo(page, 'purchases');
-  await clickVisible(page.getByRole('button', { name: /Spread bill B-12 over months/ }), 'spread bill');
+  await clickVisible(await rowAction(page, billRow(page), 'Spread bill B-12 over months'), 'spread bill');
 };
 
 const openWriteOff = async (page: Page) => {
   await goTo(page, 'sales');
-  await clickVisible(page.getByRole('button', { name: /Write off invoice INV-17/ }), 'write off invoice');
+  await clickVisible(await rowAction(page, invoiceRow(page), 'Write off invoice INV-17'), 'write off invoice');
 };
 
 const openInvoiceEmail = async (page: Page) => {
   await goTo(page, 'sales');
-  await clickVisible(page.getByRole('button', { name: 'Email the invoice', exact: true }).first(), 'email invoice');
+  await clickVisible(await rowAction(page, invoiceRow(page), 'Email the invoice'), 'email invoice');
 };
 
 const openPdfPreview = async (page: Page) => {
   await goTo(page, 'sales');
-  await clickVisible(page.getByRole('button', { name: 'Preview PDF', exact: true }).first(), 'preview pdf');
+  await clickVisible(await rowAction(page, invoiceRow(page), 'Preview PDF'), 'preview pdf');
   await expect(page.locator('[role="dialog"]').last()).toBeVisible({ timeout: 15_000 });
 };
 
