@@ -100,15 +100,18 @@ export interface CronRunResult {
 export async function runCron(cronId: string, options: { db?: Firestore; jobs?: readonly BackgroundJob[] } = {}): Promise<CronRunResult> {
   const startedAt = new Date().toISOString();
   const results: Record<string, string> = {};
-  for (const job of options.jobs || jobsFor(cronId)) {
+  // B-24: each scheduled job starts with the others and has its own failure boundary, so one slow or
+  // failing job does not hold up or stop the rest. The result order still follows the registry.
+  const settled = await Promise.all((options.jobs || jobsFor(cronId)).map(async job => {
     try {
       await withEntryOrigin({ via: 'system', command: `daily:${job.id}` }, () => job.run());
-      results[job.id] = 'ok';
+      return [job.id, 'ok'] as const;
     } catch (err) {
       console.error(`[Cron] ${job.id} failed:`, err);
-      results[job.id] = `failed: ${err instanceof Error ? err.message : String(err)}`;
+      return [job.id, `failed: ${err instanceof Error ? err.message : String(err)}`] as const;
     }
-  }
+  }));
+  for (const [id, status] of settled) results[id] = status;
   const failed = Object.values(results).some(r => r !== 'ok');
   if (cronId === 'daily') {
     await recordDailyJobRun(options.db || getDb(), startedAt, results).catch(err => console.error('[Cron] could not record the run:', err));
