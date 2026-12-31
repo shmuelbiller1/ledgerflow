@@ -77,7 +77,10 @@ export async function invoiceInputRefusal(
         }
       }
     }
-    if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents') && !meaningfulInvoiceLines(rows)) {
+    // A header-only legacy/imported invoice (or one whose line field is not part of the parsed schema) can still carry
+    // its amount in the document header; refuse only when there is neither a meaningful line nor an amount.
+    const hasHeaderAmount = ['amountCents', 'lineSumCents'].some(key => Number.isFinite(Number(data[key])) && Number(data[key]) !== 0);
+    if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents') && !hasHeaderAmount && !meaningfulInvoiceLines(rows)) {
       throw new InvoiceInputRefusal('Add at least one line with a description or an amount before posting this invoice, or save it as a draft.', 400, 'INVALID_INPUT');
     }
     for (const row of asked('lines', 'items', 'revenueAccountId') ? rows : []) {
@@ -110,6 +113,8 @@ export async function invoiceInputRefusal(
  * An email receipt may be staged as a draft without a supplier, so no id means nothing to ask here.
  * A partner bill proposal also stages its not-yet-saved supplier as an explicit `unverified:` placeholder;
  * the person resolves it in review, so that placeholder is not a vendor id to look up here.
+ * A bill draft may name its supplier in words before that supplier is saved (the same rule as agentPrepare);
+ * only an id with no vendor name must already be a vendor of these books.
  */
 export async function billInputRefusal(
   db: Firestore,
@@ -117,6 +122,7 @@ export async function billInputRefusal(
   data: Record<string, unknown>,
 ): Promise<InvoiceInputRefusal | null> {
   if (typeof data.vendorId !== 'string' || !data.vendorId || data.vendorId.startsWith('unverified:')) return null;
+  if (typeof data.vendorName === 'string' && data.vendorName.trim()) return null;
   const vendor = await db.collection('vendors').doc(data.vendorId).get();
   const stored = vendor.data() as { workspaceId?: unknown } | undefined;
   const missing = missingPartyProblem('supplier', data.vendorId, !!stored && stored.workspaceId === workspaceId);

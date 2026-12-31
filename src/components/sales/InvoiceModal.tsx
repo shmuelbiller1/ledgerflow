@@ -357,9 +357,10 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           setFieldErrors(({ 'inv-number': _stale, ...rest }) => rest);
         } catch (e) {
           console.error('Failed to fetch next invoice number', e);
-          // OPEN-191: say so under the number instead of keeping a made-up one silently
+          // OPEN-191: say so under the number instead of keeping a made-up one silently. A missing numbering route
+          // (404, an older server) must not block a draft; any other failure keeps the provisional number unsaved.
           setFieldErrors(prev => ({ ...prev, 'inv-number': salesWords.t('invoiceModal.nextNumberYourSeriesCould') }));
-          return false;
+          if ((e as { status?: unknown }).status !== 404) return false;
         }
       }
       await onSave({
