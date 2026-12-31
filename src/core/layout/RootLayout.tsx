@@ -1,5 +1,7 @@
 import PinnedPagesBar from '../../components/layout/PinnedPagesBar';
 import Breadcrumbs from '../../components/layout/Breadcrumbs';
+import FirstPageHeader from '../../areas/reports/ui/FirstPageHeader';
+import { useFirstPageTrialOpen } from '../../areas/reports/ui/useFirstPageTrialOpen';
 import ScreenHelpHeader from '../../components/support/ScreenHelpHeader';
 import { useMostUsedTracker } from '../../hooks/useMostUsedTracker';
 import type { AppTab, FilterCriteria } from '../../types';
@@ -34,6 +36,7 @@ import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useAIActions } from '../../hooks/useAIActions';
 
 import { useSystemActions } from '../../hooks/useSystemActions';
+import { useDialog } from '../../hooks/useDialog';
 
 import { BRAND_NAME } from '../../config/brand';
 import { useLayoutSync } from '../../lib/layoutSync';
@@ -57,6 +60,12 @@ export function RootLayout() {
   const [isNewWorkspaceOpen, setNewWorkspaceOpen] = useState(false);
   const activeTab = useUIStore(state => state.activeTab);
   const setActiveTab = useUIStore(state => state.setActiveTab);
+  const activeReportTab = useUIStore(state => state.activeReportTab);
+  const firstPageOpen = useFirstPageTrialOpen();
+  const firstPageFocused = firstPageOpen && activeTab === 'reports' && activeReportTab === 'my-pages';
+  const [trialMenuOpen, setTrialMenuOpen] = React.useState(false);
+  const closeTrialMenu = () => { setTrialMenuOpen(false); useUIStore.getState().setSidebarOpen(false); };
+  const trialMenuDialog = useDialog(closeTrialMenu, firstPageFocused && trialMenuOpen);
   
   // #102: every dialog (statement importer, migration, entry tools) starts fresh on a book switch, so
   // rows parsed or read for one workspace can never be imported into another
@@ -65,12 +74,16 @@ export function RootLayout() {
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   // the screen setup (button order, columns, bookmarks…) follows the person across sign-outs and devices
-  useLayoutSync(useAuthStore(state => (state.user && !state.user.isAnonymous && !state.isGuest ? state.user.uid : null)));
+  useLayoutSync(useAuthStore(state => (state.user && !state.user.isAnonymous && !state.user.isGuest ? state.user.uid : null)));
   const projects = useLedgerStore(state => state.projects);
 
   const isSidebarOpen = useUIStore(state => state.isSidebarOpen);
   const toggleSidebar = useUIStore(state => state.toggleSidebar);
   const navigateFromSidebar = (tab: AppTab) => {
+    if (firstPageFocused) {
+      setTrialMenuOpen(false);
+      useUIStore.getState().setSidebarOpen(false);
+    }
     setActiveTab(tab);
     if (window.innerWidth < 1024) {
       useUIStore.getState().setSidebarOpen(false);
@@ -154,7 +167,7 @@ export function RootLayout() {
           />
         )}
 
-      <Sidebar 
+      {!firstPageFocused && <Sidebar 
         activeTab={activeTab} 
         setActiveTab={navigateFromSidebar}
         onLogout={handleLogout}
@@ -166,19 +179,21 @@ export function RootLayout() {
         projects={projects}
         onNewProject={() => setActiveTab('projects' as unknown as string)}
         onAction={handleAction}
-      />
+      />}
 
       <main className={cn(
         "flex-1 flex flex-col overflow-hidden relative transition-all duration-300 bg-[var(--ink)] text-[var(--text)]",
-        "pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0" // Reserve the phone bar and the device safe area
+        firstPageFocused ? "pb-0" : "pb-[calc(64px+env(safe-area-inset-bottom))] lg:pb-0" // Reserve the phone bar and the device safe area
       )}>
         <ConnectionBanner />
-        <LedgerBackupReminder />
+        {!firstPageFocused && <LedgerBackupReminder />}
         <PendingDeletionBanner />
         <MovedBooksBanner />
         <DataStatusBar />
-        {!isFocusMode && <Header onLogout={handleLogout} onLoginPrompt={handleLoginPrompt} />}
-        {!isFocusMode && (
+        {firstPageFocused
+          ? <FirstPageHeader onHelp={() => setTrialMenuOpen(false)} onMenu={() => { useUIStore.getState().setSidebarOpen(true); setTrialMenuOpen(true); }} />
+          : !isFocusMode && <Header onLogout={handleLogout} onLoginPrompt={handleLoginPrompt} />}
+        {!firstPageFocused && !isFocusMode && (
           <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-2 lg:px-4">
             <Breadcrumbs />
             <div className="ms-auto shrink-0">
@@ -187,13 +202,13 @@ export function RootLayout() {
           </div>
         )}
         {/* Focus mode hides the header rows but keeps contextual Help reachable. */}
-        {isFocusMode && (
+        {!firstPageFocused && isFocusMode && (
           <div className="flex min-h-11 shrink-0 items-center justify-end border-b border-[var(--line)] bg-[var(--surface)] px-2 lg:px-4">
             <ScreenHelpHeader activeTab={activeTab as string} />
           </div>
         )}
-        {!isFocusMode && <PinnedPagesBar />}
-        {!isFocusMode && <ModuleSubNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />}
+        {!firstPageFocused && !isFocusMode && <PinnedPagesBar />}
+        {!firstPageFocused && !isFocusMode && <ModuleSubNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />}
         
         {/* Main Content Area */}
         <div id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden relative custom-scrollbar focus:outline-none">
@@ -209,9 +224,39 @@ export function RootLayout() {
       </div>
       
       {/* Non-modal: keeps the current page mounted while the person asks for help. */}
-      {canUseAssistant && <LazyOverlayBoundary key={dialogScope} label={t('rootLayout.askFlo')}><FloatingAssistant /></LazyOverlayBoundary>}
+      {canUseAssistant && !firstPageFocused && <LazyOverlayBoundary key={dialogScope} label={t('rootLayout.askFlo')}><FloatingAssistant /></LazyOverlayBoundary>}
+      {/* In the trial first page, Menu opens the same navigation in a sheet over the one slim header. */}
+      {firstPageFocused && trialMenuOpen && (
+        <div {...trialMenuDialog.dialogProps} className="fixed inset-0 z-[120]">
+          <h2 id={trialMenuDialog.titleId} className="sr-only">{t('sidebar.mainNavigation')}</h2>
+          <div role="presentation" aria-hidden="true" className="absolute inset-0 bg-[var(--contrast-bg)]/30 backdrop-blur-sm" onClick={closeTrialMenu} />
+          <div className="absolute inset-y-0 start-0 w-[260px] max-w-[85vw] shadow-2xl">
+            <button
+              type="button"
+              aria-label={t('header.closeMenu')}
+              onClick={closeTrialMenu}
+              className="fixed top-9 end-3 lg:absolute lg:top-2 lg:end-2 z-[130] inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shadow-lg"
+            >
+              <span aria-hidden="true" className="text-xl leading-none">×</span>
+            </button>
+            <Sidebar
+              activeTab={activeTab}
+              setActiveTab={navigateFromSidebar}
+              onLogout={handleLogout}
+              onLoginPrompt={handleLoginPrompt}
+              workspaces={workspaces}
+              currentWorkspaceId={currentWorkspaceId}
+              onSelectWorkspace={(id) => useAuthStore.getState().setCurrentWorkspaceId(id)}
+              onNewWorkspace={() => setNewWorkspaceOpen(true)}
+              projects={projects}
+              onNewProject={() => setActiveTab('projects' as unknown as string)}
+              onAction={handleAction}
+            />
+          </div>
+        </div>
+      )}
       {/* Overlays & Global Components */}
-      <BottomNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />
+      {!firstPageFocused && <BottomNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />}
       {isCommandPaletteOpen && (
         <LazyOverlayBoundary
           label={t('commandPalette.commandPalette')}
@@ -250,7 +295,7 @@ export function RootLayout() {
 
       <Suspense fallback={null}><LedgerInterruptOverlay /></Suspense>
       <ProductTour />
-      <StatusBar />
+      {!firstPageFocused && <StatusBar />}
     </div>
   );
 }
