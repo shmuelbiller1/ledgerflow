@@ -60,11 +60,20 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const companyNodes = useMemo(() => worldDimensionId ? dimensionNodes.filter(n => n.dimensionId === worldDimensionId && n.status !== 'archived') : [], [dimensionNodes, worldDimensionId]);
   const [companyId, setCompanyId] = useState('');
   const selectedCompany = capped ? '' : (companyNodes.some(n => n.id === companyId) ? companyId : '');
-  // F-26 P2: the company control is hidden when entries are capped, so its filter must not stay active unseen.
-  useEffect(() => { if (capped && companyId) setCompanyId(''); }, [capped, companyId]);
   const hasLabelFilter = Boolean(effectiveFilter) || Boolean(selectedCompany);
   const [drill, setDrill] = useState<{ title: string; section: CashFlowSectionKey; lines: CashFlowLine[] } | null>(null);
   const drillDialog = useDialog(() => setDrill(null), drill !== null);
+  const drillRow = (title: string, section: CashFlowSectionKey, lines: CashFlowLine[]) => ({
+    role: 'button' as const,
+    tabIndex: 0,
+    onClick: () => setDrill({ title, section, lines }),
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        setDrill({ title, section, lines });
+      }
+    },
+  });
   const accounts = useMemo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   }, [computedAccounts, rawAccounts]);
@@ -490,7 +499,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                 <div
                                   key={category.key}
                                   data-testid={`cf-category-${section.id}-${category.key}`}
-                                  onClick={() => setDrill({ title: `${catLabel} — ${section.label}`, section: section.id, lines: category.lines })}
+                                  {...drillRow(`${catLabel} — ${section.label}`, section.id, category.lines)}
                                   className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 rounded-lg border border-[var(--line)]/60 px-3 py-2 text-start hover:bg-[var(--ink)] transition-colors cursor-pointer"
                                 >
                                   <span className="text-sm font-medium text-[var(--text)] break-words"><bdi>{catLabel}</bdi></span>
@@ -525,7 +534,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                         </div>
                         <div
                           data-testid={`cf-section-total-${section.id}`}
-                          onClick={() => setDrill({ title: `${reportText('r.entries', 'Entries')} — ${section.label}`, section: section.id, lines })}
+                          {...drillRow(`${reportText('r.entries', 'Entries')} — ${section.label}`, section.id, lines)}
                           className="w-full flex justify-between items-center border-t border-[var(--line)] pt-2 font-bold hover:bg-[var(--ink)] p-1 -mx-1 px-1 rounded transition-colors group text-start cursor-pointer"
                         >
                            <span className="text-[var(--text)] text-sm">{labels.netSectionLabel(section.label)}</span>
@@ -558,7 +567,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                               <div
                                 key={`${line.transactionId}-${line.section}`}
                                 data-testid={`cf-line-operating-${idx}`}
-                                onClick={() => setDrill({ title: line.description || line.transactionId, section: 'operating', lines: [line] })}
+                                {...drillRow(line.description || line.transactionId, 'operating', [line])}
                                 className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 rounded-lg border border-[var(--line)]/60 px-3 py-2 text-start hover:bg-[var(--ink)] transition-colors cursor-pointer"
                               >
                                 <span className="min-w-0">
