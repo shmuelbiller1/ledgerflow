@@ -30,6 +30,9 @@ const legacyInputSchema = z.object({
 const inputSchema = legacyInputSchema.extend({
   transactions: TransactionSchema.omit({ uid: true, totalAmountCents: true }).extend({
     workspaceId: TransactionSchema.shape.workspaceId.optional(),
+    // Let the shared input check refuse a bad day with its own INVALID_DATE code and sentence instead of
+    // failing the command schema first with a generic INVALID_INPUT.
+    date: z.string(),
     lines: TransactionSchema.shape.lines.min(2),
   }).array().optional(),
 });

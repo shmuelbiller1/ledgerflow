@@ -12,7 +12,7 @@ import {
   missingPartyCheck, partylessLedgerCheck, revenueAccountCheck, unknownCurrencyCheck, type InputProblem,
 } from '../domain/entryInputGuards';
 
-export type InputValueRefusal = Required<Pick<InputProblem, 'code' | 'message' | 'status'>> & { details?: Record<string, unknown> };
+export type InputValueRefusal = { code: InputProblem['code'] | 'INVALID_INPUT'; message: string; status: number; details?: Record<string, unknown> };
 
 function refusal(problem: InputProblem, status = problem.status ?? 400): InputValueRefusal {
   return { code: problem.code, message: problem.message, status, ...(problem.details ? { details: problem.details } : {}) };
@@ -43,7 +43,13 @@ async function accountRefusal(db: Firestore, workspaceId: string, accountId: str
   return refusal(missingPartyCheck('account', accountId, false, foreign)!);
 }
 
-async function partyRefusal(db: Firestore, workspaceId: string, kind: 'customer' | 'supplier', id: string): Promise<InputValueRefusal | null> {
+async function partyRefusal(
+  db: Firestore,
+  workspaceId: string,
+  kind: 'customer' | 'supplier',
+  id: string,
+  foreignMessage?: string,
+): Promise<InputValueRefusal | null> {
   // Connected apps and MCP deliberately build an unverified party id before a person accepts the draft.
   if (id.startsWith('unverified:')) return null;
   const collection = kind === 'customer' ? 'customers' : 'vendors';
@@ -57,7 +63,13 @@ async function partyRefusal(db: Firestore, workspaceId: string, kind: 'customer'
     const directory = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(1).get();
     if (directory.empty) return null;
   }
-  return refusal(problem);
+  return refusal(foreign && foreignMessage ? { ...problem, message: foreignMessage } : problem);
+}
+
+/** A ledger line can only use an account of the same books; the posting door answers 400 INVALID_INPUT. */
+function ledgerAccountRefusal(accountId: string, foreign: boolean): InputValueRefusal {
+  const message = `That account does not exist in these books (${accountId}); another book's account does not exist or does not belong here. Choose one from the chart`;
+  return { code: 'INVALID_INPUT', message, status: 400, details: { kind: 'account', id: accountId, foreign } };
 }
 
 function rowsOf(data: Record<string, unknown>): Array<Record<string, unknown>> {
@@ -85,9 +97,10 @@ export async function ledgerInputRefusal(
   workspaceId: string,
   entry: Record<string, unknown>,
   preloadedChart?: LedgerChart,
+  options: { posting?: boolean } = {},
 ): Promise<InputValueRefusal | null> {
   if (isVoidDocumentStatus(entry.status)) return null;
-  const draft = String(entry.status || '').toLowerCase() === 'draft';
+  const draft = !options.posting && String(entry.status || '').toLowerCase() === 'draft';
   const lines = Array.isArray(entry.lines) ? entry.lines as Array<Record<string, unknown>> : [];
   const chart = preloadedChart ?? await loadLedgerChart(db, workspaceId);
   const roleOf = (accountId: string) => resolveAccountRole(chart.get(accountId) as never);
@@ -103,8 +116,10 @@ export async function ledgerInputRefusal(
     const accountId = typeof line.accountId === 'string' ? line.accountId : '';
     if (!accountId) continue;
     if (chart.has(accountId)) continue;
-    const missing = await accountRefusal(db, workspaceId, accountId);
-    if (missing) return { ...missing, details: { line: index + 1, accountId, ...(missing.details || {}) } };
+    const { account, foreign } = await readAccount(db, workspaceId, accountId);
+    if (account) continue;
+    const missing = ledgerAccountRefusal(accountId, foreign);
+    return { ...missing, details: { line: index + 1, accountId, ...(missing.details || {}) } };
   }
 
   const party = partyRefsOf(entry);
@@ -163,7 +178,11 @@ export async function documentInputRefusal(
     if (day) return refusal(day);
   }
   if (asked('date', 'dueDate', 'issueDate')) {
-    const due = dueBeforeIssueCheck(data.date ?? data.issueDate, data.dueDate, kind);
+    const meta = data.metadata && typeof data.metadata === 'object' && !Array.isArray(data.metadata)
+      ? data.metadata as Record<string, unknown> : {};
+    // A server-built consignment settlement draft keeps its own due date, which can be before its posting day.
+    // The due-date rule still applies to ordinary invoices, bills and credit notes.
+    const due = kind === 'bill' && meta.consignmentSettlement ? null : dueBeforeIssueCheck(data.date ?? data.issueDate, data.dueDate, kind);
     if (due) return refusal(due);
   }
 
@@ -232,7 +251,10 @@ export async function paymentInputRefusal(
   for (const [key, kind] of [['customerId', 'customer'], ['vendorId', 'supplier']] as const) {
     const value = typeof input[key] === 'string' ? String(input[key]).trim() : '';
     if (!value) continue;
-    const missing = await partyRefusal(db, workspaceId, kind, value);
+    const missing = await partyRefusal(
+      db, workspaceId, kind, value,
+      kind === 'customer' ? 'Customer belongs to another workspace' : 'Vendor belongs to another workspace',
+    );
     if (missing) return missing;
   }
   return null;

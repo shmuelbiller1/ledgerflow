@@ -187,8 +187,8 @@ describe('F-27 input value checks', () => {
     const missingAccount = await say(await h.run(OWNER, 'journal.create', journal(
       [{ accountId: 'ghost-account', amountCents: 100 }, { accountId: id('sales'), amountCents: -100 }],
     )));
-    assert.equal(missingAccount.code, INPUT_CHECK_CODES.partyNotFound);
-    assert.match(missingAccount.message, /That account does not exist in these books \(ghost-account\)/);
+    assert.equal(missingAccount.code, 'INVALID_INPUT');
+    assert.match(missingAccount.message, /does not exist in these books \(ghost-account\)/);
 
     const goodInvoice = await say(await h.run(OWNER, 'invoice.create', { invoice: invoice() }));
     assert.equal(goodInvoice.status, 200, goodInvoice.message);

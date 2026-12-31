@@ -65,8 +65,9 @@ export function withDottedMetadata(entry: Record<string, unknown>, update: Recor
 async function entryProblem(
   ctx: { db: Firestore; workspaceId: string },
   entry: Record<string, unknown> | Partial<Entry>,
+  posting = false,
 ): Promise<CommandRefusal | null> {
-  const refusal = await ledgerInputRefusal(ctx.db, ctx.workspaceId, entry as Record<string, unknown>);
+  const refusal = await ledgerInputRefusal(ctx.db, ctx.workspaceId, entry as Record<string, unknown>, undefined, posting ? { posting: true } : undefined);
   return refusal ? new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details) : null;
 }
 function checkVersion(input: EditInput, current: Record<string, unknown>, id: string): void {
@@ -157,7 +158,9 @@ async function correctLines(
   // folded in *before* the validator and the closed-month check read the entry — otherwise a correction could name a
   // company whose month is closed and be written into it, while the same label on its own was refused.
   const merged = withoutEmptyLabels(withDottedMetadata(withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked), asked));
-  const linesProblem = await entryProblem(ctx, merged);
+  // A line correction keeps the same checks as journal.create: it cannot leave an entry of nothing, and a credit
+  // to receivables still needs its customer (including a customer sent as a dotted metadata key, folded above).
+  const linesProblem = await entryProblem(ctx, merged, true);
   if (linesProblem) throw linesProblem;
   const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {
     db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ws,
