@@ -22,7 +22,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { toast } from 'sonner';
-import type { ChartAccount, DimensionDefinition, EntityMetadata, InventoryItem } from '../../types';
+import type { ChartAccount, DimensionDefinition, EntityMetadata, InventoryItem, Vendor } from '../../types';
 import type { TaxCode, TaxTreatment } from '../../areas/tax/domain/taxCodes';
 import { BillLineTaxFields, type BillTaxLineFields } from '../../areas/tax/ui/BillLineTaxFields';
 import { BudgetLeft } from './BudgetLeft';
@@ -31,6 +31,7 @@ import { LineLabels } from './LineLabels';
 import { LineSerialFields } from './LineSerialFields';
 import { LineUnitNote } from './LineUnitNote';
 import { useAccountRanking, useBillLineTexts, useItemRanking } from '../../hooks/useBestFirst';
+import { isExpenseAccount } from '../../lib/txFilters';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
 
@@ -74,6 +75,8 @@ export interface JournalEditorLine extends LineBase {
   accountName: string;
   debit: number;
   credit: number;
+  /** F-7: the supplier, on an expense line only. */
+  vendorId?: string;
   quantity?: number;
   class?: string;
   location?: string;
@@ -118,6 +121,8 @@ interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   priceCode?: string;
   /** Bill-only: whose earlier lines are offered first. */
   vendorId?: string;
+  /** Journal-only: the suppliers an expense line may name (F-7). */
+  vendors?: Vendor[];
   /** Bill-only budget conversion and duplicate-document exclusion. */
   workspaceCurrency?: string;
   exchangeRate?: number;
@@ -153,6 +158,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   fieldErrors = {},
   customerId,
   vendorId,
+  vendors = [],
   taxCodeIds = [],
   taxCodes = [],
   onTaxCodeFill,
@@ -272,6 +278,7 @@ columns={[
                               ...current,
                               accountId: acc ? acc.id : e.target.value,
                               accountName: acc?.name || '',
+                              ...(isExpenseAccount(acc) ? {} : { vendorId: undefined }),
                             }) as T);
                           }}
                           placeholder={t('documentLineEditor.selectAccount')}
@@ -282,6 +289,18 @@ columns={[
                             <option key={acc.id} value={`${acc.code} - ${acc.name}`} data-suggested={acc.id === best.guessId ? 'true' : undefined}>{acc.name}</option>
                           )); })()}
                         </datalist>
+                        {isExpenseAccount(matchedAcc) && (
+                          <select
+                            id={`je-line-vendor-${idx}`}
+                            aria-label={t('documentLineEditor.vendorLine', { idx: idx + 1 })}
+                            value={line.vendorId || ''}
+                            onChange={e => updateAt(idx, current => ({ ...current, vendorId: e.target.value || undefined }) as T)}
+                            className="input-field w-full mt-1 min-w-[150px] text-xs text-[var(--text)]"
+                          >
+                            <option value="">{t('documentLineEditor.noVendor')}</option>
+                            {vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                          </select>
+                        )}
                       </div>) },
 ...(dimensionsShown ? activeDimensions.map((dim) => ({key: dim.id, header: displayDimensionName(dim), headClassName: cn('p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs', dim.isWorld && 'text-[var(--brass-text)]'), className: "p-2.5 align-top", cell: ({ line, idx }: { line: T; idx: number }) => { const dimKey = dim.id.toLowerCase();
                       const dimValue = line.dimensions && dimKey in line.dimensions

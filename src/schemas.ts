@@ -79,6 +79,8 @@ export const TransactionLineSchema = /* @__PURE__ */ (() => z.object({
   taxSource: optionalText,
   quantity: optionalPositiveNumber,
   unitPriceCents: optionalCents,
+  /** F-7: on an expense line of a journal entry, the supplier this cost belongs to (optional). */
+  vendorId: optionalShortText,
 }))();
 
 export const TransactionSchema = /* @__PURE__ */ (() => z.object({

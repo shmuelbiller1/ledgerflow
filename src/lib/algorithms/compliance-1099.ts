@@ -2,6 +2,7 @@ import type { AlgoResultRow } from './types';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { isManualJournal } from '../../lib/manualJournalMarker';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { threshold1099CentsFor } from '../../areas/tax/domain/tax/us1099Thresholds';
 import { insightWords } from '../../locales/areas/insight-words';
@@ -140,7 +141,29 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       // 2. Also find direct cash expense transactions paid to vendor (not mapped to a bill)
       transactions.forEach(tx => {
         if (!isPostable(tx) || !tx.date.startsWith(year)) return;
-        
+
+        const meta = (tx as { metadata?: { billId?: string; paymentId?: string; vendorCreditId?: string; invoiceId?: string; creditNoteId?: string } }).metadata;
+        const isJournal = tx.type === 'journal' || isManualJournal(tx) || Boolean((tx as { reversalEventId?: string }).reversalEventId);
+        if (isJournal) {
+          // F-7 (#2086): a journal expense counts for the vendor named on its expense line, never by a guess from
+          // the payee or the description. A journal line with no vendor counts for no one, and a document's own
+          // entry is already counted above.
+          const documentEntry = meta?.billId || meta?.paymentId || meta?.vendorCreditId || meta?.invoiceId || meta?.creditNoteId
+            || (tx as typeof tx & { billId?: string }).billId || (tx as typeof tx & { source?: string }).source === 'bill';
+          if (documentEntry) return;
+          const isCashOut = tx.lines?.some(e => lineAmount(e, tx, ctx.reportingCurrency) < 0 && !accounting.isAP?.(e.accountId));
+          if (!isCashOut) return;
+          const named = tx.lines || [];
+          const expCents = named
+            .filter(l => l.vendorId === vendor.id && (accounting.isExpense(l.accountId) || accounting.isCOGS(l.accountId)) && lineAmount(l, tx, ctx.reportingCurrency) > 0)
+            .reduce((s, l) => s + lineAmount(l, tx, ctx.reportingCurrency), 0);
+          if (expCents > 0) {
+            paidCents += expCents;
+            sourceTransactionIds.add(tx.id);
+          }
+          return;
+        }
+
         const isVendorMatch = paidTo(tx) === vendor.id;
 
         if (isVendorMatch) {
@@ -151,7 +174,6 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
 
           if (isCashOut && hasExpense) {
             // Avoid double counting: a bill's own entry, and a payment's (with its exchange difference), are counted above
-            const meta = (tx as { metadata?: { billId?: string; paymentId?: string; vendorCreditId?: string } }).metadata;
             // a vendor credit's entry moves no money at all
             const isBillTx = meta?.billId || meta?.paymentId || meta?.vendorCreditId || (tx as typeof tx & { billId?: string }).billId || (tx as typeof tx & { source?: string }).source === 'bill';
             if (!isBillTx) {

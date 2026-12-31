@@ -27,6 +27,7 @@ import { enforceDoubleEntrySafety, ifMatchVersion } from './helpers';
 import { FieldsError, parseFields, pickFields } from '../../http/sparseFields';
 import { refusedLabels, refusedLabelsMessage } from '../../../lib/requiredLabels';
 import { documentPostedByServer } from '../../services/serverPostedDocuments';
+import { journalLineVendorRefusal } from '../../../areas/accounting/server/journalLineVendorRefusal';
 import { stripServerOwnedEntryFields } from '../../services/ledgerEditGuards';
 import { asManualJournal } from '../../journalEntryClass';
 import { refuseEntryFromBilledFile } from '../../services/billSourceGuard';
@@ -196,6 +197,8 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection("transactions").doc().id } as Transaction;
       const wsData = (await db.collection('workspaces').doc(transactionToSave.workspaceId).get()).data();
       if (!isWorkspaceMemberData(wsData, user, transactionToSave.workspaceId)) throw new HttpError('Not a member', 403);
+      const vendorProblem = await journalLineVendorRefusal(db, transactionToSave.workspaceId, parsed.data);
+      if (vendorProblem) throw Object.assign(new HttpError(vendorProblem.message, vendorProblem.status), { code: vendorProblem.code });
       if (evidenceDocumentId) {
         if (evidenceDocumentId.includes('/') || evidenceDocumentId.includes('\0')) throw new HttpError('Invalid documentId', 400);
         assertEvidenceLinkRole(wsData, user);
@@ -336,6 +339,8 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         const id = parsed.data.id || db.collection('transactions').doc().id;
         if (ids.has(id)) throw new HttpError(`Entry ${index}: the id ${id} is used twice in this request`, 400);
         ids.add(id);
+        const vendorProblem = await journalLineVendorRefusal(db, workspaceId, parsed.data);
+        if (vendorProblem) throw Object.assign(new HttpError(`Entry ${index}: ${vendorProblem.message}`, vendorProblem.status), { code: vendorProblem.code });
         try {
           const inputRefusal = await ledgerInputRefusal(db, workspaceId, { ...parsed.data, id }, chart);
           if (inputRefusal) throw Object.assign(new HttpError(inputRefusal.message, inputRefusal.status), { code: inputRefusal.code, details: inputRefusal.details });

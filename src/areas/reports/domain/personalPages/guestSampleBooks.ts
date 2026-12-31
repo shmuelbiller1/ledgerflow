@@ -120,7 +120,7 @@ function fiveShopsBook(today: string): GuestSampleBookData {
     dimensions: [{ id: 'location', name: 'Location', role: 'informational' }],
     tables: {
       chartAccounts: shops.accounts.map(account => mine(account as unknown as Record<string, unknown>)),
-      transactions: shops.transactions.map(txRow => ({ ...mine(txRow as unknown as Record<string, unknown>), type: 'journal' })),
+      transactions: shops.transactions.map(txRow => mine(txRow as unknown as Record<string, unknown>)),
       dimensionNodes: shops.dimensionNodes.map(node => mine(node as unknown as Record<string, unknown>)),
       customers: [],
       vendors: shops.vendors.map(vendor => mine(vendor as unknown as Record<string, unknown>)),

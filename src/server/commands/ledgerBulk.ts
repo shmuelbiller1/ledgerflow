@@ -1,9 +1,10 @@
 import { WRITERS } from './types';
 import { optionalText, unknownDict, optionalDict, z } from '../../lib/validation';
 import { BankLineImportSchema, TransactionSchema } from '../../schemas';
-import type { Transaction } from '../../types';
+import type { ChartAccount, Transaction } from '../../types';
 import { BulkRefusal, prepareLedgerBulkCommit, type BulkResult, type PreparedLedgerBulkCommit } from '../services/ledgerBulkCommit';
 import { ledgerInputRefusal, loadLedgerChart } from '../../areas/accounting/server/inputValueChecks';
+import { journalLineVendorRefusal } from '../../areas/accounting/server/journalLineVendorRefusal';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
@@ -47,9 +48,13 @@ async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey
   // journal.create, naming which entry of the batch it was before anything is written.
   if (input.transactions?.length) {
     const chart = await loadLedgerChart(ctx.db, ctx.workspaceId);
+    const accounts = new Map<string, ChartAccount>();
+    for (const [accountId, account] of chart) accounts.set(accountId, { ...account, id: accountId } as ChartAccount);
     for (const [index, entry] of input.transactions.entries()) {
       const problem = await ledgerInputRefusal(ctx.db, ctx.workspaceId, entry as Record<string, unknown>, chart);
       if (problem) throw new BulkRefusal(problem.status, { error: `Entry ${index + 1} of ${input.transactions.length}: ${problem.message}`, details: problem.details }, problem.code);
+      const vendorProblem = await journalLineVendorRefusal(ctx.db, ctx.workspaceId, entry, accounts);
+      if (vendorProblem) throw new BulkRefusal(vendorProblem.status, { error: `Entry ${index + 1} of ${input.transactions.length}: ${vendorProblem.message}` }, vendorProblem.code);
     }
   }
   return prepareLedgerBulkCommit(ctx.db, ctx.user, {

@@ -17,7 +17,8 @@ import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliatio
 import { stripServerOwnedEntryFields } from '../services/ledgerEditGuards';
 import { refuseEntryFromBilledFile } from '../services/billSourceGuard';
 import { asManualJournal } from '../journalEntryClass';
-import { ledgerInputRefusal } from '../../areas/accounting/server/inputValueChecks';
+import { ledgerInputRefusal, loadLedgerChart } from '../../areas/accounting/server/inputValueChecks';
+import { journalLineVendorRefusal } from '../../areas/accounting/server/journalLineVendorRefusal';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
 import { duplicateMessage, findDuplicate, journalDuplicateCandidate } from '../../areas/accounting/server/duplicateDetector';
@@ -48,8 +49,13 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   if (docKey) throw new HttpError(`${docKey} are saved and posted by the server; use the document command instead of journal.create.`, 400);
   // The shared value checks: no day on the calendar, no currency, an entry of nothing, an unnamed receivable, and
   // references that do not exist in these books. Asked here, so every route and a preview get the same code.
-  const refusal = await ledgerInputRefusal(db, ctx.workspaceId, parsed.data as Record<string, unknown>);
+  const chart = await loadLedgerChart(db, ctx.workspaceId);
+  const refusal = await ledgerInputRefusal(db, ctx.workspaceId, parsed.data as Record<string, unknown>, chart);
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
+  const accounts = new Map<string, ChartAccount>();
+  for (const [accountId, account] of chart) accounts.set(accountId, { ...account, id: accountId } as ChartAccount);
+  const vendorProblem = await journalLineVendorRefusal(db, ctx.workspaceId, parsed.data, accounts);
+  if (vendorProblem) throw Object.assign(new HttpError(vendorProblem.message, vendorProblem.status), { code: vendorProblem.code });
   const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection('transactions').doc().id } as Transaction;
   const validated = await TransactionValidator.validateAndPrepare(transactionToSave, {
     db,

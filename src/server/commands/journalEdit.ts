@@ -17,6 +17,7 @@ import { keepManualJournalMarker } from '../journalEntryClass';
 import { isPostable } from '../../lib/txFilters';
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
 import { ledgerInputRefusal } from '../../areas/accounting/server/inputValueChecks';
+import { journalLineVendorRefusal } from '../../areas/accounting/server/journalLineVendorRefusal';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandDefinition } from './types';
 
@@ -68,7 +69,9 @@ async function entryProblem(
   posting = false,
 ): Promise<CommandRefusal | null> {
   const refusal = await ledgerInputRefusal(ctx.db, ctx.workspaceId, entry as Record<string, unknown>, undefined, posting ? { posting: true } : undefined);
-  return refusal ? new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details) : null;
+  if (refusal) return new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
+  const vendorProblem = await journalLineVendorRefusal(ctx.db, ctx.workspaceId, entry as { lines?: unknown });
+  return vendorProblem ? new CommandRefusal(vendorProblem.message, vendorProblem.status, vendorProblem.code) : null;
 }
 function checkVersion(input: EditInput, current: Record<string, unknown>, id: string): void {
   const expected = input.expectedUpdatedAt || input.partialUpdate?.expectedUpdatedAt || input.transaction?.expectedUpdatedAt;
