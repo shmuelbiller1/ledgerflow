@@ -1,0 +1,225 @@
+/**
+ * The server side of the shared input-value checks: reads the chart, customers and vendors of these books and asks
+ * the pure rules in `entryInputGuards`. Every door (commands, REST routes, document post and Flo) calls this, so the
+ * same bad value gets the same stable code and plain sentence whichever way it arrives.
+ */
+import type { Firestore } from '../../../server/db/firestore';
+import type { ChartAccount } from '../../../types';
+import { resolveAccountRole } from '../../../lib/accountUtils';
+import { isOpeningBalanceEquity } from '../../../lib/openingBalances';
+import {
+  dueBeforeIssueCheck, emptyEntryCheck, entryInputCheck, impossibleDateCheck, isDraftPlaceholderId, isVoidDocumentStatus,
+  missingPartyCheck, partylessLedgerCheck, revenueAccountCheck, unknownCurrencyCheck, type InputProblem,
+} from '../domain/entryInputGuards';
+
+export type InputValueRefusal = Required<Pick<InputProblem, 'code' | 'message' | 'status'>> & { details?: Record<string, unknown> };
+
+function refusal(problem: InputProblem, status = problem.status ?? 400): InputValueRefusal {
+  return { code: problem.code, message: problem.message, status, ...(problem.details ? { details: problem.details } : {}) };
+}
+
+type StoredAccount = Partial<ChartAccount> & { workspaceId?: unknown; id?: string; name?: unknown; type?: unknown; role?: unknown };
+
+async function readAccount(db: Firestore, workspaceId: string, accountId: string): Promise<{ account?: StoredAccount; foreign: boolean }> {
+  const snap = await db.collection('chartAccounts').doc(accountId).get();
+  const data = snap.data() as StoredAccount | undefined;
+  if (data && data.workspaceId === workspaceId) return { account: { ...data, id: accountId }, foreign: false };
+  return { foreign: Boolean(data) };
+}
+
+async function accountRefusal(db: Firestore, workspaceId: string, accountId: string): Promise<InputValueRefusal | null> {
+  const { account, foreign } = await readAccount(db, workspaceId, accountId);
+  if (account) return null;
+  return refusal(missingPartyCheck('account', accountId, false, foreign)!);
+}
+
+async function partyRefusal(db: Firestore, workspaceId: string, kind: 'customer' | 'supplier', id: string): Promise<InputValueRefusal | null> {
+  const collection = kind === 'customer' ? 'customers' : 'vendors';
+  const stored = (await db.collection(collection).doc(id).get()).data() as { workspaceId?: unknown } | undefined;
+  const found = Boolean(stored && stored.workspaceId === workspaceId);
+  const foreign = Boolean(stored && stored.workspaceId !== workspaceId);
+  const problem = missingPartyCheck(kind, id, found, foreign);
+  return problem ? refusal(problem) : null;
+}
+
+function rowsOf(data: Record<string, unknown>): Array<Record<string, unknown>> {
+  const rows: Array<Record<string, unknown>> = [];
+  for (const key of ['items', 'lines', 'splits', 'returnedGoods'] as const) {
+    const list = data[key];
+    if (Array.isArray(list)) {
+      for (const row of list) if (row && typeof row === 'object' && !Array.isArray(row)) rows.push(row as Record<string, unknown>);
+    }
+  }
+  return rows;
+}
+
+function partyRefsOf(entry: Record<string, unknown>): { customerId?: unknown; vendorId?: unknown } {
+  const meta = entry.metadata && typeof entry.metadata === 'object' && !Array.isArray(entry.metadata)
+    ? entry.metadata as Record<string, unknown> : {};
+  let customerId = meta.customerId ?? meta.customer;
+  let vendorId = meta.vendorId ?? meta.vendor;
+  for (const row of rowsOf(entry)) {
+    const lineMeta = row.metadata && typeof row.metadata === 'object' && !Array.isArray(row.metadata)
+      ? row.metadata as Record<string, unknown> : {};
+    if (customerId === undefined) customerId = lineMeta.customerId ?? lineMeta.customer;
+    if (vendorId === undefined) vendorId = lineMeta.vendorId ?? lineMeta.vendor;
+  }
+  return { customerId, vendorId };
+}
+
+/** Checks for a journal entry about to be saved or posted. */
+export async function ledgerInputRefusal(
+  db: Firestore,
+  workspaceId: string,
+  entry: Record<string, unknown>,
+): Promise<InputValueRefusal | null> {
+  if (isVoidDocumentStatus(entry.status)) return null;
+  const draft = String(entry.status || '').toLowerCase() === 'draft';
+  const lines = Array.isArray(entry.lines) ? entry.lines as Array<Record<string, unknown>> : [];
+  const chart = new Map<string, StoredAccount | undefined>();
+  for (const doc of (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs) {
+    chart.set(doc.id, { ...doc.data(), id: doc.id } as StoredAccount);
+  }
+  const roleOf = (accountId: string) => resolveAccountRole(chart.get(accountId) as never);
+
+  for (const field of ['date', 'dueDate'] as const) {
+    const day = impossibleDateCheck(field, entry[field]);
+    if (day) return refusal(day);
+  }
+  const currency = unknownCurrencyCheck(entry.currency);
+  if (currency) return refusal(currency);
+
+  for (const [index, line] of lines.entries()) {
+    const accountId = typeof line.accountId === 'string' ? line.accountId : '';
+    if (!accountId) continue;
+    if (chart.has(accountId)) continue;
+    const missing = await accountRefusal(db, workspaceId, accountId);
+    if (missing) return { ...missing, details: { line: index + 1, accountId, ...(missing.details || {}) } };
+  }
+
+  const party = partyRefsOf(entry);
+  if (!draft) {
+    const empty = emptyEntryCheck(lines as never);
+    if (empty) return refusal(empty);
+    const partyless = partylessLedgerCheck(lines as never, roleOf, party);
+    if (partyless) return refusal(partyless);
+  } else {
+    // draft still being filled in: only impossible values are refused, not incomplete lines
+    const pure = entryInputCheck(entry as never, roleOf, { draft: true });
+    if (pure) return refusal(pure);
+  }
+
+  for (const [key, kind] of [['customerId', 'customer'], ['vendorId', 'supplier']] as const) {
+    const value = party[key];
+    if (typeof value !== 'string' || !value.trim()) continue;
+    if (draft && isDraftPlaceholderId(value)) continue;
+    const missing = await partyRefusal(db, workspaceId, kind, value);
+    if (missing) return missing;
+  }
+  return null;
+}
+
+export interface DocumentInputOptions {
+  /** Skip party existence checks at the post door: an invoice saved before its customer was removed must still post. */
+  parties?: boolean;
+}
+
+/** Checks for an invoice, bill, credit note or vendor credit about to be saved or posted. */
+export async function documentInputRefusal(
+  db: Firestore,
+  workspaceId: string,
+  collection: 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits' | string,
+  data: Record<string, unknown>,
+  touched?: ReadonlySet<string>,
+  options: DocumentInputOptions = {},
+): Promise<InputValueRefusal | null> {
+  if (isVoidDocumentStatus(data.status)) return null;
+  const asked = (...fields: string[]) => !touched || fields.some(field => touched.has(field));
+  const draft = String(data.status || '').toLowerCase() === 'draft';
+  const sales = collection === 'invoices' || collection === 'creditNotes';
+  const kind: 'invoice' | 'bill' | 'credit note' = collection === 'invoices' ? 'invoice' : collection === 'bills' ? 'bill' : 'credit note';
+
+  if (asked('currency')) {
+    const currency = unknownCurrencyCheck(data.currency);
+    if (currency) return refusal(currency);
+  }
+  for (const field of ['date', 'dueDate', 'issueDate'] as const) {
+    if (!asked(field)) continue;
+    const day = impossibleDateCheck(field, data[field]);
+    if (day) return refusal(day);
+  }
+  if (asked('date', 'dueDate', 'issueDate')) {
+    const due = dueBeforeIssueCheck(data.date ?? data.issueDate, data.dueDate, kind);
+    if (due) return refusal(due);
+  }
+
+  if (options.parties !== false) {
+    if (sales) {
+      const customerId = typeof data.customerId === 'string' ? data.customerId.trim() : '';
+      if (customerId && !(draft && isDraftPlaceholderId(customerId))) {
+        if (asked('customerId')) {
+          const missing = await partyRefusal(db, workspaceId, 'customer', customerId);
+          if (missing) return missing;
+        }
+      } else if (!draft && asked('customerId', 'status')) {
+        return { code: 'CUSTOMER_REQUIRED', message: 'A receivable needs a customer; choose one from the customer list', status: 400 };
+      }
+    } else {
+      const vendorId = typeof data.vendorId === 'string' ? data.vendorId.trim() : '';
+      if (vendorId && !(draft && isDraftPlaceholderId(vendorId)) && asked('vendorId')) {
+        const missing = await partyRefusal(db, workspaceId, 'supplier', vendorId);
+        if (missing) return missing;
+      }
+    }
+  }
+
+  if (asked('lines', 'items', 'splits', 'returnedGoods', 'revenueAccountId')) {
+    const rows = rowsOf(data);
+    for (const [index, row] of rows.entries()) {
+      const accountId = typeof row.accountId === 'string' ? row.accountId.trim() : '';
+      if (!accountId) continue;
+      const { account, foreign } = await readAccount(db, workspaceId, accountId);
+      if (!account) return refusal(missingPartyCheck('account', accountId, false, foreign)!, undefined);
+      if (sales) {
+        const chartAccount = { ...account, id: accountId } as never;
+        if (resolveAccountRole(chartAccount) === 'revenue' || isOpeningBalanceEquity(chartAccount)) continue;
+        const wrong = revenueAccountCheck({ type: account.type, name: account.name, role: resolveAccountRole(chartAccount) });
+        if (wrong) return refusal({ ...wrong, details: { line: String(row.description || accountId), accountId, index: index + 1 } });
+      }
+    }
+    const revenueAccountId = typeof data.revenueAccountId === 'string' ? data.revenueAccountId.trim() : '';
+    if (sales && revenueAccountId) {
+      const { account, foreign } = await readAccount(db, workspaceId, revenueAccountId);
+      if (!account) return refusal(missingPartyCheck('account', revenueAccountId, false, foreign)!);
+      const chartAccount = { ...account, id: revenueAccountId } as never;
+      if (resolveAccountRole(chartAccount) !== 'revenue' && !isOpeningBalanceEquity(chartAccount)) {
+        const wrong = revenueAccountCheck({ type: account.type, name: account.name, role: resolveAccountRole(chartAccount) });
+        if (wrong) return refusal(wrong);
+      }
+    }
+  }
+  return null;
+}
+
+/** Checks for a payment about to be saved: impossible date and references that are not in these books. */
+export async function paymentInputRefusal(
+  db: Firestore,
+  workspaceId: string,
+  input: Record<string, unknown>,
+): Promise<InputValueRefusal | null> {
+  const day = impossibleDateCheck('paymentDate', input.paymentDate);
+  if (day) return refusal(day);
+  for (const key of ['cashAccountId', 'offsetAccountId'] as const) {
+    const value = typeof input[key] === 'string' ? String(input[key]).trim() : '';
+    if (!value) continue;
+    const missing = await accountRefusal(db, workspaceId, value);
+    if (missing) return missing;
+  }
+  for (const [key, kind] of [['customerId', 'customer'], ['vendorId', 'supplier']] as const) {
+    const value = typeof input[key] === 'string' ? String(input[key]).trim() : '';
+    if (!value) continue;
+    const missing = await partyRefusal(db, workspaceId, kind, value);
+    if (missing) return missing;
+  }
+  return null;
+}

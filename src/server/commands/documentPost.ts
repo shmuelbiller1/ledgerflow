@@ -3,6 +3,8 @@ import { id200, optionalDict, trimmedNonempty, nonempty, z } from '../../lib/val
 import { commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost,
   type DocumentPostInput, type DocumentPostResult, type PreparedDocumentRequest } from '../services/documentPostService';
 import { requestPayloadHash } from '../utils/idempotency';
+import { CommandRefusal } from '../utils/commandExecutor';
+import { documentInputRefusal } from '../../areas/accounting/server/inputValueChecks';
 import type { CommandContext, CommandDefinition } from './types';
 
 export const postedDocumentType = z.enum(['invoices', 'bills', 'creditNotes', 'vendorCredits']);
@@ -25,6 +27,17 @@ function postInput(ctx: Pick<CommandContext, 'workspaceId'>, input: Input, idemp
   return { ...input, workspaceId: ctx.workspaceId, data: input.action === 'delete' ? {} : input.data || {}, idempotencyKey };
 }
 
+/** The shared value checks for every document posted through this command or its legacy retry wrapper. */
+async function assertDocumentValues(ctx: Pick<CommandContext, 'db' | 'workspaceId'>, input: Input, idempotencyKey?: string): Promise<void> {
+  const post = postInput(ctx, input, idempotencyKey);
+  if (post.action === 'delete') return;
+  const existing = (await ctx.db.collection(post.collection).doc(post.docId).get()).data() as Record<string, unknown> | undefined;
+  const merged = existing ? { ...existing, ...post.data } : post.data;
+  const touched = existing ? new Set(Object.keys(post.data)) : undefined;
+  const refusal = await documentInputRefusal(ctx.db, ctx.workspaceId, post.collection, merged, touched);
+  if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
+}
+
 export const documentPostCommand: CommandDefinition<typeof inputSchema, DocumentPostResult, PreparedDocumentRequest> = {
   name: 'document.post', apiKeyScope: 'write:transactions',
   input: inputSchema,
@@ -34,12 +47,16 @@ export const documentPostCommand: CommandDefinition<typeof inputSchema, Document
     const { postingDay: _day, ...hashed } = input;
     return requestPayloadHash(hashed);
   },
-  prepare: (ctx, input) => prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input)),
+  prepare: async (ctx, input) => {
+    await assertDocumentValues(ctx, input);
+    return prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input));
+  },
   async handler(ctx, tx) {
     const prepared = ctx.prepared as PreparedDocumentRequest;
     return 'replay' in prepared ? prepared.replay : commitPreparedDocumentPost(ctx.db, ctx.user, prepared.plan, { transaction: tx, afterCommit: ctx.afterCommit });
   },
   async preview(ctx, input) {
+    await assertDocumentValues(ctx, input);
     return previewDocumentPost(ctx.db, ctx.user, postInput(ctx, input));
   },
   audit(input, result) {
@@ -64,5 +81,8 @@ export const documentPostCommand: CommandDefinition<typeof inputSchema, Document
 /** No new caller can supply a legacy shared retry key in command input. */
 export function documentPostWithLegacyKey(idempotencyKey: string | undefined): typeof documentPostCommand {
   if (!idempotencyKey) return documentPostCommand;
-  return { ...documentPostCommand, prepare: (ctx, input) => prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input, idempotencyKey)) };
+  return { ...documentPostCommand, prepare: async (ctx, input) => {
+    await assertDocumentValues(ctx, input, idempotencyKey);
+    return prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input, idempotencyKey));
+  } };
 }

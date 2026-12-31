@@ -15,6 +15,8 @@ import { voidPayment } from '../services/paymentVoidService';
 import { applyCredit, autoApplyCredits, refundCredit } from '../services/creditService';
 import { createDeposit } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
+import { paymentInputRefusal } from '../../areas/accounting/server/inputValueChecks';
+import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
 
 const paymentAllocationSchema = z.object({
@@ -66,6 +68,8 @@ async function preparePayment(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
     throw Object.assign(new Error('That payment type is no longer in Settings. Choose another and try again.'), { status: 400 });
   }
   const paymentDate = rest.paymentDate || ctx.effectiveDate || getDateInTimezoneISO(new Date(), typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined);
+  const valueRefusal = await paymentInputRefusal(ctx.db, ctx.workspaceId, { ...rest, paymentDate });
+  if (valueRefusal) throw new CommandRefusal(valueRefusal.message, valueRefusal.status, valueRefusal.code, valueRefusal.details);
   const paymentInput: CreatePaymentPayload = {
     ...rest,
     paymentDate,
