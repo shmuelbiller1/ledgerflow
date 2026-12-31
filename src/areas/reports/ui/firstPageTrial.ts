@@ -10,6 +10,7 @@ export const subscribeFirstPageTrial = (listener: () => void): (() => void) => {
 };
 
 export const setFirstPageTrialOpen = (open: boolean): void => {
-  open ? sessionStorage.setItem(KEY, '1') : sessionStorage.removeItem(KEY);
+  if (open) sessionStorage.setItem(KEY, '1');
+  else sessionStorage.removeItem(KEY);
   for (const listener of listeners) listener();
 };
