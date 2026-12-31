@@ -3377,7 +3377,7 @@
   "bookTools.trace.note": "The entries, payments and credits of this document, exactly as the document screen shows them; nothing is changed",
   "bookTools.check.note": "The same findings the health report shows, from the same read over the same books",
   "bookTools.cash.ledgerUnavailable": "The cash balance cannot be read from the ledger: {reason}",
-  "bookTools.cash.note": "Every open invoice and bill is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted",
+  "bookTools.cash.note": "Every open invoice, bill, customer credit note and vendor credit is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted",
   "bookTools.cash.overflow": "Monetary overflow: Converted FX amount {amount} exceeds safe integer bounds for transaction {id}",
   "bookTools.bank.note": "A “clear” suggestion is the same answer the bank page gives; nothing is recorded",
   "bookTools.bank.severalDocuments": "More than one open document has the same amount and currency",

@@ -69,6 +69,8 @@ export interface PdfDocument {
   depositCents?: number;
   /** AUD-01: the period a statement covers, printed with it */
   period?: { startDate: string; endDate: string };
+  /** TB-3: why a statement with a customer currency stayed in the books' currency (no rate is known) */
+  currencyNote?: string;
   /** C-78: a statement for one entity prints its name; no name = the documents that carry no entity label */
   entity?: {
     name?: string; /** #1293 audit B1: printed when the entity statement leaves out payments */ accountBalanceCents?: number;
@@ -137,6 +139,8 @@ export interface PdfLayout {
   /** a by-entity statement's "not in this statement" lines, full width under the totals */
   entityNote?: string[];
   noteHeading?: string;
+  /** a statement's currency note, printed under the totals before any entity note */
+  statementNote?: string;
   /** a quote's words to the customer, above the lines */
   letter?: string;
   /** EASE P-16: on an invoice still owed */
@@ -325,6 +329,7 @@ export function layoutDocumentPdf(
     summary,
     ...(type === 'estimate' && doc.coverLetter ? { letter: clean(doc.coverLetter, 4000) } : {}),
     ...(entityNote.length ? { entityNote, noteHeading: type === 'estimate' ? words.optionalExtras : words.entityNoteHeading } : {}),
+    ...(type === 'statement' && doc.currencyNote ? { statementNote: clean(doc.currencyNote, 500) } : {}),
     ...(pay ? { howToPay: { heading: words.howToPay(clean(doc.number, 60)), lines: [...splitTrimmedLines(clean(pay.text, 600)), ...(pay.link ? [pay.link] : [])] } } : {}),
     terms: clean(options.terms || (branding.terms as Partial<Record<PdfDocumentType, string>> | undefined)?.[type], 2000) || undefined,
     footer: clean(branding.footer, 300) || undefined,
@@ -492,6 +497,19 @@ export async function generateDocumentPdf(
     text(layout.words.scanToPay, PAGE.margin, blockTop + qrSize + 4, 160);
   }
   y = blockTop + blockHeight + 10;
+
+  // --- a statement's currency note: why it stayed in the books' currency
+  if (layout.statementNote) {
+    pdf.font(body).fontSize(9);
+    const lines = wrapText(pdf, latin(layout.statementNote), RIGHT - PAGE.margin);
+    if (y + 12 + lines.length * 12 > bottom) newPage();
+    pdf.font(body).fontSize(9); muted();
+    for (const line of lines) {
+      if (y + 12 > bottom) { newPage(); pdf.font(body).fontSize(9); muted(); }
+      text(line, PAGE.margin, y, RIGHT - PAGE.margin); y += 12;
+    }
+    y += 8;
+  }
 
   // --- what a by-entity statement leaves out, full width, before the terms
   if (layout.entityNote?.length) {

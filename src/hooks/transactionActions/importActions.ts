@@ -162,9 +162,10 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       // Bank lines and their ledger entries go to the server together (one database transaction;
       // the browser isn't allowed to write bank lines itself)
       let skipped = 0;
+      let skippedLines: Array<{ date?: string; description?: string; amountCents?: number }> = [];
       let storedTxs = processedTxs;
       if (processedTxs.length > 0 || bankLineRecords.length > 0) {
-        const answer = await runCommand<{ skippedDuplicates?: number; transactions?: Array<{ id?: string }> }>({
+        const answer = await runCommand<{ skippedDuplicates?: number; duplicateLines?: Array<{ date?: string; description?: string; amountCents?: number }>; transactions?: Array<{ id?: string }> }>({
           path: '/api/v1/transactions/bulk',
           method: 'POST',
           body: {
@@ -176,6 +177,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
 
         // EG-9: lines of the statement already imported are skipped by the server, with their entries
         skipped = Number(answer.skippedDuplicates) || 0;
+        skippedLines = Array.isArray(answer.duplicateLines) ? answer.duplicateLines : [];
         const saved = answer.transactions;
         if (skipped > 0 && Array.isArray(saved)) {
           const written = new Set(saved.map(t => t.id));
@@ -197,6 +199,14 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       if (duplicateRows + skipped > 0) leftOut.push(actionsWords.t('importActions.alreadyImported', { count: duplicateRows + skipped }));
       if (lockedRows > 0) leftOut.push(actionsWords.t('importActions.lockedMonthLeftOut', { count: lockedRows }));
       toast.success(actionsWords.t('importActions.importedTransactions', { imported, value: leftOut.length ? ` (${leftOut.join(', ')})` : '' }), { id: loader });
+      if (skipped > 0) {
+        const named = skippedLines.length > 0 ? skippedLines : bankLineRecords.slice(0, skipped);
+        const lines = named.slice(0, 5).map(line => [line.date, line.description].filter(Boolean).join(' · ')).join('; ');
+        if (lines) {
+          const warning = `${actionsWords.t('importActions.alreadyImported', { count: skipped })}: ${lines}${skipped > 5 ? ` (+${skipped - 5})` : ''}`;
+          toast.warning(warning);
+        }
+      }
       return true;
     } catch (error) {
       // PREV-5: handleFirestoreError rethrows, so this message never showed and the import rejected
