@@ -106,7 +106,8 @@ billingRouter.post("/checkout", async (req: express.Request, res: express.Respon
   } catch (err) {
     if (isIdempotencyInFlight(err)) return res.status(409).json({ status: "error", message: "This checkout is already being opened. Wait a moment and try again." });
     console.error("[Stripe] Failed:", err);
-    res.status(errorStatus(err)).json({ status: "error", message: errorMessage(err) });
+    const checkoutStatus = errorStatus(err);
+    res.status(checkoutStatus).json({ status: "error", message: checkoutStatus < 500 ? errorMessage(err) : "Could not start checkout" });
   }
 });
 
@@ -137,7 +138,8 @@ billingRouter.post("/portal", async (req: express.Request, res: express.Response
     res.json({ url: session.url });
   } catch (err) {
     console.error("[Stripe Portal] Failed:", err);
-    res.status(errorStatus(err)).json({ status: "error", message: errorMessage(err) });
+    const portalStatus = errorStatus(err);
+    res.status(portalStatus).json({ status: "error", message: portalStatus < 500 ? errorMessage(err) : "Could not open the billing portal" });
   }
 });
 
@@ -294,7 +296,8 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
     res.json(statusData);
   } catch (err) {
     console.error("[Billing Status Error]:", err);
-    res.status(errorStatus(err)).json({ status: "error", message: errorMessage(err) });
+    const billingStatus = errorStatus(err);
+    res.status(billingStatus).json({ status: "error", message: billingStatus < 500 ? errorMessage(err) : "Could not load billing status" });
   }
 });
 

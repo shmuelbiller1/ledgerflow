@@ -1,4 +1,5 @@
 import { shellWords } from '../locales/areas/shell-words';
+import { secureId } from './secureId';
 /**
  * The three fixes for the bug families in docs/BUG_PATTERNS.md (scripts/bug-patterns.ts), so
  * each finding is a few lines to repair:
@@ -35,11 +36,13 @@ export async function attempt<T>(write: () => Promise<T>): Promise<ActionResult<
 
 const pending = new Map<string, Promise<unknown>>();
 
+let fallbackCounter = 0;
+
 /** Runs `write` once per `key` at a time; a repeat while it runs gets the same promise. */
 export function runOnce<T>(key: string, write: (idempotencyKey: string) => Promise<T>): Promise<T> {
   const running = pending.get(key) as Promise<T> | undefined;
   if (running) return running;
-  const idempotencyKey = `${key}:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 10)}`;
+  const idempotencyKey = `${key}:${Date.now().toString(36)}:${secureId('') ?? `${Date.now().toString(36)}-${++fallbackCounter}`}`;
   const p = write(idempotencyKey).finally(() => pending.delete(key));
   pending.set(key, p);
   return p;

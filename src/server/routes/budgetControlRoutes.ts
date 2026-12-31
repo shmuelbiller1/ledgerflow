@@ -1,6 +1,5 @@
 import express from 'express';
 import { budgetControlInput, workspaceBudgetControlCommand } from '../commands/budgetControl';
-import { errorMessage } from '../auth/requestUser';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../utils/commandExecutor';
 
 /** PUT /workspaces/:workspaceId/budget-control. The parent router requires an owner. */
@@ -15,7 +14,7 @@ budgetControlRouter.put('/', async (req, res) => {
     formatResponse(outcome) {
       if (outcome.ok) return { status: 200, body: { status: 'success', budgetControl: (outcome.data as { budgetControl: string }).budgetControl } };
       if (outcome.status < 500) return { status: outcome.status, body: { error: outcome.message } };
-      return { status: 500, body: { error: 'Failed to save the budget control', details: outcome.error ? errorMessage(outcome.error) : outcome.message } };
+      return { status: 500, body: { error: 'Failed to save the budget control' } };
     },
   });
 });

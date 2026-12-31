@@ -24,7 +24,7 @@ import {
 } from '../commands/reconciliations';
 import type { CommandExecutionOutcome, CommandInvocation } from '../../../server/commands/types';
 import { z } from '../../../lib/validation';
-import { errorMessage, requestUser } from '../../../server/auth/requestUser';
+import { requestUser } from '../../../server/auth/requestUser';
 import type { ExternalBankLine } from '../../../server/routes/transactions/helpers';
 import { findBankLineMatches } from '../server/bankLineMatchService';
 
@@ -173,7 +173,8 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
       if (!workspace || !isWorkspaceMemberData(workspace, user, workspaceId)) return res.status(403).json({ error: 'Not a member' });
       return res.json({ status: 'ok', workspaceId, ...await findBankLineMatches(db, workspaceId, workspace) });
     } catch (e) {
-      return res.status(500).json({ error: errorMessage(e) });
+      console.error('[Reconcile] matches could not be loaded:', e);
+      return res.status(500).json({ error: 'The bank-line matches could not be loaded' });
     }
   });
 
@@ -209,7 +210,8 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
         message: `There are ${unclearedCount} uncleared transactions awaiting reconciliation.`
       });
     } catch (e) {
-      res.status(500).json({ error: errorMessage(e) });
+      console.error('[Reconcile] status could not be loaded:', e);
+      res.status(500).json({ error: 'The reconciliation status could not be loaded' });
     }
   });
 
@@ -304,7 +306,8 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
         suggestions
       });
     } catch (e) {
-      res.status(500).json({ error: errorMessage(e) });
+      console.error('[Reconcile] bank lines could not be matched:', e);
+      res.status(500).json({ error: 'The bank lines could not be matched' });
     }
   });
 

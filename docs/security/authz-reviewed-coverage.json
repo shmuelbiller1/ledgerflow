@@ -13695,7 +13695,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.delete#1",
-      "fingerprint": "0774501d9de19f97e592b0b87ae8d30ad0ee9e3cd4765079d9ab5bd6d1c8edd1",
+      "fingerprint": "a88a8377e654c564c3dbf15ad9fd7a2858ee036f140fec5eade66320f407bc33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13720,13 +13720,13 @@
         "src/tests/journal-edit-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. QT1 (#1337, #1340): journal.edit keeps a stored manual-journal marker when a partial or full edit rewrites metadata, so an edit cannot drop a counted entry out of the API quota. Authorization, role gates and the document/revaluation locks are unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a write turns on isCleared/reconciled/isReconciled for an entry that is not posted (draft, deleted, simulation); roles, scope, risk and authorization unchanged. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId (a caller cannot set or clear them); no role, scope or authorization change. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId, dotted keys under them included; no role, scope or authorization change. Review follow-up: the shared journal command module now makes consolidationOnly server-owned across manual writes and enforces strict dimensions when a partial edit makes a draft postable; journal.delete authorization, roles and workspace checks are unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "1979fecf21f7003c3b89941aa3c1752cae9573097190f6673c8b93cb3a71677c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.edit#1",
-      "fingerprint": "0774501d9de19f97e592b0b87ae8d30ad0ee9e3cd4765079d9ab5bd6d1c8edd1",
+      "fingerprint": "a88a8377e654c564c3dbf15ad9fd7a2858ee036f140fec5eade66320f407bc33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13751,7 +13751,7 @@
         "src/tests/journal-edit-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. QT1 (#1337, #1340): journal.edit keeps a stored manual-journal marker when a partial or full edit rewrites metadata, so an edit cannot drop a counted entry out of the API quota. Authorization, role gates and the document/revaluation locks are unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a write turns on isCleared/reconciled/isReconciled for an entry that is not posted (draft, deleted, simulation); roles, scope, risk and authorization unchanged. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId (a caller cannot set or clear them); no role, scope or authorization change. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId, dotted keys under them included; no role, scope or authorization change. Review follow-up: consolidationOnly is server-owned across create/full-edit/partial-edit paths (dropped from manual edits, preserved on actual elimination journals), and a partial edit that makes a draft postable applies the strict dimension gate inside the transaction; roles, scope and authorization are unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "1979fecf21f7003c3b89941aa3c1752cae9573097190f6673c8b93cb3a71677c",
       "reviewedPolicy": "command-workspace"
     },
@@ -20506,7 +20506,7 @@
     },
     {
       "id": "express-route:src/server/routes/accountRoutes.ts:router.get '/my-data'#1",
-      "fingerprint": "8b152f184afe0369519938b74310bdcacff8dabe67832ef073b7956e5746b7d7",
+      "fingerprint": "7d2b0a7437ce920fd5236af271c09d1f03d6df344362cd32d43c16ff8a67dbf3",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20521,7 +20521,7 @@
         "src/tests/account-commands.test.ts"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "8b152f184afe0369519938b74310bdcacff8dabe67832ef073b7956e5746b7d7",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -20772,7 +20772,7 @@
     },
     {
       "id": "express-route:src/server/routes/accountRoutes.ts:router.put '/notification-email'#1",
-      "fingerprint": "8a7834fd4437da5010ec7a48616d0e8d465c9fc3a4f76d643da061d4f7ec9aa9",
+      "fingerprint": "bc649c6af1bbbf2a8a310cf90c68ecd7c97d87af3ea5ca6d91e73599f5024153",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -20789,7 +20789,7 @@
         "src/tests/account-commands.test.ts"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "8a7834fd4437da5010ec7a48616d0e8d465c9fc3a4f76d643da061d4f7ec9aa9",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -21064,7 +21064,7 @@
     },
     {
       "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post '/process'#1",
-      "fingerprint": "29d9c9b6de83b75c1f69c565f830e88aa1cf2c9cea450a6d910efeb1be33bad5",
+      "fingerprint": "3467eb4c4625f7ef85fec06f6bec3df72a75cf64edaa64658d11f1c700e0caf0",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21085,13 +21085,13 @@
         "src/tests/cr4-ocr-provider.test.ts"
       ],
       "assertions": "CR4/CR7/SEC-13(f): signed-out callers receive 401 and cross-workspace callers 403; an authorized parse-receipt uses the configured OCR provider and workspace reservation/settlement rather than fixed task weights, with non-sensitive call traces for reconciliation. The OCR service tests cover parse-receipt/read-document and failed configuration; non-OCR legacy tasks return 503 without a provider call or charge.",
-      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "29d9c9b6de83b75c1f69c565f830e88aa1cf2c9cea450a6d910efeb1be33bad5",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.delete \"/api/v1/keys/revoke/:keyId\"#1",
-      "fingerprint": "69b0e9d91f9bb04f0ecc365d8322880c4aa759b3072c41d226071c4e6014f66d",
+      "fingerprint": "4494b2ad3f6976f28689e5e9e3869e47ba9591ffb8d44ca51c9f3404c41646ff",
       "policy": "route-unreviewed",
       "details": {
         "method": "DELETE",
@@ -21430,7 +21430,7 @@
     },
     {
       "id": "express-route:src/server/routes/authRoutes.ts:app.delete \"/api/v1/auth/delete-account\"#1",
-      "fingerprint": "3f8297f1e0775c7e524675c8e4b8c74fdb667c57c858d6474e64fb716f598bec",
+      "fingerprint": "3c30b109af92978201983be8c6f0983486565c7ee6664d3c87b67d085958b3db",
       "policy": "route-unreviewed",
       "details": {
         "method": "DELETE",
@@ -21450,13 +21450,13 @@
         "src/tests/batch6-pr1097-review-fixes.test.tsx"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "3f8297f1e0775c7e524675c8e4b8c74fdb667c57c858d6474e64fb716f598bec",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/authRoutes.ts:app.get \"/api/v1/auth/login-audits\"#1",
-      "fingerprint": "94b9bd0d31146bf16490be3a1e780ba883489b5419efd61e74f5c669253869ff",
+      "fingerprint": "83d0a54fdee119772fd0fbb4a9290362e404c586e5737322ede23b887fd52b44",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21474,7 +21474,7 @@
         "src/tests/batch6-pr1097-review-fixes.test.tsx"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "94b9bd0d31146bf16490be3a1e780ba883489b5419efd61e74f5c669253869ff",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -21534,7 +21534,7 @@
     },
     {
       "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/audit\"#1",
-      "fingerprint": "d834fca29a1919d5d14bacb10a4b0a60e4e02a325cf3cd42efdaa9a919d4d672",
+      "fingerprint": "32b4cd54013c5db83fab3dccf7bcca03954b4febce74a9614537e334d8c9994c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21555,8 +21555,8 @@
         "src/tests/batch6-pr1097-review-fixes.test.tsx"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6f4dbb5066f79db30be7c149d2f39c91bd2b49f0",
-      "reviewedFingerprint": "d834fca29a1919d5d14bacb10a4b0a60e4e02a325cf3cd42efdaa9a919d4d672",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
+      "reviewedFingerprint": "32b4cd54013c5db83fab3dccf7bcca03954b4febce74a9614537e334d8c9994c",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -21589,7 +21589,7 @@
     },
     {
       "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/revoke-sessions\"#1",
-      "fingerprint": "27e0d569413f15cd7bb3a66703f0cae453284930a7ab5f01aa9e3cac6cbebe42",
+      "fingerprint": "ecf1b50809a8f38fd8de2b2efa0157e7da866e44696ff8c16c12e6242c2123dd",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21613,7 +21613,7 @@
         "src/tests/batch6-pr1097-review-fixes.test.tsx"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "27e0d569413f15cd7bb3a66703f0cae453284930a7ab5f01aa9e3cac6cbebe42",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -22004,7 +22004,7 @@
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.get \"/status\"#1",
-      "fingerprint": "6293d00de20eb55baf7ab0ae439c68bbcbb7fa68a4ab35b341f83f67d7a387e3",
+      "fingerprint": "377d9685d9571ced82e43a1d0b83e94dc8acab6516f221792baf024c42e96475",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -22022,13 +22022,13 @@
         "src/tests/aud09-outside-routers.test.ts"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "cdeef170213ece6f05c8efcd4c9645a9022a9656",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "6293d00de20eb55baf7ab0ae439c68bbcbb7fa68a4ab35b341f83f67d7a387e3",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/checkout\"#1",
-      "fingerprint": "67b78e75656edfcce7fc6871f7efa740bcecc96666183f1f4f58c0648be7a270",
+      "fingerprint": "833153d93598598cadfcc5186b4d85faddb5bc756370c7018e106f95f91655dd",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -22046,13 +22046,13 @@
         "src/tests/aud09-outside-routers.test.ts"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "6aa57097458cfa13431d8b687620958fe8c7e4cdc84568ba921e5a25f61f80eb",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/portal\"#1",
-      "fingerprint": "6df867422302aaf825a81713b3caca4232067d568c470636b0d05956b6bbafb1",
+      "fingerprint": "0cdd83cba8b73d74faa5406e7f1caaea472db80a1d1bc2571df0eaac42d5b6c5",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -22070,7 +22070,7 @@
         "src/tests/aud09-outside-routers.test.ts"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "6df867422302aaf825a81713b3caca4232067d568c470636b0d05956b6bbafb1",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -22234,7 +22234,7 @@
     },
     {
       "id": "express-route:src/server/routes/budgetControlRoutes.ts:budgetControlRouter.put '/'#1",
-      "fingerprint": "7cbdd789d2b2df6275912ccf234c6aa4eced816303ddead7bf0d50ffb106e39a",
+      "fingerprint": "19d3cf745e869aec470760780277a252a220314c85dc6934040ad084fb355d0e",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -22250,7 +22250,7 @@
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
       ],
       "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91"
     },
     {
       "id": "express-route:src/server/routes/clientQueryRoutes.ts:clientQueryRouter.post '/'#1",
@@ -22400,7 +22400,7 @@
     },
     {
       "id": "express-route:src/server/routes/consolidationRoutes.ts:consolidationRouter.get '/close-status'#1",
-      "fingerprint": "6225643ab03394920cc4fc6ea22928158c527a120e91b6238fc191e2164313c5",
+      "fingerprint": "106ac2a8e434c9b1543f48b6583087c1ed05444356a670ff750daa79834ede68",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -22418,13 +22418,13 @@
         "src/tests/aud09-outside-routers.test.ts"
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "6225643ab03394920cc4fc6ea22928158c527a120e91b6238fc191e2164313c5",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/consolidationRoutes.ts:consolidationRouter.post '/eliminate'#1",
-      "fingerprint": "1aba1f730edd02f5b106569a8f13d3805dd3011d6bf634c669accc69a73e3a3e",
+      "fingerprint": "fad2fa07b4c45f2f488e030ab36fed8fbc95a79b51667673a6d3a1e355e69745",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -22441,7 +22441,7 @@
         "src/tests/aud09-outside-routers.test.ts"
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "1aba1f730edd02f5b106569a8f13d3805dd3011d6bf634c669accc69a73e3a3e",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -22991,7 +22991,7 @@
     },
     {
       "id": "express-route:src/server/routes/emailRoutes.ts:emailWebhookRouter.post '/'#1",
-      "fingerprint": "4492854ca1924c66542ae714c94a24f08e4d86b2ed11e231dd776ea683bf56b7",
+      "fingerprint": "4a055b85ec62ade09346d1de31325d44bce09def34f1d5678aa9a28573950449",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -23166,7 +23166,7 @@
     },
     {
       "id": "express-route:src/server/routes/fxRoutes.ts:fxRouter.get '/rate'#1",
-      "fingerprint": "ab82c0ab0094937444329e50a5b934a6020deafad6ec12f1ffa076566f0194ac",
+      "fingerprint": "8d2e959863dc3ba1f589159d6af04a1e7534408f8e6843dd92aae40f7e0c59d7",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -23181,13 +23181,13 @@
         "src/tests/aud09-outside-routers.test.ts"
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "ab82c0ab0094937444329e50a5b934a6020deafad6ec12f1ffa076566f0194ac",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/fxRoutes.ts:fxRouter.get '/rates/:base'#1",
-      "fingerprint": "58aae21b1c963000d6aae0f4ed798a25a301c926b9ff41fe766609e20f606286",
+      "fingerprint": "cc1587b23744e94670b253bc6ab080d25b81717530de3ddd8a31ba3fb8c89d44",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -23202,7 +23202,7 @@
         "src/tests/aud09-outside-routers.test.ts"
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "58aae21b1c963000d6aae0f4ed798a25a301c926b9ff41fe766609e20f606286",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -23274,7 +23274,7 @@
     },
     {
       "id": "express-route:src/server/routes/inventoryRoutes.ts:router.get '/deliveries/:deliveryId/note'#1",
-      "fingerprint": "577e17bd7e3722e9e0f8aa503b13a3efa0ecc0949acd7fae1307ac6bece6d62f",
+      "fingerprint": "f97de2714971e90517ce63f34f0914c9d98c49a2855e8ec1ebe4b70a3e728c35",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -23291,7 +23291,7 @@
         "src/tests/aud09-outside-routers.test.ts"
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "577e17bd7e3722e9e0f8aa503b13a3efa0ecc0949acd7fae1307ac6bece6d62f",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -23833,7 +23833,7 @@
     },
     {
       "id": "express-route:src/server/routes/logsUploadRoutes.ts:app.get \"/api/v1/logs\"#1",
-      "fingerprint": "4c699d8a5bf1fa095c64bdf22ddad521e0a16863f88a3c549f6023d3713575eb",
+      "fingerprint": "07529b3c5624af3e33bbc84dd489427ce0424cdcac0e8edc1fb2cc1ec7482a20",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -23842,6 +23842,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
+          "/^(?:Unauthorized: (?:You are not a member of this workspace|API key is scoped strictly to workspace)|Workspace not found\\.?$)/i.test",
           "authorizeWorkspace"
         ],
         "pathResolution": "literal-local-path",
@@ -23851,7 +23852,7 @@
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
       ],
       "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91"
     },
     {
       "id": "express-route:src/server/routes/logsUploadRoutes.ts:app.post \"/api/upload-bank-csv\"#1",
@@ -24434,7 +24435,7 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
-      "fingerprint": "972308c47b3bd8b91966155db5d4c99d00abe8e387bcf06644cf147a8b555b5e",
+      "fingerprint": "db2d13d81e209278d3b8b809e03816feac50a1a567b33a842aaac37843f3fb1a",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24451,7 +24452,7 @@
         "src/tests/cr1-payment-volume-currency.test.ts"
       ],
       "assertions": "SEC-13(h)/CR1: signed-out, outsider and invalid-request calls are refused while members can read; JPY/KWD/USD minor units remain separate, cash is not attributed to a processor rail, and unknown currency/date/amount coverage is disclosed rather than guessed. Re-reviewed for the multi-currency payment-volume follow-up: capacity admission converts at recorded rates, refuses missing rates, and preserves unknown-outcome recovery; caller roles and guards are unchanged.",
-      "reviewedAtRevision": "af6ea7c3a75d1706dfbd2fd7cbc91d7c7ba12259",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "972308c47b3bd8b91966155db5d4c99d00abe8e387bcf06644cf147a8b555b5e",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -27303,7 +27304,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.delete '/:id'#1",
-      "fingerprint": "ed7663a17270024ede8a28dea3ce7b22cc2b26a2a96d2c70c28703f7934b15db",
+      "fingerprint": "c450250cf31e3b7535613fb4964c1bba24712197c5f869ed39a338f9c029cbbe",
       "policy": "route-unreviewed",
       "details": {
         "method": "DELETE",
@@ -27322,13 +27323,13 @@
         "src/tests/audit-f3-close-at-commit.test.ts"
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "ed7663a17270024ede8a28dea3ce7b22cc2b26a2a96d2c70c28703f7934b15db",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.get '/'#1",
-      "fingerprint": "d6510d7eb1f21f4167fc52beba8423b66c8b059c2796a3672015f0eddc3275cc",
+      "fingerprint": "df0e2c58c0b9bfc3648e2b013be54136a6beee2b58019598baa2d62bdbb765ed",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27419,7 +27420,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.put '/:id'#1",
-      "fingerprint": "39c5d250dc0126d3dedafb9986225cfb0b7086e600d2b6a59fb11111e510bc8e",
+      "fingerprint": "47b7ff4f548d5fdd385f92fd3e4a98162ee41ef98ec68fc5dbbb36f06c3ade30",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -27439,13 +27440,13 @@
         "src/tests/audit-f3-close-at-commit.test.ts"
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "39c5d250dc0126d3dedafb9986225cfb0b7086e600d2b6a59fb11111e510bc8e",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/transactions/periodRoutes.ts:transactionRouter.get '/period-closings'#1",
-      "fingerprint": "073b4e664ad953380f7801653ed170da7dd0141e1126fed62b2532a876b27291",
+      "fingerprint": "f21b3ae5714fac3baaa202b00e35df3d137e0000664b3dc2504ad0aeace4ac47",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27462,7 +27463,7 @@
         "src/tests/year-end-close.test.ts"
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "073b4e664ad953380f7801653ed170da7dd0141e1126fed62b2532a876b27291",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -27491,7 +27492,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/periodRoutes.ts:transactionRouter.post '/close-year'#1",
-      "fingerprint": "e0517222cc63bd19a025ad7830849a303c9868700e73cd2bde36c75f211b5f12",
+      "fingerprint": "faa40c4c91a47074dc29c3d08fe6186f4880cde2a2408e2b8e67ecfcb0cf7298",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27508,13 +27509,13 @@
         "src/tests/year-end-close.test.ts"
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "e0517222cc63bd19a025ad7830849a303c9868700e73cd2bde36c75f211b5f12",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/transactions/periodRoutes.ts:transactionRouter.post '/period-balances/rebuild'#1",
-      "fingerprint": "47d2320d44b5eb5a74cac4aef8798b920d26413726fd95ad4757d4e38d610d77",
+      "fingerprint": "7b8ccc1739e83d6092a87e3e3fafe038664f377677cc34dc90097cf77bc8456f",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27531,7 +27532,7 @@
         "src/tests/year-end-close.test.ts"
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
       "reviewedFingerprint": "47d2320d44b5eb5a74cac4aef8798b920d26413726fd95ad4757d4e38d610d77",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -27629,7 +27630,7 @@
     },
     {
       "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.get '/reconciliation/status'#1",
-      "fingerprint": "6f0489d3ad278a38b8a0f975d1f1fd8035e335d45bb7939a14d44918404611c3",
+      "fingerprint": "97468e4f8419e06b7dc72996da36df8e0239d9844590d93f206c95b310ff4f05",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27645,7 +27646,7 @@
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91"
     },
     {
       "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.patch '/bank-lines/:id'#1",
@@ -27789,7 +27790,7 @@
     },
     {
       "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/reconciliation/match'#1",
-      "fingerprint": "2f995efcf375f1cfa3860b861a60c9d0ec71e02f4f7ff4eb833e4e2bdfae0b59",
+      "fingerprint": "1dc2c23557b43e952e52e35fbed7b1e8d2a731da00310bc0a6ac844fa0bc9b6d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27805,11 +27806,11 @@
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91"
     },
     {
       "id": "express-route:src/server/routes/transactions/reverseRoutes.ts:transactionRouter.post '/:id/reverse'#1",
-      "fingerprint": "6d1467fe27474838a71ef89c443739ae6da2d46aaa4e1de90b0d500d08e0569d",
+      "fingerprint": "9144d5430a07e1ee9d09bddbe7112882836f3b01317a7b52acbecca5af49d0bc",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27825,11 +27826,11 @@
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91"
     },
     {
       "id": "express-route:src/server/routes/transactions/reverseRoutes.ts:transactionRouter.post '/intercompany/post'#1",
-      "fingerprint": "fb58f073378a11ebf1d16327672b4e5db0bbdf1ca4fc2d8c53c924b8644bd980",
+      "fingerprint": "febd572ba34cdad9ef4b9a974720373e0188d2b89fe04e212fc0515d831a9600",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27845,7 +27846,7 @@
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
       "assertions": "SEC-13(c): proves signed-out/forged-JWT refusal (401), cross-workspace refusal (403), low-role refusal (403), and allowed-caller execution.",
-      "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
+      "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91"
     },
     {
       "id": "express-route:src/server/routes/twoStepPolicyRoutes.ts:twoStepPolicyRouter.put '/two-person'#1",

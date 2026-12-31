@@ -375,7 +375,10 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
           return { status: 200, body: { status: 'ok', transactionId: result.transactionId, ...(!result.partial ? { data: result.transaction } : {}) } };
         },
       });
-    } catch (error) { return res.status(400).json({ error: errorMessage(error) }); }
+    } catch (error) {
+      console.error('[TRANSACTION_UPDATE] failed:', error);
+      return res.status(500).json({ error: 'An internal server error occurred.' });
+    }
   });
 
   transactionRouter.delete('/:id', requireOpenPeriod('transactions'), async (req, res) => {
@@ -395,6 +398,9 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
           return { status: 200, body: { status: 'ok', deletedId: (outcome.data as { deletedId: string }).deletedId } };
         },
       });
-    } catch (error) { return res.status(500).json({ error: errorMessage(error) }); }
+    } catch (error) {
+      console.error('[TRANSACTION_DELETE] failed:', error);
+      return res.status(500).json({ error: 'An internal server error occurred.' });
+    }
   });
 }

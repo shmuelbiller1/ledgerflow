@@ -108,13 +108,15 @@ export async function invoiceInputRefusal(
  * TB-14 (#2086): a bill names a supplier that must be in these books, checked the same way as an invoice's
  * customer: a missing id is bad input (400), and an id that belongs to another workspace is a wrong reference (403).
  * An email receipt may be staged as a draft without a supplier, so no id means nothing to ask here.
+ * A partner bill proposal also stages its not-yet-saved supplier as an explicit `unverified:` placeholder;
+ * the person resolves it in review, so that placeholder is not a vendor id to look up here.
  */
 export async function billInputRefusal(
   db: Firestore,
   workspaceId: string,
   data: Record<string, unknown>,
 ): Promise<InvoiceInputRefusal | null> {
-  if (typeof data.vendorId !== 'string' || !data.vendorId) return null;
+  if (typeof data.vendorId !== 'string' || !data.vendorId || data.vendorId.startsWith('unverified:')) return null;
   const vendor = await db.collection('vendors').doc(data.vendorId).get();
   const stored = vendor.data() as { workspaceId?: unknown } | undefined;
   const missing = missingPartyProblem('supplier', data.vendorId, !!stored && stored.workspaceId === workspaceId);

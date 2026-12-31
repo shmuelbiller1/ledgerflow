@@ -16237,7 +16237,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "0774501d9de19f97e592b0b87ae8d30ad0ee9e3cd4765079d9ab5bd6d1c8edd1",
+      "fingerprint": "a88a8377e654c564c3dbf15ad9fd7a2858ee036f140fec5eade66320f407bc33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16264,7 +16264,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "0774501d9de19f97e592b0b87ae8d30ad0ee9e3cd4765079d9ab5bd6d1c8edd1",
+      "fingerprint": "a88a8377e654c564c3dbf15ad9fd7a2858ee036f140fec5eade66320f407bc33",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21954,7 +21954,7 @@
       "kind": "express-route",
       "source": "src/areas/banking/routes/reconcileRoutes.ts",
       "operation": "transactionRouter.get '/bank-lines/matches'",
-      "fingerprint": "1db30d89f7e3120b2734ec7b12f7a8f7b43b63c354b3c67740abe8b8bdf230bf",
+      "fingerprint": "d3be1cbfb2762949cebc5f01520a17af91d67176be76ff291faab025df3a2cf5",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21973,7 +21973,7 @@
       "kind": "express-route",
       "source": "src/areas/banking/routes/reconcileRoutes.ts",
       "operation": "transactionRouter.get '/reconciliation/status'",
-      "fingerprint": "6f0489d3ad278a38b8a0f975d1f1fd8035e335d45bb7939a14d44918404611c3",
+      "fingerprint": "97468e4f8419e06b7dc72996da36df8e0239d9844590d93f206c95b310ff4f05",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -22125,7 +22125,7 @@
       "kind": "express-route",
       "source": "src/areas/banking/routes/reconcileRoutes.ts",
       "operation": "transactionRouter.post '/reconciliation/match'",
-      "fingerprint": "2f995efcf375f1cfa3860b861a60c9d0ec71e02f4f7ff4eb833e4e2bdfae0b59",
+      "fingerprint": "1dc2c23557b43e952e52e35fbed7b1e8d2a731da00310bc0a6ac844fa0bc9b6d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -23194,7 +23194,7 @@
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
       "operation": "router.get '/my-data'",
-      "fingerprint": "8b152f184afe0369519938b74310bdcacff8dabe67832ef073b7956e5746b7d7",
+      "fingerprint": "7d2b0a7437ce920fd5236af271c09d1f03d6df344362cd32d43c16ff8a67dbf3",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -23412,7 +23412,7 @@
       "kind": "express-route",
       "source": "src/server/routes/accountRoutes.ts",
       "operation": "router.put '/notification-email'",
-      "fingerprint": "8a7834fd4437da5010ec7a48616d0e8d465c9fc3a4f76d643da061d4f7ec9aa9",
+      "fingerprint": "bc649c6af1bbbf2a8a310cf90c68ecd7c97d87af3ea5ca6d91e73599f5024153",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -25522,7 +25522,7 @@
       "kind": "express-route",
       "source": "src/server/routes/aiRoutes.ts",
       "operation": "aiRouter.post '/process'",
-      "fingerprint": "29d9c9b6de83b75c1f69c565f830e88aa1cf2c9cea450a6d910efeb1be33bad5",
+      "fingerprint": "3467eb4c4625f7ef85fec06f6bec3df72a75cf64edaa64658d11f1c700e0caf0",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -25544,7 +25544,7 @@
       "kind": "express-route",
       "source": "src/server/routes/apiKeysRoutes.ts",
       "operation": "app.delete \"/api/v1/keys/revoke/:keyId\"",
-      "fingerprint": "69b0e9d91f9bb04f0ecc365d8322880c4aa759b3072c41d226071c4e6014f66d",
+      "fingerprint": "4494b2ad3f6976f28689e5e9e3869e47ba9591ffb8d44ca51c9f3404c41646ff",
       "policy": "route-unreviewed",
       "details": {
         "method": "DELETE",
@@ -25790,7 +25790,7 @@
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
       "operation": "app.delete \"/api/v1/auth/delete-account\"",
-      "fingerprint": "3f8297f1e0775c7e524675c8e4b8c74fdb667c57c858d6474e64fb716f598bec",
+      "fingerprint": "3c30b109af92978201983be8c6f0983486565c7ee6664d3c87b67d085958b3db",
       "policy": "route-unreviewed",
       "details": {
         "method": "DELETE",
@@ -25812,7 +25812,7 @@
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
       "operation": "app.get \"/api/v1/auth/login-audits\"",
-      "fingerprint": "94b9bd0d31146bf16490be3a1e780ba883489b5419efd61e74f5c669253869ff",
+      "fingerprint": "83d0a54fdee119772fd0fbb4a9290362e404c586e5737322ede23b887fd52b44",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -25878,7 +25878,7 @@
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
       "operation": "app.post \"/api/v1/auth/audit\"",
-      "fingerprint": "d834fca29a1919d5d14bacb10a4b0a60e4e02a325cf3cd42efdaa9a919d4d672",
+      "fingerprint": "32b4cd54013c5db83fab3dccf7bcca03954b4febce74a9614537e334d8c9994c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -25925,7 +25925,7 @@
       "kind": "express-route",
       "source": "src/server/routes/authRoutes.ts",
       "operation": "app.post \"/api/v1/auth/revoke-sessions\"",
-      "fingerprint": "27e0d569413f15cd7bb3a66703f0cae453284930a7ab5f01aa9e3cac6cbebe42",
+      "fingerprint": "ecf1b50809a8f38fd8de2b2efa0157e7da866e44696ff8c16c12e6242c2123dd",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26331,7 +26331,7 @@
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
       "operation": "billingRouter.get \"/status\"",
-      "fingerprint": "6293d00de20eb55baf7ab0ae439c68bbcbb7fa68a4ab35b341f83f67d7a387e3",
+      "fingerprint": "377d9685d9571ced82e43a1d0b83e94dc8acab6516f221792baf024c42e96475",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26351,7 +26351,7 @@
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
       "operation": "billingRouter.post \"/checkout\"",
-      "fingerprint": "67b78e75656edfcce7fc6871f7efa740bcecc96666183f1f4f58c0648be7a270",
+      "fingerprint": "833153d93598598cadfcc5186b4d85faddb5bc756370c7018e106f95f91655dd",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26371,7 +26371,7 @@
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
       "operation": "billingRouter.post \"/portal\"",
-      "fingerprint": "6df867422302aaf825a81713b3caca4232067d568c470636b0d05956b6bbafb1",
+      "fingerprint": "0cdd83cba8b73d74faa5406e7f1caaea472db80a1d1bc2571df0eaac42d5b6c5",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26530,7 +26530,7 @@
       "kind": "express-route",
       "source": "src/server/routes/budgetControlRoutes.ts",
       "operation": "budgetControlRouter.put '/'",
-      "fingerprint": "7cbdd789d2b2df6275912ccf234c6aa4eced816303ddead7bf0d50ffb106e39a",
+      "fingerprint": "19d3cf745e869aec470760780277a252a220314c85dc6934040ad084fb355d0e",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -26676,7 +26676,7 @@
       "kind": "express-route",
       "source": "src/server/routes/consolidationRoutes.ts",
       "operation": "consolidationRouter.get '/close-status'",
-      "fingerprint": "6225643ab03394920cc4fc6ea22928158c527a120e91b6238fc191e2164313c5",
+      "fingerprint": "106ac2a8e434c9b1543f48b6583087c1ed05444356a670ff750daa79834ede68",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26696,7 +26696,7 @@
       "kind": "express-route",
       "source": "src/server/routes/consolidationRoutes.ts",
       "operation": "consolidationRouter.post '/eliminate'",
-      "fingerprint": "1aba1f730edd02f5b106569a8f13d3805dd3011d6bf634c669accc69a73e3a3e",
+      "fingerprint": "fad2fa07b4c45f2f488e030ab36fed8fbc95a79b51667673a6d3a1e355e69745",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27176,7 +27176,7 @@
       "kind": "express-route",
       "source": "src/server/routes/emailRoutes.ts",
       "operation": "emailWebhookRouter.post '/'",
-      "fingerprint": "4492854ca1924c66542ae714c94a24f08e4d86b2ed11e231dd776ea683bf56b7",
+      "fingerprint": "4a055b85ec62ade09346d1de31325d44bce09def34f1d5678aa9a28573950449",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27696,7 +27696,7 @@
       "kind": "express-route",
       "source": "src/server/routes/fxRoutes.ts",
       "operation": "fxRouter.get '/rate'",
-      "fingerprint": "ab82c0ab0094937444329e50a5b934a6020deafad6ec12f1ffa076566f0194ac",
+      "fingerprint": "8d2e959863dc3ba1f589159d6af04a1e7534408f8e6843dd92aae40f7e0c59d7",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27713,7 +27713,7 @@
       "kind": "express-route",
       "source": "src/server/routes/fxRoutes.ts",
       "operation": "fxRouter.get '/rates/:base'",
-      "fingerprint": "58aae21b1c963000d6aae0f4ed798a25a301c926b9ff41fe766609e20f606286",
+      "fingerprint": "cc1587b23744e94670b253bc6ab080d25b81717530de3ddd8a31ba3fb8c89d44",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27752,7 +27752,7 @@
       "kind": "express-route",
       "source": "src/server/routes/groupDashboardRoutes.ts",
       "operation": "app.get '/api/v1/reports/group-dashboard'",
-      "fingerprint": "03135cf652d45fbaac34487839959f2ca8def957f72bd78c7c83fa83ee808c2b",
+      "fingerprint": "75a8e83dc32211f9b337e1065f55f6f424645ab686e9b4dd4437323d67388c40",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27808,7 +27808,7 @@
       "kind": "express-route",
       "source": "src/server/routes/inventoryRoutes.ts",
       "operation": "router.get '/deliveries/:deliveryId/note'",
-      "fingerprint": "577e17bd7e3722e9e0f8aa503b13a3efa0ecc0949acd7fae1307ac6bece6d62f",
+      "fingerprint": "f97de2714971e90517ce63f34f0914c9d98c49a2855e8ec1ebe4b70a3e728c35",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -28296,7 +28296,7 @@
       "kind": "express-route",
       "source": "src/server/routes/logsUploadRoutes.ts",
       "operation": "app.get \"/api/v1/logs\"",
-      "fingerprint": "4c699d8a5bf1fa095c64bdf22ddad521e0a16863f88a3c549f6023d3713575eb",
+      "fingerprint": "07529b3c5624af3e33bbc84dd489427ce0424cdcac0e8edc1fb2cc1ec7482a20",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -28305,6 +28305,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
+          "/^(?:Unauthorized: (?:You are not a member of this workspace|API key is scoped strictly to workspace)|Workspace not found\\.?$)/i.test",
           "authorizeWorkspace"
         ],
         "pathResolution": "literal-local-path",
@@ -28730,7 +28731,7 @@
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
       "operation": "paymentRouter.get '/volume-summary'",
-      "fingerprint": "972308c47b3bd8b91966155db5d4c99d00abe8e387bcf06644cf147a8b555b5e",
+      "fingerprint": "db2d13d81e209278d3b8b809e03816feac50a1a567b33a842aaac37843f3fb1a",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -31318,7 +31319,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.delete '/:id'",
-      "fingerprint": "ed7663a17270024ede8a28dea3ce7b22cc2b26a2a96d2c70c28703f7934b15db",
+      "fingerprint": "c450250cf31e3b7535613fb4964c1bba24712197c5f869ed39a338f9c029cbbe",
       "policy": "route-unreviewed",
       "details": {
         "method": "DELETE",
@@ -31339,7 +31340,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.get '/'",
-      "fingerprint": "d6510d7eb1f21f4167fc52beba8423b66c8b059c2796a3672015f0eddc3275cc",
+      "fingerprint": "df0e2c58c0b9bfc3648e2b013be54136a6beee2b58019598baa2d62bdbb765ed",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -31410,7 +31411,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.put '/:id'",
-      "fingerprint": "39c5d250dc0126d3dedafb9986225cfb0b7086e600d2b6a59fb11111e510bc8e",
+      "fingerprint": "47b7ff4f548d5fdd385f92fd3e4a98162ee41ef98ec68fc5dbbb36f06c3ade30",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -31432,7 +31433,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/periodRoutes.ts",
       "operation": "transactionRouter.get '/period-closings'",
-      "fingerprint": "073b4e664ad953380f7801653ed170da7dd0141e1126fed62b2532a876b27291",
+      "fingerprint": "f21b3ae5714fac3baaa202b00e35df3d137e0000664b3dc2504ad0aeace4ac47",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -31470,7 +31471,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/periodRoutes.ts",
       "operation": "transactionRouter.post '/close-year'",
-      "fingerprint": "e0517222cc63bd19a025ad7830849a303c9868700e73cd2bde36c75f211b5f12",
+      "fingerprint": "faa40c4c91a47074dc29c3d08fe6186f4880cde2a2408e2b8e67ecfcb0cf7298",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31489,7 +31490,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/periodRoutes.ts",
       "operation": "transactionRouter.post '/period-balances/rebuild'",
-      "fingerprint": "47d2320d44b5eb5a74cac4aef8798b920d26413726fd95ad4757d4e38d610d77",
+      "fingerprint": "7b8ccc1739e83d6092a87e3e3fafe038664f377677cc34dc90097cf77bc8456f",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31584,7 +31585,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/reverseRoutes.ts",
       "operation": "transactionRouter.post '/:id/reverse'",
-      "fingerprint": "6d1467fe27474838a71ef89c443739ae6da2d46aaa4e1de90b0d500d08e0569d",
+      "fingerprint": "9144d5430a07e1ee9d09bddbe7112882836f3b01317a7b52acbecca5af49d0bc",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31603,7 +31604,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/reverseRoutes.ts",
       "operation": "transactionRouter.post '/intercompany/post'",
-      "fingerprint": "fb58f073378a11ebf1d16327672b4e5db0bbdf1ca4fc2d8c53c924b8644bd980",
+      "fingerprint": "febd572ba34cdad9ef4b9a974720373e0188d2b89fe04e212fc0515d831a9600",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

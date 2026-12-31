@@ -110,10 +110,9 @@ async function runLegacyCommand<Schema extends z.ZodType, Result, Prepared>(
         return { status: outcome.status, body: { status: 'error', message: roleFailure } };
       }
       if (outcome.status >= 500) {
-        const error = outcome.error;
         return {
           status: outcome.status,
-          body: { status: 'error', message: 'The period could not be changed', details: error instanceof Error ? error.message : String(error || outcome.message) },
+          body: { status: 'error', message: 'The period could not be changed' },
         };
       }
       return {

@@ -141,7 +141,8 @@ export async function handleZipRequest(req: express.Request, res: express.Respon
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ status: 'error', message: err.issues[0]?.message || 'Invalid request' });
     if (isForbidden(errorMessage(err)) || /not a member/i.test(errorMessage(err))) return res.status(403).json({ status: 'error', message: 'Forbidden' });
-    return res.status(500).json({ status: 'error', message: errorMessage(err) || 'Failed to build the zip' });
+    console.error('ZIP Generation Error:', err);
+    return res.status(500).json({ status: 'error', message: 'Failed to build the zip' });
   }
 }
 
@@ -223,7 +224,7 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
   } catch (err) {
     if (isForbidden(errorMessage(err)) || /not a member/i.test(errorMessage(err))) return res.status(403).json({ status: 'error', message: 'Forbidden' });
     console.error('PDF Generation Error:', err);
-    return res.status(500).json({ status: 'error', message: errorMessage(err) || 'Failed to generate PDF' });
+    return res.status(500).json({ status: 'error', message: 'Failed to generate PDF' });
   }
 }
 
