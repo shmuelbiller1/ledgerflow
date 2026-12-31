@@ -78,6 +78,7 @@
   "sales.status.pending": "pendiente",
   "sales.status.overdue": "vencida",
   "sales.status.paid": "pagada",
+  "sales.status.partially_paid": "pagada parcialmente",
   "sales.status.void": "anulada",
   "sales.status.written_off": "dada de baja",
   "sales.status.rejected": "rechazada",

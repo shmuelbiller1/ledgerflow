@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { clickVisible, goTo, signedInOverlay, signedInOverlayTests } from './helpers/p41OverlayMatrix';
 import { rowAction } from './support/rowActions';
+import { installSignedInWorkspace } from './helpers/p41SignedInWorkspace';
 
 const openOpeningDocuments = async (page: Page) => {
   await goTo(page, 'sales');
@@ -59,4 +60,22 @@ test.describe('P4.1 overlay contrast: signed-in documents', () => {
     signedInOverlay('invoice email dialog', 'invoice-email-dialog', 'InvoiceEmailDialog', openInvoiceEmail),
     signedInOverlay('pdf preview modal', 'pdf-preview-modal', 'PdfPreviewModal', openPdfPreview),
   ]);
+
+  test('read-only PDF preview stays open through a language remount', async ({ page }) => {
+    await installSignedInWorkspace(page);
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
+    await openPdfPreview(page);
+    const dialog = page.locator('[role="dialog"]').last();
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
+    await page.evaluate(() => document.querySelector('#main-content h1')?.setAttribute('data-p41-remount-probe', '1'));
+    await page.evaluate(async () => {
+      const mod = '/src/stores/useUIStore.ts';
+      const { useUIStore } = await import(/* @vite-ignore */ mod) as typeof import('../src/stores/useUIStore');
+      useUIStore.getState().setLanguage('he');
+    });
+    await expect(page.locator('#main-content [data-p41-remount-probe]')).toHaveCount(0, { timeout: 15_000 });
+    await expect(dialog).toBeVisible({ timeout: 15_000 });
+  });
 });

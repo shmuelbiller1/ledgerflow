@@ -126,7 +126,9 @@ export default function Sales() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isWriteOffOpen, setIsWriteOffOpen] = useState(false);
   const [selectedInvoiceForWriteOff, setSelectedInvoiceForWriteOff] = useState<Invoice | null>(null);
-  const [previewPdfInvoice, setPreviewPdfInvoice] = useState<Invoice | null>(null);
+  const [previewPdfInvoiceId, setPreviewPdfInvoiceId] = useKeptState<string | null>('sales.previewPdfInvoice', null);
+  const previewPdfInvoice = useMemo(() => previewPdfInvoiceId ? (invoices || []).find(inv => inv.id === previewPdfInvoiceId) || null : null, [previewPdfInvoiceId, invoices]);
+  const setPreviewPdfInvoice = useCallback((inv: Invoice | null) => setPreviewPdfInvoiceId(inv?.id ?? null), [setPreviewPdfInvoiceId]);
   const [emailInvoice, setEmailInvoice] = useState<Invoice | null>(null);
   const [searchTerm, setSearchTerm] = useKeptState('sales.search', '');
 
@@ -340,7 +342,7 @@ export default function Sales() {
     return buildInvoiceColumns(deps).map(column => column.id === 'actions' ? invoiceActionsColumn(deps) : column);
   }, [
     salesText, canEditContacts, payments, currentWorkspaceId, approvalSettings, homeCurrency,
-    canDecideApproval, openRecord, invoiceOpenerId, updateEntity, openPaymentForInvoice, reverseWriteOff, decideApproval, voidInvoice, setNewInvoiceFor, setIsInvoiceModalOpen,
+    canDecideApproval, openRecord, invoiceOpenerId, updateEntity, openPaymentForInvoice, reverseWriteOff, decideApproval, voidInvoice, setNewInvoiceFor, setIsInvoiceModalOpen, setPreviewPdfInvoice,
   ]);
 
   // the owner's own fields are columns of the list, of its chooser and of its file
@@ -525,10 +527,10 @@ export default function Sales() {
           transition={{ delay: 0.1 }}
           className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] shadow-sm relative overflow-hidden"
         >
-          <p className={cn('text-xs font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.dueSoon > 0 ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]')}>
+          <p className={cn('text-xs font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.dueSoon > 0 ? 'text-[var(--warn-plain)] dark:text-[var(--warn-plain)]' : 'text-[var(--muted)]')}>
             {salesText('summary.dueSoon', 'Due in the next 30 days')}
           </p>
-          <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.dueSoon > 0 ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]')}>
+          <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.dueSoon > 0 ? 'text-[var(--warn-plain)] dark:text-[var(--warn-plain)]' : 'text-[var(--muted)]')}>
             {formatCurrency(agingBuckets.dueSoon, homeCurrency)}
           </p>
           <div className="mt-3 flex items-center gap-2 text-xs font-mono text-[var(--muted)]">

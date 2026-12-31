@@ -3531,5 +3531,22 @@
   "chartAccounts.invalidRegisterId": "El identificador de la cuenta contiene caracteres no válidos",
   "chartAccounts.reservedSystemAccountId": "Ese identificador de cuenta está reservado para las cuentas automáticas de pagos; elige otro identificador u omítelo",
   "onlinePaymentService.couldNotAllocateStripeClearing": "No se pudo asignar la cuenta de compensación de Stripe",
-  "onlinePaymentService.couldNotAllocateCustomerDeposits": "No se pudo asignar la cuenta de depósitos de clientes"
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "No se pudo asignar la cuenta de depósitos de clientes",
+  "inputValueChecks.invalidDate": "{field} \"{value}\" no es un día del calendario; indica el día como AAAA-MM-DD",
+  "inputValueChecks.unknownCurrency": "\"{currencyCode}\" no es una moneda; usa un código ISO 4217 de tres letras, como USD o EUR",
+  "inputValueChecks.dueBeforeInvoice": "La fecha de vencimiento {dueDate} es anterior a la fecha de la factura {date}; el vencimiento debe ser el día de emisión de la factura o posterior",
+  "inputValueChecks.dueBeforeBill": "La fecha de vencimiento {dueDate} es anterior a la fecha de la factura {date}; el vencimiento debe ser el día de la factura o posterior",
+  "inputValueChecks.dueBeforeCredit": "La fecha de vencimiento {dueDate} es anterior a la fecha de la nota de crédito {date}; el vencimiento debe ser el día de emisión de la nota de crédito o posterior",
+  "inputValueChecks.emptyEntry": "Todas las líneas de este asiento son cero, así que no registra nada; da un importe a al menos una línea",
+  "inputValueChecks.revenueAccount": "\"{name}\" no es una cuenta de ventas, así que los ingresos de la factura no pueden ir allí; usa una cuenta de ingresos",
+  "inputValueChecks.revenueAccountGeneric": "Esa cuenta no es una cuenta de ventas, así que los ingresos de la factura no pueden ir allí; usa una cuenta de ingresos",
+  "inputValueChecks.customerRequired": "Este asiento reduce lo que deben los clientes, así que indica el cliente al que pertenece",
+  "inputValueChecks.receivableNeedsCustomer": "Una cuenta por cobrar necesita un cliente; elige uno de la lista de clientes",
+  "inputValueChecks.partyCustomer": "Ese cliente no existe en estos libros ({id}); elige uno de la lista de clientes",
+  "inputValueChecks.partySupplier": "Ese proveedor no existe en estos libros ({id}); elige uno de la lista de proveedores",
+  "inputValueChecks.partyAccount": "Esa cuenta no existe en estos libros ({id}); elige una del plan de cuentas",
+  "invoiceInputRefusal.quantityMustBeAboveZero": "Cada línea de la factura necesita una cantidad mayor que cero, porque una línea con cantidad 0 añade 0.00 a la factura",
+  "invoiceInputRefusal.negativeQuantityUseCredit": "Una línea de factura no puede tener una cantidad negativa. Una cantidad negativa va a una nota de crédito; escribe una cantidad mayor que cero en esta factura.",
+  "invoiceInputRefusal.addLineBeforePosting": "Añade al menos una línea con una descripción o un importe antes de emitir esta factura, o guárdala como borrador.",
+  "crudRoutes.invalidCursor": "Cursor no válido"
 }

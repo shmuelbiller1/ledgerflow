@@ -5,6 +5,8 @@
   "errorRemediesCopy.english.billApprovalSecondPerson.remedy": "The person who entered the bill cannot approve it. Ask an owner or a different accountant to decide it — if they are the only approver, they may approve their own and the record says so.",
   "errorRemediesCopy.english.billApprovalBeforePayment.title": "Approve the bill before paying it",
   "errorRemediesCopy.english.billApprovalBeforePayment.remedy": "A bill over the approval limit must be approved first. Ask an owner or an accountant to approve it, then record the payment.",
+  "errorRemediesCopy.english.paymentStatus.title": "Payment status changes only when a payment is recorded",
+  "errorRemediesCopy.english.paymentStatus.remedy": "To correct the invoice, save your changes without changing the payment status. To change the payment status, record a payment, credit, write-off or its reversal first, then try again.",
   "errorRemediesCopy.english.fieldNotAllowed.title": "This change couldn't be saved",
   "errorRemediesCopy.english.fieldNotAllowed.remedy": "The app sent a detail the database doesn't accept. Please report it (Help → Support) with what you were doing.",
   "errorRemediesCopy.english.lockedPeriod.title": "That date is in a closed period",

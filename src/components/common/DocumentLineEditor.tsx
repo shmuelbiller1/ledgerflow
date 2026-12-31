@@ -402,7 +402,7 @@ return (<MoneyInput
           <div
             key={line.id}
             className={invoice
-              ? 'grid grid-cols-12 gap-3 items-end bg-[var(--ink)] p-4 rounded-xl border border-[var(--line)]'
+              ? 'grid grid-cols-12 md:grid-cols-[repeat(10,minmax(0,1fr))_auto_auto] gap-3 items-end bg-[var(--ink)] p-4 rounded-xl border border-[var(--line)]'
               : 'grid grid-cols-12 gap-3 md:gap-4 items-end bg-[var(--ink)] p-3 sm:p-4 rounded-2xl sm:rounded-xl border border-[var(--line)]'}
           >
             <div className={`${invoice ? 'col-span-12 md:col-span-3' : 'col-span-12 md:col-span-5'} min-w-0 space-y-1`}>
@@ -503,7 +503,6 @@ return (<MoneyInput
                     aria-describedby={fieldErrors[`inv-item-qty-${idx}`] ? `inv-item-qty-${idx}-error` : undefined}
                     type="number"
                     step="0.01"
-                    min="0"
                     value={line.quantity}
                     onChange={event => {
                       const quantity = Number.parseFloat(event.target.value || '0');

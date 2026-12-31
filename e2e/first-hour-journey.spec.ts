@@ -89,7 +89,8 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
     await server.refresh(page);
 
     await press(button('Invoices', main));
-    await submit(button('Add Invoice', main), '/next-number');
+    await press(button('Add Invoice', main));
+    await expect(dialog).toBeVisible();
     await typeIn(dialog.locator('#inv-customer'), customerName);
     await press(dialog.locator('summary'));
     await typeIn(dialog.locator('#inv-number'), 'INV-FIRST');

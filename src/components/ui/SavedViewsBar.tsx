@@ -179,7 +179,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                   title={view.isPinned ? t('savedViewsBar.unpinView') : t('savedViewsBar.pinView')}
                   className="min-h-11 min-w-11 inline-flex items-center justify-center p-1.5 text-[var(--muted)] hover:text-[var(--warn)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
                 >
-                  <Star aria-hidden="true" size={12} className={cn(view.isPinned && "border-[var(--warn-line)] text-[var(--warn)] opacity-100")} />
+                  <Star aria-hidden="true" size={12} className={cn(view.isPinned && "border-[var(--warn-plain-line)] text-[var(--warn-plain)] opacity-100")} />
                 </button>
               </div>
             );

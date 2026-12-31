@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { journalReverseCommand } from '../server/commands/journalReverse';
 import { runRegisteredCommand, previewCommand, withLegacyInputIdempotencyHash } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId, type TestCounters } from './helpers/commandTestUtils';
-import { isPostable } from '../lib/txFilters';
-import type { Transaction } from '../types';
+import { calculateFilteredTotals, isPostable } from '../lib/txFilters';
+import type { ChartAccount, Transaction } from '../types';
 
 process.env.SYSTEM_SALT ||= 'journal-reverse-test-salt-0123456789abcdef';
 
@@ -33,6 +33,22 @@ test('reversal creates the opposite lines, links the original, audits and replay
   assert.equal(again.ok && again.replayed, true); assert.equal(db.entries('transactions').length, 2); assert.equal(c.audits, 1);
   const duplicate = await run(db, input);
   assert.equal(duplicate.ok, false); if (!duplicate.ok) assert.match(duplicate.message, /already been reversed/);
+});
+
+test('In/Out totals after a reversal: effective activity nets to zero and all activity shows both sides', async () => {
+  const db = setup();
+  const result = await run(db);
+  assert.equal(result.ok, true, !result.ok ? result.message : '');
+  const transactions = db.entries('transactions').map(e => ({ id: e.id, ...e.data }) as unknown as Transaction);
+  const accounts = [
+    { id: 'cash', workspaceId, name: 'Cash', type: 'asset', category: 'Cash' },
+    { id: 'expense', workspaceId, name: 'Supplies', type: 'expense', category: 'Operating' },
+  ] as ChartAccount[];
+  const all = calculateFilteredTotals(transactions, accounts, 'USD');
+  const effective = calculateFilteredTotals(transactions, accounts, 'USD', { includeReversed: false });
+  assert.equal(transactions.length, 2, 'the entry and its reversal are both booked');
+  assert.deepEqual([all.inflowCents, all.outflowCents], [100, 100], 'all activity shows the reversal and the original');
+  assert.deepEqual([effective.inflowCents, effective.outflowCents], [0, 0], 'a reversed pair adds nothing in effective activity');
 });
 
 test('a bank line matched to a reversed entry goes back with the bank\'s correction, and a withdrawn line is deleted', async () => {

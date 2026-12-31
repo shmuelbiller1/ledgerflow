@@ -91,7 +91,9 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
   const bookCurrency = useBookCurrency();
  const incomplete = useLedgerStore(state => state.isDataTruncated);
  const baseCurrency = useLedgerStore(state => state.baseCurrency);
- const { naturalColumnOrder, columnOrder, stats, formId, filterCriteria, onFilterApplied, searchTerm, setSearchTerm, viewMode, selectedIds, setSelectedIds, sortConfig, handleSort, transactionsWithBalance, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, show, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell } = model;
+ const { naturalColumnOrder, columnOrder, stats, effectiveStats, totalsView, setTotalsView, formId, filterCriteria, onFilterApplied, searchTerm, setSearchTerm, viewMode, selectedIds, setSelectedIds, sortConfig, handleSort, transactionsWithBalance, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, show, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell } = model;
+ const currentTotalsView = totalsView ?? 'effective';
+ const shownTotals = currentTotalsView === 'all' ? stats : (effectiveStats ?? stats);
  // an empty list says why it is empty, once the entries are here
  const loaded = useDataNeedsStore(state => state.loaded.transactions);
  const nothingToShow = loaded && transactionsWithBalance.length === 0;
@@ -495,7 +497,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 )}
               </AutoSizer>}
             </div>
-            <TransactionTotalsRow inflowCents={stats.inflowCents} outflowCents={stats.outflowCents} count={stats.count} incomplete={incomplete} />
+            <TransactionTotalsRow inflowCents={shownTotals.inflowCents} outflowCents={shownTotals.outflowCents} count={stats.count} incomplete={incomplete} totalsView={totalsView} onTotalsViewChange={setTotalsView} />
           </div>
           </TransactionGridKeyboardRegion>
         ) : (

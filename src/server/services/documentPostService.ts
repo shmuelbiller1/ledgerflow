@@ -521,9 +521,14 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
 
   const initialAccountIds = new Set((context.accounts || []).map(a => a.id));
   let cogsPendingReason: string | undefined;
+  let invoiceWarnings: string[] = [];
   try {
     if (action === 'delete') await deletePostings(docId, key as 'invoiceId', workspaceId, mutation, context);
-    else if (collection === 'invoices') cogsPendingReason = (await postInvoiceLedger(docId, document as Partial<Invoice>, workspaceId, user.uid, mutation, context)).cogsPendingReason;
+    else if (collection === 'invoices') {
+      const posted = await postInvoiceLedger(docId, document as Partial<Invoice>, workspaceId, user.uid, mutation, context);
+      cogsPendingReason = posted.cogsPendingReason;
+      invoiceWarnings = posted.warnings ?? [];
+    }
     else if (collection === 'bills') await postBillLedger(docId, document as Partial<Bill>, workspaceId, user.uid, mutation, context);
     else if (collection === 'creditNotes') await postCreditNoteLedger(docId, document as Partial<CreditNote>, workspaceId, user.uid, mutation, context);
     else await postVendorCreditLedger(docId, document as Partial<VendorCredit>, workspaceId, user.uid, mutation, context);
@@ -645,7 +650,9 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const write = await timeFollowsInvoice(db, t, { workspaceId, invoiceId: docId, before: state.existingEntity, after: action === 'delete' ? undefined : { ...state.existingEntity, ...sanitizedData } })
         .catch(err => { throw err instanceof TimeOnAnotherInvoice ? new BulkRefusal(409, { error: err.message }) : err; });
       const credit = await enforceCreditLimit(db, t, { user, workspaceId, workspace: state.workspace, docId, action, data: sanitizedData, existing: state.existingEntity, override: input.creditLimitOverride });
-      return write ? { ...credit, write } : credit;
+      const body = { ...(invoiceWarnings.length > 0 ? { warnings: invoiceWarnings } : {}), ...(credit.body || {}) };
+      const merged = Object.keys(body).length > 0 ? { ...credit, body } : credit;
+      return write ? { ...merged, write } : merged;
     }
     return {};
   };
@@ -699,16 +706,20 @@ function documentRequestFingerprint(input: DocumentPostInput) {
 
 export type PreparedDocumentRequest = { replay: DocumentPostResult } | { plan: PreparedDocumentPost };
 
-/** A legacy retry must be recognized before building, even if the document has since been edited or removed. */
-export async function prepareDocumentRequest(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentRequest> {
+/** A completed legacy request, read before any current-value refusal or document build. */
+export async function replayDocumentRequest(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<DocumentPostResult | null> {
   const { workspaceId, idempotencyKey } = input;
   assertWorkspaceScope(user, workspaceId);
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
   if (!isWorkspaceMemberData(workspace, user, workspaceId)) throw new BulkRefusal(403, { error: 'Not a member' });
-  if (idempotencyKey) {
-    const replay = await readLegacyBulkReplay(db, user, `${workspaceId}_${idempotencyKey}`, requestPayloadHash(documentRequestFingerprint(input)), 0);
-    if (replay) return { replay };
-  }
+  if (!idempotencyKey) return null;
+  return (await readLegacyBulkReplay(db, user, `${workspaceId}_${idempotencyKey}`, requestPayloadHash(documentRequestFingerprint(input)), 0)) ?? null;
+}
+
+/** A legacy retry must be recognized before building, even if the document has since been edited or removed. */
+export async function prepareDocumentRequest(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentRequest> {
+  const replay = await replayDocumentRequest(db, user, input);
+  if (replay) return { replay };
   return { plan: await prepareDocumentPost(db, user, input) };
 }
 

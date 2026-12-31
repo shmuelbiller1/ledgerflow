@@ -124,5 +124,19 @@
   "paymentRefusals.title4": "למסמכים האלה יש מטבעות או שערי חליפין שונים",
   "paymentRefusals.remedy4": "יש לרשום תשלומים נפרדים למסמכים במטבעות או בשערי חליפין שונים.",
   "refusalCodeWords.TURN_UNCERTAIN.sandbox.title": "לא ניתן לאשר שהפעולה הושלמה",
-  "refusalCodeWords.TURN_UNCERTAIN.sandbox.remedy": "ייתכן שהפעולה יצרה טיוטות לשינויים. בדקו את הטיוטה לפני שתתחילו פעולה נוספת."
+  "refusalCodeWords.TURN_UNCERTAIN.sandbox.remedy": "ייתכן שהפעולה יצרה טיוטות לשינויים. בדקו את הטיוטה לפני שתתחילו פעולה נוספת.",
+  "refusalCodeWords.INVALID_DATE.title": "התאריך הזה אינו יום אמיתי בלוח השנה",
+  "refusalCodeWords.INVALID_DATE.remedy": "תנו את התאריך בפורמט YYYY-MM-DD, עם יום שקיים בחודש הזה.",
+  "refusalCodeWords.UNKNOWN_CURRENCY.title": "קוד המטבע הזה אינו מוכר לאפליקציה",
+  "refusalCodeWords.UNKNOWN_CURRENCY.remedy": "השתמשו בקוד ISO 4217 בן שלוש אותיות, כגון USD, EUR או ILS.",
+  "refusalCodeWords.DUE_BEFORE_INVOICE_DATE.title": "תאריך הפירעון הוא לפני תאריך החשבונית",
+  "refusalCodeWords.DUE_BEFORE_INVOICE_DATE.remedy": "בחרו תאריך פירעון ביום הנפקת החשבונית או אחריו.",
+  "refusalCodeWords.EMPTY_JOURNAL_ENTRY.title": "כל השורות בפקודת היומן הזו הן אפס",
+  "refusalCodeWords.EMPTY_JOURNAL_ENTRY.remedy": "תנו לפחות לשורה אחת סכום כדי שהרשומה תרשום משהו.",
+  "refusalCodeWords.REVENUE_ACCOUNT_INVALID.title": "אי אפשר לרשום הכנסות בחשבון הזה",
+  "refusalCodeWords.REVENUE_ACCOUNT_INVALID.remedy": "בחרו חשבון הכנסות (מכירות), לא חשבון בנק, מזומן, הוצאה או חשבון אחר.",
+  "refusalCodeWords.CUSTOMER_REQUIRED.title": "החוב הזה צריך לקוח",
+  "refusalCodeWords.CUSTOMER_REQUIRED.remedy": "ציינו את הלקוח שהרשומה שייכת לו לפני השמירה.",
+  "refusalCodeWords.PARTY_NOT_FOUND.title": "הלקוח, הספק או החשבון הזה אינם בספרים האלה",
+  "refusalCodeWords.PARTY_NOT_FOUND.remedy": "בחרו רשומה קיימת מרשימת הלקוחות, הספקים או החשבונות של החברה הזו."
 }

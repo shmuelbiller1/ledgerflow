@@ -146,6 +146,24 @@ describe('theme background/foreground pairs (A-260)', () => {
       }
     });
 
+    test(`${themeName}: --warn text on a warn-tinted banner and button meets AA`, () => {
+      const theme = themes[themeName];
+      const surfaces = themeName === 'light' ? ['ink', 'surface', 'panel', 'elevated'] : ['ink'];
+      for (const surface of surfaces) {
+        const banner = composite(theme.warn, theme[surface], 0.1);
+        const button = composite(theme.warn, banner, 0.2);
+        assert.ok(contrastRatio(theme.warn, banner) >= AA_NORMAL_TEXT - 0.005,
+          `${themeName}: --warn on the 10% banner over --${surface} is ${contrastRatio(theme.warn, banner).toFixed(2)}:1, below 4.5:1`);
+        assert.ok(contrastRatio(theme.warn, button) >= AA_NORMAL_TEXT - 0.005,
+          `${themeName}: --warn on the 10% banner + 20% button tint over --${surface} is ${contrastRatio(theme.warn, button).toFixed(2)}:1, below 4.5:1`);
+        if (themeName === 'light') {
+          const hover = composite(theme.warn, banner, 0.3);
+          assert.ok(contrastRatio(theme.warn, hover) >= AA_NORMAL_TEXT - 0.005,
+            `light: --warn on the 10% banner + 30% hover tint over --${surface} is ${contrastRatio(theme.warn, hover).toFixed(2)}:1, below 4.5:1`);
+        }
+      }
+    });
+
     test(`${themeName}: --brass-text on brass tints from 5% to 20% meets AA on every surface`, () => {
       const theme = themes[themeName];
       assert.ok(theme['brass-text'], `${themeName} defines --brass-text`);

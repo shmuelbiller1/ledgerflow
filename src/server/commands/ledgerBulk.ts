@@ -3,9 +3,7 @@ import { optionalText, unknownDict, optionalDict, z } from '../../lib/validation
 import { BankLineImportSchema, TransactionSchema } from '../../schemas';
 import type { Transaction } from '../../types';
 import { BulkRefusal, prepareLedgerBulkCommit, type BulkResult, type PreparedLedgerBulkCommit } from '../services/ledgerBulkCommit';
-import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
-import { resolveAccountRole } from '../../lib/accountUtils';
-import type { ChartAccount } from '../../types';
+import { ledgerInputRefusal, loadLedgerChart } from '../../areas/accounting/server/inputValueChecks';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
@@ -32,6 +30,9 @@ const legacyInputSchema = z.object({
 const inputSchema = legacyInputSchema.extend({
   transactions: TransactionSchema.omit({ uid: true, totalAmountCents: true }).extend({
     workspaceId: TransactionSchema.shape.workspaceId.optional(),
+    // Let the shared input check refuse a bad day with its own INVALID_DATE code and sentence instead of
+    // failing the command schema first with a generic INVALID_INPUT.
+    date: z.string(),
     lines: TransactionSchema.shape.lines.min(2),
   }).array().optional(),
 });
@@ -42,16 +43,13 @@ type Context = Pick<CommandContext, 'db' | 'user' | 'workspaceId'>;
 async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey?: string; hashOf: unknown }) {
   const doc = documentPostedByServer({ ...input, entityMutation: input.entityMutation ?? undefined });
   if (doc) throw new BulkRefusal(400, { error: `${doc} are saved and posted by the server: POST /api/v1/documents/:type/:id/post with the document` });
-  // TB-14 (#2086): a batch is a door onto the ledger like any other, so each entry gets the checks journal.create
-  // asks — a day not on the calendar, an unknown currency, an entry of nothing, a credit to customers with nobody
-  // named — and answers with the same words, naming which entry of the batch it was.
+  // A batch is a door onto the ledger like any other, so each entry gets the same checks, code and words as
+  // journal.create, naming which entry of the batch it was before anything is written.
   if (input.transactions?.length) {
-    const chart = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
-      .map(doc_ => ({ id: doc_.id, ...doc_.data() } as ChartAccount));
-    const roles = new Map(chart.map(account => [account.id, resolveAccountRole(account)]));
+    const chart = await loadLedgerChart(ctx.db, ctx.workspaceId);
     for (const [index, entry] of input.transactions.entries()) {
-      const problem = entryInputProblem(entry as never, accountId => roles.get(accountId));
-      if (problem) throw new BulkRefusal(400, { error: `Entry ${index + 1} of ${input.transactions.length}: ${problem}` }, 'INVALID_INPUT');
+      const problem = await ledgerInputRefusal(ctx.db, ctx.workspaceId, entry as Record<string, unknown>, chart);
+      if (problem) throw new BulkRefusal(problem.status, { error: `Entry ${index + 1} of ${input.transactions.length}: ${problem.message}`, details: problem.details }, problem.code);
     }
   }
   return prepareLedgerBulkCommit(ctx.db, ctx.user, {

@@ -7,10 +7,11 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
-import { agentGrantKey } from '../server/auth/agentSecrets';
+import { agentDigest, agentGrantKey } from '../server/auth/agentSecrets';
 import {
-  AgentGrantRefused, createAgentAuthenticate, grantEffectiveStatus, issueAgentAccessToken, publicGrantView,
-  refreshAgentGrantToken, verifyAgentAccessToken, verifyPkceS256, type AgentAccessClaims, type AgentGrantRecord,
+  AgentGrantRefused, assertAgentGrantUsable, createAgentAuthenticate, exchangeAgentGrantCode, grantEffectiveStatus,
+  issueAgentAccessToken, publicGrantView, refreshAgentGrantToken, verifyAgentAccessToken, verifyPkceS256,
+  type AgentAccessClaims, type AgentGrantRecord,
 } from '../server/auth/agentGrant';
 import { issueAssistantToken } from '../server/auth/assistantToken';
 import type { Firestore } from '../server/db/firestore';
@@ -31,6 +32,38 @@ const claims = (extra: Partial<Omit<AgentAccessClaims, 'iat' | 'exp' | 'aud' | '
   grantId: 'grant_unit_1', clientId: 'partner-sample', personId: 'person-1', workspaceId: 'ws_1', tokenVersion: 1,
   scope: ['capabilities.read', 'reports.read', 'status.read'] as AgentAccessClaims['scope'], ...extra,
 });
+
+function testGrant(now: number, over: Partial<AgentGrantRecord> = {}): AgentGrantRecord {
+  return {
+    id: 'grant_test_1', workspaceId: 'ws_1', clientId: 'partner-sample', clientName: 'Partner', personId: 'person-1',
+    operations: ['capabilities.read', 'reports.read', 'status.read'], fields: ['totals'], sources: ['partner-upload'],
+    purpose: 'AP assistant', budget: { requestsPerDay: 500, evidencePerDay: 50, proposalsPerDay: 20 }, status: 'active',
+    policyVersion: 'partner-policy-v1', oauthFlow: 'authorization_code', expiresAt: new Date(now + 60_000).toISOString(),
+    createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString(), revokedAt: null, tokenVersion: 1,
+    codeHash: null, codeChallenge: null, codeChallengeMethod: null, codeExpiresAt: null, codeUsedAt: null,
+    refreshHash: null, refreshExpiresAt: null, usedRefreshHashes: [],
+    usage: { day: '2026-12-22', requests: 0, evidence: 0, proposals: 0 }, lastAccessAt: null, lastError: null, schedules: [],
+    ...over,
+  };
+}
+
+function memoryGrantDb(initial: AgentGrantRecord) {
+  let stored = initial;
+  const ref = { get: async () => ({ data: () => stored }) };
+  const db = {
+    collection: () => ({ doc: () => ref }),
+    runTransaction: async (work: (tx: {
+      get: () => Promise<{ data: () => AgentGrantRecord }>;
+      set: (_ref: unknown, value: AgentGrantRecord) => void;
+    }) => Promise<unknown>) => {
+      let pending: AgentGrantRecord | undefined;
+      const result = await work({ get: async () => ({ data: () => stored }), set: (_ref, value) => { pending = value; } });
+      if (pending) stored = pending;
+      return result;
+    },
+  } as unknown as Firestore;
+  return { db, get: () => stored };
+}
 
 describe('agentGrant token and context boundary', () => {
   test('access token signs the grant scope and verifies only within its short lifetime', () => {
@@ -107,12 +140,12 @@ describe('agentGrant token and context boundary', () => {
       policyVersion: 'partner-policy-v1', oauthFlow: 'authorization_code', expiresAt: new Date(now + 60_000).toISOString(),
       createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString(), revokedAt: null, tokenVersion: 1,
       codeHash: null, codeChallenge: null, codeChallengeMethod: null, codeExpiresAt: null, codeUsedAt: null,
-      refreshHash: hash(refresh), refreshExpiresAt: new Date(now + 60_000).toISOString(),
+      refreshHash: hash(refresh), refreshExpiresAt: new Date(now + 60_000).toISOString(), usedRefreshHashes: [],
       usage: { day: '2026-12-22', requests: 0, evidence: 0, proposals: 0 }, lastAccessAt: null, lastError: null, schedules: [],
     };
     const scenarios: Array<[string, (current: AgentGrantRecord) => AgentGrantRecord]> = [
       ['re-consent replaces the grant', current => ({ ...current, tokenVersion: 2, refreshHash: null })],
-      ['another refresh rotates the credential', current => ({ ...current, refreshHash: 'f'.repeat(64) })],
+      ['a different refresh credential cannot be accepted', current => ({ ...current, refreshHash: 'f'.repeat(64) })],
     ];
     for (const [name, mutate] of scenarios) {
       let stored = grant;
@@ -132,6 +165,89 @@ describe('agentGrant token and context boundary', () => {
       );
       assert.equal(writes, 0, `${name}: no replacement refresh hash was written`);
     }
+  });
+
+  test('code exchange requires the approved redirectUri and rechecks it against the fresh grant inside the transaction', async () => {
+    const now = Date.now();
+    const redirect = 'https://app.example/cb';
+    const code = `grant_redirect_1.${'c'.repeat(32)}`;
+    const grant = testGrant(now, {
+      id: 'grant_redirect_1', redirectUri: redirect,
+      codeHash: agentDigest(code), codeExpiresAt: new Date(now + 60_000).toISOString(),
+    });
+    const memory = memoryGrantDb(grant);
+    for (const supplied of [undefined, 'https://app.example/other']) {
+      await assert.rejects(
+        () => exchangeAgentGrantCode(memory.db, {
+          grantId: grant.id, clientId: grant.clientId, code, ...(supplied ? { redirectUri: supplied } : {}),
+        }, now),
+        (error: unknown) => error instanceof AgentGrantRefused && error.code === 'INVALID_GRANT',
+        supplied === undefined ? 'an omitted redirectUri is refused' : 'a different redirectUri is refused',
+      );
+      assert.equal(memory.get().codeHash, grant.codeHash, 'a refused exchange leaves the code unused');
+    }
+
+    let writes = 0;
+    const fresh = { ...grant, redirectUri: 'https://other.example/cb' };
+    const ref = { get: async () => ({ data: () => grant }) };
+    const racingDb = {
+      collection: () => ({ doc: () => ref }),
+      runTransaction: async (work: (tx: {
+        get: () => Promise<{ data: () => AgentGrantRecord }>;
+        set: () => void;
+      }) => Promise<unknown>) => work({ get: async () => ({ data: () => fresh }), set: () => { writes += 1; } }),
+    } as unknown as Firestore;
+    await assert.rejects(
+      () => exchangeAgentGrantCode(racingDb, { grantId: grant.id, clientId: grant.clientId, code, redirectUri: redirect }, now),
+      (error: unknown) => error instanceof AgentGrantRefused && error.code === 'INVALID_GRANT',
+      'the transaction rechecks redirectUri against the freshly read grant',
+    );
+    assert.equal(writes, 0, 'a changed redirectUri does not consume the code');
+
+    const tokens = await exchangeAgentGrantCode(memory.db, {
+      grantId: grant.id, clientId: grant.clientId, code, redirectUri: redirect,
+    }, now);
+    assert.ok(tokens.access_token.startsWith('lfp_'));
+    assert.ok(memory.get().codeUsedAt, 'the matching exchange consumes the code');
+  });
+
+  test('reusing a rotated refresh token revokes the grant and its whole token family', async () => {
+    const now = Date.now();
+    const first = `grant_reuse_1.${'r'.repeat(32)}`;
+    const grant = testGrant(now, {
+      id: 'grant_reuse_1',
+      refreshHash: crypto.createHash('sha256').update(first).digest('hex'),
+      refreshExpiresAt: new Date(now + 60_000).toISOString(),
+    });
+    const memory = memoryGrantDb(grant);
+    const rotated = await refreshAgentGrantToken(memory.db, { grantId: grant.id, clientId: grant.clientId, refreshToken: first }, now);
+    assert.notEqual(rotated.refresh_token, first);
+    assert.equal(memory.get().status, 'active');
+
+    await assert.rejects(
+      () => refreshAgentGrantToken(memory.db, { grantId: grant.id, clientId: grant.clientId, refreshToken: first }, now),
+      (error: unknown) => error instanceof AgentGrantRefused && error.status === 400 && error.code === 'INVALID_GRANT',
+      'the reused token still answers 400 invalid_grant',
+    );
+    const revoked = memory.get();
+    assert.equal(revoked.status, 'revoked', 'reuse revokes the grant');
+    assert.ok(revoked.revokedAt, 'revocation is recorded');
+    assert.equal(revoked.tokenVersion, grant.tokenVersion + 1, 'existing access tokens are invalidated');
+    assert.equal(revoked.refreshHash, null, 'the active refresh token is cleared');
+    assert.deepEqual(revoked.usedRefreshHashes, [], 'the token family history is cleared');
+
+    await assert.rejects(
+      () => refreshAgentGrantToken(memory.db, { grantId: grant.id, clientId: grant.clientId, refreshToken: rotated.refresh_token }, now),
+      (error: unknown) => error instanceof AgentGrantRefused && error.code === 'AGENT_GRANT_REVOKED',
+      'the rotated refresh token in the same family is dead',
+    );
+    await assert.rejects(
+      () => assertAgentGrantUsable(memory.db, {
+        grantId: grant.id, workspaceId: grant.workspaceId, personId: grant.personId, tokenVersion: grant.tokenVersion, now,
+      }),
+      (error: unknown) => error instanceof AgentGrantRefused && error.code === 'AGENT_GRANT_REVOKED',
+      'the access token issued from the family is dead',
+    );
   });
 
   test('partner middleware refuses missing, API key, assistant and person-JWT credentials before any lookup', async () => {

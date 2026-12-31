@@ -26,7 +26,7 @@ import type { InventoryItem, Transaction as LedgerTransaction } from '../../type
 import type { PriceList } from '../../lib/priceLists';
 
 import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
-import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { documentInputRefusal } from '../../areas/accounting/server/inputValueChecks';
 import { creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
@@ -34,8 +34,9 @@ const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id ca
 const workspaceIdInput = optionalId200;
 const postingDayInput = z.string().refine(isIsoDate, 'postingDay must be a real date (YYYY-MM-DD)').optional();
 const creditLimitOverrideInput = z.object({ reason: trimmedNonempty.max(500) }).strict().optional();
-const createDate = z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional();
-const requiredCreateDate = z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)');
+// An impossible day is refused by the shared input check, so it gets the stable code and plain sentence.
+const createDate = z.string().optional();
+const requiredCreateDate = z.string();
 
 const InvoiceCreateDocumentSchema = InvoiceSchema.extend({
   id: optionalDocumentId,
@@ -196,8 +197,8 @@ function recordAt(input: Record<string, unknown>, key: string): Record<string, u
  * judged on what it changes, so correcting a currency on an old imported invoice does not fail on a due date the book
  * already had (nothing new was said about it). Without `touched`, every rule asks about the whole document.
  */
-async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknown>, touched?: ReadonlySet<string>, options?: { partyKnown?: boolean }): Promise<void> {
-  const refusal = await invoiceInputRefusal(ctx.db, ctx.workspaceId, data, touched, { parties: !options?.partyKnown });
+async function refuseBadDocument(ctx: PrepareContext, collection: PostedDocumentType, data: Record<string, unknown>, touched?: ReadonlySet<string>, options?: { partyKnown?: boolean }): Promise<void> {
+  const refusal = await documentInputRefusal(ctx.db, ctx.workspaceId, collection, data, touched, { parties: !options?.partyKnown });
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
 }
 
@@ -250,7 +251,7 @@ async function prepareCreate(
   assertWorkspaceId(typeof data.workspaceId === 'string' ? data.workspaceId : undefined, ctx.workspaceId);
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
-  if (collection === 'invoices') await refuseBadInvoice(ctx, document, undefined, options);
+  await refuseBadDocument(ctx, collection, document, undefined, options);
   const prepared = await preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
   const numberRepeated = collection === 'invoices' ? await repeatedInvoiceNumber(ctx, document, id) : undefined;
   return numberRepeated ? { ...prepared, numberRepeated } : prepared;
@@ -501,14 +502,15 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       inputRecord.opened as Record<string, unknown> | undefined,
     );
     if (collection === 'creditNotes' && !(data.status === 'void' || data.status === 'draft')) await checkCreditNoteSource(ctx, prepared.document);
-    if (collection !== 'invoices') return prepared;
-    // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
-    // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).
-    const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'currency', 'customerId', 'lines', 'items', 'revenueAccountId'].includes(key)));
+    // An update is judged on what it changes. A save that does not touch a date, a currency, the party, the lines or
+    // the number leaves those as the book keeps them (an old imported document is not refused for being old), and a
+    // document being voided is never refused for the values it is replacing.
+    const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'issueDate', 'status', 'currency', 'customerId', 'vendorId', 'lines', 'items', 'splits', 'returnedGoods', 'revenueAccountId'].includes(key)));
     if (touched.size) {
       const merged = { ...(prepared.document as Record<string, unknown>), ...data };
-      await refuseBadInvoice(ctx, merged, touched);
+      await refuseBadDocument(ctx, collection, merged, touched);
     }
+    if (collection !== 'invoices') return prepared;
     const numberRepeated = 'number' in data ? await repeatedInvoiceNumber(ctx, { ...(prepared.document as Record<string, unknown>), ...data }, id) : undefined;
     return numberRepeated ? { ...prepared, numberRepeated } : prepared;
   };

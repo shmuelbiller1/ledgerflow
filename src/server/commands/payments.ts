@@ -12,9 +12,12 @@ import {
   applyUnappliedPayment, createPaymentInTransaction, paymentRefusalStatus, paymentRequestHash, type CreatePaymentPayload,
 } from '../services/paymentService';
 import { voidPayment } from '../services/paymentVoidService';
+import { refreshPaymentContactBalances } from './contactBalances';
 import { applyCredit, autoApplyCredits, refundCredit } from '../services/creditService';
 import { createDeposit } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
+import { paymentInputRefusal } from '../../areas/accounting/server/inputValueChecks';
+import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
 
 const paymentAllocationSchema = z.object({
@@ -26,7 +29,8 @@ const paymentAllocationSchema = z.object({
 export const paymentReceiveInput = z.object({
   workspaceId: optionalNonempty,
   amountCents: positiveInt,
-  paymentDate: z.string().refine(isIsoDate, 'paymentDate must be a real date (YYYY-MM-DD)').optional(),
+  // The shared input check owns the day's refusal so an impossible date keeps its stable INVALID_DATE code.
+  paymentDate: z.string().optional(),
   cashAccountId: nonempty,
   paymentMethod: optionalText,
   paymentTypeId: nonempty.max(40).optional(),
@@ -66,6 +70,8 @@ async function preparePayment(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
     throw Object.assign(new Error('That payment type is no longer in Settings. Choose another and try again.'), { status: 400 });
   }
   const paymentDate = rest.paymentDate || ctx.effectiveDate || getDateInTimezoneISO(new Date(), typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : undefined);
+  const valueRefusal = await paymentInputRefusal(ctx.db, ctx.workspaceId, { ...rest, paymentDate });
+  if (valueRefusal) throw new CommandRefusal(valueRefusal.message, valueRefusal.status, valueRefusal.code, valueRefusal.details);
   const paymentInput: CreatePaymentPayload = {
     ...rest,
     paymentDate,
@@ -169,6 +175,11 @@ export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput
       const message = error instanceof Error ? error.message : String(error);
       throw Object.assign(new Error(message), { status: paymentRefusalStatus(message) });
     }
+    // The stored contact balance must agree with the invoices the payment just settled, as it does after an invoice save.
+    // A sandbox draft cannot queue callbacks: the accepted replay refreshes the live balance after its commit.
+    if (!ctx.db.sandboxId) ctx.afterCommit(async () => {
+      await refreshPaymentContactBalances(ctx.db, ctx.workspaceId, result.payment as unknown as Record<string, unknown>);
+    });
     return result;
   },
   preview: previewPayment,
@@ -483,7 +494,13 @@ export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<Ret
   dated: 'date', checksOwnWorlds: true,
   async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, returnedByBank, ...rest } = input;
-    return voidPayment(ctx.db, { ...rest, returned: returnedByBank, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
+    const payment = (await tx.get(ctx.db.collection('payments').doc(input.paymentId))).data();
+    const result = await voidPayment(ctx.db, { ...rest, returned: returnedByBank, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
+    // Reopened documents change what the contact still owes; refresh the stored total after the void commits.
+    if (!ctx.db.sandboxId) ctx.afterCommit(async () => {
+      await refreshPaymentContactBalances(ctx.db, ctx.workspaceId, payment);
+    });
+    return result;
   },
   async preview(ctx, input) {
     return {
