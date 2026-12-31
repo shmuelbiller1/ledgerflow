@@ -1,32 +1,32 @@
-# 373,577 lines of live code
+# 374,386 lines of live code
 
-Counted after the last merge: 2026-12-30 23:48 UTC, [`dffd91baf8`](https://github.com/shmuelbiller1/ledgerflow/commit/dffd91baf8e9a5ec7085f84e0aa25cec1019e3dd). This page renews itself; reload it to see the newest figure.
+Counted after the last merge: 2026-12-31 01:40 UTC, [`9323cbb9f7`](https://github.com/shmuelbiller1/ledgerflow/commit/9323cbb9f74f2f662724ad01daf3d92f91645e49). This page renews itself; reload it to see the newest figure.
 
-**Live** is the code the app really runs, in 2,788 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
+**Live** is the code the app really runs, in 2,792 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
 
 ![Live lines of code by day](chart.svg)
 
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
-| **Live code** | 373,577 | +5,610 | +53,778 | +111,949 |
+| **Live code** | 374,386 | +6,419 | +43,925 | +112,758 |
 
 ## What the live code is
 
 | Part | Lines | Share |
 |---|---:|---:|
-| Screens | 150,944 | 40% |
-| Server | 113,422 | 30% |
-| Bookkeeping rules and shared code | 109,211 | 29% |
+| Screens | 151,123 | 40% |
+| Server | 113,803 | 30% |
+| Bookkeeping rules and shared code | 109,460 | 29% |
 
 ## Beside it, not in the figure
 
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
-| Database (all updates since the start) | 7,964 | +263 | +1,900 | +3,639 |
-| Tests | 349,858 | +6,448 | +78,396 | +179,019 |
-| Tools and checks | 25,793 | the same | +4,524 | +15,633 |
-| Written by a tool | 9,558 | +63 | +8,779 | +8,921 |
-| App code that nothing uses | 1,588 | the same | +288 | +892 |
+| Database (all updates since the start) | 8,049 | +348 | +1,939 | +3,724 |
+| Tests | 351,014 | +7,604 | +69,599 | +180,175 |
+| Tools and checks | 25,798 | +5 | +4,335 | +15,638 |
+| Written by a tool | 9,558 | +63 | +8,730 | +8,921 |
+| App code that nothing uses | 1,588 | the same | +215 | +892 |
 
 <details><summary>App code that nothing uses: 16 files</summary>
 
