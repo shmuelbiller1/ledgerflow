@@ -132,6 +132,16 @@ export function saveGuestNumbering(
   return readGuestSeries(workspaceId, type, clean);
 }
 
+/** The number allocation would give now, without changing the sample company's counter. */
+export function previewGuestNumber(workspaceId: string, type: NumberedDocument, opt?: NumberingScopeOption) {
+  const series = readGuestSeries(workspaceId, type, opt);
+  const next = Math.max(series.nextNumber, series.highestUsed + 1);
+  if (!Number.isSafeInteger(next) || next < 1 || !Number.isSafeInteger(next + 1)) {
+    throw new Error(appHelpWords.t('guestNumbering.sampleNumberingSeriesExhaustedChoose'));
+  }
+  return previewNumber(series.prefix, next, series.padding);
+}
+
 export function allocateGuestNumber(workspaceId: string, type: NumberedDocument, opt?: NumberingScopeOption) {
   const session = scope(workspaceId);
   const clean = cleanScope(opt);

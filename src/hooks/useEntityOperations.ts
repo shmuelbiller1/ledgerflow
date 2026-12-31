@@ -315,6 +315,11 @@ export function useEntityOperations() {
           },
           { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
+        const savedNumber = typeof posted.documentNumber === 'string' && posted.documentNumber ? posted.documentNumber : undefined;
+        if (savedNumber) {
+          (finalData as Record<string, unknown>).number = savedNumber;
+          (data as Record<string, unknown>).number = savedNumber;
+        }
         if (typeof posted.cogsPendingReason === 'string') toast.warning(posted.cogsPendingReason);
         if (finalData.customerId) void syncEntityBalance('customers', finalData.customerId, sampleSession);
       } else if (path === 'bills') {

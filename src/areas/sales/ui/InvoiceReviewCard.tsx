@@ -22,6 +22,7 @@ interface InvoiceReviewCardProps {
   totalCents: number;
   paymentTermDays?: number[];
   numberTaken: boolean;
+  numberProvisional?: boolean;
   money: (cents: number) => string;
 }
 
@@ -30,7 +31,7 @@ interface InvoiceReviewCardProps {
  * in one predictable place, each line with its labels and amount, and the total. It shows what
  * will be saved and never saves, sends or posts anything by itself.
  */
-export function InvoiceReviewCard({ invoice, lines, customerName, totalCents, paymentTermDays, numberTaken, money }: InvoiceReviewCardProps) {
+export function InvoiceReviewCard({ invoice, lines, customerName, totalCents, paymentTermDays, numberTaken, numberProvisional = false, money }: InvoiceReviewCardProps) {
   const words = useArea(salesWords);
   const dimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || DEFAULT_WORKSPACE_DIMENSIONS;
   const nodes = useLedgerStore(s => s.dimensionNodes || []);
@@ -49,12 +50,13 @@ export function InvoiceReviewCard({ invoice, lines, customerName, totalCents, pa
       </div>
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
         <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">{words('invoiceModal.reviewCustomer')}</dt><dd className="font-semibold text-[var(--text)]">{customerName || words('invoiceModal.reviewNoCustomer')}</dd></div>
-        <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">{words('invoiceModal.reviewInvoiceNumber')}</dt><dd className="font-mono text-[var(--text)]">{invoice.number || '—'}</dd></div>
+        <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">{words('invoiceModal.reviewInvoiceNumber')}</dt><dd className="font-mono text-[var(--text)]">{invoice.number || '—'}{numberProvisional && <span className="ml-1 font-sans text-xs text-[var(--muted)]">({words('invoiceModal.reviewProvisional')})</span>}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">{words('invoiceModal.reviewInvoiceDate')}</dt><dd className="font-mono text-[var(--text)]">{invoice.date || '—'}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">{words('invoiceModal.reviewDueDate')}</dt><dd className="font-mono text-[var(--text)]">{invoice.dueDate || '—'}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-[var(--muted)]">{words('invoiceModal.reviewPaymentTerms')}</dt><dd className="font-semibold text-[var(--text)]">{term || '—'}</dd></div>
       </dl>
       {numberTaken && <p role="status" className="text-xs text-[var(--muted)]">{words('invoiceModal.reviewNumberTaken')}</p>}
+      {numberProvisional && <p role="status" className="text-xs text-[var(--muted)]">{words('invoiceModal.reviewProvisionalNote')}</p>}
       <div className="space-y-1">
         <h4 className="text-xs font-bold uppercase tracking-widest text-[var(--muted)]">{words('invoiceModal.reviewLines')}</h4>
         {shownLines.length === 0 ? <p className="text-sm text-[var(--muted)]">{words('invoiceModal.reviewNoLines')}</p> : (

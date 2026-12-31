@@ -1,8 +1,8 @@
 /**
- * SEC-13 slice (g): Route authorization & boundary review for all 57 remaining
+ * SEC-13 slice (g): Route authorization & boundary review for all 58 remaining
  * workspace, sandbox, command-dispatch, Plaid, numbering, contact-merge,
  * schedule, and FX Express routes across 9 modules:
- *   - workspaceRoutes.ts (19)
+ *   - workspaceRoutes.ts (20)
  *   - workspaceApiRoutes.ts (9)
  *   - sandboxRoutes.ts (13)
  *   - commandRoutes.ts (4)
@@ -58,7 +58,7 @@ async function mintAnonJwt(uid: string): Promise<string> {
 }
 
 const SLICE_G_WORKSPACE_ROUTES: readonly Sec13RouteSpec[] = [
-  // workspaceRoutes.ts (18 standard workspace-scoped + 1 method-not-allowed checked below = 19)
+  // workspaceRoutes.ts (19 standard workspace-scoped + 1 method-not-allowed checked below = 20)
   { label: 'workspaceRouter POST /:ws/apply-template', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/apply-template`, body: () => ({ templateId: 'us_retail' }), refusedRole: 'bookkeeper' },
   { label: 'workspaceRouter POST /:ws/import-maps', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/import-maps`, body: () => ({ kind: 'bank_csv', name: 'Chase', mapping: {} }), refusedRole: 'viewer' },
   { label: 'workspaceRouter PUT /:ws/alerts', method: 'PUT', path: (ws) => `/api/v1/workspaces/${ws}/alerts`, body: () => ({ alerts: {} }), refusedRole: 'bookkeeper' },
@@ -67,6 +67,7 @@ const SLICE_G_WORKSPACE_ROUTES: readonly Sec13RouteSpec[] = [
   { label: 'workspaceRouter POST /:ws/import-records', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/import-records`, body: () => ({ kind: 'customers', rows: [] }), refusedRole: 'viewer' },
   { label: 'workspaceRouter POST /:ws/import-records/:batchId/undo', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/import-records/batch_missing/undo`, body: () => ({}), refusedRole: 'viewer' },
   { label: 'workspaceRouter POST /:ws/next-number', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/next-number`, body: () => ({ type: 'invoice' }), refusedRole: 'viewer' },
+  { label: 'workspaceRouter GET /:ws/next-number/preview', method: 'GET', path: (ws) => `/api/v1/workspaces/${ws}/next-number/preview?type=invoice`, refusedRole: 'viewer' },
   { label: 'workspaceRouter POST /:ws/roles', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/roles`, body: () => ({ email: 'new@ledgerflow.test', role: 'viewer' }), refusedRole: 'accountant' },
   { label: 'workspaceRouter PATCH /:ws/roles/:uid', method: 'PATCH', path: (ws) => `/api/v1/workspaces/${ws}/roles/00000000-0000-4000-8000-000000000099`, body: () => ({ role: 'viewer' }), refusedRole: 'accountant' },
   { label: 'workspaceRouter POST /:ws/invites', method: 'POST', path: (ws) => `/api/v1/workspaces/${ws}/invites`, body: () => ({ email: 'invitee@ledgerflow.test', role: 'viewer' }), refusedRole: 'accountant' },
@@ -188,7 +189,7 @@ describe('SEC-13(g): workspace, sandbox, command, Plaid, numbering, contact-merg
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));
   });
 
-  test('refuses signed-out and forged-JWT callers with 401 across all 58 routes', async () => {
+  test('refuses signed-out and forged-JWT callers with 401 across all 59 routes', async () => {
     await verifyUnauthenticatedGate(baseUrl, [
       ...SLICE_G_WORKSPACE_ROUTES,
       ...SLICE_G_NON_WORKSPACE_AUTHED_ROUTES,
