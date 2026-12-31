@@ -265,7 +265,27 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError('inv-customer', t('invoiceModal.pleaseSelectCustomer'));
       return;
     }
-    if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionStatus, saved: initialInvoice })) {
+    const zeroQuantityLine = items.findIndex(item => Number(item.quantity) === 0);
+    if (zeroQuantityLine >= 0) {
+      showFieldError(`inv-item-qty-${zeroQuantityLine}`, t('invoiceModal.quantityMustBeAboveZero'));
+      return;
+    }
+    const negativeQuantityLine = items.findIndex(item => Number(item.quantity) < 0);
+    if (negativeQuantityLine >= 0) {
+      showFieldError(`inv-item-qty-${negativeQuantityLine}`, t('invoiceModal.negativeQuantityUseCredit'));
+      return;
+    }
+    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
+    const meaningfulLine = items.some(item => Boolean(item.description.trim() || item.itemId || Number(item.rateCents) !== 0 || Number(item.amountCents) !== 0));
+    if (postingStatus && !meaningfulLine) {
+      showFieldError('inv-item-desc-0', t('invoiceModal.addLineBeforePosting'));
+      return;
+    }
+    // APW-04: payment, credit, write-off and reversal records own the paid/partially paid status. An edit keeps it
+    // as it was saved so a correction to a part-paid invoice is not refused as a status change.
+    const paymentManaged = Boolean(initialInvoice && ['paid', 'partially_paid'].includes(String(initialInvoice.status)));
+    const actionToSave = paymentManaged ? initialInvoice!.status! : actionStatus;
+    if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionToSave, saved: initialInvoice })) {
       showFieldError('inv-exchange-rate', currencyText('rateNeeded', { currency, home: workspaceCurrency }));
       return;
     }
@@ -278,7 +298,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       return;
     }
 
-    setIsSubmitting(true); lastStatus.current = actionStatus; reportCreditLimitRefusal(null);
+    setIsSubmitting(true); lastStatus.current = actionToSave; reportCreditLimitRefusal(null);
     try {
       // Reserve the real number only when the form is saved or issued; an abandoned form uses none.
       let number = invoice.number;
@@ -296,7 +316,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       await onSave({
         ...invoice,
         number,
-        status: actionStatus, ...(creditLimitOverride ? { creditLimitOverride } : {}), // EG-5: sent beside the document (postingKit)
+        status: actionToSave, ...(creditLimitOverride ? { creditLimitOverride } : {}), // EG-5: sent beside the document (postingKit)
         ...(receipt ? { paymentTerms: 'due_on_receipt', dueDate: invoice.date, receiptPayment: { cashAccountId: paidIntoId, method: receiptMethod } as ReceiptPayment } : {}),
         currency,
         // the total owed (after the discount, tax included) and the tax, explicitly (taxCodes.ts)
@@ -320,15 +340,15 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         metadata: {
           ...(invoice.metadata || {}),
           // a draft's catalogue lines still follow the catalogue when it is opened again (useCataloguePrices.ts)
-          catalogueLines: actionStatus === 'draft' ? catalogue.forDraft : undefined,
-          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, priceCode: invoice.metadata?.priceCode, catalogueLines: actionStatus === 'draft' && catalogue.forDraft }),
+          catalogueLines: actionToSave === 'draft' ? catalogue.forDraft : undefined,
+          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, priceCode: invoice.metadata?.priceCode, catalogueLines: actionToSave === 'draft' && catalogue.forDraft }),
           customFields: invoiceCustomValues,
           ...(receipt ? { saleReceipt: true } : {}),
           memo,
           terms,
           emailSubject,
           emailBody,
-          ...saleDestinationSnapshot({ status: actionStatus, customerId: invoice.customerId, initial: initialInvoice, customers: safeCustomers }), // #255: where the sale went, kept
+          ...saleDestinationSnapshot({ status: actionToSave, customerId: invoice.customerId, initial: initialInvoice, customers: safeCustomers }), // #255: where the sale went, kept
         },
         // files picked for a new invoice are kept with it once it has an id (Sales.tsx)
         ...(attachments.length > 0 && !invoice.id ? { attachmentFiles: attachments } : {}),

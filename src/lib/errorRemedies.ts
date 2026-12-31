@@ -37,6 +37,7 @@ export type ErrorRemedyRule =
   | 'billApprovalRole'
   | 'billApprovalSecondPerson'
   | 'billApprovalBeforePayment'
+  | 'paymentStatus'
   | 'fieldNotAllowed'
   | 'lockedPeriod'
   | 'sessionEnded'
@@ -55,6 +56,9 @@ const RULES: ReadonlyArray<{ id: ErrorRemedyRule; test: RegExp }> = [
   { id: 'billApprovalRole', test: /only owners and accountants approve or reject a bill/ },
   { id: 'billApprovalSecondPerson', test: /someone else approves a bill you entered/ },
   { id: 'billApprovalBeforePayment', test: /approved before it is paid/ },
+  // Payment-derived status is owned by payment/credit/write-off records; a document save that tries to
+  // set or change it is refused with this sentence (src/areas/accounting/server/documentMutationRules.ts).
+  { id: 'paymentStatus', test: /payment status changes only when a payment|מצב התשלום משתנה רק כשנרשם תשלום|el estado de pago cambia solo cuando se registra un pago/ },
   { id: 'fieldNotAllowed', test: /field ".*" is not allowed|is not allowed on/ },
   { id: 'lockedPeriod', test: /lock(ed)? (date|period)|period is (locked|closed)|closed period|this period is locked|on or before the lock/ },
   { id: 'sessionEnded', test: /sign in required|unauthenticated|jwt|session (has )?expired|not signed in|\b401\b/ },

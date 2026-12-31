@@ -503,7 +503,6 @@ return (<MoneyInput
                     aria-describedby={fieldErrors[`inv-item-qty-${idx}`] ? `inv-item-qty-${idx}-error` : undefined}
                     type="number"
                     step="0.01"
-                    min="0"
                     value={line.quantity}
                     onChange={event => {
                       const quantity = Number.parseFloat(event.target.value || '0');

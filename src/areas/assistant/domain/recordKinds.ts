@@ -117,6 +117,15 @@ function scheduleProblem(data: Data, isNew: boolean): string | undefined {
     if (!copy) continue;
     if (onlyLines(copy) && total(copy[own] as Lines) !== copy.amountCents) return `${name}.amountCents: the ${own} add up to ${total(copy[own] as Lines)}`;
     if (data.amountCents !== undefined && data.amountCents !== copy.amountCents) return `amountCents: ${name} says ${String(copy.amountCents)}`;
+    // APW-14: recurring invoice lines follow the same quantity rule as the invoice screen and server command.
+    if (name === 'invoiceTemplate') {
+      for (const [index, line] of ((copy.items as Array<{ quantity?: unknown }> | undefined) ?? []).entries()) {
+        if (line.quantity === undefined || line.quantity === null || line.quantity === '') continue;
+        const quantity = Number(line.quantity);
+        if (quantity === 0) return `invoiceTemplate.items.${index}.quantity: each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0.00 to the invoice`;
+        if (quantity < 0) return `invoiceTemplate.items.${index}.quantity: an invoice line cannot have a negative quantity; a negative quantity goes to a credit note`;
+      }
+    }
   }
   if (!isNew) return undefined;
   for (const type of ['invoice', 'bill', 'estimate']) if (data.type === type && !data[`${type}Template`]) return `${type}Template: what repeats is missing`;

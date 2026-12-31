@@ -1,6 +1,7 @@
 import type { Firestore } from '../../../server/db/firestore';
 import {
-  dueBeforeIssueProblem, impossibleDateProblem, missingPartyProblem, revenueAccountProblem, unknownCurrencyProblem,
+  dueBeforeIssueProblem, impossibleDateProblem, invoiceLineQuantityIssue, invoiceStatusPosts, meaningfulInvoiceLines,
+  missingPartyProblem, revenueAccountProblem, unknownCurrencyProblem,
 } from '../domain/entryInputGuards';
 import { isOpeningBalanceEquity } from '../../../lib/openingBalances';
 import { resolveAccountRole } from '../../../lib/accountUtils';
@@ -62,6 +63,23 @@ export async function invoiceInputRefusal(
     // an invoice line names the account its revenue goes to; the posting quietly moves it to Sales when that account
     // is not a sales account, so a bank account there was a sale nobody could find. The posting's own rule, said out loud.
     const rows = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>;
+    // APW-14: an ordinary invoice line needs a positive quantity. Zero adds 0.00 to the invoice; a negative quantity is
+    // a return or credit and belongs on a credit note. A draft with no lines stays allowed; posting it does not.
+    const posts = invoiceStatusPosts(data.status);
+    if (asked('lines', 'items', 'quantity') || (asked('status') && posts)) {
+      for (const row of rows) {
+        const issue = invoiceLineQuantityIssue(row.quantity);
+        if (issue === 'zero') {
+          throw new InvoiceInputRefusal('Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0.00 to the invoice', 400, 'INVALID_INPUT', { line: String(row.description || '') });
+        }
+        if (issue === 'negative') {
+          throw new InvoiceInputRefusal('An invoice line cannot have a negative quantity. A negative quantity goes to a credit note; enter a quantity greater than zero on this invoice.', 400, 'INVALID_INPUT', { line: String(row.description || '') });
+        }
+      }
+    }
+    if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents') && !meaningfulInvoiceLines(rows)) {
+      throw new InvoiceInputRefusal('Add at least one line with a description or an amount before posting this invoice, or save it as a draft.', 400, 'INVALID_INPUT');
+    }
     for (const row of asked('lines', 'items', 'revenueAccountId') ? rows : []) {
       const accountId = typeof row.accountId === 'string' ? row.accountId : '';
       if (!accountId) continue;
