@@ -68,7 +68,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/hooks/useEntityOperations.ts': 1,
   // runs only for the sample company, through the local guest transport; no network I/O
   'src/lib/commandByName.ts': 1,
-  'src/lib/db/auth.ts': 26,
+  'src/lib/db/auth.ts': 27,
   'src/lib/db/client.ts': 1,
   'src/lib/errorTracker.ts': 1,
   'src/lib/fetchWithTimeout.ts': 1,
@@ -81,7 +81,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/integrations/stripeConnectService.ts': 4,
   // LB-04: reads the charge and transfer behind a payment row; ids come from Stripe, never from a person
   'src/server/integrations/stripeInvoicePayments.ts': 2,
-  'src/server/routes/authRoutes.ts': 1,
+  'src/server/routes/authRoutes.ts': 2,
   'src/server/routes/billingRoutes.ts': 3,
   'src/server/routes/externalDataRoutes.ts': 1,
   'src/server/routes/incomingEventRoutes.ts': 1,
@@ -352,7 +352,7 @@ describe('SEC-13(l) Part 1 — All outbound-call-candidate surfaces & SSRF/egres
   });
 });
 
-describe('SEC-13(l) Part 2 — All 128 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
+describe('SEC-13(l) Part 2 — All 129 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
   /** Three helpers created in `public` in Sep 2026 and moved to `private` by 20261013030000_private_helpers.sql. */
   const MOVED_TO_PRIVATE = new Set(['public.lf_ws_role', 'public.lf_mfa_ok', 'public.lf_assert_table']);
 
@@ -440,9 +440,9 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
   return out;
 }
 
-  test('all 128 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
+  test('all 129 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
         const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
-        assert.equal(sqlSurfaces.length, 128, `Expected 128 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
+        assert.equal(sqlSurfaces.length, 129, `Expected 129 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
 
     // Guard helper sanity: semicolon boundary prevents adjacent function bleed
     const syntheticAdjacent = [

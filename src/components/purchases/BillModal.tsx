@@ -33,6 +33,7 @@ import { billLimitFor, mayDecideHeldBills } from '../../lib/billApproval';
 import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { addComment } from '../../lib/commentService';
 import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
+import { planLineTaxes } from '../../areas/tax/domain/lineTax';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { usePartyRanking } from '../../hooks/useBestFirst';
@@ -204,7 +205,19 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const taxCode = purchaseCodes.find(c => c.id === bill.taxCodeId) || null;
   const pricesIncludeTax = bill.pricesIncludeTax ?? true;
   const taxRounding = useAuthStore(s => s.getCurrentWorkspace()?.taxRounding) || 'half_up';
-  const totals = documentTotals(total, 0, taxCode, pricesIncludeTax, taxRounding);
+  const baseTotals = documentTotals(total, 0, taxCode, pricesIncludeTax, taxRounding);
+  const lineTaxPlan = planLineTaxes(splits, {
+    pricesIncludeTax, rounding: taxRounding, codes: purchaseCodes, defaultCode: taxCode,
+  });
+  const totals = lineTaxPlan ? {
+    ...baseTotals,
+    treatment: lineTaxPlan.treatment,
+    netCents: lineTaxPlan.netCents,
+    taxCents: lineTaxPlan.taxCents,
+    components: lineTaxPlan.components,
+    selfAssessedCents: lineTaxPlan.selfAssessedCents,
+    amountCents: lineTaxPlan.amountCents,
+  } : baseTotals;
   const billCurrency = bill.currency || workspaceCurrency;
   const currencyText = useArea(currencyDefaultText);
   const currencyParty = safeVendors.find(v => v.id === bill.vendorId);
@@ -324,9 +337,22 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
     setIsSubmitting(true);
     try {
+      // Calculated line tax stays in the plan, never on the line as if the user typed it. Only a
+      // real manual amount keeps taxAmountCents; every line carries the plan's net cost for posting.
+      const savedLines = lineTaxPlan ? splits.map((line, i) => {
+        const { taxAmountManual, netAmountCents: _oldNet, taxAmountCents, ...rest } = line;
+        const netAmountCents = lineTaxPlan.lines[i]?.netCents;
+        const base = { ...rest, ...(netAmountCents !== undefined ? { netAmountCents } : {}) };
+        if (taxAmountManual === true && taxAmountCents !== undefined) {
+          return { ...base, taxAmountCents, taxAmountManual: true };
+        }
+        return base;
+      }) : splits;
       await onSave({
         ...billToSave({
-          bill, saved: initialBill, lines: splits, decision, currency: billCurrency, home: workspaceCurrency, totals, taxCode, pricesIncludeTax,
+          bill, saved: initialBill, lines: savedLines, decision, currency: billCurrency, home: workspaceCurrency, totals, taxCode,
+          lineTax: lineTaxPlan ? { taxCodeId: lineTaxPlan.taxCodeId, treatment: lineTaxPlan.treatment } : undefined,
+          pricesIncludeTax,
           customFields: billCustomValues, memo, labels: useLedgerStore.getState().dimensionNodes || [],
         }),
         ...(repeat ? { recurringInterval: repeat } : {}),
@@ -506,6 +532,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               fillDefaults={defaults.fill}
               onFieldEdit={defaults.mark}
               taxCodeIds={purchaseCodes.map(code => code.id)}
+              taxCodes={purchaseCodes}
               onTaxCodeFill={taxCodeId => { if (defaults.taxAvailable()) setBill(prev => prev.taxCodeId ? prev : { ...prev, taxCodeId }); }}
               accounts={safeAccounts}
               currency={billCurrency}
@@ -540,7 +567,17 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             </div>
             <div className="space-y-2 flex flex-col justify-end pb-3">
               <label htmlFor="bill-prices-include-tax" className="flex items-center gap-2 cursor-pointer">
-                <input id="bill-prices-include-tax" type="checkbox" checked={pricesIncludeTax} onChange={e => setBill({ ...bill, pricesIncludeTax: e.target.checked })} className="w-5 h-5 rounded" />
+                <input id="bill-prices-include-tax" type="checkbox" checked={pricesIncludeTax} onChange={e => {
+                  const checked = e.target.checked;
+                  setBill({ ...bill, pricesIncludeTax: checked });
+                  setSplits(prev => prev.map(line => {
+                    // Inclusive/exclusive changes recalculate the tax; only a typed amount stays.
+                    const next: Record<string, unknown> = { ...line };
+                    delete next.netAmountCents;
+                    if (next.taxAmountManual !== true) delete next.taxAmountCents;
+                    return next as unknown as BillEditorLine;
+                  }));
+                }} className="w-5 h-5 rounded" />
                 <span className="text-sm font-bold text-[var(--text)]">{t('billModal.amountsIncludeTaxAsVendors')}</span>
               </label>
             </div>

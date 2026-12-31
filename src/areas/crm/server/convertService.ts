@@ -23,6 +23,13 @@ import type { Deal, Lead } from '../model';
 import { dealScope } from './shared';
 import { scopedDeal, workspaceOf, refuse, notFound, assertInWorkspace } from './shared';
 
+let estimateReadHookForTests: ((estimateId: string) => Promise<void> | void) | null = null;
+/** Test-only pause after an unconverted estimate is read, so a competing conversion can commit first. */
+export function setConvertEstimateReadHookForTests(hook: ((estimateId: string) => Promise<void> | void) | null): void {
+  if (process.env.NODE_ENV !== 'test') throw new Error('setConvertEstimateReadHookForTests is for tests only');
+  estimateReadHookForTests = hook;
+}
+
 export type ConvertKind = 'estimate' | 'invoice';
 export interface ConvertResult {
   dealId: string;
@@ -331,6 +338,7 @@ export async function convertDealToDocument(ctx: CommandContext, tx: Transaction
       const estData = target.data;
       const estId = target.id;
       const convertedAlready = String(estData.status || '').toLowerCase() === 'converted' || Boolean(estData.convertedInvoiceId);
+      if (!convertedAlready && estimateReadHookForTests) await estimateReadHookForTests(estId);
       const numberPlan = await planNumbersInTransaction(ctx.db, tx, ctx.workspaceId, 'invoice', 1, date);
       const number = numberPlan.numbers[0];
       const invoiceId = ctx.db.collection('invoices').doc().id;
@@ -376,17 +384,11 @@ export async function convertDealToDocument(ctx: CommandContext, tx: Transaction
         created = true;
       } else {
         const conversionInput = estimateConvertCommand.input.parse({ id: estId, ...invoiceRaw });
-        const plan = await estimateConvertCommand.prepare!(prepareCtx, conversionInput);
-        if (!plan || !('plan' in plan)) {
-          const alreadyId = String((plan as { convertedInvoiceId?: string } | undefined)?.convertedInvoiceId || '');
-          const snapshot = alreadyId ? await tx.get(ctx.db.collection('invoices').doc(alreadyId)) : undefined;
-          const already = snapshot?.data() as Record<string, unknown> | undefined;
-          if (snapshot?.exists && already && already.workspaceId === ctx.workspaceId && liveDocument(already)) {
-            await linkInvoicesToDeal(ctx, tx, deal, lead, [alreadyId], now, String(already.customerId || ''));
-            return estimateInvoiceResult(deal, { ...already, id: alreadyId }, false, String(estData.customerName || ''));
-          }
-          refuse('The estimate was already converted; open its invoice instead.', 409, 'CONFLICT');
-        }
+        // Prepare the invoice plan only. estimateConvertCommand's own prepare reads live db, and inside
+        // this transaction that can see an invoice committed after the snapshot; its handler re-reads
+        // the estimate and invoice inside the transaction, so a stale snapshot conflicts, retries, and
+        // returns the invoice the first caller made instead of refusing with 409.
+        const plan = await invoiceCreateCommand.prepare!(prepareCtx, conversionInput);
         const converted = await estimateConvertCommand.handler({ ...ctx, prepared: plan }, tx, conversionInput);
         if (converted.created) numberPlan.commit(tx);
         madeInvoiceId = String(converted.invoiceId);

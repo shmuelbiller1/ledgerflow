@@ -12,12 +12,14 @@ import type { Firestore } from '../server/db/firestore';
 import { pdfText } from './helpers/pdfText';
 import {
   FreeInvoiceSaveSchema,
+  PUBLIC_FREE_INVOICE_BUSINESS_NAME_MAX,
   PUBLIC_FREE_INVOICE_COLLECTION,
   PUBLIC_FREE_INVOICE_MAX_LINES,
   PublicFreeInvoiceError,
   buildPublicFreeInvoiceRecord,
   findPublicFreeInvoice,
   freeInvoiceFromInput,
+  publicFreeInvoiceBusiness,
   publicFreeInvoiceEmailContent,
   publicFreeInvoicePdfDocument,
   publicFreeInvoicePdfWorkspace,
@@ -190,6 +192,21 @@ describe('public free invoice: pure record and shared PDF/email contract', () =>
       due_date: '2026-11-30', days_overdue: '0', link: 'https://app.test/pdf',
     };
     assert.deepEqual(content, renderEmail(resolveTemplate('invoice'), values));
+  });
+
+  test('the sender name is one clean line with a bounded length in the PDF and email', () => {
+    const long = publicFreeInvoiceBusiness({ from: `${'A'.repeat(300)}\r\n12 Main St` });
+    assert.equal(long.name.length, PUBLIC_FREE_INVOICE_BUSINESS_NAME_MAX);
+    assert.equal(long.address, '12 Main St');
+    const dirty = publicFreeInvoiceBusiness({ from: 'Acme\u0000 Corp\u2028Billing\n1 Road' });
+    assert.equal(dirty.name, 'Acme Corp Billing');
+    assert.equal(/[\p{Cc}\p{Zl}\p{Zp}]/u.test(dirty.name), false);
+    const { record } = buildPublicFreeInvoiceRecord({ ...VALID, from: `${'Evil'.repeat(60)}\r\nBcc: victim@example.test\nStreet` });
+    const content = publicFreeInvoiceEmailContent(record, 'https://app.test/pdf');
+    assert.equal(/[\r\n]/.test(content.subject), false, 'no line break can reach the subject');
+    assert.ok(content.subject.length < 200);
+    const pdf = publicFreeInvoicePdfWorkspace(record);
+    assert.equal(pdf.name?.length, PUBLIC_FREE_INVOICE_BUSINESS_NAME_MAX);
   });
 });
 

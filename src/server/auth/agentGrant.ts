@@ -16,7 +16,7 @@
 import crypto from 'node:crypto';
 import type express from 'express';
 import { z } from 'zod';
-import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '../db/firestore';
+import { isWorkspaceMemberData, type DocumentReference, type Firestore, type Transaction } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { meetsTwoStep, type RequestUser } from './requestUser';
@@ -591,9 +591,11 @@ export async function refreshAgentGrantToken(db: Firestore, input: { grantId?: s
 export async function assertAgentGrantUsable(
   db: Firestore,
   input: { grantId: string; workspaceId: string; personId: string; tokenVersion: number; now?: number },
+  tx?: Transaction,
 ): Promise<AgentGrantRecord> {
   const now = input.now ?? Date.now();
-  const grant = (await db.collection(AGENT_GRANTS_COLLECTION).doc(input.grantId).get()).data() as AgentGrantRecord | undefined;
+  const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(input.grantId);
+  const grant = ((tx ? await tx.get(ref) : await ref.get())).data() as AgentGrantRecord | undefined;
   if (!grant) throw new AgentGrantRefused('This grant no longer exists', 401, 'AGENT_GRANT_NOT_FOUND');
   if (grant.workspaceId !== input.workspaceId || grant.personId !== input.personId) {
     throw new AgentGrantRefused('This grant belongs to another workspace or person', 401, 'AGENT_GRANT_MISMATCH');

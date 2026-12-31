@@ -14,6 +14,10 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+## 31 Dec — database updates for #2092, #2127, #2128: applied
+
+All are on the live database (the owner applied five of #2127 and #2128; the draft allowance table of #2092 was checked to exist). Do not run them again; the live history records them under newer version numbers. Nothing for you to do.
+
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 
 - [ ] **Choose how often the daily round can run.** Vercel's Hobby plan allows one cron run a day. The current safe default changes `/api/cron/round` to one run a day at 11:00 UTC (6am New York time); a workspace's daily round runs at the next daily check, so a time chosen later in the day waits for the next day's check.
@@ -583,3 +587,10 @@ This change keeps the existing approval and limit settings. These decisions are 
 - [ ] **Customer receipts.** Keep the existing amount and daily limits. Should the waiting screen explain which limit or missing information caused review?
 - [ ] **New label values.** Allow connected apps to prepare values on existing label axes, with a person reviewing them. Should any axes allow automatic recording, and which ones?
 - [ ] **Review wording.** Waiting steps say what will happen in plain words. Should the connection screen also summarize what can record without asking?
+
+## 30 Dec — Input (purchase) tax on vendor bills, including tax on each bill line (AI #3, item 7)
+
+- [ ] **Tax on each bill line when a bill mixes rates.** A bill can now carry a purchase tax code, rate or tax amount on each line; lines that name none use the bill's own tax code. **Safe default used now:** tax is never folded into the expense line when it can be claimed back; expense posts at net, input tax goes to the recoverable input-tax asset account, and the vendor is owed the gross. Tell me if you want mixed-rate lines refused instead.
+- [ ] **Past bills and posted entries.** Existing bills with one document-level tax code post exactly as before, and no past bill or entry is renumbered or re-posted. **Safe default used now:** leave past postings as they are; a bill saved again keeps its stored tax breakdown. Tell me if you want a one-time re-post of old bills.
+- [ ] **Purchase tax that is not claimable (United States sales tax).** The existing rule stays the safe default: where the books are in the United States and the bill is state/local sales tax, it remains part of the cost and is left out of input tax. Tell me if you want a different country rule.
+- [ ] **Lines plus tax that do not equal the bill total.** A total below its lines is refused by the shared input check; a higher or lower total than lines plus tax is reported by the shared total-difference warning. **Safe default used now:** refuse what cannot be explained and warn on the rest rather than silently adjusting the tax or lines. Tell me if you want every mismatch refused.

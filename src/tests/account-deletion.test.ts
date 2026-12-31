@@ -50,6 +50,8 @@ describe('Account deletion plan', () => {
 
 test('deleting an account removes its API keys and legacy admin flags', async () => {
   const db = new MemoryDb();
+  db.seed('admins/registrationSlots', { used: 5 });
+  db.seed('users/me', { uid: 'me', email: 'me@example.test' });
   db.seed('workspaces/w1', { uid: 'me', name: 'Solo', members: ['me'], roles: { me: 'owner' }, admins: { me: true } });
   db.seed('workspaces/w2', { uid: 'boss', name: 'Team', members: ['me'], roles: { me: 'viewer' }, admins: { me: true, boss: true } });
   db.seed('apiKeys/k1', { workspaceId: 'w1', uid: 'me' });
@@ -62,6 +64,7 @@ test('deleting an account removes its API keys and legacy admin flags', async ()
   assert.equal(db.read('apiKeys/k2'), undefined);
   assert.ok(db.read('apiKeys/k3'));
   assert.deepEqual(db.read('workspaces/w2')?.admins, { boss: true });
+  assert.equal(db.read('admins/registrationSlots')?.used, 4, 'deleting an account gives its registration slot back');
 });
 
 describe('Account deletion (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {

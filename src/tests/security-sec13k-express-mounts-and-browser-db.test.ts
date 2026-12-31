@@ -671,7 +671,6 @@ describe('SEC-13(k) Part 2 — All 86 browser-db-function surfaces & isolation c
     const origGetSession = sbAuth.getSession;
     const origOnAuthStateChange = sbAuth.onAuthStateChange;
     const origSetSession = sbAuth.setSession;
-    const origSignUp = sbAuth.signUp;
     const origUpdateUser = sbAuth.updateUser;
     const origSignOut = sbAuth.signOut;
     const origMfa = sbAuth.mfa;
@@ -734,7 +733,6 @@ describe('SEC-13(k) Part 2 — All 86 browser-db-function surfaces & isolation c
         password.length < 8
           ? { data: { user: null }, error: { message: 'Password too short', code: 'weak_password' } }
           : { data: { user: totpUser }, error: null };
-      sbAuth.signUp = async () => ({ data: { user: null }, error: { message: 'Signups disabled', code: 'signup_disabled' } });
       sbAuth.signOut = async () => {
         activeSession = null;
         listenerRef.cb?.('SIGNED_OUT', null);
@@ -804,6 +802,12 @@ describe('SEC-13(k) Part 2 — All 86 browser-db-function surfaces & isolation c
       await setNewPassword(auth, 'StrongEnoughPassword!1');
       assert.equal(auth.passwordRecovery, false, 'successful password update clears recovery state');
 
+      // Sign-up now goes through the server route: its refusal payload becomes the AuthError code.
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ error: 'Signups disabled', code: 'signup_disabled' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        })) as typeof fetch;
       await assert.rejects(
         () => createUserWithEmailAndPassword(auth, 'new@example.com', 'StrongEnoughPassword!1'),
         (err: unknown) => err instanceof AuthError && err.code === 'auth/signup_disabled',
@@ -818,7 +822,6 @@ describe('SEC-13(k) Part 2 — All 86 browser-db-function surfaces & isolation c
       sbAuth.getSession = origGetSession;
       sbAuth.onAuthStateChange = origOnAuthStateChange;
       sbAuth.setSession = origSetSession;
-      sbAuth.signUp = origSignUp;
       sbAuth.updateUser = origUpdateUser;
       sbAuth.signOut = origSignOut;
       sbAuth.mfa = origMfa;

@@ -694,6 +694,10 @@
       "path": "/api/v1/auth/sessions"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/auth/sign-up"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/auth/workspaces/:workspaceId/member-security"
     },
@@ -10711,7 +10715,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "createUserWithEmailAndPassword",
-      "fingerprint": "af3e2ffdf12f983fed1ab9191c0133a6334bccf806a310ad8594c882c48b6c9e",
+      "fingerprint": "b9d3f393e7ea181320456d59b33cc8713745daef9ce48653b6d49cb93cd19420",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -13495,7 +13499,7 @@
       "kind": "command",
       "operation": "document.remove",
       "source": "src/server/commands/attachments.ts",
-      "fingerprint": "8524c706d95b543825c509be18ee4ed9b52ec12ec4427c5a8f4be4e96524f551",
+      "fingerprint": "173341dfa28845dd3f771b5dc36489ef7bb24b6a42ac2ea618a10128d5b31699",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13523,7 +13527,7 @@
       "kind": "command",
       "operation": "document.save",
       "source": "src/server/commands/attachments.ts",
-      "fingerprint": "8524c706d95b543825c509be18ee4ed9b52ec12ec4427c5a8f4be4e96524f551",
+      "fingerprint": "173341dfa28845dd3f771b5dc36489ef7bb24b6a42ac2ea618a10128d5b31699",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25942,6 +25946,25 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/sign-up\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/authRoutes.ts",
+      "operation": "app.post \"/api/v1/auth/sign-up\"",
+      "fingerprint": "a46dad9dfcd1948502788c779b2930747cb02cf5a3c1f13c164ef8d7d36b2caa",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/auth/sign-up\"",
+        "middleware": [
+          "signUpLimiter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/badDebtRoutes.ts:badDebtRouter.post '/:invoiceId/write-off'#1",
       "kind": "express-route",
       "source": "src/server/routes/badDebtRoutes.ts",
@@ -29400,7 +29423,7 @@
       "kind": "express-route",
       "source": "src/server/routes/registrationStatusRoutes.ts",
       "operation": "app.get \"/api/v1/public/registration-status\"",
-      "fingerprint": "f4e046816b76ce0c3cce537ef8e71241b2db2d83571fa331b5d5a7e53cdcc608",
+      "fingerprint": "8b8a3f95ae24cd0f702ade6c6d954ce9cf88a12010bcc8e345fae51e564e2a3e",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -31335,7 +31358,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "d57bbe44ec0df13735c3220325d1c4e34e81925ed008bcd959278fbb370a3f76",
+      "fingerprint": "9330a8d1f2a0353add0d5b07ad58014a2a9ade6aafaa018bce1a2e8ce119aaee",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31347,6 +31370,7 @@
         ],
         "guardCallCandidates": [
           "(await db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get()).data",
+          "assertEvidenceLinkRole",
           "db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get",
           "deriveScopedOperationKey",
           "isWorkspaceMemberData",
@@ -32660,6 +32684,19 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "outbound-call-candidate:src/lib/db/auth.ts:fetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/db/auth.ts",
+      "operation": "fetch",
+      "fingerprint": "90f3a97e71a62d6640b471f961e0a4f2bb20ef0e26220b1529feebf5b2826c24",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "'/api/v1/auth/sign-up'",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.getUser#1",
       "kind": "outbound-call-candidate",
       "source": "src/lib/db/auth.ts",
@@ -32881,6 +32918,19 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.setSession#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/lib/db/auth.ts",
+      "operation": "getSupabase().auth.setSession",
+      "fingerprint": "58d48a209f48b1d18cdd14accc8de59b9181abb42f6ab05a40191f000e2f80ed",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "{ access_token: body.session.accessToken, refresh_token: body.session.refreshToken, }",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.signInWithOAuth#1",
       "kind": "outbound-call-candidate",
       "source": "src/lib/db/auth.ts",
@@ -32941,19 +32991,6 @@
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": null,
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.signUp#1",
-      "kind": "outbound-call-candidate",
-      "source": "src/lib/db/auth.ts",
-      "operation": "getSupabase().auth.signUp",
-      "fingerprint": "0639736de7357ae0c74b418b7773ce3d5847ca23a0b8dccebcbcba4e38ec1056",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "{ email, password, options: { emailRedirectTo: redirectTo, data: { policyAcceptance: policyAcceptanceRecord('signup') } } }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
@@ -33237,6 +33274,19 @@
       "source": "src/server/routes/authRoutes.ts",
       "operation": "safeFetch",
       "fingerprint": "91c56dbf9a8ebe41d1d049d707486aa857f63684840c1181f5af010c1b0d7e0f",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url.toString()",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/routes/authRoutes.ts:safeFetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/routes/authRoutes.ts",
+      "operation": "safeFetch",
+      "fingerprint": "3efedfc4c36829b76ce10cecee5bbd735f5bfaf5bc6a7dfd5a2ccef6c2c7d788",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "url.toString()",
@@ -36038,6 +36088,19 @@
       "source": "supabase/migrations/20261229234000_vendor_masking_safe_fields.sql",
       "operation": "private.lf_is_tax_number_field",
       "fingerprint": "1da29ecc5b93f31efc3a3dae66f9c4df453551516855be212153e93e54f7b200",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261230010000_evidence_link_guard.sql:public.lf_documents_kind_guard#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261230010000_evidence_link_guard.sql",
+      "operation": "public.lf_documents_kind_guard",
+      "fingerprint": "20f3f5c8d50a0342595ee1d0604dd5d6a39c33f71e331dfbd913ed373ce10d60",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

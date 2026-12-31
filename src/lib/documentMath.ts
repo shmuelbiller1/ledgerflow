@@ -10,6 +10,135 @@
 
 import { convertMinorUnits } from './currencyMinorUnits';
 
+export type TaxTreatment = 'standard' | 'zero_rated' | 'exempt' | 'reverse_charge' | 'out_of_scope';
+
+export interface TaxComponent {
+  name: string;
+  /** Percent, e.g. 5 or 9.975. */
+  rate: number;
+  /** Jurisdiction metadata when supplied by a rate provider (for example OpenTaxRate). */
+  level?: 'country' | 'state' | 'county' | 'city' | 'district';
+  code?: string;
+  ids?: string[];
+  /** Charged on the amount plus the parts listed before it. */
+  compound?: boolean;
+}
+
+export interface TaxCode {
+  id: string;
+  name: string;
+  treatment: TaxTreatment;
+  components: TaxComponent[];
+}
+
+export interface TaxBreakdown {
+  treatment: TaxTreatment;
+  netCents: number;
+  /** Tax charged on the document (0 for zero-rated, exempt, reverse charge, out of scope). */
+  taxCents: number;
+  components: Array<TaxComponent & { taxCents: number }>;
+  /** Reverse charge only: the tax the buyer must account for (due and reclaimable). */
+  selfAssessedCents: number;
+}
+
+/**
+ * Y-35: how a tax amount is rounded to whole cents, set per workspace (Settings). `half_up` is the
+ * default and what every document saved before this setting used; `half_even` (banker's rounding)
+ * sends exact halves to the even cent; `down` drops the fraction (some authorities allow it).
+ * Only the tax on a document is rounded this way; line amounts and money conversion are unchanged.
+ */
+export type TaxRounding = 'half_up' | 'half_even' | 'down';
+
+// a product like 1005 × 10 / 100 can land a hair off its exact value in floating point
+const EPSILON = 1e-7;
+
+/** A non-negative amount of cents (with a fraction) rounded to whole cents by the policy. */
+export function roundTaxCents(cents: number, mode: TaxRounding = 'half_up'): number {
+  if (!Number.isFinite(cents)) return 0;
+  if (cents < 0) return -roundTaxCents(-cents, mode);
+  const whole = Math.floor(cents + EPSILON);
+  const fraction = cents - whole;
+  if (mode === 'down') return whole;
+  if (mode === 'half_even' && Math.abs(fraction - 0.5) < EPSILON) return whole % 2 === 0 ? whole : whole + 1;
+  return fraction >= 0.5 - EPSILON ? whole + 1 : whole;
+}
+
+function componentTaxes(baseCents: number, components: TaxComponent[], mode: TaxRounding = 'half_up'): number[] {
+  let running = 0;
+  return components.map(c => {
+    const onAmount = c.compound ? baseCents + running : baseCents;
+    const tax = roundTaxCents((onAmount * c.rate) / 100, mode);
+    running += tax;
+    return tax;
+  });
+}
+
+/** Tax per 1 of net amount, exactly (compound parts included), e.g. 0.05 + 0.09975 × 1.05. */
+export function effectiveRate(components: TaxComponent[]): number {
+  let running = 0;
+  for (const c of components) running += ((c.compound ? 1 + running : 1) * c.rate) / 100;
+  return running;
+}
+
+/** The tax on an amount (net, or gross when `inclusive`) under a tax code. */
+export function computeTax(amountCents: number, code: TaxCode | null | undefined, inclusive = false, rounding: TaxRounding = 'half_up'): TaxBreakdown {
+  const amount = Math.max(0, Math.round(amountCents || 0));
+  const treatment = code?.treatment || 'out_of_scope';
+  const components = code?.components?.filter(c => Number.isFinite(c.rate) && c.rate > 0) || [];
+  const none: TaxBreakdown = { treatment, netCents: amount, taxCents: 0, components: [], selfAssessedCents: 0 };
+  if (!code || components.length === 0 || treatment === 'zero_rated' || treatment === 'exempt' || treatment === 'out_of_scope') return none;
+
+  if (treatment === 'reverse_charge') {
+    const taxes = componentTaxes(amount, components, rounding);
+    return { ...none, selfAssessedCents: taxes.reduce((s, t) => s + t, 0), components: components.map((c, i) => ({ ...c, taxCents: taxes[i] })) };
+  }
+
+  let net = amount;
+  let taxes: number[];
+  if (inclusive) {
+    const rate = effectiveRate(components);
+    // half up keeps the long-standing calculation (net rounded, tax the rest); another policy rounds
+    // the included tax itself, so 'down' on 19.99 at 10% gives 1.81 (of 1.8172…), and the net is the rest
+    net = rounding === 'half_up' ? netFromGross(amount, rate) : amount - roundTaxCents(includedTaxExact(amount, rate), rounding);
+    // the net is what is left of the gross after tax, so the policy rounds the net's tax parts
+    taxes = componentTaxes(net, components, rounding);
+    // the parts must add up to the gross amount exactly: a rounding cent more goes on the last part;
+    // cents less come off the parts from the last one back, never taking a part below zero
+    let residual = amount - net - taxes.reduce((s, t) => s + t, 0);
+    if (residual > 0) taxes[taxes.length - 1] += residual;
+    for (let i = taxes.length - 1; residual < 0 && i >= 0; i--) {
+      const take = Math.min(taxes[i], -residual);
+      taxes[i] -= take;
+      residual += take;
+    }
+  } else {
+    taxes = componentTaxes(net, components, rounding);
+  }
+  return {
+    treatment, netCents: net, taxCents: taxes.reduce((s, t) => s + t, 0), selfAssessedCents: 0,
+    components: components.map((c, i) => ({ ...c, taxCents: taxes[i] })),
+  };
+}
+
+/** The workspace's saved tax rates as tax codes (a rate without parts is one part at its rate). */
+export function taxCodeFromRate(rate: { id: string; name: string; rate?: number; treatment?: TaxTreatment; components?: TaxComponent[] }): TaxCode {
+  // Only the single legacy `rate` may be a fraction (0.2 = 20%). Components are always saved as
+  // percentages (TaxManager), so a 0.5% component must stay 0.5, not become 50 (AI #4, D-11).
+  const percent = (r: number) => (r > 0 && r <= 1 ? r * 100 : r);
+  const components = rate.components?.length
+    ? rate.components.map(c => ({ ...c, rate: Number(c.rate) || 0 }))
+    : [{ name: rate.name, rate: percent(Number(rate.rate) || 0) }];
+  return { id: rate.id, name: rate.name, treatment: rate.treatment || 'standard', components };
+}
+
+export interface DocumentTaxLineInput {
+  amountCents?: number;
+  taxAmountCents?: number;
+  taxRate?: number;
+  taxCodeId?: string;
+  taxTreatment?: string;
+}
+
 export interface DocumentTaxInput {
   amountCents?: number;
   taxAmountCents?: number;
@@ -21,6 +150,9 @@ export interface DocumentTaxInput {
   pricesIncludeTax?: boolean;
   discountCents?: number;
   retainageCents?: number;
+  /** A bill's splits or an invoice's items: a line may carry its own tax (lineTax.ts). */
+  items?: unknown;
+  splits?: unknown;
   /**
    * 2 = saved by the tax-code forms (src/areas/tax/domain/taxCodes.ts documentTotals): `amountCents` is the
    * total owed (after the discount, tax included) and `taxAmountCents` the tax, both explicit.
@@ -43,6 +175,33 @@ export function normalizeTaxRate(taxRate?: number): number {
  * Computes exact tax in integer cents for an invoice or bill.
  * Handles explicit overrides, tax-inclusive gross amounts, and tax-exclusive net amounts.
  */
+/** Tax on lines that carry their own tax fields, or null when no line does (the document-level rules below apply). */
+function lineTaxSum(doc: DocumentTaxInput): number | null {
+  const splits = Array.isArray(doc.splits) ? doc.splits as DocumentTaxLineInput[] : null;
+  const items = Array.isArray(doc.items) ? doc.items as DocumentTaxLineInput[] : null;
+  const lines = splits && splits.length ? splits : items && items.length ? items : null;
+  const ownTaxField = (line: DocumentTaxLineInput, field: keyof DocumentTaxLineInput) => Object.hasOwn(line, field) && line[field] !== undefined;
+  if (!lines || !lines.some(line => line && (ownTaxField(line, 'taxRate') || ownTaxField(line, 'taxAmountCents')
+    || ownTaxField(line, 'taxCodeId') || ownTaxField(line, 'taxTreatment')))) return null;
+  const inclusive = doc.pricesIncludeTax ?? doc.taxInclusive ?? false;
+  let sum = 0;
+  for (const line of lines) {
+    if (!line) continue;
+    if (line.taxAmountCents !== undefined && line.taxAmountCents !== null && !Number.isNaN(line.taxAmountCents)) {
+      sum += Math.max(0, Math.round(line.taxAmountCents));
+      continue;
+    }
+    const treatment = line.taxTreatment;
+    if (treatment === 'zero_rated' || treatment === 'exempt' || treatment === 'out_of_scope' || treatment === 'reverse_charge') continue;
+    const rate = normalizeTaxRate(line.taxRate);
+    if (rate === 0) continue;
+    const amount = Math.max(0, Math.round(line.amountCents || 0));
+    if (amount === 0) continue;
+    sum += inclusive ? Math.max(0, Math.round(amount - amount / (1 + rate))) : Math.max(0, Math.round(amount * rate));
+  }
+  return sum;
+}
+
 export function calculateDocumentTax(doc: DocumentTaxInput): number {
   if (doc.taxAmountCents !== undefined && doc.taxAmountCents !== null && !Number.isNaN(doc.taxAmountCents)) {
     return Math.max(0, Math.round(doc.taxAmountCents));
@@ -53,6 +212,9 @@ export function calculateDocumentTax(doc: DocumentTaxInput): number {
   if (doc.salesTaxCents !== undefined && doc.salesTaxCents !== null && !Number.isNaN(doc.salesTaxCents)) {
     return Math.max(0, Math.round(doc.salesTaxCents));
   }
+
+  const fromLines = lineTaxSum(doc);
+  if (fromLines !== null) return fromLines;
 
   const rate = normalizeTaxRate(doc.taxRate);
   if (rate === 0) return 0;

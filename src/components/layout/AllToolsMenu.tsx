@@ -65,8 +65,10 @@ function ToolTopicSection({ topic, tabs, open, onOpenChange, activeTab, onSelect
   activeTab?: string; onSelect: (id: string) => void; reorder: DragReorder; language: string;
 }) {
   const Icon = TOPIC_ICONS[topic.id];
+  const label = topicLabel(topic.id, language);
   return <ExpandableSection
-    title={<span className="flex min-w-0 items-center gap-2.5"><Icon aria-hidden="true" size={18} className="shrink-0 text-[var(--muted)]" /><span className="min-w-0 break-words leading-snug">{topicLabel(topic.id, language)}</span></span>}
+    title={<span className="flex min-w-0 items-center gap-2.5"><Icon aria-hidden="true" size={18} className="shrink-0 text-[var(--muted)]" /><span className="min-w-0 break-words leading-snug">{label}</span></span>}
+    summaryTitle={label}
     open={open} onOpenChange={onOpenChange}
     className={cn('overflow-hidden', open ? 'border-[var(--line)] bg-[var(--surface)] shadow-sm' : 'border-transparent bg-transparent')}
     summaryClassName={cn('px-3', open && 'rounded-b-none')}

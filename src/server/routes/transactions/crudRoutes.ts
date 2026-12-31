@@ -10,13 +10,14 @@ import { TransactionSchema } from '../../../schemas';
 import type { Transaction, TransactionLine } from '../../../types';
 import { getDb, isWorkspaceMemberData } from '../../db/firestore';
 import type { DocumentData } from '../../db/firestore';
-import { getAbsoluteTotal } from '../../../lib/txFilters';
+import { getAbsoluteTotal, isPostable } from '../../../lib/txFilters';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../../utils/commandExecutor';
 import { executeLegacyCommand } from '../../../areas/accounting/server/legacyCommand';
 import { journalDeleteCommand, journalEditCommand } from '../../commands/journalEdit';
 import type { CommandExecutionOutcome } from '../../commands/types';
 import { deriveScopedOperationKey, extractCanonicalOperationId } from '../../utils/idempotency';
 import { requirePlanCapacity } from '../../middleware/planCapacity';
+import { roleInWorkspace } from '../../middleware/requireLedgerWriter';
 import { requireOpenPeriod } from '../../middleware/periodLock';
 import { writeServerAuditLog } from '../../services/auditLogService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../../lib/periodLock';
@@ -51,6 +52,22 @@ function assertStillOpen(ws: DocumentData | undefined, user: { uid: string; admi
     const lock = date ? postingLock(date, ws, user.uid, worlds) : null;
     if (lock) throw new HttpError(lockMessage(date, lock), 400);
   }
+}
+
+/** Evidence links are an owner/accountant act, checked before prepare and again inside the save. */
+function assertEvidenceLinkRole(ws: DocumentData | undefined, user: { uid: string; admin?: boolean }): void {
+  const role = roleInWorkspace(ws, user.uid);
+  if (!user.admin && role !== 'owner' && role !== 'accountant') {
+    throw Object.assign(new HttpError('Only an owner or accountant can link accounting evidence to a journal entry.', 403), { code: 'ROLE_REQUIRED' });
+  }
+}
+
+type BeforeEvidenceLinkSave = (workspaceId: string, uid: string) => Promise<void> | void;
+let beforeEvidenceLinkSaveForTests: BeforeEvidenceLinkSave | null = null;
+/** Test-only pause between prepare and the save, to prove the role is read again inside the transaction. */
+export function setBeforeEvidenceLinkSaveForTests(hook: BeforeEvidenceLinkSave | null): void {
+  if (process.env.NODE_ENV !== 'test') throw new Error('setBeforeEvidenceLinkSaveForTests is for tests only');
+  beforeEvidenceLinkSaveForTests = hook;
 }
 
 /** Read, create, edit and delete one entry. Part of /api/v1/transactions (F-06), registered in the original order. */
@@ -138,6 +155,8 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
 
   transactionRouter.post('/', requirePlanCapacity('transactions'), requireOpenPeriod('transactions'), enforceDoubleEntrySafety, async (req, res) => {
     const { transaction } = req.body || {};
+    const rawDocumentId = req.body?.documentId;
+    const evidenceDocumentId = typeof rawDocumentId === 'string' && rawDocumentId.trim() ? rawDocumentId.trim() : undefined;
     const workspaceId = transaction?.workspaceId || req.body?.workspaceId;
     if (!workspaceId) {
       return res.status(400).json({ status: 'error', message: 'Workspace ID is required' });
@@ -172,6 +191,10 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection("transactions").doc().id } as Transaction;
       const wsData = (await db.collection('workspaces').doc(transactionToSave.workspaceId).get()).data();
       if (!isWorkspaceMemberData(wsData, user, transactionToSave.workspaceId)) throw new HttpError('Not a member', 403);
+      if (evidenceDocumentId) {
+        if (evidenceDocumentId.includes('/') || evidenceDocumentId.includes('\0')) throw new HttpError('Invalid documentId', 400);
+        assertEvidenceLinkRole(wsData, user);
+      }
       validatedTx = await TransactionValidator.validateAndPrepare(transactionToSave, { workspaceId: transactionToSave.workspaceId, user: { uid: user.uid, admin: user.admin }, wsData });
       // Z-12: a required label whose rule refuses
       const missing = refusedLabels(validatedTx, wsData?.dimensions);
@@ -185,6 +208,9 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       if (status >= 500) { console.error('[TRANSACTION_CREATE] prepare failed:', err); return res.status(status).json({ status: 'error', message: 'An internal server error occurred.' }); }
       return res.status(status).json({ status: 'error', message: errorMessage(err), details: (err as { details?: unknown }).details });
     }
+    if (evidenceDocumentId && beforeEvidenceLinkSaveForTests) {
+      await beforeEvidenceLinkSaveForTests(validatedTx.workspaceId, user.uid);
+    }
     let budgetWarnings: BudgetWarning[] = [];
     return executeLegacyCommand(req, res, workspaceId, 'TRANSACTION_CREATE', async (_ctx, t) => {
       // the budget control as the workspace has it at commit (warn by default, 409 when it blocks)
@@ -192,6 +218,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       // audit F3 (5 Nov): membership and the closed period as the workspace has them now, inside the save; the
       // entry was prepared against an earlier read, and the month may have been closed in between
       assertStillOpen(wsNow, user, [validatedTx.date], [validatedTx]);
+      if (evidenceDocumentId) assertEvidenceLinkRole(wsNow, user);
       const freshWarnings = await budgetWarningsFor(db, validatedTx.workspaceId, wsNow, [validatedTx], t);
       try { budgetWarnings = enforceBudgetControl(wsNow, freshWarnings); } catch (err) {
         if (err instanceof BudgetBlocked) throw new HttpError(err.message, 409);
@@ -204,6 +231,24 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         throw new HttpError('Duplicate request processing: Transaction ID already exists', 409);
       }
       await refuseEntryFromBilledFile(db, t, { ...validatedTx });
+      let clearDeleteAfter = false;
+      if (evidenceDocumentId) {
+        const rawReversal = (transaction as Record<string, unknown> | undefined)?.reversalEventId;
+        if (rawReversal || validatedTx.reversalEventId || validatedTx.type === 'reversal'
+          || validatedTx.metadata?.isReversal === true || !isPostable(validatedTx)) {
+          throw Object.assign(new HttpError('That journal entry is not posted in these books.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
+        }
+        const docSnap = await t.get(db.collection('documents').doc(evidenceDocumentId));
+        const docData = docSnap.data() as Record<string, unknown> | undefined;
+        if (!docSnap.exists || docData?.workspaceId !== validatedTx.workspaceId) {
+          throw Object.assign(new HttpError('That document is not in this workspace.', 409), { code: 'LINK_TARGET_NOT_FOUND' });
+        }
+        if ((docData.kind !== undefined && docData.kind !== null && docData.kind !== '')
+          || (typeof docData.linkedTransactionId === 'string' && docData.linkedTransactionId && docData.linkedTransactionId !== validatedTx.id)) {
+          throw Object.assign(new HttpError('That document cannot be linked to this journal entry.', 409), { code: 'CONFLICT' });
+        }
+        clearDeleteAfter = docData.deleteAfter != null;
+      }
 
       // QT1: a gated journal create stamps the entry, so the API quota counts what it saved
       ledgerCreate(t, txRef, asManualJournal({
@@ -211,6 +256,22 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp()
       }));
+      if (evidenceDocumentId) {
+        t.update(db.collection('documents').doc(evidenceDocumentId), {
+          linkedTransactionId: validatedTx.id,
+          ...(clearDeleteAfter ? { deleteAfter: null } : {}),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        await writeServerAuditLog({
+          workspaceId: validatedTx.workspaceId,
+          uid: user.uid,
+          email: user.email,
+          action: 'DOCUMENT_LINKED',
+          entityType: 'documents',
+          entityId: evidenceDocumentId,
+          details: { transactionId: validatedTx.id, description: `Linked document ${evidenceDocumentId} to journal entry ${validatedTx.id}` },
+        }, { db, tx: t });
+      }
       await writeServerAuditLog({
         workspaceId: validatedTx.workspaceId,
         uid: user.uid,
