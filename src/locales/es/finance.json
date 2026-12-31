@@ -106,6 +106,8 @@
   "creditNotesView.chooseVendor": "-- Elige un proveedor --",
   "creditNotesView.costAccountOptional": "Cuenta de coste que rebaja (opcional)",
   "creditNotesView.creditedBillOptional": "Factura de proveedor rectificada (opcional)",
+  "creditNotesView.creditedLine": "Línea de factura a acreditar",
+  "creditNotesView.chooseCreditedLine": "Elige una línea si las cuentas o etiquetas son distintas",
   "creditNotesView.creditNote": "factura rectificativa",
   "creditNotesView.creditNote2": "Factura rectificativa {number}",
   "creditNotesView.creditNoteIssued": "Factura rectificativa {number} emitida",

@@ -20,6 +20,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { makeChartAccount, makeCustomer, makeVendor } from './fixtures';
 import type { Bill, Invoice, Workspace } from '../types';
 import { setComponentWorkspace } from './helpers/componentFixtures';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 
 describe('contact helpers', () => {
   test('tags: trimmed, no empties or repeats in any case', () => {
@@ -44,7 +45,10 @@ describe('contact helpers', () => {
 });
 
 describe('contact form', () => {
-  beforeEach(() => useAuthStore.setState({ currentWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'W', currency: 'USD' } as Workspace] }));
+  beforeEach(() => {
+    useAuthStore.setState({ currentWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'W', currency: 'USD' } as Workspace] });
+    useDataNeedsStore.setState({ loaded: { customers: true, vendors: true }, failed: {} });
+  });
   afterEach(() => cleanup());
 
   test('a new customer with a currency, tags and a person to contact', () => {

@@ -7,6 +7,9 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { isCashAccount } from '../../../lib/txFilters';
 import { RelatedRecordEditButton } from '../../../components/common/RelatedRecordEditButton';
 import { reconcileCreateDefaults, type ReconcileCreateChoice } from '../domain/bankRules';
+import { bankFeeOfferHandled, bankFeeOfferKey, looksLikeBankFee, markBankFeeOfferHandled } from '../domain/bankFeeOffer';
+import { useAuthStore } from '../../../stores/useAuthStore';
+import { BankFeeOffer } from './BankFeeOffer';
 import { reconcileWords } from '../../../locales/areas/reconcile';
 import { useArea } from '../../../locales/useArea';
 
@@ -21,6 +24,7 @@ export function CreateFromBankLine({ line, accounts, onCreate }: {
   onCreate: (choice: ReconcileCreateChoice) => Promise<void> | void;
 }) {
   const words = useArea(reconcileWords);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   useLedgerCollections('customers', 'vendors');
   const customers = useLedgerStore(s => s.customers);
   const vendors = useLedgerStore(s => s.vendors);
@@ -29,6 +33,14 @@ export function CreateFromBankLine({ line, accounts, onCreate }: {
   const [contact, setContact] = useState(defaults.contactId ? `${defaults.contactKind || ''}:${defaults.contactId}` : '');
   const [labels, setLabels] = useState((defaults.tags || []).join(', '));
   const [busy, setBusy] = useState(false);
+  const offerKey = bankFeeOfferKey(workspaceId, line.description || '');
+  const [offerHandled, setOfferHandled] = useState(() => bankFeeOfferHandled(offerKey));
+  const showFeeOffer = looksLikeBankFee(line) && !offerHandled;
+  const finishFeeOffer = (chosenAccountId?: string) => {
+    markBankFeeOfferHandled(offerKey);
+    if (chosenAccountId) setAccountId(chosenAccountId);
+    setOfferHandled(true);
+  };
   const choices = accounts.filter(a => !isCashAccount(a) && !a.archived && a.isActive !== false);
   const contacts = [
     ...(customers || []).map(c => ({ key: `customer:${c.id}`, id: c.id, kind: 'customer' as const, name: c.name || c.id })),
@@ -61,6 +73,7 @@ export function CreateFromBankLine({ line, accounts, onCreate }: {
   return (
     <div className="flex flex-col gap-2 w-full" aria-label={words('createFromBankLine.createEntryFromBankLine')} role="group">
       {suggested && <p className="text-xs text-[var(--pos)]">{words('createFromBankLine.suggestedYourBankRulesCheck')}</p>}
+      {showFeeOffer && <BankFeeOffer line={line} accounts={accounts} onDone={finishFeeOffer} />}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <label className="text-xs text-[var(--faint)] flex flex-col gap-1">{words('createFromBankLine.account')}
           <select className={['input-field', field].filter(Boolean).join(' ')} value={accountId} onChange={e => setAccountId(e.target.value)}>

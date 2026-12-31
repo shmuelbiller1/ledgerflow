@@ -52,6 +52,12 @@ export interface ReconcileInput {
 
 export const RECONCILE_MAX_OPERATIONS = 250;
 
+/** Entries shown with the matched one (a posting and its reversal) that the same match reconciled. */
+function companionIdsOf(line: DocumentData | undefined): string[] {
+  const raw = line?.matchedCompanionTransactionIds;
+  return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string' && Boolean(id)) : [];
+}
+
 type FirebaseTx = Parameters<Parameters<Firestore['runTransaction']>[0]>[0];
 
 /**
@@ -238,7 +244,9 @@ export async function reconcileInTransaction(
   // finished statement still has it.
   const released = operations.flatMap(op => {
     const line = releasingBankLineIds.has(op.id) && op.data?.matchedTransactionId === null ? bankLineSnaps.get(op.id)?.data?.() : undefined;
-    return line?.workspaceId === workspaceId && line.status === 'matched' && typeof line.matchedTransactionId === 'string' ? [line.matchedTransactionId] : [];
+    return line?.workspaceId === workspaceId && line.status === 'matched' && typeof line.matchedTransactionId === 'string'
+      ? [line.matchedTransactionId, ...companionIdsOf(line)]
+      : [];
   });
   const stillHeld = await onAnyStatement(db, t, workspaceId, released);
   for (const [entryId, owners] of await readMovementOwners(db, t, workspaceId, released)) {
@@ -446,7 +454,8 @@ export async function reconcileInTransaction(
           const releasesMatch = oldStatus === 'reconciled' && newStatus === 'completed' && operations.some(candidate => {
             if (candidate.type !== 'updateBankLine' || candidate.data?.status !== 'pending' || candidate.data?.matchedTransactionId !== null) return false;
             const line = bankLineSnaps.get(candidate.id)?.data();
-            return line?.workspaceId === workspaceId && line.status === 'matched' && line.matchedTransactionId === op.id;
+            return line?.workspaceId === workspaceId && line.status === 'matched'
+              && (line.matchedTransactionId === op.id || companionIdsOf(line).includes(op.id));
           });
           if (!allowed.includes(newStatus) && !matchingLine && !releasesMatch) {
             throw new ReconcileError(409, `Reconciliation cannot change status from '${oldStatus}' to '${newStatus}'; use journal.edit for other status changes`);

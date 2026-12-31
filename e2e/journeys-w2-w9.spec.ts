@@ -445,6 +445,9 @@ test('F-45 W9 browser: close September 2026, a late posting is refused, reopen w
   const closeBtn = page.getByRole('button', { name: 'Close September 2026', exact: true });
   await expect(closeBtn).toBeEnabled();
   await closeBtn.click();
+  const confirmClose = page.getByRole('button', { name: 'Close September 2026 and lock', exact: true });
+  await expect(confirmClose).toBeVisible();
+  await confirmClose.click();
 
   const closeCall = requests.find(r => /\/periods\/2026-09\/close$/.test(r.url));
   expect(closeCall?.method).toBe('POST');

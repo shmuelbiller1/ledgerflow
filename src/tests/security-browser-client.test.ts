@@ -31,6 +31,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/components/intelligence/Copilot.tsx', // per-person "chats notice seen" UI flag only; no chat text, secrets or identifiers beyond key scope
   'src/components/Dashboard.tsx', // dashboard widget/layout preference keys
   'src/areas/work/ui/TimeTimer.tsx', // timer state
+  'src/areas/banking/domain/bankFeeOffer.ts', // device-local handled flag for the bank-fee offer per workspace and fee description; UI state only, no amounts or secrets
   'src/areas/connect-ai/ui/connectAi.ts', // dismissal flag for the Connect your AI reminder (UI preference only)
   'src/components/collaboration/TimeView.tsx', // pending-invoice draft state
   'src/components/common/DocumentMoreOptions.tsx', // per-person menu option visibility

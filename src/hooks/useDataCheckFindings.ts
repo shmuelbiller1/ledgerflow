@@ -20,6 +20,7 @@ const READS = ['transactions', 'accounts', 'bankLines', 'bills', 'creditNotes', 
 export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boolean; failed: boolean; partial: boolean } {
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
   const recurring = useLedgerStore(s => s.recurring);
@@ -45,9 +46,9 @@ export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boo
     customers: customers || [], vendors: vendors || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [],
     books: workspace,
     workspaceCountry: workspace.taxProfiles?.books?.place?.country,
-    today: getLocalDateISO(), baseCurrency: workspace.currency || storeCurrency || openBooksCurrency(), dimensions: workspace.dimensions,
+    today: getLocalDateISO(), baseCurrency: workspace.currency || storeCurrency || openBooksCurrency(), dimensions: workspace.dimensions, dimensionNodes,
     // EG-10: the browser reads the newest records only; totals over a cut collection are not compared
     truncated,
-  })), [workspace, storeCurrency, truncated, transactions, accounts, invoices, bills, recurring, inventory, bankLines, payments, customers, vendors, creditNotes, vendorCredits]);
+  })), [workspace, storeCurrency, truncated, dimensionNodes, transactions, accounts, invoices, bills, recurring, inventory, bankLines, payments, customers, vendors, creditNotes, vendorCredits]);
   return { findings, loading, failed, partial: truncated.some(key => (READS as readonly string[]).includes(key)) };
 }

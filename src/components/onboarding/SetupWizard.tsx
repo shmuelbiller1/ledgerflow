@@ -4,7 +4,9 @@ import { toast } from 'sonner';
 import { CheckCircle2, Copy } from 'lucide-react';
 import { copyWithFeedback } from '../../lib/clipboard';
 import { connectAppWords } from '../../locales/areas/connect-app';
+import { recordingAloneWords } from '../../locales/areas/recording-alone';
 import { useArea } from '../../locales/useArea';
+import FloRecordingSetting from '../platform/settings/FloRecordingSetting';
 import { defaultAssistantAddress, recordConnectAiSeen, recordConnectAiStage } from '../../areas/connect-ai/ui/connectAi';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -15,15 +17,17 @@ import { deriveDimensionAxisId, registerDimensionNodeInline } from '../../lib/di
 import { describeError } from '../../lib/errorRemedies';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { modulesForBusiness } from '../../lib/modules';
-import { monthNames, setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
+import { monthNames, businessPresetName, setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
 import { directionOf, useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { LABEL_CHOICES, addMissingLabels, presetForBusiness, suggestedLabels } from '../../lib/businessPresets';
 import { businessKinds } from '../../lib/businessKinds';
+import { proposeBusinessKinds } from '../../areas/setup/domain/businessKindProposal';
 import { withLabelRole } from '../../lib/labelRoles';
 import type { DimensionDefinition } from '../../types';
+import type { PartnerGrantPublic } from '../../lib/agentPartnerContract';
 import { BusinessKindsField, ChartTemplatesField, LabelChoicesField } from './SetupChoices';
 import SetupWithFlo from './SetupWithFlo';
-import { labelChoices, namesOf, type ChosenLabel } from './setupLabels';
+import { labelChoices, namesFromNodes, namesOf, type ChosenLabel } from './setupLabels';
 import { WORLD_CURRENCIES, openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
@@ -63,10 +67,12 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   const language = useUiLanguage();
   const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
   const connectT = useArea(connectAppWords);
+  const recordingT = useArea(recordingAloneWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const userId = useAuthStore(s => s.user?.uid ?? null);
   const role = useCurrentRole();
   const accounts = useLedgerStore(s => s.accounts);
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
@@ -79,6 +85,8 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   const [timezone, setTimezone] = useState(workspace?.timezone || deviceZone);
   const [fiscalStart, setFiscalStart] = useState(workspace?.fiscalYearStartMonth || 1);
   const [kinds, setKinds] = useState<string[]>(() => businessKinds(workspace).filter(id => presetForBusiness(id)));
+  const [about, setAbout] = useState('');
+  const proposedKinds = useMemo(() => proposeBusinessKinds(about), [about]);
   const [templates, setTemplates] = useState<string[]>(() => accounts.length ? [] : kinds);
   // what the person ticked, typed or added themselves; everything else follows the kinds of business
   const [ticked, setTicked] = useState<Record<string, boolean>>({});
@@ -87,6 +95,7 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   const [ownLabels, setOwnLabels] = useState<DimensionDefinition[]>([]);
   const [showAiSteps, setShowAiSteps] = useState(false);
   const [assistantAddress, setAssistantAddress] = useState(defaultAssistantAddress);
+  const [aiConnection, setAiConnection] = useState<'idle' | 'checking' | 'none' | 'failed'>('idle');
 
   useEffect(() => {
     if (step === 2 && workspace?.id) void recordConnectAiSeen(workspace.id, userId);
@@ -99,7 +108,7 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   const chosen: ChosenLabel[] = offered.filter(d => ticked[d.id] ?? suggested.some(s => s.id === d.id)).map(d => {
     const role = suggested.find(s => s.id === d.id)?.role || d.role || 'informational';
     const wanted = d.id in ownBalance ? (ownBalance[d.id] ? 'self-balancing' : 'informational') : role;
-    return { label: withLabelRole([d], d.id, wanted)[0], names: names[d.id] || '' };
+    return { label: withLabelRole([d], d.id, wanted)[0], names: names[d.id] ?? namesFromNodes(dimensionNodes, d.id) };
   });
   if (!workspace) return null;
   if (reviewUnavailable) {
@@ -218,8 +227,28 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
     setStep(3);
   });
 
+  const continueFromAi = () => run(async () => {
+    // move on at once, then come back here with the reason when the server finds no active connection
+    setStep(3);
+    setAiConnection('checking');
+    try {
+      const body = await runCommand<{ grants?: PartnerGrantPublic[] }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/connected-apps` });
+      const connected = (Array.isArray(body.grants) ? body.grants : []).some(grant => grant.status === 'active');
+      if (!connected) {
+        setAiConnection('none');
+        setStep(2);
+        return;
+      }
+      setAiConnection('idle');
+    } catch {
+      setAiConnection('failed');
+      setStep(2);
+    }
+  });
+
   const openAiSteps = () => {
     setShowAiSteps(true);
+    setAiConnection('idle');
     if (role !== 'owner') return;
     void runCommand<{ assistantAddress?: string }>({ path: `/api/v1/workspaces/${workspace.id}/connected-apps` })
       .then(body => { if (body.assistantAddress) setAssistantAddress(body.assistantAddress); })
@@ -259,7 +288,20 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
             <SetupWithFlo workspaceId={workspace.id} currency={currency} hasAccounts={accounts.length > 0} language={language} onStarted={onStarted}
               onSaved={async () => { await call('setup-complete'); setStep(2); }} />
             <h2 id="setup-business" className="text-lg font-semibold">{t('setup.business.heading')}</h2>
+            <div className="space-y-1">
+              <label htmlFor="setup-about" className="micro-label">{t('setup.business.about')}</label>
+              <textarea id="setup-about" rows={2} maxLength={500} dir="auto" className={`input-field ${field}`} placeholder={t('setup.business.about.hint')}
+                value={about} onChange={e => setAbout(e.target.value)} />
+            </div>
             <BusinessKindsField kinds={kinds} onToggle={toggleKind} language={language} />
+            {proposedKinds.length > 0 && proposedKinds.join() !== kinds.join() && (
+              <div className="rounded-lg border border-[var(--line)] bg-[var(--ink)] p-3 text-sm flex flex-wrap items-center gap-3">
+                <p className="flex-1 min-w-[12rem]">
+                  {setupTextWith('setup.business.proposal', language, { kinds: proposedKinds.map(id => businessPresetName(id, presetForBusiness(id)?.name || id, language)).join(', ') })}
+                </p>
+                <button type="button" className="btn-tonal min-h-11" onClick={() => { setKinds(proposedKinds); setTemplates(proposedKinds); }}>{t('setup.business.useProposal')}</button>
+              </div>
+            )}
             {/* EU-A4: people moving from another package start with their own books, not a blank set */}
             <div className="rounded-lg border border-[var(--line)] bg-[var(--ink)] p-3 text-sm flex flex-wrap items-center gap-3" data-testid="setup-coming-from">
               <span className="flex-1 min-w-[12rem]">{t('setup.comingFrom')}</span>
@@ -348,11 +390,20 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
                   </button>
                 </div>
                 <p className="text-xs text-[var(--muted)]">{t('setup.connectAi.onTheDay')}</p>
+                {aiConnection !== 'idle' && (
+                  <p role="status" className="text-sm">{t(aiConnection === 'checking' ? 'setup.connectAi.checking' : aiConnection === 'none' ? 'setup.connectAi.notConnected' : 'setup.connectAi.checkFailed')}</p>
+                )}
                 <div className="flex justify-between">
-                  <button type="button" className="btn-tonal min-h-11" onClick={() => setShowAiSteps(false)}>{t('setup.back')}</button>
-                  <button type="button" className="btn-tonal min-h-11" onClick={() => setStep(3)}>{t('setup.connectAi.continue')}</button>
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => { setAiConnection('idle'); setShowAiSteps(false); }} disabled={busy} aria-busy={false}>{t('setup.back')}</button>
+                  <button type="button" className="btn-tonal min-h-11" onClick={continueFromAi} disabled={busy} aria-busy={busy || undefined}>{busy ? t('setup.connectAi.checking') : t('setup.connectAi.continue')}</button>
                 </div>
               </>
+            )}
+            {role === 'owner' && (
+              <div className="space-y-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-4" data-testid="setup-record-alone">
+                <p className="text-sm text-[var(--muted)]">{recordingT('setup.question')}</p>
+                <FloRecordingSetting />
+              </div>
             )}
           </section>
         )}

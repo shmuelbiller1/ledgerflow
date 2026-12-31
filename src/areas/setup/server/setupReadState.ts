@@ -5,6 +5,80 @@ import type { DimensionDefinition, DimensionNode } from "../../../types";
 import { SETUP_INSTRUCTIONS } from "../domain/setupInstructions";
 import type { SavedAccount } from "../domain/setupPlanSaveHelpers";
 import type { PendingSetupPlan, SetupSaveResult } from "./setupPlanSave";
+import type { SetupPlan } from "../../../lib/setupPlan";
+import { businessKinds } from "../../../lib/businessKinds";
+import type { EntityProfiles } from "../../../lib/entityProfiles";
+import type { TaxProfiles } from "../../../areas/tax/domain/tax/profile";
+
+const heldText = (value: unknown): string | undefined => (typeof value === "string" && value.trim() ? value.trim() : undefined);
+const heldRecords = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
+const iso2 = (value: unknown): string | undefined => {
+  const text = heldText(value)?.toUpperCase();
+  return text && /^[A-Z]{2}$/.test(text) ? text : undefined;
+};
+
+/**
+ * What the books already hold of the company and its settings, in the setup plan's `business` shape. The connected AI
+ * starts from it and asks the person only for what is missing (src/design/test-month-gaps.md step 3); a part the books
+ * do not hold is left out, never guessed.
+ */
+export function companyHeld(workspace: Record<string, unknown>): Partial<SetupPlan["business"]> {
+  const held: Partial<SetupPlan["business"]> = {};
+  const name = heldText(workspace.name);
+  if (name) held.name = name;
+  const currency = heldText(workspace.currency);
+  if (currency) held.currency = currency.toUpperCase();
+  const timezone = heldText(workspace.timezone);
+  if (timezone) held.timezone = timezone;
+  const businessType = heldText(workspace.businessType);
+  if (businessType) held.businessType = businessType;
+  const storedTypes = Array.isArray(workspace.businessTypes) ? workspace.businessTypes.filter((kind): kind is string => typeof kind === "string" && kind.trim().length > 0) : [];
+  if (storedTypes.length) held.businessTypes = businessKinds({ businessType, businessTypes: storedTypes });
+  const month = workspace.fiscalYearStartMonth;
+  if (typeof month === "number" && Number.isInteger(month) && month >= 1 && month <= 12) held.fiscalYearStartMonth = month;
+  const daysIn = (value: unknown) => (Array.isArray(value)
+    ? value.filter((day): day is number => typeof day === "number" && Number.isInteger(day) && day >= 1 && day <= 365)
+    : []);
+  const paymentTermDays = daysIn(workspace.paymentTermDays);
+  if (paymentTermDays.length) held.paymentTermDays = paymentTermDays;
+  const invoice = heldRecords(workspace.invoiceSettings);
+  const invoiceSettings: NonNullable<SetupPlan["business"]["invoiceSettings"]> = {};
+  const settingDays = daysIn(invoice.paymentTermDays);
+  if (settingDays.length) invoiceSettings.paymentTermDays = settingDays;
+  const invoicePrefix = heldText(invoice.invoicePrefix) ?? heldText(workspace.invoicePrefix);
+  if (invoicePrefix) invoiceSettings.invoicePrefix = invoicePrefix;
+  const defaultNotes = heldText(invoice.defaultNotes) ?? heldText(workspace.defaultNotes);
+  if (defaultNotes) invoiceSettings.defaultNotes = defaultNotes;
+  if (Object.keys(invoiceSettings).length) held.invoiceSettings = invoiceSettings;
+  const entityBooks = (heldRecords(workspace.entityProfiles) as EntityProfiles).books ?? {};
+  const legalName = heldText(entityBooks.legalName);
+  if (legalName) held.legalName = legalName;
+  const address = heldRecords(entityBooks.address);
+  const parts = Object.fromEntries((["line1", "line2", "city", "region", "postalCode", "country"] as const)
+    .map((key) => [key, heldText(address[key])] as const).filter(([, value]) => Boolean(value)));
+  if (Object.keys(parts).length) held.address = parts as NonNullable<SetupPlan["business"]["address"]>;
+  const taxBooks = (heldRecords(workspace.taxProfiles) as TaxProfiles).books ?? {};
+  const country = iso2(taxBooks.place?.country) ?? iso2(address.country);
+  if (country) held.country = country;
+  if (taxBooks.basis === "cash" || taxBooks.basis === "accrual") held.accountingBasis = taxBooks.basis;
+  return held;
+}
+
+const TAX_REGISTRATION_KINDS = new Set(["vat", "sales_tax", "employer", "income_tax", "withholding"]);
+
+/** The tax registrations the books hold, in the setup plan's `taxSettings` shape. */
+export function taxSettingsHeld(workspace: Record<string, unknown>): NonNullable<SetupPlan["taxSettings"]> {
+  const taxBooks = (heldRecords(workspace.taxProfiles) as TaxProfiles).books ?? {};
+  const out: NonNullable<SetupPlan["taxSettings"]> = [];
+  for (const registration of taxBooks.registrations ?? []) {
+    const country = iso2(registration?.place?.country);
+    const number = heldText(registration?.number);
+    const kind = registration?.kind;
+    if (!country || !number || !kind || !TAX_REGISTRATION_KINDS.has(kind)) continue;
+    out.push({ country, kind, number } as NonNullable<SetupPlan["taxSettings"]>[number]);
+  }
+  return out;
+}
 
 const SAVE_COLLECTION = "setupPlanSaves";
 
@@ -60,10 +134,14 @@ export async function readSetupState(db: Firestore, workspaceId: string, options
   if (!accounts.length) missing.push("No chart of accounts yet.");
   if (!(labels.axes ?? []).some((a) => a.id !== "category")) missing.push("No labels chosen yet.");
   if (!workspace.setupCompletedAt) missing.push("Setup is not complete yet.");
+  const business = companyHeld(workspace);
+  const taxSettings = taxSettingsHeld(workspace);
   return {
     name: workspace.name ?? "",
     currency: workspace.currency ?? null,
     timezone: workspace.timezone ?? null,
+    business,
+    ...(taxSettings.length ? { taxSettings } : {}),
     setupCompleted: Boolean(workspace.setupCompletedAt),
     hasEntries: !entries.empty,
     accounts: accounts.length,

@@ -250,6 +250,8 @@ export const BankLineUpdateSchema = /* @__PURE__ */ (() => z.object({
   // OPEN-148: 'reconciled' is set only by completing a reconciliation, never by a client update
   status: z.enum(['matched', 'unmatched', 'excluded', 'pending', 'ignored']).optional(),
   matchedTransactionId: z.string().nullable().optional(),
+  /** entries shown with the matched one (a posting and its reversal) that the same match reconciled */
+  matchedCompanionTransactionIds: z.array(z.string().min(1)).max(20).nullable().optional(),
   ruleId: z.string().nullable().optional(),
   category: optionalShortText,
   notes: optionalReason,
@@ -587,6 +589,17 @@ export const CreditNoteSchema = /* @__PURE__ */ (() => z.object({
   customerName: optionalText,
   number: optionalText,
   invoiceId: optionalText,
+  /** TB-4: the credited invoice line this credit belongs to, so its labels land only there. */
+  invoiceLineId: id200.optional(),
+  /** TB-4: explicit credit lines with an account and labels; used instead of spreading over the invoice. */
+  lines: z.array(z.object({
+    description: optionalText,
+    quantity: optionalPositiveNumber,
+    rateCents: optionalCents,
+    amountCents: nonnegativeCents,
+    accountId: optionalText,
+    dimensions: z.record(z.string(), z.string()).optional(),
+  })).max(500).optional(),
   amountCents: positiveCents,
   remainingCents: optionalCents,
   date: isoDay,

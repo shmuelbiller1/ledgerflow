@@ -68,14 +68,28 @@ export function assertPaymentAllocation(opts: { seenDocumentType: 'invoice' | 'b
  * documents' labels in proportion, so each label's part of the entry balances; the part not applied to a
  * document stays unlabelled. `labelledAlready`: the lines among them that keep their labels as they are (what clears
  * each document, see `buildOffsetLines`). Amounts are in the payment's currency; only the proportions matter.
+ * TB-2: the realised exchange line (`fxAccountId`) is spread only over the applied weights: the unapplied part
+ * of a payment carries no label, so it must not carry any of the exchange gain or loss.
  */
-export function payeeLabels<T extends { accountId: string; amountCents: number }>(weights: LabelShare[], paymentCents: number, lines: T[], labelledAlready: readonly T[] = []): T[] {
+export function payeeLabels<T extends { accountId: string; amountCents: number }>(weights: LabelShare[], paymentCents: number, lines: T[], labelledAlready: readonly T[] = [], fxAccountId?: string): T[] {
   const applied = weights.reduce((s, w) => s + w.cents, 0);
+  const appliedWeights: LineAccountWeight[] = weights.map(w => ({ account: { id: '', name: '' }, weightCents: w.cents, ...(w.dimensions ? { dimensions: w.dimensions } : {}) }));
   const all: LineAccountWeight[] = [
-    ...weights.map(w => ({ account: { id: '', name: '' }, weightCents: w.cents, ...(w.dimensions ? { dimensions: w.dimensions } : {}) })),
+    ...appliedWeights,
     ...(paymentCents > applied ? [{ account: { id: '', name: '' }, weightCents: paymentCents - applied }] : []),
   ];
-  return spreadLabels(lines as never, all, labelledAlready as never) as unknown as T[];
+  if (!fxAccountId) return spreadLabels(lines as never, all, labelledAlready as never) as unknown as T[];
+  const fxLines = lines.filter(l => l.accountId === fxAccountId);
+  if (fxLines.length === 0) return spreadLabels(lines as never, all, labelledAlready as never) as unknown as T[];
+  const otherLines = lines.filter(l => l.accountId !== fxAccountId);
+  // Spread the gain/loss over the applied labels first, then include those now-labelled lines when the
+  // remaining lines are balanced: one balancer per label keeps every label's slice at zero.
+  const spreadFx = spreadLabels(fxLines as never, appliedWeights, labelledAlready as never) as unknown as T[];
+  return spreadLabels(
+    [...otherLines, ...spreadFx] as never,
+    all,
+    [...labelledAlready, ...spreadFx] as never,
+  ) as unknown as T[];
 }
 
 /** A payment that cannot be recorded as asked; its sentence says why. It has no status: each caller says how it answers. */

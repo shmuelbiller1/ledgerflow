@@ -307,6 +307,18 @@ export function useAutoRules() {
   return { saveRule, setRuleActive, deleteRule, applyToExisting, updateGroup, setRulePriority, setRuleText, isUpdatingGroup, applyError };
 }
 
+/** Create a confirmed rule through the authoritative command and add the saved rule to the open list. Throws when the command fails. */
+export async function createAutoRule(workspaceId: string, ruleData: Record<string, unknown>): Promise<AutoRule> {
+  const { rule: saved } = await runNamedCommand<{ rule: AutoRule }>('autorule.create', { rule: ruleData }, { workspaceId });
+  if (!saved) throw new Error('The rule was not saved.');
+  if (useAuthStore.getState().currentWorkspaceId === workspaceId) {
+    const store = useLedgerStore.getState();
+    const rules = (store.autoRules || []) as AutoRule[];
+    store.setAutoRules(rules.some(rule => rule.id === saved.id) ? rules.map(rule => rule.id === saved.id ? saved : rule) : [...rules, saved]);
+  }
+  return saved;
+}
+
 /** An owner's yes (or no) to one rule recording its bank lines by itself; the server holds it, the list here follows. */
 export async function setRuleRecordsAlone(workspaceId: string, ruleId: string, on: boolean): Promise<void> {
   const { rule: saved } = await runNamedCommand<{ rule: AutoRule }>('autorule.recordalone', { id: ruleId, on }, { workspaceId });
