@@ -25,7 +25,6 @@ import { createBankImportDuplicateMatcher } from '../../areas/banking/domain/ban
 import { aiService } from '../../services/aiService';
 import { IntentResolver } from '../../lib/intentResolver';
 import { cn, getLocalDateISO, formatDate, formatCurrency, getCurrencyDivisor } from '../../lib/utils';
-
 import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -43,7 +42,6 @@ import StatementFormatControls from './StatementFormatControls';
 import StatementBankAccount from '../../areas/banking/ui/StatementBankAccount';
 import { openBankAccounts } from '../../lib/statementLines';
 import { suggestFromRules } from '../../areas/banking/domain/bankRules';
-
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
 import { reconcileWords } from '../../locales/areas/reconcile';
@@ -51,7 +49,6 @@ import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
 import { withOccurrenceKeys, type ParsedTx, type StatementResult } from '../../areas/banking/domain/statementImportModel';
-
 interface StatementImporterProps {
   isOpen: boolean;
   onClose: () => void;
