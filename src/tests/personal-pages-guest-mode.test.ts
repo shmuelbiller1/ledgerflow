@@ -44,6 +44,73 @@ test('guest sample books: simple, five shops, complex and empty have the promise
   }
 });
 
+test('simple sample: guest reports run locally from the small made-up books', async () => {
+  openGuest();
+  try {
+    loadGuestSampleBook('simple', FIXED_TODAY);
+    const pl = await runGuestReport('/api/v1/reports/registry/profit-and-loss?workspaceId=guest&startDate=2026-01-01&endDate=2026-12-31');
+    assert.equal(pl.rows.find(row => row.id === 'acc:simple-income')?.cells.amountCents, 180_000);
+    assert.equal(pl.rows.find(row => row.id === 'acc:simple-expense')?.cells.amountCents, 45_000);
+    const sheet = await runGuestReport('/api/v1/reports/registry/balance-sheet?workspaceId=guest&endDate=2026-12-31');
+    assert.equal(sheet.rows.find(row => row.id === 'acc:simple-bank')?.cells.balanceCents, 1_185_000);
+  } finally {
+    endGuestDatabase();
+  }
+});
+
+test('complex sample: one credit note and one bank account with lines, all in the guest workspace', () => {
+  openGuest();
+  try {
+    loadGuestSampleBook('complex', FIXED_TODAY);
+    for (const table of ['customers', 'vendors', 'invoices', 'bills', 'payments', 'creditNotes', 'bankLines', 'transactions']) {
+      assert.ok(guestRows(table).length > 0, `complex has ${table}`);
+      assert.ok(guestRows(table).every(row => row.data.workspaceId === 'guest'), `${table}: every row belongs to the guest workspace`);
+    }
+    const creditNotes = guestRows('creditNotes').map(row => row.data);
+    assert.equal(creditNotes.length, 1, 'one credit note');
+    assert.equal(creditNotes[0].number, 'CX-CN-001');
+    assert.equal(creditNotes[0].customerId, 'cx-customer-3');
+    assert.equal(creditNotes[0].status, 'applied');
+    assert.equal(creditNotes[0].amountCents, 30_000);
+    assert.equal(creditNotes[0].refundedCents, 30_000);
+    assert.deepEqual(creditNotes[0].refundTransactionIds, ['cx-cn-1-post']);
+    const bankLines = guestRows('bankLines').map(row => row.data);
+    const accounts = new Set(bankLines.map(line => line.accountId));
+    assert.deepEqual([...accounts], ['cx-bank'], 'bank lines sit on one bank account');
+    const entries = new Map(guestRows('transactions').map(row => [row.id, row.data]));
+    for (const line of bankLines) {
+      assert.equal(line.status, 'matched');
+      assert.ok(entries.has(String(line.matchedTransactionId)), `bank line ${String(line.id)} names its entry`);
+      if (line.matchedPaymentId) assert.ok(guestRows('payments').some(row => row.id === line.matchedPaymentId), `bank line ${String(line.id)} names its payment`);
+    }
+  } finally {
+    endGuestDatabase();
+  }
+});
+
+test('complex sample: the credit note is in the ledger, and AR aging agrees with the balance sheet', async () => {
+  openGuest();
+  try {
+    loadGuestSampleBook('complex', FIXED_TODAY);
+    const entries = guestRows('transactions').map(row => row.data);
+    const creditEntry = entries.find(entry => entry.id === 'cx-cn-1-post');
+    assert.ok(creditEntry, 'the credit note has its ledger entry');
+    assert.equal((creditEntry.metadata as Record<string, unknown>).type, 'credit-refund');
+    assert.equal((creditEntry.metadata as Record<string, unknown>).refundOfCreditId, 'cx-cn-1');
+    const bankLine = guestRows('bankLines').find(row => row.data.matchedTransactionId === 'cx-cn-1-post');
+    assert.equal(bankLine?.data.amountCents, -30_000, 'the bank shows the credit refund');
+    const sheet = await runGuestReport('/api/v1/reports/registry/balance-sheet?workspaceId=guest&endDate=2026-12-31');
+    const ar = Math.abs(Number(sheet.rows.find(row => row.id === 'acc:cx-ar')?.cells.balanceCents ?? NaN));
+    const aging = await runGuestReport('/api/v1/reports/registry/ar-aging-summary?workspaceId=guest&asOfDate=2026-12-31');
+    const agingRows = aging.rows.reduce((sum, row) => sum + Number(row.cells.totalCents ?? 0), 0);
+    assert.equal(ar, 240_000, 'A/R stays the open invoices; the credit was refunded in cash');
+    assert.equal(agingRows, ar, 'aging equals A/R and has no open credit left');
+    assert.equal(Number(aging.rows.find(row => row.id === 'party:cx-customer-3')?.cells.totalCents ?? NaN), 150_000, 'invoice 3 stays open');
+  } finally {
+    endGuestDatabase();
+  }
+});
+
 test('the guest sample offer can be kept in every sample book, and the empty book has no offer', () => {
   const sample = buildSampleBusinessYear({ workspaceId: 'guest', today: FIXED_TODAY });
   interface OfferCase {
