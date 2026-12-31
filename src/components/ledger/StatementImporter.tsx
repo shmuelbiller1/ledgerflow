@@ -367,11 +367,11 @@ function StatementImporterContent({
     existingTransactions.filter(et => !et.reference).forEach(et => { const key = keyOf(et.date, et.totalAmountCents, et.description); inBooks.set(key, (inBooks.get(key) ?? 0) + 1); });
 
     // AI #3 item 4: a bank line is a likely duplicate when its reference, date and amount match a line
-    // already imported into the selected account, or an earlier identical line in this same file.
+    // already imported into the selected account (with the same sign). A repeat inside this file only warns.
     const { existingReferenceKeys, existingTransactionAbsKeys } = existingReferenceKeysOf(
       existingTransactions, existingBankLines, bankAccount?.id,
     );
-    const seenReferenceKeys = new Set(existingReferenceKeys);
+    const seenReferenceKeys = new Set<string>();
 
     const occurrences: Record<string, number> = {};
 
@@ -388,12 +388,12 @@ function StatementImporterContent({
       }, occIndex);
 
       const referenceKey = referenceKeyOf(tx.reference, tx.date, tx.amountCents);
-      const referenceDuplicate = referenceKey
-        ? seenReferenceKeys.has(referenceKey) || existingTransactionAbsKeys.has(referenceKeyOf(tx.reference, tx.date, Math.abs(tx.amountCents)))
-        : false;
+      const repeatedInFile = Boolean(referenceKey && seenReferenceKeys.has(referenceKey));
       if (referenceKey) seenReferenceKeys.add(referenceKey);
-      
+      const referenceDuplicate = Boolean(referenceKey && (existingReferenceKeys.has(referenceKey) || existingTransactionAbsKeys.has(referenceKey)));
+
       const isDuplicate = referenceDuplicate || occIndex < (inBooks.get(txKey) ?? 0);
+      const referenceWarning = repeatedInFile && !isDuplicate;
 
       // 1. Check saved bank rules, then analytical memory/cache for learned patterns (Project + Account)
       const ruleSuggestion = suggestFromRules(autoRules || [], {
@@ -423,6 +423,7 @@ function StatementImporterContent({
         ...(importRows?.[index] && importRows[index] <= 1_000_000 ? { importRow: importRows[index] } : {}),
         importIdentity,
         isDuplicate,
+        ...(referenceWarning ? { referenceWarning } : {}),
         hasResolvedEntity: isLearned || similarity > 0.85,
         isLearned,
         suggestedAccount,
@@ -654,7 +655,7 @@ function StatementImporterContent({
                   </div>
                   <div className="flex items-center gap-2 text-xs font-black text-[var(--neg)] uppercase tracking-widest">
                     <AlertCircle aria-hidden="true" size={12} />
-                    {words('statementImporter.potentialDuplicates', { count: parsedTxs.filter(t => t.isDuplicate).length })}
+                    {words('statementImporter.potentialDuplicates', { count: parsedTxs.filter(t => t.isDuplicate || t.referenceWarning).length })}
                   </div>
                 </div>
 
@@ -667,7 +668,8 @@ function StatementImporterContent({
                         tx.selected 
                           ? "border-[var(--brass-line)] shadow-sm" 
                           : "border-[var(--line)] opacity-60 grayscale bg-[var(--surface)]",
-                        tx.isDuplicate && tx.selected && "border-[var(--neg)]/30 bg-[var(--neg)]/10"
+                        tx.isDuplicate && tx.selected && "border-[var(--neg)]/30 bg-[var(--neg)]/10",
+                        tx.referenceWarning && tx.selected && "border-[var(--warn-line)]/60 bg-[var(--warn-soft)]"
                       )}
                     >
                       <div className="flex items-center justify-between">
@@ -710,8 +712,8 @@ function StatementImporterContent({
                           )}>
                             {tx.amountCents > 0 ? '+' : ''}{formatCurrency(tx.amountCents, statementCurrency)}
                           </p>
-                          {tx.isDuplicate && (
-                            <span className="text-xs font-black text-[var(--neg)] uppercase tracking-tighter">{words('statementImporter.duplicateDetected')}</span>
+                          {(tx.isDuplicate || tx.referenceWarning) && (
+                            <span className={cn("text-xs font-black uppercase tracking-tighter", tx.isDuplicate ? "text-[var(--neg)]" : "text-[var(--warn)]")}>{words('statementImporter.duplicateDetected')}</span>
                           )}
                         </div>
                       </div>

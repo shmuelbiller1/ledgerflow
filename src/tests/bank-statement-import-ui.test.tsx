@@ -134,7 +134,7 @@ test('AI #3: bank import preview marks a likely duplicate by reference, date, am
   assert.equal(saved[0].bankAccountId, 'bank-1');
 });
 
-test('AI #3: two identical lines in one file mark the second as a likely duplicate, not the first', async () => {
+test('AI #3: two identical lines in one file only warn and both stay selected', async () => {
   setComponentWorkspace('owner', 'USD');
   useLedgerStore.setState({ accounts: [], transactions: [], bankLines: [] });
   render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}} existingTransactions={[]} existingBankLines={[]} businessContext="" accounts={[]} patternCache={{}} />);
@@ -142,8 +142,33 @@ test('AI #3: two identical lines in one file mark the second as a likely duplica
   await upload('duplicates.csv', csv);
   const review = await screen.findByRole('button', { name: 'Review and continue' });
   await act(async () => { fireEvent.click(review); });
-  assert.equal(await screen.findAllByText('Duplicate Detected').then(rows => rows.length), 1);
-  assert.ok(screen.getByRole('button', { name: 'Import 2 Entries' }), 'the first and the different-reference line stay selected');
+  assert.equal(await screen.findAllByText('Duplicate Detected').then(rows => rows.length), 1, 'the repeated reference warns');
+  assert.ok(screen.getByRole('button', { name: 'Import 3 Entries' }), 'every row of the file stays selected');
+});
+
+test('AI #3: saved-entry reference matching keeps the sign, so money in does not match money out', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const account = makeChartAccount({ id: 'bank-1', name: 'Checking', category: 'Cash', currency: 'USD', workspaceId: 'component-workspace' });
+  const paidOut = makeTransaction({
+    id: 'paid-out', date: '2026-10-05', description: 'October rent', totalAmountCents: 25050, reference: 'REF-SIGN',
+    lines: [{ accountId: 'bank-1', amountCents: -25050 }, { accountId: 'rent', amountCents: 25050 }],
+  } as never);
+  useLedgerStore.setState({ accounts: [account], transactions: [paidOut], bankLines: [] });
+
+  const incoming = render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}}
+    existingTransactions={[paidOut]} existingBankLines={[]} businessContext="" accounts={[account]} patternCache={{}} />);
+  await upload('refund.csv', 'Date,Description,Reference,Amount\n2026-10-05,October rent refund,REF-SIGN,250.50\n');
+  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' })); });
+  assert.equal(screen.queryAllByText('Duplicate Detected').length, 0, 'a refund coming in never matches the payment that went out');
+  assert.ok(screen.getByRole('button', { name: 'Import 1 Entries' }));
+  incoming.unmount();
+
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}}
+    existingTransactions={[paidOut]} existingBankLines={[]} businessContext="" accounts={[account]} patternCache={{}} />);
+  await upload('payment.csv', 'Date,Description,Reference,Amount\n2026-10-05,October rent,REF-SIGN,-250.50\n');
+  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' })); });
+  assert.equal((await screen.findAllByText('Duplicate Detected')).length, 1, 'the payment that went out still matches the saved entry');
+  assert.ok(screen.getByRole('button', { name: 'Import 0 Entries' }));
 });
 
 test('AI #3: the same statement twice adds nothing, and two real payments on different days both stay', async () => {
