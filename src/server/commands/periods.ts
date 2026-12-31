@@ -241,7 +241,7 @@ export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevalu
   async handler(ctx, tx, input: PeriodFxRevaluationInput) {
     return revaluateForeignBalances(ctx.db, {
       workspaceId: ctx.workspaceId,
-      user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+      user: { ...ctx.user, uid: ctx.actor, email: ctx.email },
       ...input,
       dryRun: false,
     }, tx);
@@ -249,7 +249,7 @@ export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevalu
   async preview(ctx, input) {
     const plan = await revaluateForeignBalances(ctx.db, {
       workspaceId: ctx.workspaceId,
-      user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+      user: { ...ctx.user, uid: ctx.actor, email: ctx.email },
       ...input,
       dryRun: true,
     });
@@ -288,7 +288,7 @@ export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRe
   async handler(ctx, tx, input: PeriodFxRevaluationUndoInput) {
     return undoRevaluation(ctx.db, {
       workspaceId: ctx.workspaceId,
-      user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+      user: { ...ctx.user, uid: ctx.actor, email: ctx.email },
       date: input.date || '',
     }, tx);
   },

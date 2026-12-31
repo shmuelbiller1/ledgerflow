@@ -224,8 +224,10 @@ export const VERTICAL_ACCOUNTING_COMMANDS: AnyCommandDefinition[] = [
   revenueRecognizeCommand,
 ];
 
-function callerOf(ctx: { actor: string; email?: string; user: { admin?: boolean } }) {
-  return { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin };
+function callerOf(ctx: { actor: string; email?: string; user: import('../../server/auth/requestUser').RequestUser }) {
+  // Keep the directory marker and API-key scope: journal authorization must not turn a verified
+  // request into an unmarked synthetic identity.
+  return { ...ctx.user, uid: ctx.actor, email: ctx.email };
 }
 
 function withWorkspace<T extends { workspaceId?: string }>(workspaceId: string, input: T): T & { workspaceId: string } {

@@ -4,6 +4,7 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
 import { getDb, isWorkspaceMemberData } from '../db/firestore';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, isApiKeyIdentity, withoutRevokedDirectoryAdmin } from '../auth/platformAdminDirectory';
 import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
@@ -238,7 +239,7 @@ async function commandAccess(
   options: { assertActive: boolean },
 ): Promise<CommandAccess | { refusal: CommandAccessRefusal } | { refused: unknown }> {
   const command = invocation.definition;
-  const user = requestUser(req);
+  let user = requestUser(req);
   if (!user?.uid) return { refusal: { ok: false, status: 401, command: command.name, message: 'Sign in required', code: 'UNAUTHENTICATED' } };
   const personScope = command.scope === 'person';
   const workspaceId = personScope
@@ -248,17 +249,24 @@ async function commandAccess(
   if (!personScope && user.developerWorkspaceId && user.developerWorkspaceId !== workspaceId) {
     return { refusal: { ok: false, status: 403, command: command.name, message: `Forbidden: API key is scoped strictly to workspace ${user.developerWorkspaceId}`, code: 'WORKSPACE_SCOPE' } };
   }
-  if (command.denyWorkspaceApiKey && user.developerWorkspaceId) {
+  if (command.denyWorkspaceApiKey && isApiKeyIdentity(user)) {
     return { refusal: { ok: false, status: 403, command: command.name, message: 'Forbidden: Workspace-scoped API keys cannot create workspaces', code: 'WORKSPACE_SCOPE' } };
   }
   // A command that mints or revokes access is a person's to run: an API key holding a broad scope
   // must not be able to grant itself another key, or a wider one, by calling the command router.
-  if ((command.peopleOnly || (personScope && !command.apiKeyAllowed)) && (user.usedApiKeyId || user.developerWorkspaceId)) {
+  if ((command.peopleOnly || (personScope && !command.apiKeyAllowed)) && isApiKeyIdentity(user)) {
     return { refusal: { ok: false, status: 403, command: command.name, message: 'Forbidden: this command is for a signed-in person, not an API key', code: 'PERSON_ONLY' } };
+  }
+  // An incomplete key identity has no safe workspace to infer. Keep the person-only refusal above
+  // intact, but never let a marker-only key act as a member of an arbitrary workspace.
+  if (!personScope && !apiKeyWorkspaceMatches(user, workspaceId)) {
+    return { refusal: { ok: false, status: 403, command: command.name, message: 'Forbidden: API key is not scoped to this workspace', code: 'WORKSPACE_SCOPE' } };
   }
 
   const db = (dependencies.getDb || getDb)();
   if (db.sandboxId) return { refused: new CommandRefusal('This command entry point requires the live database', 409, 'LIVE_DB_REQUIRED') };
+  // Re-read a verified directory grant before even an idempotent replay or preview can use it.
+  user = await withoutRevokedDirectoryAdmin(db, user);
   let workspace: Record<string, unknown> = {};
   let role: CommandRole = 'owner';
   if (!personScope) {
@@ -266,9 +274,14 @@ async function commandAccess(
       const snapshot = await db.collection('workspaces').doc(workspaceId).get();
       if (!snapshot.exists) throw new CommandRefusal('Workspace not found', 404, 'WORKSPACE_NOT_FOUND');
       const data = snapshot.data() || {};
-      if (!isWorkspaceMemberData(data, user, workspaceId)) throw new CommandRefusal('Not a member of this workspace', 403, 'NOT_A_MEMBER');
+      if (!isWorkspaceMemberData(data, user, workspaceId)) {
+        // Keep the established role refusal for a stale admin claim carried by a key; either way
+        // the caller is denied and no admin override can make this membership check pass.
+        const staleAdminKey = isApiKeyIdentity(user) && user.admin === true;
+        throw new CommandRefusal('Not a member of this workspace', 403, staleAdminKey ? 'ROLE_REQUIRED' : 'NOT_A_MEMBER');
+      }
       const workspaceRole = roleInWorkspace(data, user.uid) as CommandRole;
-      const platformAdminOverride = command.allowPlatformAdmin === true && user.admin === true && !user.developerWorkspaceId;
+      const platformAdminOverride = command.allowPlatformAdmin === true && hasPlatformAdminOverride(user) && !user.developerWorkspaceId;
       if (!command.roles.includes(workspaceRole) && !platformAdminOverride) {
         throw new CommandRefusal(`Forbidden: command ${command.name} requires one of [${command.roles.join(', ')}]`, 403, 'ROLE_REQUIRED');
       }
@@ -303,7 +316,7 @@ export function assertCommandCommitAccess(command: AnyCommandDefinition, workspa
     throw new CommandRefusal('Workspace membership changed before the command committed', 403, 'NOT_A_MEMBER');
   }
   const role = roleInWorkspace(workspace, user.uid) as CommandRole;
-  const platformAdminOverride = command.allowPlatformAdmin === true && user.admin === true && !user.developerWorkspaceId;
+  const platformAdminOverride = command.allowPlatformAdmin === true && hasPlatformAdminOverride(user) && !user.developerWorkspaceId;
   if (!command.roles.includes(role) && !platformAdminOverride) {
     throw new CommandRefusal('Your workspace role changed before the command committed', 403, 'ROLE_REQUIRED');
   }
@@ -449,6 +462,31 @@ export async function runRegisteredCommand(
       return errorOutcome(error, command.name);
     }
   }
+  let replayContext = initialContext;
+  const reauthorizeReplay = async (tx?: CommandTransaction) => {
+    // Replay is not a new write: do not reapply capacity or period-lock gates. Refresh the
+    // directory identity and repeat only the command's read-only input/target authorization.
+    const currentUser = await withoutRevokedDirectoryAdmin(db, user, tx);
+    let currentWorkspace = initialContext.workspace;
+    let currentRole = initialContext.role;
+    if (!personScope) {
+      const latest = tx
+        ? await tx.get(db.collection('workspaces').doc(workspaceId))
+        : await db.collection('workspaces').doc(workspaceId).get();
+      currentWorkspace = latest.data() || {};
+      if (!isWorkspaceMemberData(currentWorkspace, currentUser, workspaceId)) {
+        throw new CommandRefusal('Workspace membership changed before the command replayed', 403, 'NOT_A_MEMBER');
+      }
+      currentRole = roleInWorkspace(currentWorkspace, currentUser.uid) as CommandRole;
+      const platformAdminOverride = command.allowPlatformAdmin === true && hasPlatformAdminOverride(currentUser) && !currentUser.developerWorkspaceId;
+      if (!command.roles.includes(currentRole) && !platformAdminOverride) {
+        throw new CommandRefusal('Your workspace role changed before the command replayed', 403, 'ROLE_REQUIRED');
+      }
+    }
+    replayContext = { ...initialContext, user: currentUser, workspace: currentWorkspace, role: currentRole, ...(tx ? { transaction: tx } : {}) };
+    await command.authorizeInput?.(replayContext, input);
+    return replayContext;
+  };
   if (operationId) {
     try {
       const scopedKey = deriveScopedOperationKey(workspaceId, operationType, operationId);
@@ -457,10 +495,15 @@ export async function runRegisteredCommand(
       if (record?.status === 'success' && !implicitKeyExpired(record, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined)) {
         if (!command.idempotencyReplay) {
           assertSameRequest(record, idempotencyActor, payloadHash);
+          await reauthorizeReplay();
           return { ok: true, status: 200, command: command.name, data: record.result, replayed: true };
         }
+        await reauthorizeReplay();
         const replay = await replayStoredIdempotencyChain(db, scopedKey, idempotencyActor, payloadHash, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined,
-          (tx, result) => command.idempotencyReplay!(initialContext, tx, input, result),
+          async (tx, result) => {
+            await reauthorizeReplay(tx);
+            return command.idempotencyReplay!(replayContext, tx, input, result);
+          },
           (key, result) => command.idempotencyReplacementKey?.(key, input, result));
         if (replay !== undefined) return { ok: true, status: 200, command: command.name, data: replay, replayed: true };
       }
@@ -506,11 +549,22 @@ export async function runRegisteredCommand(
     // registered by the final successful attempt are run after commit.
     afterCommitCallbacks.length = 0;
     didRunHandler = false;
+    // Refresh even a person-scoped context: support replies and other person commands can
+    // independently require the platform-admin author role.
+    const committedUser = await withoutRevokedDirectoryAdmin(db, user, tx);
+    context.user = committedUser;
     if (!personScope) {
       const latest = await tx.get(db.collection('workspaces').doc(workspaceId));
       const latestWorkspace = latest.data();
-      context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date, commandWorlds(command, input, latestWorkspace as never));
+      // The workspace can change after authentication; a verified platform grant must still exist at commit.
+      context.role = assertCommandCommitAccess(command, latestWorkspace, committedUser, workspaceId, date, commandWorlds(command, input, latestWorkspace as never));
       context.workspace = latestWorkspace || {};
+    }
+    if (command.authorizeInput) {
+      // The admission hook is also the command's input/target authorization. Repeat it for every
+      // command with the refreshed identity and latest workspace before any write; a revoked
+      // override or a changed target may no longer satisfy it.
+      await command.authorizeInput({ ...context, user: committedUser, transaction: tx }, input);
     }
     const run = async () => {
       const { result } = await handlePreparedCommand(
@@ -547,7 +601,12 @@ export async function runRegisteredCommand(
         // an implicit key never had a pre-upgrade legacy record, and one would replay with no age limit
         ...(command.legacyKey && !implicitKey ? { legacyKey: command.legacyKey(workspaceId, operationId) } : {}),
         ...(implicitKey ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}), maxAttempts: command.maxAttempts, mayTakeTurn: true,
-        ...(command.idempotencyReplay ? { shouldReplay: (tx, storedResult) => command.idempotencyReplay!(initialContext, tx, input, storedResult) } : {}),
+        shouldReplay: async (tx, storedResult) => {
+          await reauthorizeReplay(tx);
+          return command.idempotencyReplay
+            ? command.idempotencyReplay(replayContext, tx, input, storedResult)
+            : true;
+        },
         ...(command.idempotencyReplacementKey ? { replacementKey: (scopedKey, storedResult) => command.idempotencyReplacementKey!(scopedKey, input, storedResult) } : {}),
       }, handlerInTransaction, () => {
         afterCommitCallbacks.length = 0;

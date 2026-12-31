@@ -1,9 +1,15 @@
 import { workspaceRole } from '../../lib/periodLock';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, type DirectoryAdminUser } from '../auth/platformAdminDirectory';
 
 /** Roles that may post an entry (AUD-09): a viewer is a member but may not. */
 export const LEDGER_WRITERS: readonly string[] = ['owner', 'accountant', 'bookkeeper'];
 
-/** True when this user may post an entry in the workspace: a platform admin, or a member with a posting role. */
-export function mayPostEntries(ws: unknown, user: { uid: string; admin?: boolean }): boolean {
-  return !!user.admin || LEDGER_WRITERS.includes(workspaceRole(ws as never, user.uid));
+/**
+ * True when this user may post an entry in the workspace: a current platform admin, or a member
+ * with a posting role. The caller must refresh the directory authority first when it has a database;
+ * verified tokens carry the marker so a stale role claim cannot be mistaken for a grant.
+ */
+export function mayPostEntries(ws: unknown, user: DirectoryAdminUser, workspaceId: string): boolean {
+  if (!apiKeyWorkspaceMatches(user, workspaceId)) return false;
+  return hasPlatformAdminOverride(user) || LEDGER_WRITERS.includes(workspaceRole(ws as never, user.uid));
 }

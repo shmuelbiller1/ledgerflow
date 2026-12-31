@@ -7,7 +7,8 @@ import { committedPaymentReplay, createPaymentIdempotent, PaymentApplyError } fr
 import { commandRefusalStatus, serviceRefusalCode } from '../http/serverKit';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
-import { getWorkspaceUserRole, AuthenticatedRequest, requireWorkspaceRole } from './workspaceRoutes';
+import { AuthenticatedRequest, requireWorkspaceRole } from './workspaceRoutes';
+import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { CreditError } from '../services/creditService';
 import { DepositError } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
@@ -17,6 +18,7 @@ import { getStripe, type Stripe } from '../services/stripeService';
 import { PayoutTransferError, sendPayoutTransfer } from '../services/payoutTransferService';
 import { PaymentRefusedError } from '../services/paymentOffsetLines';
 import { amountMoved } from '../../lib/openParts';
+import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
 import { executeCommand } from '../utils/commandExecutor';
 import {
   paymentApplyCommand, paymentCreditApplyCommand, paymentCreditRefundCommand, paymentCreditsAutoApplyCommand,
@@ -235,9 +237,12 @@ export async function handlePayoutRun(
 
   try {
     const db = deps?.db ?? getDb();
-    const { data: wsData } = await validateWorkspaceMember(db, rawWorkspaceId, authReq.user);
-    if (!authReq.user.admin) {
-      const userRole = await getWorkspaceUserRole(db, rawWorkspaceId, authReq.user.uid);
+    // A bearer token may have been issued before an admin grant was revoked. The membership
+    // validator refreshes that grant and returns the same effective identity for the role check.
+    const { data: wsData, user: currentUser } = await validateWorkspaceMember(db, rawWorkspaceId, authReq.user);
+    authReq.user = currentUser;
+    if (!hasPlatformAdminOverride(authReq.user)) {
+      const userRole = roleInWorkspace(wsData, authReq.user.uid);
       if (!['owner', 'accountant', 'bookkeeper'].includes(userRole)) {
         return res.status(403).json({ status: 'error', message: 'Forbidden: requires owner, accountant, or bookkeeper role' });
       }
@@ -270,6 +275,33 @@ export async function handlePayoutRun(
     const vendorById = new Map<string, Record<string, unknown>>();
     for (const snap of vendorSnaps) {
       if (snap.exists) vendorById.set(snap.id, (snap.data() || {}) as Record<string, unknown>);
+    }
+
+    // Validate every target before the first payment or processor call. A missing target in a later
+    // item must not leave an earlier item paid, and a foreign target must never be discovered only
+    // after that item's payment was booked.
+    const billIds = Array.from(new Set(payouts.flatMap(item => item.allocations.map(allocation => allocation.documentId))));
+    const billSnaps = billIds.length > 0
+      ? await db.getAll(...billIds.map(id => db.collection('bills').doc(id)))
+      : [];
+    const billById = new Map<string, Record<string, unknown> | undefined>();
+    for (const snap of billSnaps) billById.set(snap.id, snap.exists ? (snap.data() || {}) : undefined);
+    for (const item of payouts) {
+      const vendor = vendorById.get(item.vendorId);
+      if (!vendor) return res.status(404).json({ status: 'error', message: 'Payout vendor not found' });
+      if (vendor.workspaceId !== workspaceId) {
+        return res.status(403).json({ status: 'error', message: 'Forbidden: a payout vendor belongs to another workspace' });
+      }
+      for (const allocation of item.allocations) {
+        const document = billById.get(allocation.documentId);
+        if (!document) return res.status(404).json({ status: 'error', message: 'Payout bill not found' });
+        if (document.workspaceId !== workspaceId) {
+          return res.status(403).json({ status: 'error', message: 'Forbidden: a payout document belongs to another workspace' });
+        }
+        if (document.vendorId !== item.vendorId) {
+          return res.status(422).json({ status: 'error', message: 'The payout bill belongs to a different vendor' });
+        }
+      }
     }
 
     const completed: Array<{
@@ -389,8 +421,13 @@ export async function handlePayoutRun(
       }, { db });
     }
 
-    res.json({
-      status: 'success',
+    const allCompleted = completed.length === payouts.length;
+    const allFailed = completed.length === 0;
+    const uncertain = failed.some(item => item.code === 'PAYOUT_UNCONFIRMED' || item.code === 'PAYOUT_VOIDED_UNKNOWN');
+    const voided = failed.some(item => item.code === 'PAYOUT_VOIDED');
+    const httpStatus = allCompleted ? 200 : !allFailed ? 207 : uncertain ? 502 : voided ? 409 : 422;
+    res.status(httpStatus).json({
+      status: allCompleted ? 'success' : allFailed ? 'error' : 'partial',
       payoutBatchId,
       completed,
       failed,

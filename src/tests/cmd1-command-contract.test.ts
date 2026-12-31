@@ -78,8 +78,9 @@ test('the registered runner stops at each refusal and audits inside the winning 
   atLimit = true;
   seedWorkspace(db, workspaceId, { lockDate: '2026-12-31' });
   const replay = await run(owner.uid, input, 'ordered-retry');
-  assert.ok(replay.ok && replay.replayed, 'replay already committed and does not consume capacity again');
-  assert.deepEqual(events, ['workspace', 'input', 'retry lookup']);
+  assert.ok(replay.ok && replay.replayed, 'replay already committed and does not consume capacity or reapply period locks');
+  // The replay re-reads membership/role, but still does not reapply capacity or the period lock.
+  assert.deepEqual(events, ['workspace', 'input', 'retry lookup', 'workspace']);
 });
 
 const url = process.env.LF_TEST_DATABASE_URL;

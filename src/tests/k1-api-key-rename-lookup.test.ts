@@ -10,11 +10,11 @@ import test from 'node:test';
 import { renameKeyLookup } from '../server/routes/apiKeysRoutes';
 
 type Row = Record<string, unknown> | undefined;
-const fakeDb = (key: Row, workspace: Row) => ({
+const fakeDb = (key: Row, workspace: Row, directory: Record<string, Row> = {}) => ({
   collection: (name: string) => ({
     doc: (_id: string) => ({
       get: async () => {
-        const row = name === 'apiKeys' ? key : workspace;
+        const row = name === 'apiKeys' ? key : name === 'workspaces' ? workspace : directory[name];
         return { exists: row !== undefined, data: () => row };
       },
     }),
@@ -60,6 +60,22 @@ test('K1: a workspace that is gone answers 404, and an API key scoped elsewhere 
     fakeDb({ id: 'k5', workspaceId: 'ws-b' }, { uid: 'owner-b', members: ['owner-b'] }),
     { uid: 'dev-key', developerWorkspaceId: 'ws-a' }, 'lf_id_ws-b_0005');
   assert.equal(scoped.status, 404, 'an API key of workspace A learns nothing about workspace B');
+});
+
+test('K1: a revoked directory grant cannot expose a foreign key through a stale admin claim', async () => {
+  const staleAdmin = {
+    uid: 'platform-admin', admin: true, role: 'admin', platformAdminDirectoryChecked: true,
+  };
+  const result = await renameKeyLookup(
+    fakeDb(
+      { id: 'k7', workspaceId: 'ws-b' },
+      { uid: 'owner-b', members: ['owner-b'] },
+      // Both directory sources say the grant is absent.
+      { admins: undefined, users: { uid: 'platform-admin', role: 'client' } },
+    ),
+    staleAdmin, 'lf_id_ws-b_0007',
+  );
+  assert.deepEqual(result, { status: 404 }, 'the answer is indistinguishable from a missing key');
 });
 
 test('K1: a platform admin who is in no workspace still reaches the command', async () => {

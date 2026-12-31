@@ -8,8 +8,8 @@ import { FieldValue } from '../../db/firestore';
 import { TransactionValidator } from '../../../kernel/validation/TransactionValidator';
 import { TransactionSchema } from '../../../schemas';
 import type { Transaction, TransactionLine } from '../../../types';
-import { getDb, isWorkspaceMemberData } from '../../db/firestore';
-import type { DocumentData } from '../../db/firestore';
+import { getDb, isWorkspaceMemberData, validateWorkspaceMember } from '../../db/firestore';
+import type { DocumentData, Firestore } from '../../db/firestore';
 import { getAbsoluteTotal, isPostable } from '../../../lib/txFilters';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../../utils/commandExecutor';
 import { executeLegacyCommand } from '../../../areas/accounting/server/legacyCommand';
@@ -30,6 +30,8 @@ import { stripServerOwnedEntryFields } from '../../services/ledgerEditGuards';
 import { asManualJournal } from '../../journalEntryClass';
 import { refuseEntryFromBilledFile } from '../../services/billSourceGuard';
 import { settlesUnpostedRefusal } from '../../../areas/banking/server/reconciliationAudit';
+import { mayPostEntries } from '../../http/ledgerWriter';
+import { hasPlatformAdminOverride } from '../../auth/platformAdminDirectory';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
   const error = outcome.error as { currentTransaction?: unknown; missingLabels?: unknown } | undefined;
@@ -45,8 +47,9 @@ function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }
  * Audit F3: what a journal save checks inside its own transaction, against the workspace as it is now: the actor is
  * still a member, and every date the save touches is open for them (hard close, or the soft close for their role).
  */
-function assertStillOpen(ws: DocumentData | undefined, user: { uid: string; admin?: boolean }, dates: Array<string | null | undefined>, entries: Array<Parameters<typeof worldValuesOfEntry>[0]> = []): void {
-  if (!isWorkspaceMemberData(ws, user)) throw new HttpError('Not a member', 403);
+function assertStillOpen(ws: DocumentData | undefined, user: import('../../auth/platformAdminDirectory').DirectoryAdminUser, workspaceId: string, dates: Array<string | null | undefined>, entries: Array<Parameters<typeof worldValuesOfEntry>[0]> = []): void {
+  if (!isWorkspaceMemberData(ws, user, workspaceId)) throw new HttpError('Not a member', 403);
+  if (!mayPostEntries(ws, user, workspaceId)) throw new HttpError('Only owners, accountants and bookkeepers post entries', 403);
   const worlds = entries.flatMap(entry => worldValuesOfEntry(entry, ws));
   for (const date of dates) {
     const lock = date ? postingLock(date, ws, user.uid, worlds) : null;
@@ -55,9 +58,9 @@ function assertStillOpen(ws: DocumentData | undefined, user: { uid: string; admi
 }
 
 /** Evidence links are an owner/accountant act, checked before prepare and again inside the save. */
-function assertEvidenceLinkRole(ws: DocumentData | undefined, user: { uid: string; admin?: boolean }): void {
+function assertEvidenceLinkRole(ws: DocumentData | undefined, user: import('../../auth/platformAdminDirectory').DirectoryAdminUser): void {
   const role = roleInWorkspace(ws, user.uid);
-  if (!user.admin && role !== 'owner' && role !== 'accountant') {
+  if (!hasPlatformAdminOverride(user) && role !== 'owner' && role !== 'accountant') {
     throw Object.assign(new HttpError('Only an owner or accountant can link accounting evidence to a journal entry.', 403), { code: 'ROLE_REQUIRED' });
   }
 }
@@ -68,6 +71,77 @@ let beforeEvidenceLinkSaveForTests: BeforeEvidenceLinkSave | null = null;
 export function setBeforeEvidenceLinkSaveForTests(hook: BeforeEvidenceLinkSave | null): void {
   if (process.env.NODE_ENV !== 'test') throw new Error('setBeforeEvidenceLinkSaveForTests is for tests only');
   beforeEvidenceLinkSaveForTests = hook;
+}
+
+/**
+ * Authorize the books before the legacy capacity and period middleware reads a target. The target
+ * read is only used to discover its workspace; no target or workspace data is returned here. The
+ * command still repeats membership, role, target and period checks in its own transaction.
+ */
+export async function authorizeTransactionMutation(req: express.Request, res: express.Response, next: express.NextFunction, db: Firestore = getDb()): Promise<void> {
+  let user = requestUser(req);
+  if (!user?.uid) return next();
+  // A token may contain a stale platform-admin marker. Refresh once for this route rather than
+  // treating that claim as a substitute for current directory authority.
+  if (user.platformAdminDirectoryChecked) {
+    const { refreshDirectoryAdminAuthority } = await import('../../auth/platformAdminDirectory');
+    user = await refreshDirectoryAdminAuthority(db, user);
+  }
+  const candidates = new Set<string>();
+  const add = (value: unknown) => {
+    if (typeof value === 'string' && value.trim() && !value.includes('/') && !value.includes('\0')) candidates.add(value.trim());
+  };
+  add(req.body?.workspaceId);
+  add(req.body?.transaction?.workspaceId);
+  add(req.query?.workspaceId);
+  add(req.params?.workspaceId);
+  add(user.developerWorkspaceId);
+  const id = req.params?.id || req.params?.transactionId;
+  if (id) {
+    const target = await db.collection('transactions').doc(String(id)).get();
+    add(target.data()?.workspaceId);
+  }
+  if (candidates.size === 0) return next();
+
+  let effectiveUser = user;
+  let missingWorkspace = false;
+  try {
+    for (const workspaceId of candidates) {
+      const { data, user: currentUser } = await validateWorkspaceMember(db, workspaceId, user);
+      effectiveUser = currentUser;
+      if (!mayPostEntries(data, currentUser, workspaceId)) {
+        res.status(403).json({ error: 'Forbidden workspace access' });
+        return;
+      }
+    }
+  } catch (error) {
+    if (/workspace not found/i.test(errorMessage(error))) missingWorkspace = true;
+    // A missing target must retain the downstream 404, while every existing target owned by another
+    // workspace is refused without disclosing whether that target exists.
+    if (!missingWorkspace) {
+      res.status(403).json({ error: 'Forbidden workspace access' });
+      return;
+    }
+  }
+  // Let the command produce its established 404 for a missing workspace/target. An actual target
+  // read can distinguish that case without revealing whether a foreign target exists to a caller
+  // who has no posting authority in the requested workspace.
+  if (missingWorkspace && id) {
+    const requestedWorkspace = typeof req.body?.workspaceId === 'string' ? req.body.workspaceId : typeof req.body?.transaction?.workspaceId === 'string' ? req.body.transaction.workspaceId : typeof req.query?.workspaceId === 'string' ? String(req.query.workspaceId) : '';
+    const target = await db.collection('transactions').doc(String(id)).get();
+    if (target.exists && requestedWorkspace && target.data()?.workspaceId === requestedWorkspace) {
+      const { data } = await validateWorkspaceMember(db, requestedWorkspace, user);
+      if (!data) {
+        res.status(403).json({ error: 'Forbidden workspace access' });
+        return;
+      }
+    } else if (target.exists) {
+      res.status(403).json({ error: 'Forbidden workspace access' });
+      return;
+    }
+  }
+  (req as express.Request & { user: typeof effectiveUser }).user = effectiveUser;
+  return next();
 }
 
 /** Read, create, edit and delete one entry. Part of /api/v1/transactions (F-06), registered in the original order. */
@@ -83,10 +157,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       }
 
       const db = getDb();
-      const wsDoc = await db.collection('workspaces').doc(workspaceId).get();
-      if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data(), user, workspaceId)) {
-        return res.status(403).json({ error: 'Not a member' });
-      }
+      const { wsDoc } = await validateWorkspaceMember(db, workspaceId, user);
 
       // #827: a query parameter without a name is a malformed request, not an ignorable one
       if (Object.prototype.hasOwnProperty.call(req.query, '')) return res.status(400).json({ error: 'A query parameter has no name' });
@@ -147,13 +218,13 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         transactions: pickFields(transactions as Array<Record<string, unknown>>, fields)
       });
     } catch (err) {
-      if (isForbidden(errorMessage(err))) return res.status(403).json({ error: "Forbidden workspace access" });
+      if (isForbidden(errorMessage(err)) || /Unauthorized|not a member/i.test(errorMessage(err))) return res.status(403).json({ error: "Forbidden workspace access" });
       console.error('[TRANSACTION ROUTE ERROR]', err);
       res.status(500).json({ error: "An unexpected internal server error occurred." });
     }
   });
 
-  transactionRouter.post('/', requirePlanCapacity('transactions'), requireOpenPeriod('transactions'), enforceDoubleEntrySafety, async (req, res) => {
+  transactionRouter.post('/', authorizeTransactionMutation, requirePlanCapacity('transactions'), requireOpenPeriod('transactions'), enforceDoubleEntrySafety, async (req, res) => {
     const { transaction } = req.body || {};
     const rawDocumentId = req.body?.documentId;
     const evidenceDocumentId = typeof rawDocumentId === 'string' && rawDocumentId.trim() ? rawDocumentId.trim() : undefined;
@@ -189,13 +260,12 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const docKey = documentPostedByServer({ transactions: [parsed.data] });
       if (docKey) throw new HttpError(`${docKey} are saved and posted by the server: POST /api/v1/documents/:type/:id/post with the document`, 400);
       const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection("transactions").doc().id } as Transaction;
-      const wsData = (await db.collection('workspaces').doc(transactionToSave.workspaceId).get()).data();
-      if (!isWorkspaceMemberData(wsData, user, transactionToSave.workspaceId)) throw new HttpError('Not a member', 403);
+      const { data: wsData } = await validateWorkspaceMember(db, transactionToSave.workspaceId, user);
       if (evidenceDocumentId) {
         if (evidenceDocumentId.includes('/') || evidenceDocumentId.includes('\0')) throw new HttpError('Invalid documentId', 400);
         assertEvidenceLinkRole(wsData, user);
       }
-      validatedTx = await TransactionValidator.validateAndPrepare(transactionToSave, { workspaceId: transactionToSave.workspaceId, user: { uid: user.uid, admin: user.admin }, wsData });
+      validatedTx = await TransactionValidator.validateAndPrepare(transactionToSave, { workspaceId: transactionToSave.workspaceId, user, wsData });
       // Z-12: a required label whose rule refuses
       const missing = refusedLabels(validatedTx, wsData?.dimensions);
       if (missing.length > 0) throw new HttpError(refusedLabelsMessage(missing), 400);
@@ -217,7 +287,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const wsNow = (await t.get(db.collection('workspaces').doc(validatedTx.workspaceId))).data();
       // audit F3 (5 Nov): membership and the closed period as the workspace has them now, inside the save; the
       // entry was prepared against an earlier read, and the month may have been closed in between
-      assertStillOpen(wsNow, user, [validatedTx.date], [validatedTx]);
+      assertStillOpen(wsNow, user, validatedTx.workspaceId, [validatedTx.date], [validatedTx]);
       if (evidenceDocumentId) assertEvidenceLinkRole(wsNow, user);
       const freshWarnings = await budgetWarningsFor(db, validatedTx.workspaceId, wsNow, [validatedTx], t);
       try { budgetWarnings = enforceBudgetControl(wsNow, freshWarnings); } catch (err) {
@@ -310,6 +380,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const wsDoc = await t.get(db.collection('workspaces').doc(workspaceId));
       const wsData = wsDoc.data();
       if (!wsDoc.exists || !isWorkspaceMemberData(wsData, user, workspaceId)) throw new HttpError('Not a member', 403);
+      if (!mayPostEntries(wsData, user, workspaceId)) throw new HttpError('Only owners, accountants and bookkeepers post entries', 403);
       const prepared: Transaction[] = [];
       const ids = new Set<string>();
       for (const [index, raw] of (transactions as Array<Record<string, unknown>>).entries()) {
@@ -323,7 +394,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         if (ids.has(id)) throw new HttpError(`Entry ${index}: the id ${id} is used twice in this request`, 400);
         ids.add(id);
         try {
-          prepared.push(await TransactionValidator.validateAndPrepare({ ...parsed.data, id } as Transaction, { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData }, undefined, t));
+          prepared.push(await TransactionValidator.validateAndPrepare({ ...parsed.data, id } as Transaction, { workspaceId, user, wsData }, undefined, t));
         } catch (err) {
           throw new HttpError(`Entry ${index}: ${errorMessage(err)}`, /Period Locked/i.test(errorMessage(err)) ? 409 : 400);
         }
@@ -352,7 +423,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
     }, undefined, { capacity: 'transactions' });
   });
 
-  transactionRouter.put('/:id', requireOpenPeriod('transactions'), enforceDoubleEntrySafety, async (req, res) => {
+  transactionRouter.put('/:id', authorizeTransactionMutation, requireOpenPeriod('transactions'), enforceDoubleEntrySafety, async (req, res) => {
     try {
       const id = String(req.params.id);
       const { partialUpdate } = req.body;
@@ -379,7 +450,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
     }
   });
 
-  transactionRouter.delete('/:id', requireOpenPeriod('transactions'), async (req, res) => {
+  transactionRouter.delete('/:id', authorizeTransactionMutation, requireOpenPeriod('transactions'), async (req, res) => {
     try {
       const id = String(req.params.id);
       const requested = (req.query.workspaceId as string) || (req.body?.workspaceId as string);

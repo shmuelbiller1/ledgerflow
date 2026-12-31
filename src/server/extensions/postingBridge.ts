@@ -65,7 +65,7 @@ export function ensureExtensionPostingBridge(): void {
         },
       };
 
-      const caller = { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin };
+      const caller = { ...ctx.user, uid: ctx.actor, email: ctx.email };
       const input = { workspaceId: ctx.workspaceId, ...(spec.date ? { date: spec.date } : {}) };
       const prepared = await prepareJournalDocument(ctx.db, docSpec, input, caller);
       const posted = await postJournalDocumentInTransaction(ctx.db, docSpec, input, caller, prepared, tx);

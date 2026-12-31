@@ -91,6 +91,32 @@ describe('Who gets which email (database)', { skip: !url && 'LF_TEST_DATABASE_UR
     assert.equal(await svc.runNotificationDigest(db, new Date(Date.now() + 2000)), 0, 'nothing new since the last summary');
   });
 
+  test('a recipient removed after the notice was stored is not emailed', async () => {
+    const removedNotice = `${ws}_removed_recipient`;
+    const original = (await db.collection('workspaces').doc(ws).get()).data() || {};
+    try {
+      await db.collection('workspaces').doc(ws).set({
+        ...original,
+        // Keep a stale role key: membership is revoked by the members array, just as in the
+        // workspace authorization predicate. A role key alone must not resurrect the recipient.
+        members: [now1, off],
+        roles: { [now1]: 'owner', [daily]: 'accountant', [off]: 'bookkeeper' },
+      });
+      await db.collection('notifications').doc(removedNotice).set({
+        id: removedNotice, workspaceId: ws, uid: daily, kind: 'invoice.overdue',
+        title: 'Removed member notice', message: 'Must not be disclosed', read: false,
+        createdAt: new Date(Date.now() + 2500).toISOString(),
+      });
+      outbox.length = 0;
+      assert.equal(await svc.runNotificationDigest(db, new Date(Date.now() + 3000)), 0);
+      assert.equal(outbox.some(message => message.to === `${daily}@example.com`), false);
+      assert.equal(outbox.some(message => message.text?.includes('Must not be disclosed')), false);
+    } finally {
+      await db.collection('workspaces').doc(ws).set(original);
+      await db.collection('notifications').doc(removedNotice).delete().catch(() => {});
+    }
+  });
+
   test('one workspace at its email limit is left out of a daily digest; the other workspace is still sent', async () => {
     const digestOnly = `${ws}_digest_partial`;
     const healthyWs = `${ws}_healthy`;
@@ -102,13 +128,13 @@ describe('Who gets which email (database)', { skip: !url && 'LF_TEST_DATABASE_UR
       await db.collection('users').doc(digestOnly).set({
         uid: digestOnly, email: `${digestOnly}@example.com`, notificationEmail: 'daily', lastDigestAt: '2020-01-01T00:00:00.000Z',
       });
-      await db.collection('workspaces').doc(healthyWs).set({ id: healthyWs, name: 'Healthy Co', currency: 'USD', plan: 'free' });
-      await db.collection('workspaces').doc(cappedWs).set({ id: cappedWs, name: 'Capped Co', currency: 'USD', plan: 'free' });
+      await db.collection('workspaces').doc(healthyWs).set({ id: healthyWs, uid: digestOnly, name: 'Healthy Co', currency: 'USD', plan: 'free', members: [digestOnly], roles: { [digestOnly]: 'owner' } });
+      await db.collection('workspaces').doc(cappedWs).set({ id: cappedWs, uid: digestOnly, name: 'Capped Co', currency: 'USD', plan: 'free', members: [digestOnly], roles: { [digestOnly]: 'owner' } });
       await db.collection('notifications').doc(`${healthyWs}_n1`).set({
-        id: `${healthyWs}_n1`, workspaceId: healthyWs, uid: digestOnly, title: 'Healthy notice', message: 'Still delivered', read: false, createdAt,
+        id: `${healthyWs}_n1`, workspaceId: healthyWs, uid: digestOnly, kind: 'invoice.overdue', title: 'Healthy notice', message: 'Still delivered', read: false, createdAt,
       });
       await db.collection('notifications').doc(`${cappedWs}_n1`).set({
-        id: `${cappedWs}_n1`, workspaceId: cappedWs, uid: digestOnly, title: 'Capped notice', message: 'Left out today', read: false, createdAt,
+        id: `${cappedWs}_n1`, workspaceId: cappedWs, uid: digestOnly, kind: 'invoice.overdue', title: 'Capped notice', message: 'Left out today', read: false, createdAt,
       });
       for (let i = 0; i < 50; i++) {
         await db.collection('emailEvents').doc(`${cappedWs}_cap_${i}`).set({

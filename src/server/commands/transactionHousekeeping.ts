@@ -117,11 +117,11 @@ export const dimensionsMigrateCommand: CommandDefinition<
   roles: WRITERS,
   allowPlatformAdmin: true,
   prepare(ctx, input) {
-    return prepareDimensionMigration(ctx.db, ctx.workspaceId, { uid: ctx.actor, admin: ctx.user.admin }, input.dimensions);
+    return prepareDimensionMigration(ctx.db, ctx.workspaceId, { ...ctx.user, uid: ctx.actor }, input.dimensions);
   },
   async handler(ctx, tx: FirestoreTransaction, _input) {
     return migrateDimensionsInTransaction(
-      ctx.db, ctx.workspaceId, { uid: ctx.actor, admin: ctx.user.admin },
+      ctx.db, ctx.workspaceId, { ...ctx.user, uid: ctx.actor },
       ctx.prepared as DimensionMigrationPrepared, tx,
     );
   },

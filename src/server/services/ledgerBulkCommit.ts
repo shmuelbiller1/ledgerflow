@@ -31,6 +31,7 @@ import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE } from '../../lib/deliveries';
 import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 import { statementLinesHad, prepareBankRuleSuggestions } from '../../areas/banking/server/bankRuleService';
 import { linkRowRef } from './publicLinkCodes';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../auth/platformAdminDirectory';
 
 /**
  * The commit of POST /transactions/bulk, moved here unchanged (L94-STEP2) so that POST /documents/:type/:id/post, which
@@ -85,7 +86,7 @@ export interface LedgerBulkPreflight {
 
 type AfterCommit = (callback: () => Promise<void> | void) => void;
 
-type LedgerBulkExecution = { transaction?: FirestoreTransaction; afterCommit?: AfterCommit };
+type LedgerBulkExecution = { transaction?: FirestoreTransaction; afterCommit?: AfterCommit; user?: RequestUser };
 interface LedgerBulkPrepareOptions {
   idempotencyKey?: string;
   hashOf?: unknown;
@@ -106,8 +107,61 @@ export interface PreparedLedgerBulkCommit {
 const noWrite = (body: Record<string, unknown>): BulkResult => ({ body, transactions: [], committed: false });
 const alreadyAnswered = (result: BulkResult): PreparedLedgerBulkCommit => ({ transactions: [], bankLineCount: 0, async execute() { return result; } });
 
+type ReplayEntityMutation = NonNullable<BulkRequest['entityMutation']>;
+
+/**
+ * A stored success is not a new write, but it is still an authorization decision. Refresh the
+ * directory-backed identity and check only the current workspace/target scope; period locks and
+ * capacity deliberately do not run again for a replay.
+ */
+async function authorizeLegacyBulkReplayAccess(
+  db: Firestore,
+  user: RequestUser,
+  workspaceId: string,
+  entityMutation: ReplayEntityMutation | undefined,
+  transactionIds: readonly string[],
+  tx?: FirestoreTransaction,
+  postingError = false,
+): Promise<void> {
+  const effectiveUser = await refreshDirectoryAdminAuthority(db, user, tx);
+  if (effectiveUser !== user) Object.assign(user, effectiveUser);
+  const refusal = (message: string) => postingError
+    ? new LedgerPostingError(403, message)
+    : new BulkRefusal(403, { error: message });
+  const workspaceRef = db.collection('workspaces').doc(workspaceId);
+  const workspaceSnap = tx ? await tx.get(workspaceRef) : await workspaceRef.get();
+  const workspace = workspaceSnap.data();
+  if (!workspaceSnap.exists || !isWorkspaceMemberData(workspace, user, workspaceId)
+    || (!hasPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid)))) {
+    throw refusal('Not a member');
+  }
+  if (entityMutation?.docId) {
+    const targetRef = db.collection(entityMutation.collection).doc(entityMutation.docId);
+    const targetSnap = tx ? await tx.get(targetRef) : await targetRef.get();
+    if (targetSnap.exists && targetSnap.data()?.workspaceId !== workspaceId) {
+      throw refusal(`Forbidden: Entity ${entityMutation.docId} does not belong to authorized workspace.`);
+    }
+  }
+  for (const transactionId of new Set(transactionIds)) {
+    if (!transactionId) continue;
+    const targetRef = db.collection('transactions').doc(transactionId);
+    const targetSnap = tx ? await tx.get(targetRef) : await targetRef.get();
+    if (targetSnap.exists && targetSnap.data()?.workspaceId !== workspaceId) {
+      throw refusal(`Forbidden: Transaction ${transactionId} does not belong to authorized workspace.`);
+    }
+  }
+}
+
 /** Legacy bulk and document callers share this exact retry namespace and stored body. */
-export async function readLegacyBulkReplay(db: Firestore, user: RequestUser, scopedKey: string, payloadHash: string | undefined, count: number): Promise<BulkResult | undefined> {
+export async function readLegacyBulkReplay(
+  db: Firestore,
+  user: RequestUser,
+  scopedKey: string,
+  payloadHash: string | undefined,
+  count: number,
+  target?: { workspaceId: string; entityMutation?: ReplayEntityMutation; transactionIds?: readonly string[] },
+): Promise<BulkResult | undefined> {
+  if (target) await authorizeLegacyBulkReplayAccess(db, user, target.workspaceId, target.entityMutation, target.transactionIds || []);
   const previous = await db.collection('idempotencyKeys').doc(scopedKey).get();
   if (!previous.exists) return undefined;
   const stored = previous.data();
@@ -139,9 +193,14 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   let bankLines: ImportedLine[] = BankLineImportSchema.array().max(5000).parse(request.bankLines ?? []);
   const wsId = workspaceId || transactions?.[0]?.workspaceId;
   if (!wsId) throw new BulkRefusal(400, { error: 'Missing workspaceId' });
+  const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
+  if (effectiveUser !== user) Object.assign(user, effectiveUser);
 
-  if (user.developerWorkspaceId && user.developerWorkspaceId !== wsId) {
-    throw new BulkRefusal(403, { error: `Forbidden: API key is scoped strictly to workspace ${user.developerWorkspaceId}` });
+  if (!apiKeyWorkspaceMatches(user, wsId)) {
+    const scope = user.developerWorkspaceId
+      ? `scoped strictly to workspace ${user.developerWorkspaceId}`
+      : 'not scoped to this workspace';
+    throw new BulkRefusal(403, { error: `Forbidden: API key is ${scope}` });
   }
 
   let wsData = options.preflight?.workspace;
@@ -187,7 +246,11 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   }
 
   if (scopedIdempotencyKey && !options.skipLegacyReplayRead) {
-    const replay = await readLegacyBulkReplay(db, user, scopedIdempotencyKey, payloadHash, Array.isArray(transactions) ? transactions.length : 0);
+    const replay = await readLegacyBulkReplay(db, user, scopedIdempotencyKey, payloadHash, Array.isArray(transactions) ? transactions.length : 0, {
+      workspaceId: wsId,
+      ...(entityMutation ? { entityMutation } : {}),
+      transactionIds: (transactions || []).map(transaction => transaction.id).filter((id): id is string => typeof id === 'string' && Boolean(id)),
+    });
     if (replay) return alreadyAnswered(replay);
   }
 
@@ -221,7 +284,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       try {
         const validatedTx = await TransactionValidator.validateAndPrepare(tx, {
           workspaceId: wsId,
-          user: { uid: user.uid, admin: user.admin },
+          user,
           wsData,
         });
         validatedTransactions.push(validatedTx);
@@ -268,19 +331,27 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     if (idempotencyRef) {
       const replay = await t.get(idempotencyRef);
       if (replay.exists) {
+        await authorizeLegacyBulkReplayAccess(
+          db, user, wsId, entityMutation,
+          validatedTransactions.map(transaction => transaction.id).filter((id): id is string => typeof id === 'string' && Boolean(id)),
+          t, true,
+        );
         try { assertSameRequest(replay.data(), user.uid, payloadHash); } catch (err) { throw new LedgerPostingError(409, errorMessage(err)); }
         return { result: noWrite(replay.data()?.body || body) };
       }
     }
+    // Refresh even when there is no stored replay: a token captured before a revocation must not
+    // authorize the write, and the marker must survive every downstream validation call.
+    const effectiveUser = await refreshDirectoryAdminAuthority(db, user, t);
+    if (effectiveUser !== user) Object.assign(user, effectiveUser);
     // AUD-08: the closing date as it is at commit — a month closed after the checks above but
     // before this save refuses the save instead of posting into the closed month
     const wsNow = (await t.get(db.collection('workspaces').doc(wsId))).data();
     // authority at commit: the role and membership as they are now, read in this transaction, so a
     // role taken away after the first check (middleware) cannot still let this save through
-    if (!user.admin) {
-      if (!wsNow || !isWorkspaceMemberData(wsNow, user, wsId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, user.uid))) {
-        throw new LedgerPostingError(403, 'You no longer have permission to change these books');
-      }
+    if (!wsNow || !isWorkspaceMemberData(wsNow, user, wsId)
+      || (!hasPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, user.uid)))) {
+      throw new LedgerPostingError(403, 'You no longer have permission to change these books');
     }
     for (const tx of validatedTransactions) {
       const date = (tx as { date?: string }).date;
@@ -577,7 +648,10 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   return {
     transactions: validatedTransactions,
     bankLineCount: bankLines.length,
-    async execute({ transaction } = {}) {
+    async execute({ transaction, user: currentUser } = {}) {
+      // The prepared plan belongs to one request. Refresh its captured caller from the command's
+      // commit context before any transaction-time authority or audit decision uses it.
+      if (currentUser && currentUser !== user) Object.assign(user, currentUser);
       const { result } = transaction ? await commit(transaction) : await db.runTransaction(commit);
       return result;
     },

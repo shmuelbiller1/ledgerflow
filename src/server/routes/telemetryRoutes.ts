@@ -7,6 +7,7 @@ import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { assertWorkspaceAccess, getDb } from "../db/firestore";
 import { SecurityService } from "../../services/securityService";
 import { ErrorTelemetrySchema } from "../../schemas";
+import { hasPlatformAdminOverride } from "../auth/platformAdminDirectory";
 
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
 export function registerTelemetryRoutes(app: express.Express, _ctx: ServerContext): void {
@@ -36,7 +37,7 @@ export function registerTelemetryRoutes(app: express.Express, _ctx: ServerContex
       if (authUser && rawData.workspaceId && rawData.workspaceId !== 'unassigned' && rawData.workspaceId !== 'unauthenticated') {
         try {
           // Check workspace membership or admin role
-          if (authUser.admin) {
+          if (hasPlatformAdminOverride(authUser)) {
             validatedWorkspaceId = rawData.workspaceId;
           } else {
             // Throws when the user is not a member (caught below).

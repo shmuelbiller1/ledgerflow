@@ -98,7 +98,7 @@ export const transactionsBatchCommand: CommandDefinition<typeof transactionsBatc
     if (problem) throw Object.assign(new Error(problem), { status: 400 });
     // read and checked one by one, then written in the caller's command transaction
     return batchWrites(ctx.db, {
-      workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, admin: Boolean(ctx.user.admin),
+      ...ctx.user, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
     }, input.updates as BatchUpdate[], tx);
   },
   async preview(_ctx, input) {

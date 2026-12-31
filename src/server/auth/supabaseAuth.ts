@@ -16,6 +16,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { JWTPayload, JWTVerifyGetKey } from 'jose';
 import { SUPABASE_PROJECT as supabaseConfig } from '../../config/supabaseProject';
 import { getDb, type Transaction } from '../db/firestore';
+import { isDirectoryPlatformAdmin } from './platformAdminDirectory';
 import { trimEndChar } from '../../lib/textShape';
 
 // Same as firebase-admin's DecodedIdToken: routes read extra claims directly.
@@ -28,6 +29,8 @@ export interface DecodedIdToken {
   email_verified: boolean;
   admin?: boolean;
   role?: string;
+  /** True only when the effective admin decision came from a successful directory read. */
+  platformAdminDirectoryChecked?: boolean;
   aud: string;
   iss: string;
   iat: number;
@@ -277,7 +280,17 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
   const email = typeof payload.email === 'string' && payload.email ? payload.email : undefined;
   const provider = isAnonymous ? 'anonymous'
     : appMeta.provider === 'email' || !appMeta.provider ? 'password' : `${String(appMeta.provider)}.com`;
-  const isAdmin = appMeta.admin === true || appMeta.role === 'admin';
+  // A signed app_metadata claim is only a hint. The directory decides the effective privilege on
+  // every verification, so revoking a grant also revokes tokens that are still cryptographically valid.
+  let directoryAdmin = false;
+  let directoryChecked = false;
+  try {
+    directoryAdmin = await isDirectoryPlatformAdmin(getDb(), payload.sub);
+    directoryChecked = true;
+  } catch {
+    // No database, or an unavailable directory: never promote from the token claim.
+  }
+  const claimedRole = typeof appMeta.role === 'string' ? appMeta.role : undefined;
   const emailVerified = !isAnonymous && Boolean(email) && await isEmailConfirmed(payload.sub);
 
   return {
@@ -286,8 +299,9 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
     sub: payload.sub,
     email,
     email_verified: emailVerified,
-    admin: isAdmin || undefined,
-    role: typeof appMeta.role === 'string' ? appMeta.role : undefined,
+    admin: directoryAdmin || undefined,
+    role: directoryAdmin ? 'admin' : claimedRole === 'admin' ? undefined : claimedRole,
+    platformAdminDirectoryChecked: directoryChecked,
     aud: 'authenticated',
     iss: issuer,
     iat: payload.iat ?? 0,

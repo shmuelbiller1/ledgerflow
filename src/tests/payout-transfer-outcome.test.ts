@@ -68,16 +68,22 @@ function books(currency = 'USD') {
   return db;
 }
 
-type Answer = { completed: Array<{ vendorId: string; payoutReference: string }>; failed: Array<{ vendorId: string; code?: string; message: string }> };
+type Answer = {
+  completed: Array<{ vendorId: string; payoutReference: string }>;
+  failed: Array<{ vendorId: string; code?: string; message: string }>;
+  status: string;
+  httpStatus: number;
+};
 async function run(db: MemoryDb, processor: Processor, items: Array<[vendor: string, operationId: string]>): Promise<Answer> {
   let answer: unknown;
-  const res = { status() { return this; }, json(body: unknown) { answer = body; return this; } };
+  let httpStatus = 200;
+  const res = { status(code: number) { httpStatus = code; return this; }, json(body: unknown) { answer = body; return this; } };
   await handlePayoutRun({
     user: { uid: UID }, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: items.map(([v, operationId]) => ({
       vendorId: v, vendorName: `Vendor ${v}`, amountCents: AMOUNT, operationId, allocations: [{ documentId: `bill_${v}`, documentType: 'bill', amountCents: AMOUNT }],
     })) },
   } as unknown as express.Request, res as unknown as express.Response, { db: db as unknown as Firestore, stripe: processor.stripe });
-  return answer as Answer;
+  return { ...(answer as Omit<Answer, 'httpStatus'>), httpStatus };
 }
 const live = (db: MemoryDb) => db as unknown as Firestore;
 const payments = (db: MemoryDb) => db.entries('payments').map(p => p.data as Record<string, unknown> & { payoutTransfer: PayoutTransfer });
@@ -108,6 +114,42 @@ for (const [currency, sent] of [['USD', AMOUNT], ['JPY', AMOUNT], ['KWD', AMOUNT
   });
 }
 
+test('payout batch responses distinguish completed, partial, refused, and unconfirmed outcomes', async () => {
+  const completedDb = books(); const completedBank = new Processor();
+  const completed = await run(completedDb, completedBank, [['v1', 'status-ok-1'], ['v2', 'status-ok-2']]);
+  assert.equal(completed.httpStatus, 200);
+  assert.equal(completed.status, 'success');
+
+  const partialDb = books(); const partialBank = new Processor(); partialBank.next = [refusal()];
+  const partial = await run(partialDb, partialBank, [['v1', 'status-part-1'], ['v2', 'status-part-2']]);
+  assert.equal(partial.httpStatus, 207);
+  assert.equal(partial.status, 'partial');
+  assert.equal(partial.completed.length, 1);
+  assert.equal(partial.failed.length, 1);
+
+  const refusedDb = books(); const refusedBank = new Processor(); refusedBank.next = [refusal(), refusal()];
+  const refused = await run(refusedDb, refusedBank, [['v1', 'status-no-1'], ['v2', 'status-no-2']]);
+  assert.equal(refused.httpStatus, 422);
+  assert.equal(refused.status, 'error');
+  assert.equal(refused.completed.length, 0);
+
+  const uncertainDb = books(); const uncertainBank = new Processor(); uncertainBank.next = [silence()];
+  const uncertain = await run(uncertainDb, uncertainBank, [['v1', 'status-unknown-1']]);
+  assert.equal(uncertain.httpStatus, 502);
+  assert.equal(uncertain.status, 'error');
+  assert.equal(uncertain.failed[0].code, 'PAYOUT_UNCONFIRMED');
+});
+
+test('a definitely voided payout is a 409 rather than a successful empty batch', async () => {
+  const db = books(); const bank = new Processor(); bank.next = [refusal()];
+  await run(db, bank, [['v1', 'status-void-1']]);
+  const again = await run(db, bank, [['v1', 'status-void-1']]);
+  assert.equal(again.failed[0].code, 'PAYOUT_VOIDED');
+  assert.equal(again.httpStatus, 409);
+  assert.equal(again.status, 'error');
+  assert.equal(again.completed.length, 0);
+});
+
 test('each completed vendor payout writes its own audit row once, including through settlement', async () => {
   const db = books(); const bank = new Processor();
   const result = await run(db, bank, [['v1', 'op-a'], ['v2', 'op-b']]);
@@ -127,6 +169,31 @@ test('each completed vendor payout writes its own audit row once, including thro
   // A repeated request replays the stored payment without writing a second per-payment row.
   assert.equal((await run(db, bank, [['v1', 'op-a'], ['v2', 'op-b']])).completed.length, 2);
   assert.equal(payoutAudits(db).length, 2, 'replays add no per-payment audit row');
+});
+
+test('a missing target in a later payout refuses the whole batch before any write or transfer', async () => {
+  const missingVendorDb = books();
+  const missingVendorBank = new Processor();
+  const missingVendor = await run(missingVendorDb, missingVendorBank, [
+    ['v1', 'missing-vendor-first'],
+    ['missing-vendor', 'missing-vendor-second'],
+  ]);
+  assert.equal(missingVendor.httpStatus, 404, JSON.stringify(missingVendor));
+  assert.equal(missingVendorDb.entries('payments').length, 0);
+  assert.equal(missingVendorBank.calls, 0);
+  assert.equal(paid(missingVendorDb), 0);
+
+  const missingBillDb = books();
+  const missingBillBank = new Processor();
+  await missingBillDb.collection('bills').doc('bill_v2').delete();
+  const missingBill = await run(missingBillDb, missingBillBank, [
+    ['v1', 'missing-bill-first'],
+    ['v2', 'missing-bill-second'],
+  ]);
+  assert.equal(missingBill.httpStatus, 404, JSON.stringify(missingBill));
+  assert.equal(missingBillDb.entries('payments').length, 0);
+  assert.equal(missingBillBank.calls, 0);
+  assert.equal(paid(missingBillDb), 0);
 });
 
 test('LB-02: a payout whose payment was voided sends nothing when it is run again', async () => {

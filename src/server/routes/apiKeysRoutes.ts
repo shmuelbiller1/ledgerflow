@@ -1,8 +1,10 @@
 import { handleApiError, authenticate } from "../http/serverKit";
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
+import type { RequestUser } from "../auth/requestUser";
 import { requireWorkspaceRole } from "./workspaceRoutes";
 import express from "express";
-import { getDb, isWorkspaceMemberData } from "../db/firestore";
+import { getDb, isWorkspaceMemberData, type Firestore } from "../db/firestore";
+import { refreshDirectoryAdminAuthority } from '../auth/platformAdminDirectory';
 import { openApiDocument } from "../openapi";
 import { executeCommand } from "../utils/commandExecutor";
 import { apiKeyProvisionCommand, apiKeyRenameCommand, apiKeyRevokeCommand, apiKeyRevokePersonalCommand, userAiKeyRemoveCommand, userAiKeySetCommand } from "../commands/apiKeys";
@@ -28,16 +30,19 @@ type KeyLookupDb = {
  */
 export async function renameKeyLookup(
   db: KeyLookupDb,
-  user: { uid: string; admin?: boolean; developerWorkspaceId?: string },
+  user: RequestUser,
   keyId: string,
 ): Promise<{ status: 404 } | { status: 'run'; workspaceId: string }> {
+  // A stale bearer claim must not turn a foreign key into a distinguishable 403 after this lookup.
+  // The command runner repeats the authority check for the actual write; this read only hides foreign ids.
+  const effectiveUser = await refreshDirectoryAdminAuthority(db as unknown as Firestore, user);
   const keyDoc = await db.collection('apiKeys').doc(keyId).get();
   // a key made before keys belonged to a workspace has no owner role to check: it keeps its name — as far as
   // this route answers, it is not found
   const workspaceId = keyDoc.exists ? (keyDoc.data() as { workspaceId?: unknown } | null | undefined)?.workspaceId : undefined;
   if (!workspaceId) return { status: 404 };
   const wsDoc = await db.collection('workspaces').doc(String(workspaceId)).get();
-  if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data() as Record<string, unknown> | null | undefined, user, String(workspaceId))) {
+  if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data() as Record<string, unknown> | null | undefined, effectiveUser, String(workspaceId))) {
     return { status: 404 };
   }
   return { status: 'run', workspaceId: String(workspaceId) };

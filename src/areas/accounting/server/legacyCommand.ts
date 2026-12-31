@@ -8,6 +8,8 @@ import {
 } from '../../../server/utils/idempotency';
 import { logSafe, logSafeDetail } from '../../../server/utils/logSafe';
 import { pendingEntries, quotaFailureBody, withMonthlyQuota } from '../../../server/quotaMeter';
+import { refreshDirectoryAdminAuthority } from '../../../server/auth/platformAdminDirectory';
+import { mayPostEntries } from '../../../server/http/ledgerWriter';
 
 interface CommandContext {
   actor: string;
@@ -60,9 +62,19 @@ export async function executeLegacyCommand<T>(
   };
 
   const db = options.getDb ? options.getDb() : getDb();
+  const refreshUser = async (t?: FirestoreTransaction) => {
+    const effective = await refreshDirectoryAdminAuthority(db, user, t);
+    if (effective !== user) Object.assign(user, {
+      admin: effective.admin,
+      role: effective.role,
+      platformAdminDirectoryChecked: effective.platformAdminDirectoryChecked,
+    });
+    return effective;
+  };
   // QT1 (#1337): a legacy route that the API quota gates takes its slot inside the same transaction that saves
   // the entry — the middleware before the route is only the friendly early refusal. A batch counts in full.
   const actionInTransaction = async (t: FirestoreTransaction) => {
+    await refreshUser(t);
     if (options.capacity !== 'transactions') return action(ctx, t);
     const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
     const latest = snap.data();
@@ -108,7 +120,20 @@ export async function executeLegacyCommand<T>(
 
   try {
     const implicit = !rawOperationId;
-    const result = await executeIdempotent(scopedKey, { ...ctx, payloadHash: requestPayloadHash(req.body), ...(implicit ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}) }, actionInTransaction);
+    const result = await executeIdempotent(scopedKey, {
+      ...ctx,
+      db,
+      payloadHash: requestPayloadHash(req.body),
+      ...(implicit ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}),
+      shouldReplay: async (t) => {
+        await refreshUser(t);
+        const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
+        if (!snap.exists || !isWorkspaceMemberData(snap.data(), user, ctx.workspaceId) || !mayPostEntries(snap.data(), user, ctx.workspaceId)) {
+          throw new HttpError('Not a member or no longer allowed to post entries', 403);
+        }
+        return true;
+      },
+    }, actionInTransaction);
     return res.json({ status: 'success', data: result, ...extra() });
   } catch (error) {
     if ((error as { status?: number }).status === 409 || errorMessage(error).includes('already in progress')) {

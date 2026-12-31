@@ -10,6 +10,7 @@ import type { AuthenticatedRequest, AuthUser } from "../http/serverKit";
 import { commandRegistry } from "../commands/defaultRegistry";
 import type { CommandRegistry } from "../commands/registry";
 import { workspaceBillingBypassed } from "../services/platformGrantService";
+import { refreshDirectoryAdminAuthority } from "./platformAdminDirectory";
 
 import { BRAND_NAME } from '../../config/brand';
 
@@ -246,14 +247,14 @@ export const apiAuthenticate = async (req: express.Request, res: express.Respons
       // Y-30: someone who must still set up two-step login can ask why
       const setupCheck = req.method === 'GET' && req.originalUrl.split('?')[0] === '/api/v1/account/two-step';
       const decodedToken = await verifyIdToken(idToken, { firstStepOnly, setupCheck }) as AuthUser;
-      const isAnonymous = decodedToken.firebase?.sign_in_provider === 'anonymous';
-      if (!decodedToken.email_verified && !isAnonymous) {
+      // Re-read the directory for this request, not only when the JWT was verified. A revoked
+      // grant cannot survive in req.user, and a newly recorded grant can take effect immediately.
+      const effectiveUser = await refreshDirectoryAdminAuthority(getDb(), decodedToken as AuthUser);
+      const isAnonymous = effectiveUser.firebase?.sign_in_provider === 'anonymous';
+      if (!effectiveUser.email_verified && !isAnonymous) {
         return res.status(403).json({ status: "error", message: "Access Denied: Please verify your email address." });
       }
-      if (decodedToken.admin === true || decodedToken.role === 'admin') {
-        decodedToken.admin = true;
-      }
-      (req as AuthenticatedRequest).user = decodedToken;
+      (req as AuthenticatedRequest).user = effectiveUser;
       return next();
     } catch (error) {
       if (error instanceof Error && (error as { code?: string }).code === 'auth/two-step-setup-required') {

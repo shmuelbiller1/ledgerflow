@@ -1,6 +1,7 @@
 import { trimmedText, optionalDict, recordId, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
+import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
 import type { CommandContext, CommandDefinition } from './types';
 
 const ticketNotInBook = { code: 'NOT_FOUND', when: 'The ticket is not in the selected workspace.', next: 'Reload support and choose a ticket in this workspace.' };
@@ -149,7 +150,7 @@ export const supportMessageCommand: CommandDefinition<typeof supportMessageInput
       throw Object.assign(new HttpError('This ticket is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
     const authorRole = input.authorRole || 'user';
-    if (authorRole === 'admin' && ctx.user.role !== 'admin' && !ctx.user.admin) {
+    if (authorRole === 'admin' && !hasPlatformAdminOverride(ctx.user)) {
       throw Object.assign(new HttpError('Only a platform admin can reply as support.', 403), { code: 'ROLE_REQUIRED' });
     }
     const now = new Date().toISOString();

@@ -1,6 +1,7 @@
 import type express from 'express';
-import { getDb } from '../db/firestore';
-import { getWorkspaceUserRole } from '../auth/workspaceRole';
+import { getDb, isWorkspaceMemberData } from '../db/firestore';
+import { hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../auth/platformAdminDirectory';
+import type { RequestUser } from '../auth/requestUser';
 
 /** Roles that may change the books (the database policies use the same list). */
 export const LEDGER_WRITER_ROLES = ['owner', 'accountant', 'bookkeeper'];
@@ -59,21 +60,34 @@ export async function targetWorkspaces(req: express.Request): Promise<Set<string
  * every workspace they name. Viewers are members too, so membership alone is not enough.
  */
 export async function requireLedgerWriter(req: express.Request, res: express.Response, next: express.NextFunction) {
-  if (READ_METHODS.has(req.method)) return next();
-  const user = (req as express.Request & { user?: { uid?: string; admin?: boolean } }).user;
+  const request = req as express.Request & { user?: RequestUser };
+  const user = request.user;
   if (!user?.uid) return res.status(401).json({ error: 'Sign in required' });
+  const db = getDb();
+  const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
+  request.user = effectiveUser;
+  if (READ_METHODS.has(req.method)) return next();
   const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
   const txObj = (body.transaction && typeof body.transaction === 'object' ? body.transaction : {}) as Record<string, unknown>;
   if (hasMalformedId(body.workspaceId) || hasMalformedId(txObj.workspaceId) || hasMalformedId(req.query.workspaceId)) {
     return res.status(400).json({ status: 'error', error: 'Invalid workspaceId', message: 'Invalid workspaceId' });
   }
-  if (user.admin) return next();
+  // Only a currently verified directory grant may use the platform-wide override. API-key
+  // scope and a failed/stale token marker never turn into an administrative bypass.
+  if (hasPlatformAdminOverride(effectiveUser) && !effectiveUser.developerWorkspaceId) return next();
   try {
     const workspaces = await targetWorkspaces(req);
     if (workspaces.size === 0) return res.status(400).json({ error: 'Missing workspaceId' });
-    const db = getDb();
     for (const workspaceId of workspaces) {
-      const role = await getWorkspaceUserRole(db, workspaceId, user.uid);
+      const wsDoc = await db.collection('workspaces').doc(workspaceId).get();
+      if (!wsDoc.exists) return res.status(404).json({ error: 'Workspace not found' });
+      const data = wsDoc.data() || {};
+      // A roles map is only a fallback when no members array exists. A removed member must not
+      // remain a writer merely because an old roles entry was left behind.
+      if (!isWorkspaceMemberData(data, effectiveUser, workspaceId)) {
+        return res.status(403).json({ error: 'Forbidden: changing the books requires workspace membership' });
+      }
+      const role = roleInWorkspace(data, effectiveUser.uid);
       if (!LEDGER_WRITER_ROLES.includes(role)) {
         return res.status(403).json({ error: 'Forbidden: changing the books requires the owner, accountant or bookkeeper role' });
       }

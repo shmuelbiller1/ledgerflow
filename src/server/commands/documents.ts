@@ -175,6 +175,15 @@ function assertWorkspaceId(value: string | undefined, workspaceId: string): void
   }
 }
 
+/** Recheck the mutation target on admission, commit, and every idempotent replay. */
+async function authorizeDocumentTarget(ctx: PrepareContext, collection: PostedDocumentType, documentId: string): Promise<void> {
+  const ref = ctx.db.collection(collection).doc(documentId);
+  const snapshot = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
+  if (snapshot.exists && snapshot.data()?.workspaceId !== ctx.workspaceId) {
+    throw new CommandRefusal(`Forbidden: Entity ${documentId} does not belong to authorized workspace.`, 403, 'WORKSPACE_MISMATCH');
+  }
+}
+
 function postingDate(document: Record<string, unknown>, postingDay: string | undefined, workspace: Record<string, unknown>): string {
   if (typeof document.date === 'string' && document.date) return document.date;
   const zone = typeof workspace.timezone === 'string' ? workspace.timezone : undefined;
@@ -468,6 +477,10 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
       const inputRecord = raw as Record<string, unknown>;
       return postingDate(recordAt(inputRecord, field), typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined, ctx.workspace);
     },
+    async authorizeInput(ctx, raw) {
+      const document = recordAt(raw as Record<string, unknown>, field);
+      if (typeof document.id === 'string' && document.id) await authorizeDocumentTarget(ctx, collection, document.id);
+    },
     prepare,
     handler(ctx, tx) { return commitPrepared(ctx, tx); },
     async preview(ctx, raw) {
@@ -517,6 +530,9 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
     apiKeyScope: 'write:transactions',
     input,
     roles: ROLES,
+    async authorizeInput(ctx, raw) {
+      await authorizeDocumentTarget(ctx, collection, String((raw as Record<string, unknown>).id));
+    },
     prepare,
     handler(ctx, tx) { return commitPrepared(ctx, tx); },
     async preview(ctx, raw) {
@@ -544,6 +560,9 @@ function deleteCommand<Schema extends z.ZodTypeAny>(config: {
     apiKeyScope: 'write:transactions',
     input,
     roles: ROLES,
+    async authorizeInput(ctx, raw) {
+      await authorizeDocumentTarget(ctx, collection, String((raw as Record<string, unknown>).id));
+    },
     prepare,
     handler(ctx, tx) { return commitPrepared(ctx, tx); },
     async preview(ctx, raw) {

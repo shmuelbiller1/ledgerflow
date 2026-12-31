@@ -10,12 +10,13 @@
  */
 import { keepLabelNames } from './lockedCompanyNames';
 import { workspaceIn } from '../db/oneSaving';
-import { FieldValue } from '../db/firestore';
+import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import type { DimensionDefinition, DimensionNode, Transaction } from '../../types';
 import { migrateWorkspaceDimensionNodes } from '../../lib/dimensionUtils';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { ledgerWrite } from './ledgerDoor';
+import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../auth/platformAdminDirectory';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 
 /** The sentence both halves refuse with; the address has always answered these words. */
@@ -37,11 +38,11 @@ export interface DimensionMigrationResult {
   updatedNodeCount: number;
 }
 
-export type DimensionMigrationCaller = { uid: string; admin?: boolean };
+export type DimensionMigrationCaller = DirectoryAdminUser & { developerWorkspaceId?: string };
 
 /** A caller who may not write the books is refused before any read. */
 export function assertMayMigrateDimensions(workspace: Record<string, unknown> | undefined, caller: DimensionMigrationCaller): void {
-  if (!caller.admin && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, caller.uid))) {
+  if (!hasPlatformAdminOverride(caller) && (!isWorkspaceMemberData(workspace, caller) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, caller.uid)))) {
     throw Object.assign(new Error(DIMENSION_MIGRATION_REFUSAL), { status: 403 });
   }
 }

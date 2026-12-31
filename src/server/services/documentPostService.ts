@@ -7,6 +7,7 @@ import { itemsExceedTotal, strictTotalDifference } from '../../lib/documentItems
 import { creditLinesCountProblem, creditNoteMetadataWithSnapshot, creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 import { FieldValue, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
+import { refreshDirectoryAdminAuthority } from '../auth/platformAdminDirectory';
 import { postInvoiceLedger } from '../../services/ledgerPost/invoicePosting';
 import { postBillLedger } from '../../services/ledgerPost/billPosting';
 import { postCreditNoteLedger, postVendorCreditLedger } from '../../services/ledgerPost/creditPosting';
@@ -274,6 +275,8 @@ async function creditedRate(db: Firestore, collection: PostedDocumentType, docum
 
 export async function prepareDocumentPost(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentPost> {
   const { collection, docId, workspaceId, action } = input;
+  const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
+  if (effectiveUser !== user) Object.assign(user, effectiveUser);
   assertWorkspaceScope(user, workspaceId);
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
   if (!isWorkspaceMemberData(workspace, user, workspaceId)) throw new BulkRefusal(403, { error: 'Not a member' });
@@ -552,7 +555,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     validatedTransactions.push(await TransactionValidator.validateAndPrepare(transaction, {
       db,
       workspaceId,
-      user: { uid: user.uid, admin: user.admin },
+      user,
       wsData: wsRecord,
       ...(accountsMap ? { accountsMap } : {}),
     }, undefined, undefined, reversalOf ? { exactReversalOf: reversalOf } : undefined));
@@ -702,11 +705,16 @@ export type PreparedDocumentRequest = { replay: DocumentPostResult } | { plan: P
 /** A legacy retry must be recognized before building, even if the document has since been edited or removed. */
 export async function prepareDocumentRequest(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentRequest> {
   const { workspaceId, idempotencyKey } = input;
+  const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
+  if (effectiveUser !== user) Object.assign(user, effectiveUser);
   assertWorkspaceScope(user, workspaceId);
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
   if (!isWorkspaceMemberData(workspace, user, workspaceId)) throw new BulkRefusal(403, { error: 'Not a member' });
   if (idempotencyKey) {
-    const replay = await readLegacyBulkReplay(db, user, `${workspaceId}_${idempotencyKey}`, requestPayloadHash(documentRequestFingerprint(input)), 0);
+    const replay = await readLegacyBulkReplay(db, user, `${workspaceId}_${idempotencyKey}`, requestPayloadHash(documentRequestFingerprint(input)), 0, {
+      workspaceId,
+      entityMutation: mutationOf(input.collection, input.docId, input.action),
+    });
     if (replay) return { replay };
   }
   return { plan: await prepareDocumentPost(db, user, input) };

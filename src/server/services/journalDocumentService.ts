@@ -29,6 +29,7 @@ import { mayPostEntries } from '../http/ledgerWriter';
 import { ledgerCreate } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
 import { runOptionalIdempotent } from '../utils/idempotency';
+import { refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../auth/platformAdminDirectory';
 
 /** The refusal a caller who is a member but may not post entries is answered with. */
 export const POST_REFUSAL = 'Only owners, accountants and bookkeepers post entries'; // AUD-09
@@ -60,10 +61,8 @@ export interface JournalDocumentSpec<Schema extends ZodType> {
   };
 }
 
-export interface JournalDocumentCaller {
-  uid: string;
+export interface JournalDocumentCaller extends DirectoryAdminUser {
   email?: string;
-  admin?: boolean;
 }
 
 export interface JournalDocumentResult {
@@ -91,9 +90,12 @@ export async function prepareJournalDocument<Schema extends ZodType>(
 ): Promise<PreparedJournalDocument> {
   const workspaceId = String((input as { workspaceId: string }).workspaceId);
 
-  // 1. Authorize workspace membership & API-key workspace scope (#82)
-  const { data: wsData } = await validateWorkspaceMember(db, workspaceId, caller);
-  if (!mayPostEntries(wsData, caller)) throw Object.assign(new Error(POST_REFUSAL), { status: 403 });
+  // 1. Authorize workspace membership & API-key workspace scope (#82), using the current
+  // directory grant rather than an admin flag captured when the JWT was issued. The validator
+  // refreshes the identity and returns that same effective caller for the posting decision.
+  const { data: wsData, user: validatedCaller } = await validateWorkspaceMember(db, workspaceId, caller);
+  caller = validatedCaller;
+  if (!mayPostEntries(wsData, caller, workspaceId)) throw Object.assign(new Error(POST_REFUSAL), { status: 403 });
 
   const wsTimezone = typeof wsData?.timezone === 'string' ? wsData.timezone : undefined;
   const sentDate = (input as { date?: string }).date;
@@ -121,7 +123,7 @@ export async function prepareJournalDocument<Schema extends ZodType>(
   // 3. Validate through canonical validator (#102-R)
   const validatedTx = await TransactionValidator.validateAndPrepare(tx, {
     workspaceId,
-    user: { uid: caller.uid, admin: caller.admin },
+    user: caller,
     wsData,
   });
 
@@ -144,8 +146,9 @@ export async function postJournalDocumentInTransaction<Schema extends ZodType>(
   t: Transaction,
 ): Promise<JournalDocumentResult> {
   const workspaceId = String((input as { workspaceId: string }).workspaceId);
+  caller = await refreshDirectoryAdminAuthority(db, caller, t);
   const wsNow = await workspaceIn(db, t, workspaceId);
-  if (!isWorkspaceMemberData(wsNow, caller, workspaceId) || !mayPostEntries(wsNow, caller)) {
+  if (!isWorkspaceMemberData(wsNow, caller, workspaceId) || !mayPostEntries(wsNow, caller, workspaceId)) {
     throw Object.assign(new Error(POST_REFUSAL), { status: 403 });
   }
   const lock = postingLock(prepared.txDate, wsNow as never, caller.uid, worldValuesOfEntry(prepared.transaction as never, wsNow as never));
@@ -179,14 +182,24 @@ export async function postJournalDocument<Schema extends ZodType>(
 ): Promise<JournalDocumentResult> {
   const prepared = await prepareJournalDocument(db, spec, input, caller);
   const rawOpId = explicitOperationId || spec.operationId?.(input);
+  const workspaceId = String((input as { workspaceId: string }).workspaceId);
   return runOptionalIdempotent(
     {
-      workspaceId: String((input as { workspaceId: string }).workspaceId),
+      workspaceId,
       operationType: spec.operationType,
       rawOperationId: rawOpId,
       legacyPrefix: spec.legacyPrefix,
       actor: explicitOperationId ? caller.uid : '',
       payload: input,
+      db,
+      shouldReplay: async t => {
+        const currentCaller = await refreshDirectoryAdminAuthority(db, caller, t);
+        const wsNow = await workspaceIn(db, t, workspaceId);
+        if (!wsNow || !isWorkspaceMemberData(wsNow, currentCaller, workspaceId) || !mayPostEntries(wsNow, currentCaller, workspaceId)) {
+          throw Object.assign(new Error(POST_REFUSAL), { status: 403 });
+        }
+        return true;
+      },
     },
     (t: Transaction) => postJournalDocumentInTransaction(db, spec, input, caller, prepared, t),
   ) as Promise<JournalDocumentResult>;

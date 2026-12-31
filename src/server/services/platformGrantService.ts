@@ -16,6 +16,7 @@ import {
 import { sortLongestFirst, mirrorForOutcome } from './platformGrantMirror';
 import { aiCreditsMirrorUpdate, validateGrantAiCredits } from './platformGrantCredits';
 import { grantFromDoc, readQuery, waitingRowOf } from './platformGrantRecords';
+import { assertPlatformAdminAuthority } from '../auth/platformAdminDirectory';
 export { mirrorForOutcome } from './platformGrantMirror';
 
 /**
@@ -37,6 +38,20 @@ const GRANT_ID_PREFIX = 'grant_';
 
 function httpError(status: number, message: string): Error {
   return Object.assign(new Error(message), { status });
+}
+
+/** Recheck a verified HTTP administrator in the same transaction as the grant mutation/replay. */
+export async function assertPlatformGrantActorAuthority(
+  db: Firestore,
+  actor: PlatformGrantActor,
+  t?: Transaction,
+): Promise<void> {
+  await assertPlatformAdminAuthority(db, actor, t);
+}
+
+/** Keep request-only directory claims out of durable grant/audit projections. */
+function actorForRecord(actor: PlatformGrantActor): PlatformGrantActor {
+  return { uid: actor.uid, email: actor.email };
 }
 
 /** Every grant record of one person, newest first. */
@@ -307,7 +322,10 @@ export async function createPlatformGrant(
     })).digest('hex');
     return executeIdempotent(
       deriveScopedOperationKey('system', 'PLATFORM_GRANT_CREATE', operationId),
-      { actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_GRANT_CREATE', payloadHash, db },
+      {
+        actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_GRANT_CREATE', payloadHash, db,
+        shouldReplay: async t => { await assertPlatformGrantActorAuthority(db, actor, t); return true; },
+      },
       t => stagePlatformGrant(db, t, actor, input, scope, reason),
     );
   }
@@ -327,6 +345,7 @@ export async function stagePlatformGrant(
   scope: PlatformGrantScope,
   reason: string,
 ): Promise<CreateGrantResult> {
+  await assertPlatformGrantActorAuthority(db, actor, t);
   const now = new Date();
   const nowIso = now.toISOString();
   const aiCredits = validateGrantAiCredits(input.aiCredits);
@@ -344,7 +363,7 @@ export async function stagePlatformGrant(
     reason,
     ...(input.purpose ? { purpose: String(input.purpose) } : {}),
     ...(aiCredits !== undefined ? { aiCredits } : {}),
-    grantedBy: actor,
+    grantedBy: actorForRecord(actor),
     grantedAt: nowIso,
     expiresAt: input.expiresAt ?? null,
     status: 'active',
@@ -457,6 +476,7 @@ async function endGrant(
 ): Promise<RevokeGrantResult | null> {
   const nowIso = now.toISOString();
   const mutation = async (t: Transaction): Promise<RevokeGrantResult | null> => {
+    if (actor) await assertPlatformGrantActorAuthority(db, actor, t);
     // reads first: the grant, the owned set, the remaining active grants, then the workspace rows
     const ref = db.collection('platformGrants').doc(grantId);
     const snap = await t.get(ref);
@@ -492,7 +512,7 @@ async function endGrant(
     const update: Record<string, unknown> = { status: mode, updatedAt: nowIso };
     if (mode === 'revoked') {
       update.revokedAt = nowIso;
-      update.revokedBy = actor;
+      update.revokedBy = actor ? actorForRecord(actor) : null;
       update.revokeReason = reason;
     }
     t.update(ref, update);
@@ -501,7 +521,7 @@ async function endGrant(
     const after: PlatformGrantRecord = {
       ...grant,
       status: mode,
-      ...(mode === 'revoked' ? { revokedAt: nowIso, revokedBy: actor, revokeReason: reason } : {}),
+      ...(mode === 'revoked' ? { revokedAt: nowIso, revokedBy: actor ? actorForRecord(actor) : null, revokeReason: reason } : {}),
     };
     const endedPlan = grant.kind === 'complimentary' ? grantPlanLevel(grant.level) : null;
 
@@ -536,6 +556,7 @@ async function endGrant(
       {
         actor: actor?.uid || 'system', workspaceId: 'system', operationType, db,
         payloadHash: requestPayloadHash({ grantId, mode, reason }),
+        shouldReplay: async t => { if (actor) await assertPlatformGrantActorAuthority(db, actor, t); return true; },
       },
       mutation,
     );
@@ -571,6 +592,7 @@ export async function extendPlatformGrant(
   const reasonSuffix = reason && String(reason).trim() ? ` (${String(reason).trim()})` : '';
   const now = new Date();
   const mutation = async (t: Transaction): Promise<PlatformGrantRecord> => {
+    await assertPlatformGrantActorAuthority(db, actor, t);
     // The future-date rule applies to new executions only: a committed extension replayed after
     // its requested expiry has passed must still return its recorded success (review P2).
     const end = expiresAt ? Date.parse(expiresAt) : null;
@@ -626,6 +648,7 @@ export async function extendPlatformGrant(
       {
         actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_GRANT_EXTEND', db,
         payloadHash: requestPayloadHash({ grantId, expiresAt, reason: reason?.trim() || null }),
+        shouldReplay: async t => { await assertPlatformGrantActorAuthority(db, actor, t); return true; },
       },
       mutation,
     );
@@ -650,6 +673,7 @@ export async function applyPlanOverride(
   const now = new Date();
   const nowIso = now.toISOString();
   const mutation = async (t: Transaction) => {
+    await assertPlatformGrantActorAuthority(db, actor, t);
     // reads first: the person's grants, their owned workspaces, then the workspace rows
     const grantsSnap = await readQuery(db, db.collection('platformGrants').where('uid', '==', target.uid), t);
     const active = grantsSnap.docs
@@ -669,7 +693,7 @@ export async function applyPlanOverride(
 
     for (const g of active) {
       t.update(db.collection('platformGrants').doc(g.id), {
-        status: 'revoked', revokedAt: nowIso, revokedBy: actor, revokeReason: reason, updatedAt: nowIso,
+        status: 'revoked', revokedAt: nowIso, revokedBy: actorForRecord(actor), revokeReason: reason, updatedAt: nowIso,
       });
       await writeAuditLogStrict(actor.uid, actor.email, 'PLATFORM_GRANT_REVOKED',
         `Revoked ${g.kind} grant ${g.id} for ${target.email}: ${reason}`, 'system',
@@ -712,6 +736,7 @@ export async function applyPlanOverride(
       {
         actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_PLAN_OVERRIDE', db,
         payloadHash: requestPayloadHash({ uid: target.uid, fields, reason }),
+        shouldReplay: async t => { await assertPlatformGrantActorAuthority(db, actor, t); return true; },
       },
       mutation,
     );

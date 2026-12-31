@@ -392,10 +392,10 @@ type InventoryLandedCostInput = z.output<typeof inventoryLandedCostInput>;
 export const inventoryLandedCostUndoInput = z.object({ entryId: nonempty }).strict();
 type InventoryLandedCostUndoInput = z.output<typeof inventoryLandedCostUndoInput>;
 
-const landedCostFor = (ctx: { workspaceId: string; actor: string; email?: string; user: { admin?: boolean } }, input: InventoryLandedCostInput): LandedCostInput => ({
+const landedCostFor = (ctx: Pick<CommandContext, 'workspaceId' | 'actor' | 'email' | 'user'>, input: InventoryLandedCostInput): LandedCostInput => ({
   ...input,
   workspaceId: ctx.workspaceId,
-  user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+  user: ctx.user,
 } as LandedCostInput);
 
 export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLandedCostInput, Record<string, unknown>> = {
@@ -445,7 +445,7 @@ export const inventoryLandedCostUndoCommand: CommandDefinition<typeof inventoryL
   input: inventoryLandedCostUndoInput,
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input: InventoryLandedCostUndoInput) {
-    const undoInput: LandedCostUndoInput = { workspaceId: ctx.workspaceId, user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin }, entryId: input.entryId };
+    const undoInput: LandedCostUndoInput = { workspaceId: ctx.workspaceId, user: ctx.user, entryId: input.entryId };
     return { ...(await undoLandedCostInTransaction(ctx.db, tx, undoInput)) };
   },
   async preview(ctx, input: InventoryLandedCostUndoInput) {

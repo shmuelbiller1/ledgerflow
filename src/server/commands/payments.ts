@@ -16,6 +16,7 @@ import { applyCredit, autoApplyCredits, refundCredit } from '../services/creditS
 import { createDeposit } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
 import type { CommandContext, CommandDefinition } from './types';
+import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
 
 const paymentAllocationSchema = z.object({
   documentId: nonempty,
@@ -106,7 +107,7 @@ async function previewPayment(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   const prepared = await preparePayment(ctx, input);
   if (prepared.missingPaymentType) throw Object.assign(new Error('That payment type is no longer in Settings. Choose another and try again.'), { status: 400 });
   const dryRun = readonlyTransaction();
-  const result = await createPaymentInTransaction(ctx.db, dryRun.transaction, prepared.paymentInput, { platformAdmin: ctx.user.admin === true, writeAudit: false });
+  const result = await createPaymentInTransaction(ctx.db, dryRun.transaction, prepared.paymentInput, { platformAdmin: hasPlatformAdminOverride(ctx.user), writeAudit: false });
   const stagedPaths = new Set(dryRun.writes.map(write => write.path));
   if (!stagedPaths.has(`payments/${result.paymentId}`) || !stagedPaths.has(`transactions/${result.transactionId}`)) {
     throw new Error('Payment preview could not build a complete dry-run posting');
@@ -163,7 +164,7 @@ export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput
     }
     let result: PaymentResult;
     try {
-      result = await createPaymentInTransaction(ctx.db, tx, prepared.paymentInput, { platformAdmin: ctx.user.admin === true, writeAudit: false });
+      result = await createPaymentInTransaction(ctx.db, tx, prepared.paymentInput, { platformAdmin: hasPlatformAdminOverride(ctx.user), writeAudit: false });
     } catch (error) {
       if ((error as { status?: number }).status) throw error;
       const message = error instanceof Error ? error.message : String(error);

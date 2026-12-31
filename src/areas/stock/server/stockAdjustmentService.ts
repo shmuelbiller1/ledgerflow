@@ -16,6 +16,7 @@ import type { DimensionNode } from '../../../types';
 import { isStandardizing, validStandardCost } from '../../../lib/standardCostSettings';
 import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from '../../../server/services/budgetGuard';
 import type { Transaction as LedgerTransaction } from '../../../types';
+import type { DirectoryAdminUser } from '../../../server/auth/platformAdminDirectory';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string };
 
@@ -46,7 +47,7 @@ export interface StockChange {
 
 export interface StockAdjustmentInput {
   workspaceId: string;
-  user: { uid: string; admin?: boolean };
+  user: DirectoryAdminUser & { developerWorkspaceId?: string };
   wsData: WorkspaceData;
   date: string;
   inventoryAccountId: string;

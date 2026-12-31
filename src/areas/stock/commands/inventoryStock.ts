@@ -9,7 +9,8 @@ import { formatTzDate } from '../../../lib/calendarDate';
 import { cogsInTransaction, prepareCogs, type CogsAccounts, type CogsResult } from '../server/cogsRecognitionService';
 import { adjustStockInTransaction, prepareAdjustStock, type StockAdjustmentAccounts } from '../server/stockAdjustmentService';
 import { prepareRevalueStock, revalueStockInTransaction, type StockRevaluationResult, type StockRevaluationSetup } from '../server/stockRevaluationService';
-import type { CommandDefinition } from '../../../server/commands/types';
+import type { CommandContext, CommandDefinition } from '../../../server/commands/types';
+import { hasPlatformAdminOverride } from '../../../server/auth/platformAdminDirectory';
 
 /**
  * The stock writes that move a quantity with their entry (K-13 BA-04, W-04 W-05, ISS-130):
@@ -37,11 +38,12 @@ export const inventoryCogsInput = z.object({
 }).strict();
 type InventoryCogsInput = z.output<typeof inventoryCogsInput>;
 
-const cogsFor = (ctx: { workspaceId: string; actor: string; email?: string; user: { admin?: boolean }; workspace: Record<string, unknown> }, input: InventoryCogsInput) => ({
+const cogsFor = (ctx: Pick<CommandContext, 'workspaceId' | 'actor' | 'email' | 'user' | 'workspace'>, input: InventoryCogsInput) => ({
   workspaceId: ctx.workspaceId,
   uid: ctx.actor,
   email: ctx.email,
-  admin: ctx.user.admin,
+  admin: hasPlatformAdminOverride(ctx.user),
+  user: ctx.user,
   wsData: ctx.workspace,
   itemId: input.itemId,
   quantitySold: input.quantitySold,
@@ -128,7 +130,7 @@ export type StockWriteResult = {
   newQuantity?: number;
 };
 
-type StockContext = { workspaceId: string; actor: string; user: { admin?: boolean }; workspace: Record<string, unknown> };
+type StockContext = Pick<CommandContext, 'workspaceId' | 'actor' | 'user' | 'workspace'>;
 
 /** The legacy routes' account/kind mapping: one adjustment, or a count of many items. */
 function stockChange(
@@ -137,7 +139,7 @@ function stockChange(
 ) {
   return {
     workspaceId: ctx.workspaceId,
-    user: { uid: ctx.actor, admin: ctx.user.admin },
+    user: ctx.user,
     wsData: ctx.workspace,
     date: input.date || todayIn(ctx.workspace),
     inventoryAccountId: input.inventoryAccountId,
@@ -249,9 +251,9 @@ export const inventoryRevalueInput = z.object({
 }).strict();
 type InventoryRevalueInput = z.output<typeof inventoryRevalueInput>;
 
-const revalueFor = (ctx: { workspaceId: string; actor: string; workspace: Record<string, unknown> }, input: InventoryRevalueInput) => ({
+const revalueFor = (ctx: Pick<CommandContext, 'workspaceId' | 'actor' | 'user' | 'workspace'>, input: InventoryRevalueInput) => ({
   workspaceId: ctx.workspaceId,
-  user: { uid: ctx.actor },
+  user: ctx.user,
   wsData: ctx.workspace,
   date: input.date || todayIn(ctx.workspace),
   itemId: input.itemId,

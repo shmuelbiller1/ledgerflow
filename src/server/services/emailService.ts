@@ -109,7 +109,9 @@ export async function deliverInvoiceEmail(params: SendInvoiceEmailParams): Promi
 }
 
 export interface ErrorGroupSummary {
-  message: string;
+  /** Safe grouping key used outbound; raw messages, stacks and URLs are never rendered. */
+  fingerprint?: string;
+  message?: string;
   count: number;
   source?: string;
   severity?: string;
@@ -140,12 +142,11 @@ export async function sendErrorDigestEmail(params: ErrorDigestEmailParams): Prom
   const safeSubject = escapeHtml(params.subject || `[${BRAND_NAME}] ${t('emailService.errorDigestTitle')}: ${params.totalErrors} in ${params.periodHours}h`);
 
   const groupRowsHtml = params.groups.map(g => {
-    const safeMsg = escapeHtml(g.message);
+    // This is the outbound boundary, not just the digest producer: callers cannot accidentally email raw telemetry.
+    const safeSignature = g.fingerprint ? `Signature ${g.fingerprint.slice(0, 16)}` : 'Redacted error signature';
+    const safeMsg = escapeHtml(safeSignature);
     const safeSev = escapeHtml(g.severity || 'error').toUpperCase();
     const safeSrc = escapeHtml(g.source || 'frontend');
-    const safeStack = g.sampleStack 
-      ? `<pre style="font-size: 11px; background: #f1f5f9; padding: 8px; border-radius: 4px; overflow-x: auto; color: #475569; max-height: 100px; margin-top: 6px;">${escapeHtml(g.sampleStack.slice(0, 800))}</pre>` 
-      : '';
     const sevColor = g.severity === 'fatal' ? '#ef4444' : g.severity === 'warning' ? '#f59e0b' : '#dc2626';
 
     return `
@@ -156,7 +157,6 @@ export async function sendErrorDigestEmail(params: ErrorDigestEmailParams): Prom
         <td style="padding: 10px; font-size: 12px; color: #1e293b;">
           <div style="font-weight: 600; margin-bottom: 2px;">${safeMsg}</div>
           <div style="font-size: 10px; color: #94a3b8;">${escapeHtml(g.lastSeen)}</div>
-          ${safeStack}
         </td>
       </tr>
     `;

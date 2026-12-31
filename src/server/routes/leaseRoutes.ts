@@ -56,14 +56,14 @@ async function postingWorkspace(
   }
   const user = requestUser(req);
   const db = getDb();
-  let wsData: Record<string, unknown> | undefined;
+  let workspace: Awaited<ReturnType<typeof validateWorkspaceMember>>;
   try {
-    ({ data: wsData } = await validateWorkspaceMember(db, workspaceId, user));
+    workspace = await validateWorkspaceMember(db, workspaceId, user);
   } catch {
     res.status(403).json({ error: 'Not a member' });
     return undefined;
   }
-  if (!mayPostEntries(wsData, user)) {
+  if (!mayPostEntries(workspace.data, workspace.user, workspaceId)) {
     res.status(403).json({ error: refusalMessage });
     return undefined;
   }

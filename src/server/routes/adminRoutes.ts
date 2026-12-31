@@ -3,7 +3,8 @@ import { writeServerAuditLog } from "../services/auditLogService";
 import { globalAdminConfig, sendError, handleApiError, authenticate, requireAdmin, writeAuditLogStrict, getReportContext } from "../http/serverKit";
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import express from "express";
-import type { DocumentData } from "../db/firestore";
+import type { DocumentData, Firestore } from "../db/firestore";
+import { hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from "../auth/platformAdminDirectory";
 import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema, AdminWorkspaceDefaultsApplySchema, AdminWorkspaceDefaultsPreviewSchema } from "../../schemas";
 import { platformGrantCoversWorkspace } from "../../lib/entitlements";
 import { buildWorkspaceTelemetry, workspaceAdminDetail, workspacePage } from "../services/adminTelemetryService";
@@ -30,6 +31,18 @@ import { requireAdminStepUp } from "../services/adminStepUpService";
 import { asked, logAdminView } from "../services/adminViewLog";
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The admin middleware is only the request boundary; repeat the directory check in the write transaction. */
+async function assertCurrentAdmin(db: Firestore, user: DirectoryAdminUser, t?: Transaction): Promise<void> {
+  const effective = await refreshDirectoryAdminAuthority(db, user, t);
+  if (!hasPlatformAdminOverride(effective)) {
+    const unavailable = effective.platformAdminDirectoryChecked === false;
+    throw Object.assign(
+      new Error(unavailable ? 'Admin verification is unavailable right now; try again.' : 'Your platform admin rights were removed; reload and try again'),
+      { status: unavailable ? 503 : 403 },
+    );
+  }
+}
 
 /** A system job trigger called by an admin (not the cron secret) leaves an actor row (#826). */
 async function auditManualTrigger(req: express.Request, action: string, details: string): Promise<void> {
@@ -118,6 +131,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         : undefined;
 
       const performMutation = async (t: Transaction) => {
+        await assertCurrentAdmin(db, authReq.user, t);
         const wsRef = db.collection("workspaces").doc(workspaceId);
         const wsSnap = await t.get(wsRef);
         if (!wsSnap.exists) throw new Error("Workspace not found");
@@ -152,7 +166,8 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
           actor: authReq.user.uid,
           workspaceId,
           operationType: 'ADMIN_WORKSPACE_UPDATED',
-          payloadHash: requestPayloadHash({ workspaceId, validated })
+          payloadHash: requestPayloadHash({ workspaceId, validated }), db,
+          shouldReplay: async t => { await assertCurrentAdmin(db, authReq.user, t); return true; },
         }, performMutation);
       } else {
         result = await db.runTransaction(performMutation);
@@ -204,13 +219,17 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
           const roleScopedKey = roleKeyOpId
             ? deriveScopedOperationKey('system', 'ADMIN_USER_UPDATED', `${userId}:${roleKeyOpId}`)
             : undefined;
-          const roleMutation = (t: Transaction) => stagePlatformAdminRole(db, t, actor, target, opts);
+          const roleMutation = async (t: Transaction) => {
+            await assertCurrentAdmin(db, authReq.user, t);
+            return stagePlatformAdminRole(db, t, actor, target, opts);
+          };
           const role = roleScopedKey
             ? await executeIdempotent(roleScopedKey, {
                 actor: authReq.user.uid,
                 workspaceId: 'system',
                 operationType: 'ADMIN_USER_UPDATED',
-                payloadHash: requestPayloadHash({ userId, role: validated.role }),
+                payloadHash: requestPayloadHash({ userId, role: validated.role }), db,
+                shouldReplay: async t => { await assertCurrentAdmin(db, authReq.user, t); return true; },
               }, roleMutation)
             : await db.runTransaction(roleMutation);
           const claimsError = await syncAdminClaims(userId, previousClaims, opts);
@@ -229,6 +248,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         : undefined;
 
       const performMutation = async (t: Transaction) => {
+        await assertCurrentAdmin(db, authReq.user, t);
         const userRef = db.collection("users").doc(userId);
         const userSnap = await t.get(userRef);
         if (!userSnap.exists) {
@@ -266,7 +286,8 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
           actor: authReq.user.uid,
           workspaceId: 'system',
           operationType: 'ADMIN_USER_UPDATED',
-          payloadHash: requestPayloadHash({ userId, validated })
+          payloadHash: requestPayloadHash({ userId, validated }), db,
+          shouldReplay: async t => { await assertCurrentAdmin(db, authReq.user, t); return true; },
         }, performMutation);
       } else {
         mutationOutput = await db.runTransaction(performMutation);
@@ -350,10 +371,11 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     try {
       const hoursBack = req.body?.hoursBack ? Number(req.body.hoursBack) : 24;
       const recipientEmail = req.body?.recipientEmail ? String(req.body.recipientEmail) : undefined;
+      const workspaceId = req.body?.workspaceId ? String(req.body.workspaceId) : undefined;
       const forceSendZero = Boolean(req.body?.forceSendZero);
       await auditManualTrigger(req, "SYSTEM_ERROR_DIGEST_TRIGGERED", "Ran the error digest by hand");
 
-      const result = await processErrorDigest({ hoursBack, recipientEmail, forceSendZero });
+      const result = await processErrorDigest({ hoursBack, recipientEmail, workspaceId, forceSendZero });
       res.json({ status: "success", data: result });
     } catch (err) {
       console.error("[System Cron] Error digest job failed:", err);
@@ -383,6 +405,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         : undefined;
 
       const performMutation = async (t: Transaction) => {
+        await assertCurrentAdmin(db, authReq.user, t);
         const configRef = db.collection("admins").doc("globalConfig");
         const configSnap = await t.get(configRef);
         
@@ -414,7 +437,8 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
           actor: authReq.user.uid,
           workspaceId: 'system',
           operationType: 'ADMIN_GLOBAL_CONFIG_UPDATED',
-          payloadHash: requestPayloadHash({ validated })
+          payloadHash: requestPayloadHash({ validated }), db,
+          shouldReplay: async t => { await assertCurrentAdmin(db, authReq.user, t); return true; },
         }, performMutation);
       } else {
         result = await db.runTransaction(performMutation);
@@ -508,6 +532,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         : undefined;
 
       const performMutation = async (t: Transaction) => {
+        await assertCurrentAdmin(db, authReq.user, t);
         const defaultsRef = db.collection("admins").doc(WORKSPACE_DEFAULTS_DOC);
         // Real transactions require every read before the first write. Read the saved defaults and
         // every target now; the audit and the per-target diff both use these committed values.
@@ -571,7 +596,8 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
           workspaceId: 'system',
           operationType: 'ADMIN_WORKSPACE_DEFAULTS_APPLIED',
           payloadHash: requestPayloadHash({ defaults: validated.defaults, workspaceIds: validated.workspaceIds }),
-          db
+          db,
+          shouldReplay: async t => { await assertCurrentAdmin(db, authReq.user, t); return true; },
         }, performMutation);
       } else {
         result = await db.runTransaction(performMutation);

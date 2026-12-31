@@ -8,6 +8,8 @@ export interface ProcessErrorDigestOptions {
   hoursBack?: number;
   recipientEmail?: string;
   forceSendZero?: boolean;
+  /** Tenant logs require an explicit scope; the scheduled default includes only anonymous/system telemetry. */
+  workspaceId?: string;
   dbOverride?: unknown;
 }
 
@@ -92,6 +94,7 @@ export function aggregateErrorSignatures(rawDocs: DocumentData[]): {
     const existing = groupMap.get(key);
     if (!existing) {
       groupMap.set(key, {
+        fingerprint: key,
         message: msg,
         count: 1,
         source,
@@ -122,6 +125,18 @@ export function aggregateErrorSignatures(rawDocs: DocumentData[]): {
   };
 }
 
+/** Keep only safe grouping metadata in a digest result; raw telemetry stays in the private error log. */
+export function redactErrorGroups(groups: ErrorGroupSummary[]): ErrorGroupSummary[] {
+  return groups.map(group => ({
+    fingerprint: group.fingerprint || generateErrorFingerprint(group.source || 'frontend', group.message || 'Unknown error', group.sampleStack),
+    count: group.count,
+    source: ['frontend', 'backend', 'api', 'worker', 'network'].includes(String(group.source)) ? group.source : 'unknown',
+    severity: ['error', 'warning', 'fatal'].includes(String(group.severity)) ? group.severity : 'error',
+    firstSeen: group.firstSeen,
+    lastSeen: group.lastSeen,
+  }));
+}
+
 /**
  * Aggregates error signatures from Firestore errorLogs over the specified time period
  * and dispatches a grouped digest summary via emailService.
@@ -138,7 +153,14 @@ export async function processErrorDigest(options?: ProcessErrorDigestOptions): P
       .where('createdAt', '>=', cutoffTime)
       .get();
 
-    const rawDocs = snap.docs.map((d: QueryDocumentSnapshot) => d.data());
+    const allDocs = snap.docs.map((d: QueryDocumentSnapshot) => d.data());
+    const scope = typeof options?.workspaceId === 'string' ? options.workspaceId.trim() : '';
+    const anonymousScopes = new Set(['unauthenticated', 'unassigned', 'anonymous', 'system']);
+    const rawDocs = allDocs.filter(doc => {
+      const workspaceId = typeof doc.workspaceId === 'string' ? doc.workspaceId : '';
+      // Missing scope is not treated as anonymous: legacy tenant rows must not leak into a global digest.
+      return scope ? workspaceId === scope : anonymousScopes.has(workspaceId);
+    });
 
     if (rawDocs.length === 0) {
       if (options?.forceSendZero) {
@@ -182,8 +204,10 @@ export async function processErrorDigest(options?: ProcessErrorDigestOptions): P
       };
     }
 
-    // Group errors by signature
-    const { groups, totalErrors, uniqueErrors } = aggregateErrorSignatures(rawDocs);
+    // Group privately, then remove raw message/stack/URL fields from every result and outbound group.
+    const aggregated = aggregateErrorSignatures(rawDocs);
+    const groups = redactErrorGroups(aggregated.groups);
+    const { totalErrors, uniqueErrors } = aggregated;
 
     let delivered = false;
     let provider: string | undefined;

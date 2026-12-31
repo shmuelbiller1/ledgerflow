@@ -1,0 +1,130 @@
+import type { Firestore, Transaction } from '../db/firestore';
+
+/**
+ * The platform-admin directory is the authority for both the admins index and the users profile.
+ * Keep this leaf module free of auth/server imports: supabaseAuth and supportRolesService both use it.
+ */
+export async function isDirectoryPlatformAdmin(db: Firestore, uid: string): Promise<boolean> {
+  // One round trip in production. The collection fallback keeps the small in-memory test adapter useful.
+  if (typeof db.pool?.query === 'function' && typeof db.tableSource === 'function') {
+    const result = await db.pool.query<{ admin: boolean }>(
+      `select (
+         exists (select 1 from ${db.tableSource('admins')}
+           where id = $1 and coalesce((data->>'isAdmin')::boolean, false))
+         or exists (select 1 from ${db.tableSource('users')}
+           where id = $1 and data->>'role' = 'admin')
+       ) as admin`,
+      [uid],
+    );
+    return result.rows[0]?.admin === true;
+  }
+  const [adminDoc, profileDoc] = await Promise.all([
+    db.collection('admins').doc(uid).get(),
+    db.collection('users').doc(uid).get(),
+  ]);
+  return (adminDoc.exists && adminDoc.data()?.isAdmin === true)
+    || (profileDoc.exists && profileDoc.data()?.role === 'admin');
+}
+
+export interface DirectoryAdminUser {
+  uid: string;
+  admin?: boolean;
+  role?: string;
+  /** Set by token verification for every external bearer token, including a failed directory read. */
+  platformAdminDirectoryChecked?: boolean;
+  /** API keys never receive the person's platform-admin override, even when their owner is an admin. */
+  developerWorkspaceId?: string;
+  usedApiKeyId?: string;
+  assistantSandboxId?: string;
+  agentGrantId?: string;
+}
+
+export function isApiKeyIdentity(user: Pick<DirectoryAdminUser, 'developerWorkspaceId' | 'usedApiKeyId'>): boolean {
+  return Boolean(user.developerWorkspaceId || user.usedApiKeyId);
+}
+
+/** A key may act only in its own workspace; an incomplete key identity fails closed. */
+export function apiKeyWorkspaceMatches(user: Pick<DirectoryAdminUser, 'developerWorkspaceId' | 'usedApiKeyId'>, workspaceId: string): boolean {
+  return !isApiKeyIdentity(user) || user.developerWorkspaceId === workspaceId;
+}
+
+/**
+ * Effective platform-admin override. An external token always has the marker, so its role claim is
+ * never an authority by itself. Marker-less users are explicitly internal synthetic/service contexts.
+ */
+export function hasPlatformAdminOverride(user: Pick<DirectoryAdminUser, 'admin' | 'role' | 'platformAdminDirectoryChecked' | 'developerWorkspaceId' | 'usedApiKeyId' | 'assistantSandboxId' | 'agentGrantId'>): boolean {
+  if (isApiKeyIdentity(user) || user.assistantSandboxId || user.agentGrantId) return false;
+  if (user.platformAdminDirectoryChecked !== undefined) {
+    return user.platformAdminDirectoryChecked === true && user.admin === true;
+  }
+  // This branch is only for internal synthetic contexts and tests, never for a verified bearer token.
+  return user.admin === true || user.role === 'admin';
+}
+
+/**
+ * Project the current directory grant onto an external request identity. Both directions matter:
+ * revocation removes a stale override, and a newly recorded grant can take effect without waiting
+ * for the next JWT refresh. An unreadable directory never preserves or creates an admin override.
+ * Marker-less internal synthetic contexts retain their established contract.
+ */
+export async function refreshDirectoryAdminAuthority<T extends DirectoryAdminUser>(db: Firestore, user: T, tx?: Pick<Transaction, 'get'>): Promise<T> {
+  if (user.platformAdminDirectoryChecked === undefined) return user;
+  let current = false;
+  let checked: boolean;
+  try {
+    if (tx) {
+      // A transaction must read its authority on the same connection and snapshot as the write.
+      // Both reads happen before the caller's first write (the database rejects later reads).
+      const adminDoc = await tx.get(db.collection('admins').doc(user.uid));
+      const profileDoc = await tx.get(db.collection('users').doc(user.uid));
+      current = (adminDoc.exists && adminDoc.data()?.isAdmin === true)
+        || (profileDoc.exists && profileDoc.data()?.role === 'admin');
+    } else {
+      current = await isDirectoryPlatformAdmin(db, user.uid);
+    }
+    checked = true;
+  } catch {
+    // Fail closed: an unavailable directory is not evidence of either grant or revocation.
+    checked = false;
+  }
+  return {
+    ...user,
+    admin: current || undefined,
+    platformAdminDirectoryChecked: checked,
+    ...(current ? { role: 'admin' } : user.role === 'admin' ? { role: undefined } : {}),
+  };
+}
+
+/**
+ * Require a current platform grant for a caller that carries request-directory state.
+ *
+ * Marker-less actors are internal synthetic/service contexts (including the compatibility
+ * services' historical fixtures), so their established contract is unchanged. External bearer
+ * and API-key identities always carry a marker; for those, an unavailable directory and a
+ * revoked grant both fail closed. Callers must not persist this function's returned request
+ * projection into durable grant metadata.
+ */
+export async function assertPlatformAdminAuthority<T extends DirectoryAdminUser>(
+  db: Firestore,
+  user: T,
+  tx?: Pick<Transaction, 'get'>,
+): Promise<T> {
+  // External non-person credentials never become platform administrators, including when a
+  // compatibility caller drops the directory marker while forwarding only uid/email.
+  if (isApiKeyIdentity(user) || user.assistantSandboxId || user.agentGrantId) {
+    throw Object.assign(new Error('Platform admin rights require a signed-in person'), { status: 403 });
+  }
+  if (user.platformAdminDirectoryChecked === undefined) return user;
+  const effective = await refreshDirectoryAdminAuthority(db, user, tx);
+  if (!hasPlatformAdminOverride(effective)) {
+    const unavailable = effective.platformAdminDirectoryChecked === false;
+    throw Object.assign(
+      new Error(unavailable ? 'Admin verification is unavailable right now; try again.' : 'Your platform admin rights were removed; reload and try again'),
+      { status: unavailable ? 503 : 403 },
+    );
+  }
+  return effective;
+}
+
+/** Backwards-compatible name for callers that only need the revocation projection. */
+export const withoutRevokedDirectoryAdmin = refreshDirectoryAdminAuthority;

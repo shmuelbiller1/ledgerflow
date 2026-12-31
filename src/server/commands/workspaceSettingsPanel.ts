@@ -3,6 +3,7 @@ import { parseDunningSchedule } from '../../lib/dunningLetters';
 import { normalizeTermDays } from '../../lib/paymentTerms';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
+import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
 
 /**
  * The workspace's own settings row: the preferences a person changes in Settings, written as one command.
@@ -124,7 +125,7 @@ export const workspaceSettingsCommand: CommandDefinition<typeof workspaceSetting
   roles: ROLES,
   async prepare(ctx: CommandContext, input: SettingsInput) {
     // #841: invoice approval is the owner's control over what an accountant may send; an accountant may not loosen it
-    if (input.invoiceApproval !== undefined && ctx.role !== 'owner' && !ctx.user.admin) {
+    if (input.invoiceApproval !== undefined && ctx.role !== 'owner' && !hasPlatformAdminOverride(ctx.user)) {
       throw Object.assign(new HttpError('Only the workspace owner changes invoice approval.', 403), { code: 'FORBIDDEN' });
     }
     if (input.reminderSettings && 'dunningSchedule' in input.reminderSettings && input.reminderSettings.dunningSchedule !== undefined) {

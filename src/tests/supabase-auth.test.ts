@@ -40,13 +40,14 @@ describe('verifyIdToken', () => {
     assert.equal(decoded.admin, undefined);
   });
 
-  test('platform admin comes from app_metadata, never from user-editable metadata', async () => {
-    // aal2 (code-verified) and no email: no database lookups needed
+  test('an app_metadata admin claim alone never grants platform admin', async () => {
+    // Without a directory grant the claim is only a hint, never an effective privilege.
     const admin = await verifyIdToken(await token({
       sub: uid(), role: 'authenticated', aal: 'aal2', app_metadata: { provider: 'email', admin: true, role: 'admin' },
     }));
-    assert.equal(admin.admin, true);
-    assert.equal(admin.role, 'admin');
+    assert.equal(admin.admin, undefined);
+    assert.equal(admin.role, undefined);
+    assert.equal(typeof admin.platformAdminDirectoryChecked, 'boolean');
     assert.equal(admin.firebase.sign_in_provider, 'password');
 
     const pretender = await verifyIdToken(await token({
@@ -101,6 +102,23 @@ describe('email confirmation and account operations', { skip: !dbUrl && 'LF_TEST
     assert.equal((await verifyIdToken(t)).email_verified, false);
     await getDb().pool.query('update auth.users set email_confirmed_at = now() where id = $1', [id]);
     assert.equal((await verifyIdToken(t)).email_verified, true);
+  });
+
+  test('the directory grant, not a stale admin claim, controls effective admin', async () => {
+    const email = `directory-${crypto.randomBytes(3).toString('hex')}@example.com`;
+    const id = await addUser(email, true, { provider: 'email', admin: true, role: 'admin' });
+    const signed = await token({ sub: id, email, role: 'authenticated', aal: 'aal2', app_metadata: { provider: 'email', admin: true, role: 'admin' } });
+    try {
+      assert.equal((await verifyIdToken(signed)).admin, undefined, 'a claim without a directory row is not admin');
+      await getDb().collection('admins').doc(id).set({ uid: id, isAdmin: true });
+      assert.equal((await verifyIdToken(signed)).admin, true);
+      assert.equal((await verifyIdToken(signed)).role, 'admin');
+      await getDb().collection('admins').doc(id).delete();
+      assert.equal((await verifyIdToken(signed)).admin, undefined, 'revocation is visible without refreshing the JWT');
+    } finally {
+      await getDb().collection('admins').doc(id).delete().catch(() => {});
+      await getDb().collection('users').doc(id).delete().catch(() => {});
+    }
   });
 
   test('two-step login: a password-only token is refused once an authenticator is verified', async () => {

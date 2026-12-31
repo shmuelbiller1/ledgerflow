@@ -81,8 +81,13 @@ interface WorkspaceMembership {
 export function workspaceMemberIds(workspace: WorkspaceMembership): string[] {
   const ids = new Set<string>();
   if (typeof workspace.uid === 'string' && workspace.uid) ids.add(workspace.uid);
-  if (Array.isArray(workspace.members)) workspace.members.forEach(m => typeof m === 'string' && m && ids.add(m));
-  if (workspace.roles && typeof workspace.roles === 'object') Object.keys(workspace.roles).forEach(m => ids.add(m));
+  if (Array.isArray(workspace.members)) {
+    workspace.members.forEach(m => typeof m === 'string' && m && ids.add(m));
+  } else if (workspace.roles && typeof workspace.roles === 'object') {
+    // A roles map is a fallback membership source only when no members array exists. This
+    // matches isWorkspaceMemberData: stale role keys cannot resurrect a removed member.
+    Object.entries(workspace.roles).forEach(([m, role]) => role && ids.add(m));
+  }
   if (workspace.admins && typeof workspace.admins === 'object') {
     Object.entries(workspace.admins).forEach(([m, on]) => on === true && ids.add(m));
   }

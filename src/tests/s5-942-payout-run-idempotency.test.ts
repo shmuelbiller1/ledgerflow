@@ -268,7 +268,7 @@ describe('S-5 (#942): payout-run idempotency, resumability, and worked multi-cur
       ...payload1,
       payouts: [{ ...payload1.payouts[0], amountCents: 90_000, allocations: [{ documentId: 'b_usd_1', documentType: 'bill', amountCents: 90_000 }] }],
     });
-    assert.equal(mutated.status, 200);
+    assert.equal(mutated.status, 422);
     const mutatedJson = mutated.json as { completed: unknown[]; failed: Array<{ message: string }> };
     assert.equal(mutatedJson.completed.length, 0);
     assert.equal(mutatedJson.failed.length, 1);
@@ -289,7 +289,7 @@ describe('S-5 (#942): payout-run idempotency, resumability, and worked multi-cur
       }],
     };
     const attempt1 = await postRun(resumePayload);
-    assert.equal(attempt1.status, 200);
+    assert.equal(attempt1.status, 502);
     const attempt1Json = attempt1.json as { completed: unknown[]; failed: Array<{ message: string }> };
     assert.equal(attempt1Json.completed.length, 0);
     assert.equal(attempt1Json.failed.length, 1);

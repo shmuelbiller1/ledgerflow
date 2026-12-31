@@ -7,6 +7,7 @@ import { PRIVATE_PAPER_KINDS } from '../../work/server';
 import { companyScopeFor, dealInScope, type CompanyScope, type Deal } from '../../crm/server';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import { workspaceToday as workspaceDay } from '../../../lib/approvalDelegation';
+import { hasPlatformAdminOverride } from '../../../server/auth/platformAdminDirectory';
 
 export interface SearchHit {
   collection: string;
@@ -34,6 +35,14 @@ export interface SearchActor {
   role: SearchRole;
   aal?: string;
   admin?: boolean;
+  platformAdminDirectoryChecked?: boolean;
+}
+
+function searchAdminOverride(actor: SearchActor): boolean {
+  return hasPlatformAdminOverride({
+    admin: actor.admin,
+    platformAdminDirectoryChecked: actor.platformAdminDirectoryChecked,
+  });
 }
 
 export class SearchUnavailableError extends Error {
@@ -74,7 +83,7 @@ function escapeRegex(value: string): string {
 
 /** The signed-in person reads the rows: viewer reads the masked vendor view, writers the table. */
 function readCollection(collection: string, actor: SearchActor): string {
-  return collection === 'vendors' && actor.role === 'viewer' && !actor.admin ? 'vendorDirectory' : collection;
+  return collection === 'vendors' && actor.role === 'viewer' && !searchAdminOverride(actor) ? 'vendorDirectory' : collection;
 }
 
 /** Named `tableSource` so the sandbox SQL inventory sees a scoped source, not raw document SQL. */
@@ -316,7 +325,7 @@ function claimsFor(actor: SearchActor): string {
     sub: actor.userId,
     role: 'authenticated',
     aal: actor.aal === 'aal2' ? 'aal2' : 'aal1',
-    ...(actor.admin ? { app_metadata: { admin: true } } : {}),
+    ...(searchAdminOverride(actor) ? { app_metadata: { admin: true } } : {}),
   });
 }
 

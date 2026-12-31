@@ -9,6 +9,7 @@ import { HttpError } from '../auth/requestUser';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
 import { saveJobName } from '../../areas/work/server/saveJobName';
 import type { CommandContext, CommandDefinition } from './types';
+import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
 
 /**
  * Deleting a project, and putting it back.
@@ -185,7 +186,7 @@ export const projectCreateCommand: CommandDefinition<typeof projectCreateInput, 
   roles: ROLES,
   allowPlatformAdmin: true,
   async authorizeInput(ctx) {
-    if (!ctx.user.admin) await assertDeveloperUsageQuota(ctx.db, ctx.workspaceId, ctx.workspace);
+    if (!hasPlatformAdminOverride(ctx.user)) await assertDeveloperUsageQuota(ctx.db, ctx.workspaceId, ctx.workspace, ctx.transaction);
   },
   async handler(ctx, tx, input) {
     const id = `proj_${randomUUID().replace(/-/g, '')}`;

@@ -57,7 +57,7 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   const validated = await TransactionValidator.validateAndPrepare(transactionToSave, {
     db,
     workspaceId: transactionToSave.workspaceId,
-    user: { uid: ctx.actor, admin: ctx.user.admin },
+    user: { ...ctx.user, uid: ctx.actor },
     wsData: ctx.workspace,
   });
   // OPEN-148 (BL1b): a new entry that is not posted cannot arrive cleared or reconciled

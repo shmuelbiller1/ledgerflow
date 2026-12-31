@@ -2,6 +2,7 @@
 // Firestore-compatible layer in ./pgFirestore.ts, so routes keep their firebase-admin-style code.
 import { Firestore, FirestoreError, type DocumentData } from './pgFirestore';
 import { assertPostingOpen, type PostingWorlds } from '../../lib/periodLock';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../auth/platformAdminDirectory';
 
 export {
   AggregateQuery, CollectionReference, DocumentReference, DocumentSnapshot, FieldPath, FieldValue,
@@ -40,11 +41,11 @@ export async function sandboxBelongsTo(db: Firestore, workspaceId: string, perso
 
 export function isWorkspaceMemberData(
   data: DocumentData | null | undefined,
-  user: { uid: string; admin?: boolean; developerWorkspaceId?: string },
+  user: DirectoryAdminUser & { developerWorkspaceId?: string },
   workspaceId?: string
 ): boolean {
   if (!data) return false;
-  if (workspaceId && user.developerWorkspaceId && user.developerWorkspaceId !== workspaceId) {
+  if (workspaceId && !apiKeyWorkspaceMatches(user, workspaceId)) {
     return false;
   }
   return Boolean(
@@ -52,14 +53,29 @@ export function isWorkspaceMemberData(
       || (Array.isArray(data.members) && data.members.includes(user.uid))
       || (!Array.isArray(data.members) && data.roles && typeof data.roles === 'object' && Boolean((data.roles as Record<string, unknown>)[user.uid]))
       || (data.admins && typeof data.admins === 'object' && Boolean((data.admins as Record<string, unknown>)[user.uid]))
-      || user.admin
+      || hasPlatformAdminOverride(user)
   );
 }
 
-export async function validateWorkspaceMember(db: Firestore, workspaceId: string, user: { uid: string; admin?: boolean; developerWorkspaceId?: string }) {
+export async function validateWorkspaceMember<T extends { uid: string; admin?: boolean; role?: string; platformAdminDirectoryChecked?: boolean; developerWorkspaceId?: string; usedApiKeyId?: string }>(
+  db: Firestore,
+  workspaceId: string,
+  user: T,
+) {
   if (!workspaceId) throw new Error('Workspace ID is required.');
-  if (user.developerWorkspaceId && user.developerWorkspaceId !== workspaceId) {
-    throw new Error(`Unauthorized: API key is scoped strictly to workspace ${user.developerWorkspaceId}`);
+  const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
+  // Request identity is request-scoped. Keep downstream legacy checks on the same effective
+  // authority, while also returning it for callers that prefer an explicit value.
+  if (effectiveUser !== user) Object.assign(user, {
+    admin: effectiveUser.admin,
+    role: effectiveUser.role,
+    platformAdminDirectoryChecked: effectiveUser.platformAdminDirectoryChecked,
+  });
+  if (!apiKeyWorkspaceMatches(user, workspaceId)) {
+    const scope = user.developerWorkspaceId
+      ? `scoped strictly to workspace ${user.developerWorkspaceId}`
+      : 'not scoped to this workspace';
+    throw new Error(`Unauthorized: API key is ${scope}`);
   }
 
   const wsDoc = await db.collection('workspaces').doc(workspaceId).get();
@@ -70,7 +86,7 @@ export async function validateWorkspaceMember(db: Firestore, workspaceId: string
   if (!isWorkspaceMemberData(data, user, workspaceId)) {
     throw new Error('Unauthorized: You are not a member of this workspace.');
   }
-  return { wsDoc, data };
+  return { wsDoc, data, user: effectiveUser };
 }
 
 export const assertWorkspaceAccess = validateWorkspaceMember;

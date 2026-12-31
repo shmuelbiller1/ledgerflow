@@ -17,6 +17,7 @@ import { formatTzDate } from '../../../lib/calendarDate';
 import type { ChartAccount } from '../../../types';
 import { byCodeUnit } from '../../../lib/codeUnitOrder';
 import { orderedMoves, ownedStockMoves, type StockMove } from '../../../lib/stockMoves';
+import type { DirectoryAdminUser } from '../../../server/auth/platformAdminDirectory';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string; timezone?: string };
 
@@ -41,7 +42,7 @@ export class StockRevaluationError extends Error {
 
 export interface StockRevaluationInput {
   workspaceId: string;
-  user: { uid: string; admin?: boolean };
+  user: DirectoryAdminUser & { developerWorkspaceId?: string };
   wsData: WorkspaceData;
   date: string;
   itemId: string;

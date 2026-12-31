@@ -37,7 +37,34 @@ const inputSchema = legacyInputSchema.extend({
 });
 type Input = z.output<typeof legacyInputSchema>;
 type Result = BulkResult & { bankLineCount: number };
-type Context = Pick<CommandContext, 'db' | 'user' | 'workspaceId'>;
+type Context = Pick<CommandContext, 'db' | 'user' | 'workspaceId' | 'transaction'>;
+
+const ALLOWED_ENTITY_COLLECTIONS = ['invoices', 'bills', 'orders', 'projects', 'creditNotes', 'vendorCredits'] as const;
+
+/** Authorize every persisted target before a prepare/replay can use its stored result. */
+async function authorizeBulkTargets(ctx: Context, input: { transactions?: unknown; entityMutation?: unknown }): Promise<void> {
+  const rows = Array.isArray(input.transactions) ? input.transactions : [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const id = (row as Record<string, unknown>).id;
+    if (typeof id !== 'string' || !id) continue;
+    const ref = ctx.db.collection('transactions').doc(id);
+    const snapshot = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
+    if (snapshot.exists && snapshot.data()?.workspaceId !== ctx.workspaceId) {
+      throw new CommandRefusal(`Forbidden: Transaction ${id} does not belong to authorized workspace.`, 403, 'WORKSPACE_MISMATCH');
+    }
+  }
+  const mutation = input.entityMutation;
+  if (!mutation || typeof mutation !== 'object') return;
+  const collection = (mutation as Record<string, unknown>).collection;
+  const docId = (mutation as Record<string, unknown>).docId;
+  if (typeof collection !== 'string' || !ALLOWED_ENTITY_COLLECTIONS.includes(collection as typeof ALLOWED_ENTITY_COLLECTIONS[number]) || typeof docId !== 'string' || !docId) return;
+  const ref = ctx.db.collection(collection).doc(docId);
+  const snapshot = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
+  if (snapshot.exists && snapshot.data()?.workspaceId !== ctx.workspaceId) {
+    throw new CommandRefusal(`Forbidden: Entity ${docId} does not belong to authorized workspace.`, 403, 'WORKSPACE_MISMATCH');
+  }
+}
 
 async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey?: string; hashOf: unknown }) {
   const doc = documentPostedByServer({ ...input, entityMutation: input.entityMutation ?? undefined });
@@ -71,6 +98,7 @@ export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, Pr
     if (input.transactions?.some(entry => entry.workspaceId !== undefined && entry.workspaceId !== ctx.workspaceId)) {
       throw new CommandRefusal('Entry workspaceId must match the command workspace', 400, 'WORKSPACE_MISMATCH');
     }
+    await authorizeBulkTargets(ctx, input);
   },
   // #1123 (S-5): a headerless retry of a batch of new entries replays instead of posting twice. A batch that
   // also updates or deletes a record keeps one execution per request (an identical update can be a fresh intention).
@@ -82,7 +110,7 @@ export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, Pr
   prepare: prepareBulk,
   async handler(ctx, tx) {
     const plan = ctx.prepared as PreparedLedgerBulkCommit;
-    const result = await plan.execute({ transaction: tx, afterCommit: ctx.afterCommit });
+    const result = await plan.execute({ transaction: tx, afterCommit: ctx.afterCommit, user: ctx.user });
     return { ...result, bankLineCount: result.committed ? plan.bankLineCount : 0 };
   },
   async preview(ctx, input) {
@@ -120,9 +148,9 @@ export function ledgerBulkWithLegacyKey(idempotencyKey: string | undefined, lega
   return {
     ...ledgerBulkCommand,
     input: legacyInputSchema,
-    // The legacy ledger middleware checks every workspace mentioned by the request; preflight
-    // then stamps every row with the inferred workspace, as that API has always done.
-    authorizeInput: undefined,
+    // Keep the legacy inference of a missing envelope workspaceId, but never discard target
+    // authorization: a stored replay or a changed entity target must be checked again.
+    authorizeInput: authorizeBulkTargets,
     // its own key and statement fingerprints (prepareLedgerBulkCommit) decide a retry: duplicates are
     // skipped before any replay, so the command door's implicit key (#1123) is not used here
     implicitIdempotencyFor: undefined,

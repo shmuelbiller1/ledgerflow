@@ -10,6 +10,7 @@ import { postingLock, lockMessage, worldValuesOfEntry } from '../../lib/periodLo
 import { lookupFreeFxRate } from '../services/freeFxRates';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
+import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
 
 function isRealIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -51,7 +52,7 @@ function assertEntityAccess(user: CommandContext['user'], id: string, data: Reco
   if (!isWorkspaceMemberData(data, user, id)) {
     throw new CommandRefusal('Unauthorized: You are not a member of this workspace.', 403, 'NOT_A_MEMBER');
   }
-  if (!user.admin && !roles.some(role => role === roleInWorkspace(data, user.uid))) {
+  if (!hasPlatformAdminOverride(user) && !roles.some(role => role === roleInWorkspace(data, user.uid))) {
     throw new CommandRefusal(consolidationRoleError, 403, 'ROLE_REQUIRED');
   }
 }
@@ -132,14 +133,16 @@ function verify(
   return { report, closeStatus: computeMultiEntityCloseStatus(entityData, effectiveDate, translation), effectiveDate, reportingCurrency: translation.reportingCurrency };
 }
 
-async function authorizeEntityBooks(ctx: Pick<CommandContext, 'db' | 'user' | 'workspaceId'>, input: Input) {
+async function authorizeEntityBooks(ctx: Pick<CommandContext, 'db' | 'user' | 'workspaceId' | 'transaction'>, input: Input) {
   // Check secondary books even on a replay; the cached result contains their figures.
   for (const id of entityIdsOf(ctx.workspaceId, input)) {
     if (id === ctx.workspaceId) continue;
     if (ctx.user.developerWorkspaceId) {
       throw new CommandRefusal(`Forbidden: API key is scoped strictly to workspace ${ctx.user.developerWorkspaceId}`, 403, 'WORKSPACE_SCOPE');
     }
-    assertEntityAccess(ctx.user, id, (await ctx.db.collection('workspaces').doc(id).get()).data());
+    const ref = ctx.db.collection('workspaces').doc(id);
+    const snapshot = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
+    assertEntityAccess(ctx.user, id, snapshot.data());
   }
 }
 
@@ -591,7 +594,7 @@ async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user'
       const validated = await TransactionValidator.validateAndPrepare(entry, {
         db: ctx.db,
         workspaceId: line.workspaceId,
-        user: { uid: ctx.actor, admin: ctx.user.admin },
+        user: { ...ctx.user, uid: ctx.actor },
         wsData: workspace as unknown as Record<string, unknown>,
         accountsMap,
       });

@@ -85,7 +85,7 @@ function sendError(res: express.Response, message: string, status: number = 500,
  * re-exported here for the routes that already import it from this file.
  */
 export { getWorkspaceUserRole } from '../auth/workspaceRole';
-import { getWorkspaceUserRole as workspaceRoleOf } from '../auth/workspaceRole';
+import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { commandFailureResponse } from '../utils/commandResponses';
 
 export function requireWorkspaceRole(allowedRoles: string[]) {
@@ -98,8 +98,11 @@ export function requireWorkspaceRole(allowedRoles: string[]) {
 
     try {
       const db = getDb();
-      await validateWorkspaceMember(db, String(workspaceId), authReq.user);
-      const userRole = await workspaceRoleOf(db, String(workspaceId), authReq.user.uid);
+      const { data, user: currentUser } = await validateWorkspaceMember(db, String(workspaceId), authReq.user);
+      Object.assign(authReq.user, currentUser);
+      // Use the same workspace snapshot that proved membership. A second role read could observe
+      // a different membership/role state and authorize a read from a stale or removed member.
+      const userRole = roleInWorkspace(data, currentUser.uid);
 
       if (!allowedRoles.includes(userRole)) {
         return sendError(res, `Forbidden: requires one of roles [${allowedRoles.join(', ')}]`, 403);

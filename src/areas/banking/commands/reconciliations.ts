@@ -85,6 +85,7 @@ export const reconcileCommand: CommandDefinition<typeof reconcileInput, { status
   allowPlatformAdmin: true,
   async prepare(ctx, input) {
     return prepareReconcile(ctx.db, {
+      ...ctx.user,
       workspaceId: ctx.workspaceId,
       operations: input.operations,
       uid: ctx.actor,
@@ -96,12 +97,12 @@ export const reconcileCommand: CommandDefinition<typeof reconcileInput, { status
       tx,
       { workspaceId: ctx.workspaceId, operations: input.operations },
       ctx.prepared as ReconcilePrepared,
-      { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+      { ...ctx.user, uid: ctx.actor, email: ctx.email },
     );
     return { status: 'ok' as const };
   },
   async preview(ctx, input) {
-    const prepared = await prepareReconcile(ctx.db, { workspaceId: ctx.workspaceId, operations: input.operations, uid: ctx.actor });
+    const prepared = await prepareReconcile(ctx.db, { ...ctx.user, workspaceId: ctx.workspaceId, operations: input.operations, uid: ctx.actor });
     const counts = input.operations.reduce<Record<string, number>>((acc, op) => ({ ...acc, [op.type]: (acc[op.type] || 0) + 1 }), {});
     return {
       title: `Reconcile ${input.operations.length} change(s)`,
@@ -151,12 +152,12 @@ export const clearEntriesCommand: CommandDefinition<typeof clearEntriesCommandIn
   allowPlatformAdmin: true,
   async prepare(ctx, input) {
     return prepareClearEntries(ctx.db, {
+      ...ctx.user,
       workspaceId: ctx.workspaceId,
       transactionIds: input.transactionIds,
       clearanceDate: input.clearanceDate,
       cleared: input.cleared,
       uid: ctx.actor,
-      admin: ctx.user.admin,
     });
   },
   async handler(ctx, tx, input) {
@@ -165,11 +166,11 @@ export const clearEntriesCommand: CommandDefinition<typeof clearEntriesCommandIn
       tx,
       { workspaceId: ctx.workspaceId, transactionIds: input.transactionIds, clearanceDate: input.clearanceDate, cleared: input.cleared },
       ctx.prepared as ClearEntriesPrepared,
-      { uid: ctx.actor, admin: ctx.user.admin },
+      { ...ctx.user, uid: ctx.actor, email: ctx.email },
     );
   },
   async preview(ctx, input) {
-    const prepared = await prepareClearEntries(ctx.db, { workspaceId: ctx.workspaceId, transactionIds: input.transactionIds, clearanceDate: input.clearanceDate, cleared: input.cleared, uid: ctx.actor, admin: ctx.user.admin });
+    const prepared = await prepareClearEntries(ctx.db, { ...ctx.user, workspaceId: ctx.workspaceId, transactionIds: input.transactionIds, clearanceDate: input.clearanceDate, cleared: input.cleared, uid: ctx.actor });
     return {
       title: prepared.undo ? `Mark ${input.transactionIds.length} entry(ies) as not cleared` : `Clear ${input.transactionIds.length} entry(ies)`,
       lines: [
@@ -214,13 +215,13 @@ export const updateBankLineCommand: CommandDefinition<typeof updateBankLineComma
   roles: [...LEDGER_WRITERS],
   allowPlatformAdmin: true,
   async prepare(ctx, input) {
-    return prepareUpdateBankLine(ctx.db, { workspaceId: ctx.workspaceId, id: input.id, uid: ctx.actor, admin: ctx.user.admin });
+    return prepareUpdateBankLine(ctx.db, { ...ctx.user, workspaceId: ctx.workspaceId, id: input.id, uid: ctx.actor });
   },
   async handler(ctx, tx, input) {
-    return updateBankLineInTransaction(ctx.db, tx, { workspaceId: ctx.workspaceId, id: input.id, data: input.data, uid: ctx.actor });
+    return updateBankLineInTransaction(ctx.db, tx, { ...ctx.user, workspaceId: ctx.workspaceId, id: input.id, data: input.data, uid: ctx.actor });
   },
   async preview(ctx, input) {
-    await prepareUpdateBankLine(ctx.db, { workspaceId: ctx.workspaceId, id: input.id, uid: ctx.actor, admin: ctx.user.admin });
+    await prepareUpdateBankLine(ctx.db, { ...ctx.user, workspaceId: ctx.workspaceId, id: input.id, uid: ctx.actor });
     return {
       title: `Update bank line ${input.id}`,
       lines: [`Fields: ${Object.keys(input.data).join(', ') || 'none'}`, 'Only the fields of a bank line change; no entry is posted'],
@@ -265,13 +266,13 @@ export const completeReconciliationCommand: CommandDefinition<
   resolveDate() { return undefined; },
   async prepare(ctx, input) {
     return prepareCompleteReconciliation(ctx.db, {
+      ...ctx.user,
       workspaceId: ctx.workspaceId,
       accountId: input.accountId,
       statementDate: input.statementDate,
       statementBalanceCents: input.statementBalanceCents,
       reconciledTransactionIds: input.reconciledTransactionIds,
       uid: ctx.actor,
-      admin: ctx.user.admin,
     });
   },
   async handler(ctx, tx, input) {
@@ -286,11 +287,11 @@ export const completeReconciliationCommand: CommandDefinition<
         reconciledTransactionIds: input.reconciledTransactionIds,
       },
       ctx.prepared as CompleteReconciliationPrepared,
-      { uid: ctx.actor },
+      { ...ctx.user, uid: ctx.actor, email: ctx.email },
     );
   },
   async preview(ctx, input) {
-    await prepareCompleteReconciliation(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, admin: ctx.user.admin });
+    await prepareCompleteReconciliation(ctx.db, { ...input, ...ctx.user, workspaceId: ctx.workspaceId, uid: ctx.actor });
     return {
       title: `Complete the reconciliation of ${input.accountId} as of ${input.statementDate}`,
       lines: [
