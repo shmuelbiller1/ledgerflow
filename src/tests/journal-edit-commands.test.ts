@@ -179,9 +179,7 @@ test('withDottedMetadata refuses prototype keys but folds ordinary ones (APP-03)
     },
   );
   const metadata = merged.metadata as Record<string, unknown>;
-  assert.equal(metadata.a, 1);
-  assert.deepEqual(metadata.deep, { value: 2 });
-  assert.equal(metadata.polluted, undefined, 'no polluted key reachable through the merged metadata');
+  assert.deepEqual(metadata, { a: 1, deep: { value: 2 } }, 'rejected paths (__proto__, constructor.prototype) leave no trace');
   assert.equal(({} as Record<string, unknown>).polluted, undefined, 'Object.prototype untouched');
 });
 

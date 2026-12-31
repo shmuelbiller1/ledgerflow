@@ -15,6 +15,7 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import { summarizePaymentVolume } from '../../lib/paymentVolumeFee';
 import { getStripe, type Stripe } from '../services/stripeService';
 import { PayoutTransferError, sendPayoutTransfer } from '../services/payoutTransferService';
+import { PaymentRefusedError } from '../services/paymentOffsetLines';
 import { amountMoved } from '../../lib/openParts';
 import { executeCommand } from '../utils/commandExecutor';
 import {
@@ -212,6 +213,9 @@ function payoutItemMessage(itemErr: unknown): string {
       case 'PAYOUT_NOT_UNDONE': return 'The bank transfer was refused and nothing was sent, but the payment could not be undone. Void it so the bill opens again.';
     }
   }
+  // A crafted payment refusal (approval needed, wrong details) keeps its sentence: it is the caller-facing
+  // reason, written for this screen — unlike the raw processor/DB errors genericised below.
+  if (itemErr instanceof PaymentRefusedError) return itemErr.message;
   const status = (itemErr as { status?: unknown } | null)?.status;
   if (typeof status === 'number' && status >= 400 && status < 500 && itemErr instanceof Error) return itemErr.message;
   return 'This payout could not be sent. Check the payout details and try again.';

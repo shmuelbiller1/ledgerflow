@@ -61,7 +61,7 @@ test('legacy close-month formatting preserves success, retry, and refusal respon
   }), { status: 409, body: { error: 'Drafts block the close.', details: [{ id: 'draft-1' }] } });
   assert.deepEqual(format({
     ok: false, status: 500, command: 'period.close', message: 'An internal server error occurred.', error: new Error('database unavailable'),
-  }), { status: 500, body: { error: 'database unavailable' } });
+  }), { status: 500, body: { error: 'An internal server error occurred.' } });
 });
 
 describe('Past closing entries', () => {
