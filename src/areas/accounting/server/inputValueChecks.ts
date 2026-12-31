@@ -8,11 +8,12 @@ import type { ChartAccount } from '../../../types';
 import { resolveAccountRole } from '../../../lib/accountUtils';
 import { isOpeningBalanceEquity } from '../../../lib/openingBalances';
 import {
-  dueBeforeIssueCheck, emptyEntryCheck, entryInputCheck, impossibleDateCheck, isDraftPlaceholderId, isVoidDocumentStatus,
-  missingPartyCheck, partylessLedgerCheck, revenueAccountCheck, unknownCurrencyCheck, type InputProblem,
+  dueBeforeIssueCheck, emptyEntryCheck, entryInputCheck, impossibleDateCheck, invoiceLineQuantityIssue, invoiceStatusPosts,
+  isDraftPlaceholderId, isVoidDocumentStatus, meaningfulInvoiceLines, missingPartyCheck, partylessLedgerCheck,
+  revenueAccountCheck, unknownCurrencyCheck, type InputProblem,
 } from '../domain/entryInputGuards';
 
-export type InputValueRefusal = { code: InputProblem['code'] | 'INVALID_INPUT'; message: string; status: number; details?: Record<string, unknown> };
+export type InputValueRefusal = { code: InputProblem['code'] | 'INVALID_INPUT' | 'WRONG_WORKSPACE'; message: string; status: number; details?: Record<string, unknown> };
 
 function refusal(problem: InputProblem, status = problem.status ?? 400): InputValueRefusal {
   return { code: problem.code, message: problem.message, status, ...(problem.details ? { details: problem.details } : {}) };
@@ -63,7 +64,8 @@ async function partyRefusal(
     const directory = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(1).get();
     if (directory.empty) return null;
   }
-  return refusal(foreign && foreignMessage ? { ...problem, message: foreignMessage } : problem);
+  const answer = refusal(foreign && foreignMessage ? { ...problem, message: foreignMessage } : problem);
+  return foreign ? { ...answer, code: 'WRONG_WORKSPACE' } : answer;
 }
 
 /** A ledger line can only use an account of the same books; the posting door answers 400 INVALID_INPUT. */
@@ -186,23 +188,47 @@ export async function documentInputRefusal(
     if (due) return refusal(due);
   }
 
-  if (options.parties !== false) {
-    if (sales) {
-      const customerId = typeof data.customerId === 'string' ? data.customerId.trim() : '';
-      if (customerId && !isDraftPlaceholderId(customerId)) {
-        if (asked('customerId')) {
-          const missing = await partyRefusal(db, workspaceId, 'customer', customerId);
-          if (missing) return missing;
-        }
-      } else if (!draft && asked('customerId', 'status')) {
-        return { code: 'CUSTOMER_REQUIRED', message: 'A receivable needs a customer; choose one from the customer list', status: 400 };
-      }
-    } else {
-      const vendorId = typeof data.vendorId === 'string' ? data.vendorId.trim() : '';
-      if (vendorId && !(draft && isDraftPlaceholderId(vendorId)) && asked('vendorId')) {
-        const missing = await partyRefusal(db, workspaceId, 'supplier', vendorId);
+  if (sales) {
+    const customerId = typeof data.customerId === 'string' ? data.customerId.trim() : '';
+    if (customerId && !isDraftPlaceholderId(customerId)) {
+      if (options.parties !== false && asked('customerId')) {
+        const missing = await partyRefusal(db, workspaceId, 'customer', customerId);
         if (missing) return missing;
       }
+    } else if (!draft && asked('customerId', 'status')) {
+      // Issuing a draft with a placeholder or no customer must be refused even at the post door, which otherwise
+      // skips party-existence checks so a document kept after its customer was removed can still post.
+      return { code: 'CUSTOMER_REQUIRED', message: 'A receivable needs a customer; choose one from the customer list', status: 400 };
+    }
+  } else if (options.parties !== false) {
+    const vendorId = typeof data.vendorId === 'string' ? data.vendorId.trim() : '';
+    if (vendorId && !(draft && isDraftPlaceholderId(vendorId)) && asked('vendorId')) {
+      const missing = await partyRefusal(db, workspaceId, 'supplier', vendorId);
+      if (missing) return missing;
+    }
+  }
+
+  if (kind === 'invoice') {
+    const invoiceRows = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>;
+    const posts = invoiceStatusPosts(data.status);
+    // APW-14: an ordinary invoice line needs a positive quantity. Zero adds 0.00 to the invoice; a negative quantity is
+    // a return or credit and belongs on a credit note. A draft with no lines stays allowed; posting it does not.
+    if (asked('lines', 'items', 'quantity') || (asked('status') && posts)) {
+      for (const row of invoiceRows) {
+        const issue = invoiceLineQuantityIssue(row.quantity);
+        if (issue === 'zero') {
+          return { code: 'INVALID_INPUT', message: 'Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0.00 to the invoice', status: 400, details: { line: String(row.description || '') } };
+        }
+        if (issue === 'negative') {
+          return { code: 'INVALID_INPUT', message: 'An invoice line cannot have a negative quantity. A negative quantity goes to a credit note; enter a quantity greater than zero on this invoice.', status: 400, details: { line: String(row.description || '') } };
+        }
+      }
+    }
+    // A header-only legacy/imported invoice (or one whose line field is not part of the parsed schema) can still carry
+    // its amount in the document header; refuse only when there is neither a meaningful line nor an amount.
+    const hasHeaderAmount = ['amountCents', 'lineSumCents'].some(key => Number.isFinite(Number(data[key])) && Number(data[key]) !== 0);
+    if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents') && !hasHeaderAmount && !meaningfulInvoiceLines(invoiceRows)) {
+      return { code: 'INVALID_INPUT', message: 'Add at least one line with a description or an amount before posting this invoice, or save it as a draft.', status: 400 };
     }
   }
 

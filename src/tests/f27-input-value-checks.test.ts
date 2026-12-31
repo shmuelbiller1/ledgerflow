@@ -285,4 +285,37 @@ describe('F-27 input value checks', () => {
       assert.notEqual(words('es'), words('en'), `${code}: Spanish code words`);
     }
   });
+
+  test('issuing a draft with a placeholder customer through document.post is refused', async () => {
+    const h = await harness();
+    h.db.seed(`invoices/${id('placeholder-post')}`, {
+      id: id('placeholder-post'), workspaceId: WS, uid: OWNER, customerId: 'new-123', number: 'INV-NEW2',
+      date: '2026-03-10', dueDate: '2026-04-10', amountCents: 1000, currency: TEST_CURRENCY,
+      status: 'draft', lines: [{ description: 'Work', amountCents: 1000, accountId: id('sales') }],
+    });
+    const answer = await h.run(OWNER, 'document.post', {
+      collection: 'invoices', action: 'update', docId: id('placeholder-post'), data: { status: 'sent' },
+    });
+    const body = await answer.json() as { message?: string; code?: string };
+    assert.equal(answer.status, 400, JSON.stringify(body));
+    assert.equal(body.code, INPUT_CHECK_CODES.customerRequired);
+  });
+
+  test('a foreign stored document is refused without revealing its values', async () => {
+    const h = await harness();
+    h.db.seed('invoices/foreign-invoice', {
+      id: 'foreign-invoice', workspaceId: 'other-books', customerId: 'other-customer', number: 'FOREIGN-1',
+      date: '2026-01-01', dueDate: '2099-12-31', amountCents: 5000, currency: TEST_CURRENCY,
+      status: 'sent', lines: [{ description: 'Foreign secret', amountCents: 5000, accountId: 'other-sales' }],
+    });
+    const answer = await h.run(OWNER, 'document.post', {
+      collection: 'invoices', action: 'update', docId: 'foreign-invoice', data: { date: '2026-03-10' },
+    });
+    const body = await answer.json() as Record<string, unknown>;
+    assert.equal(answer.status, 403);
+    const text = JSON.stringify(body);
+    assert.equal(text.includes('2099-12-31'), false);
+    assert.equal(text.includes('FOREIGN-1'), false);
+    assert.equal(text.includes('Foreign secret'), false);
+  });
 });
