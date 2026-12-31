@@ -44,10 +44,11 @@ export async function recordFloSteps(db: Firestore, req: express.Request, scope:
       return rows[0] ? allowanceOf(rows[0].data, now) : null;
     },
     async addToDay(runner, cents) {
-      await runner.query(`update ${db.tableSource('workspaces')} set data = jsonb_set(data, '{scheduledWorkflows,${FLO_RECORDING},daily}',
-        jsonb_build_object('day', $2::text, 'acceptedCents', $3::bigint + case when data #>> '{scheduledWorkflows,${FLO_RECORDING},daily,day}' = $2::text
-          then coalesce((data #>> '{scheduledWorkflows,${FLO_RECORDING},daily,acceptedCents}')::bigint, 0) else 0 end)) where id = $1`,
-        [scope.workspaceId, recordingDay(now), cents]);
+      const dayPath = `scheduledWorkflows,${FLO_RECORDING},daily`;
+      await runner.query(`update ${db.tableSource('workspaces')} set data = jsonb_set(data, string_to_array($4, ','),
+        jsonb_build_object('day', $2::text, 'acceptedCents', $3::bigint + case when data #>> string_to_array($5, ',') = $2::text
+          then coalesce((data #>> string_to_array($6, ','))::bigint, 0) else 0 end)) where id = $1`,
+        [scope.workspaceId, recordingDay(now), cents, dayPath, `${dayPath},day`, `${dayPath},acceptedCents`]);
     },
   };
   const review = await reviewSandbox(req, scope, { kind: 'review' }, db);

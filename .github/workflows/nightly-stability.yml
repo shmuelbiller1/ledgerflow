@@ -36,7 +36,7 @@ jobs:
     # `if (process.env.CI) expect(databaseUrl)` assertion runs before its skip fails in every nightly run.
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17.12
         env:
           POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — ephemeral CI test database password, not a production credential
           POSTGRES_DB: lf_test

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { journalDeleteCommand, journalEditCommand } from '../server/commands/journalEdit';
+import { journalDeleteCommand, journalEditCommand, withDottedMetadata } from '../server/commands/journalEdit';
 import { journalCreateCommand } from '../server/commands/ledger';
 import { journalReverseCommand } from '../server/commands/journalReverse';
 import { isPostable } from '../lib/txFilters';
@@ -167,4 +167,37 @@ test('partial edit enforces strict dimensions when a draft becomes postable', as
   const posted = await run(db, journalEditCommand, { id: 'entry', partialUpdate: { status: 'completed' } });
   assert.equal(posted.ok, true, !posted.ok ? posted.message : '');
   assert.equal(db.read('transactions/entry')?.status, 'completed');
+});
+
+test('withDottedMetadata refuses prototype keys but folds ordinary ones (APP-03)', () => {
+  const merged = withDottedMetadata(
+    { metadata: { a: 1 } },
+    {
+      'metadata.__proto__.polluted': 'yes',
+      'metadata.constructor.prototype.polluted': 'yes',
+      'metadata.deep.value': 2,
+    },
+  );
+  const metadata = merged.metadata as Record<string, unknown>;
+  assert.equal(metadata.a, 1);
+  assert.deepEqual(metadata.deep, { value: 2 });
+  assert.equal(metadata.polluted, undefined, 'no polluted key reachable through the merged metadata');
+  assert.equal(({} as Record<string, unknown>).polluted, undefined, 'Object.prototype untouched');
+});
+
+test('a dotted-metadata correction cannot pollute prototypes (APP-03)', async () => {
+  const db = setup();
+  const res = await run(db, journalEditCommand, {
+    id: 'entry',
+    partialUpdate: {
+      'metadata.__proto__.polluted': 'yes',
+      'metadata.constructor.prototype.polluted': 'yes',
+      metadata: { note: 'kept' },
+    },
+  });
+  assert.equal(res.ok, true, !res.ok ? res.message : '');
+  assert.equal(({} as Record<string, unknown>).polluted, undefined, 'Object.prototype untouched');
+  const entry = db.read('transactions/entry') as { metadata?: Record<string, unknown> } | undefined;
+  assert.equal(entry?.metadata?.note, 'kept');
+  assert.ok(!JSON.stringify(entry).includes('polluted'), 'nothing polluted was written');
 });

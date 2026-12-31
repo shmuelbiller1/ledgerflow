@@ -18,7 +18,10 @@ test('the missing settings are listed by name in production', () => {
   const missing = missingStartupSettings(env);
   assert.ok(missing.includes('SYSTEM_SALT'));
   assert.ok(missing.includes('DATABASE_URL (or POSTGRES_URL)'));
-  assert.ok(!missing.includes('SESSION_SECRET'));
+  assert.ok(missing.includes('SESSION_SECRET'), 'a one-character session secret counts as missing (S-02 strength)');
+  const strongEnv = { NODE_ENV: 'production', INVITE_SECRET: 'x'.repeat(40), SESSION_SECRET: 'K9#mP2$vL8@xQ4!zR7^wN5&bT3*yH6%cJ1', SYSTEM_SALT: 'K9#mP2$vL8@xQ4!zR7^wN5&bT3*yH6%cJ1', DATABASE_URL: 'postgresql://u:p@db.internal:5432/db' } as NodeJS.ProcessEnv;
+  const strongMissing = missingStartupSettings(strongEnv);
+  assert.ok(!strongMissing.includes('SESSION_SECRET') && !strongMissing.includes('SYSTEM_SALT') && !strongMissing.includes('DATABASE_URL (or POSTGRES_URL)'), JSON.stringify(strongMissing));
 });
 
 async function call(app: express.Express, path: string) {

@@ -389,7 +389,7 @@ jobs:
     # tests and the server data-layer tests run against it.
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17.12
         env:
           POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — ephemeral CI test database password, not a production credential
           POSTGRES_DB: lf_test
@@ -536,7 +536,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17.12
         env:
           POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — ephemeral CI test database password, not a production credential
           POSTGRES_DB: lf_test
@@ -795,7 +795,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17.12
         env:
           POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — ephemeral CI test database password, not a production credential
           POSTGRES_DB: lf_test
@@ -879,7 +879,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17.12
         env:
           POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — ephemeral CI test database password, not a production credential
           POSTGRES_DB: lf_test
@@ -972,7 +972,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17.12
         env:
           POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — isolated ephemeral CI PostgreSQL fixture, not a production credential
           POSTGRES_DB: lf_test
@@ -1137,7 +1137,7 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17.12
         env:
           POSTGRES_PASSWORD: postgres # NOSONAR: S2068 — ephemeral CI test database password, not a production credential
           POSTGRES_DB: lf_test
