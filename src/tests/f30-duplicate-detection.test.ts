@@ -1,16 +1,18 @@
 /**
- * AI #3 / duplicate detection, items 1 and 2.
+ * AI #3 / duplicate detection, items 1, 2 and 3.
  *
  * Covered here:
  * - a repeated invoice number inside one workspace is refused, with the existing invoice named;
  * - a repeated bill (same vendor, number, amount and date) is refused before posting, with the existing bill named;
- * - legitimate repeats stay allowed, and a record being edited does not clash with itself.
+ * - legitimate repeats stay allowed, and a record being edited does not clash with itself;
+ * - an identical journal entry gets a warning naming the existing entry, and still saves.
  */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { AnyCommandDefinition } from '../server/commands/types';
 import { invoiceCreateCommand, invoiceUpdateCommand, billCreateCommand, billUpdateCommand } from '../server/commands/documents';
 import { documentPostCommand } from '../server/commands/documentPost';
+import { journalCreateCommand } from '../server/commands/ledger';
 import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 
@@ -18,7 +20,7 @@ const OWNER = 'owner-1';
 const WS = 'ws-f30';
 const id = (name: string) => `${WS}_${name}`;
 const COMMANDS: AnyCommandDefinition[] = [
-  invoiceCreateCommand, invoiceUpdateCommand, billCreateCommand, billUpdateCommand, documentPostCommand,
+  invoiceCreateCommand, invoiceUpdateCommand, billCreateCommand, billUpdateCommand, documentPostCommand, journalCreateCommand,
 ];
 
 function seed(db: MemoryDb): void {
@@ -58,7 +60,7 @@ const bill = (extra: Record<string, unknown> = {}) => ({
 
 const jsonOf = async <T>(answer: Response): Promise<T> => await answer.json() as T;
 
-describe('AI #3 duplicate detection (items 1 and 2)', () => {
+describe('AI #3 duplicate detection (items 1, 2 and 3)', () => {
   test('1. the same invoice number twice is refused, and names the existing invoice', async () => {
     const h = await harness();
     const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
@@ -155,6 +157,41 @@ describe('AI #3 duplicate detection (items 1 and 2)', () => {
     assert.ok(String(refused.message).includes(firstId));
     assert.equal(refused.details?.duplicateOf, firstId);
     assert.equal(h.db.entries('bills').length, 1);
+  });
+
+
+  test('3. an identical journal entry gets a warning naming the existing entry, and still saves', async () => {
+    const h = await harness();
+    const entry = (entryId: string, extra: Record<string, unknown> = {}) => ({
+      transaction: {
+        id: id(entryId), workspaceId: WS, date: '2026-04-10', description: 'Hand entry', reference: 'JE-1',
+        currency: TEST_CURRENCY, totalAmountCents: 5000, status: 'completed', type: 'journal',
+        lines: [{ accountId: id('expense'), amountCents: 5000 }, { accountId: id('bank'), amountCents: -5000 }],
+        ...extra,
+      },
+    });
+    const first = await h.run(OWNER, 'journal.create', entry('journal-1'));
+    assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
+
+    const second = await h.run(OWNER, 'journal.create', entry('journal-2', { reference: 'JE-2' }));
+    assert.equal(second.status, 200, 'the second entry is not blocked');
+    const body = await jsonOf<{ data?: { warnings?: string[]; transaction?: { id?: string } } }>(second);
+    assert.ok(body.data?.transaction?.id);
+    const warning = body.data?.warnings?.[0] || '';
+    assert.match(warning, /matches existing entry JE-1/);
+    assert.match(warning, /2026-04-10/);
+    assert.equal(h.db.entries('transactions').length, 2, 'both entries were saved');
+
+    const differentDate = await h.run(OWNER, 'journal.create', entry('journal-3', { date: '2026-04-11', reference: 'JE-3' }));
+    assert.equal(differentDate.status, 200);
+    assert.equal((await jsonOf<{ data?: { warnings?: string[] } }>(differentDate)).data?.warnings, undefined);
+
+    const differentLines = await h.run(OWNER, 'journal.create', entry('journal-4', {
+      reference: 'JE-4',
+      lines: [{ accountId: id('expense'), amountCents: 6000 }, { accountId: id('bank'), amountCents: -6000 }],
+    }));
+    assert.equal(differentLines.status, 200);
+    assert.equal((await jsonOf<{ data?: { warnings?: string[] } }>(differentLines)).data?.warnings, undefined);
   });
 
   test('2. a bill does not clash with itself, or with a different vendor, number, amount or date', async () => {

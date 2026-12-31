@@ -61,6 +61,7 @@ interface CommandPortalProps {
 export default function CommandPortal({ modals, handlers }: CommandPortalProps) {
   const words = useArea(layoutWords);
   const transactions = useLedgerStore(state => state.transactions);
+  const bankLines = useLedgerStore(state => state.bankLines || []);
   const accounts = useLedgerStore(state => state.accounts);
   const projects = useLedgerStore(state => state.projects);
   const autoRules = useLedgerStore(state => state.autoRules || []);
@@ -123,6 +124,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
             onClose={handlers.closeImporter}
             onImport={handlers.handleImportTransactions}
             existingTransactions={transactions}
+            existingBankLines={bankLines}
             businessContext={businessContext}
             accounts={accounts}
             autoRules={autoRules}

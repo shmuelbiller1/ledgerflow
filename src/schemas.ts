@@ -268,6 +268,7 @@ export const BankLineImportSchema = /* @__PURE__ */ (() => z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}/),
   description: z.string().max(1000).default(''),
   amountCents: integer.refine(Number.isSafeInteger),
+  reference: optionalShortText,
   status: z.enum(['pending', 'matched']).default('pending'),
   matchedTransactionId: z.string().nullable().optional(),
   accountId: optionalShortText,

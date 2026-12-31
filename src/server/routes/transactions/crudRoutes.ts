@@ -30,6 +30,7 @@ import { stripServerOwnedEntryFields } from '../../services/ledgerEditGuards';
 import { asManualJournal } from '../../journalEntryClass';
 import { refuseEntryFromBilledFile } from '../../services/billSourceGuard';
 import { settlesUnpostedRefusal } from '../../../areas/banking/server/reconciliationAudit';
+import { duplicateMessage, findDuplicate, journalDuplicateCandidate } from '../../../areas/accounting/server/duplicateDetector';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
   const error = outcome.error as { currentTransaction?: unknown; missingLabels?: unknown } | undefined;
@@ -177,6 +178,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       }
     }
     let validatedTx: Transaction;
+    let journalWarning: string | undefined;
     try {
       if (!transaction || !transaction.workspaceId) throw new HttpError('Invalid payload', 400);
       // a copy: req.body stays the client's JSON, which the idempotency fingerprint is computed from
@@ -202,6 +204,8 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       // OPEN-148 (BL1b): a new entry that is not posted cannot arrive cleared or reconciled
       const unposted = settlesUnpostedRefusal(String(validatedTx.id), null, validatedTx as unknown as DocumentData);
       if (unposted) throw new HttpError(unposted, 409);
+      const duplicate = await findDuplicate(db, validatedTx.workspaceId, journalDuplicateCandidate(validatedTx, booksCurrency(wsData ?? {})));
+      if (duplicate) journalWarning = duplicateMessage(duplicate);
     } catch (err) {
       // answered as executeLegacyCommand answers a refusal (an unexpected error: 500 without its words)
       const status = (err as { status?: number }).status || 500;
@@ -287,7 +291,10 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       }, { db, tx: t });
 
       return validatedTx;
-    }, () => (budgetWarnings.length > 0 ? { budgetWarnings } : {}),
+    }, () => ({
+      ...(budgetWarnings.length > 0 ? { budgetWarnings } : {}),
+      ...(journalWarning ? { warnings: [journalWarning] } : {}),
+    }),
       // ID-01 (audit PR #1002): a headerless retry of the same journal must replay, not post twice
       // QT1: the quota's slot is taken in the same transaction as the save (the middleware is the early refusal)
       { implicitIdempotency: true, capacity: 'transactions' });

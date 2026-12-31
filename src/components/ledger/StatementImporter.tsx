@@ -20,7 +20,7 @@ import {
   Zap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Transaction, ChartAccount, AutoRule } from '../../types';
+import { Transaction, ChartAccount, AutoRule, type BankStatementLine } from '../../types';
 import { aiService } from '../../services/aiService';
 import { IntentResolver } from '../../lib/intentResolver';
 import { cn, getLocalDateISO, formatDate, formatCurrency, getCurrencyDivisor } from '../../lib/utils';
@@ -56,6 +56,8 @@ interface StatementImporterProps {
   /** Resolves `false` when nothing was stored: the review then stays open with the selection kept. */
   onImport: (transactions: ParsedTx[]) => void | boolean | Promise<void | boolean>;
   existingTransactions: Transaction[];
+  /** Bank statement lines already saved in the workspace, used to mark likely duplicates. */
+  existingBankLines?: BankStatementLine[];
   businessContext: string;
   accounts: ChartAccount[];
   autoRules?: AutoRule[];
@@ -83,6 +85,7 @@ function StatementImporterContent({
   onClose, 
   onImport, 
   existingTransactions,
+  existingBankLines = [],
   businessContext,
   accounts,
   patternCache
@@ -132,7 +135,7 @@ function StatementImporterContent({
   const [mappingError, setMappingError] = useState('');
   const csvHeaders = withOccurrenceKeys(csvData[0] || [], column => column);
   const csvPreview = withOccurrenceKeys(csvData.slice(1, 21), row => JSON.stringify(row));
-  const [mapping, setMapping] = useState({ date: -1, description: -1, amount: -1, debit: -1, credit: -1, payee: -1, memo: -1, skipRows: 1 });
+  const [mapping, setMapping] = useState({ date: -1, description: -1, amount: -1, debit: -1, credit: -1, payee: -1, memo: -1, reference: -1, skipRows: 1 });
   const [mappingConfident, setMappingConfident] = useState(false);
   const [mappingFromSaved, setMappingFromSaved] = useState(false);
   const [mappingOpen, setMappingOpen] = useState(false);
@@ -357,7 +360,32 @@ function StatementImporterContent({
     // Two payments that say the same are two payments: a line is in the books already only as often as they have it
     const keyOf = (date: string, cents: number, description: string) => `${date}-${Math.abs(cents)}-${description.toLowerCase().trim()}`;
     const inBooks = new Map<string, number>();
-    existingTransactions.forEach(et => { const key = keyOf(et.date, et.totalAmountCents, et.description); inBooks.set(key, (inBooks.get(key) ?? 0) + 1); });
+    // Older entries without a bank reference keep the plain date/amount/text match. A reference is matched strictly.
+    existingTransactions.filter(et => !et.reference).forEach(et => { const key = keyOf(et.date, et.totalAmountCents, et.description); inBooks.set(key, (inBooks.get(key) ?? 0) + 1); });
+
+    // AI #3 item 4: a bank line is a likely duplicate when its reference, date and amount match a line
+    // already imported into the selected account, or an earlier identical line in this same file.
+    const referenceKeyOf = (reference: unknown, date: unknown, cents: unknown): string => {
+      const ref = typeof reference === 'string' ? reference.trim().toLowerCase() : '';
+      const amount = Math.round(Number(cents));
+      if (!ref || !Number.isFinite(amount) || !date) return '';
+      return JSON.stringify([ref, String(date).slice(0, 10), amount]);
+    };
+    const bankAccountId = bankAccount?.id;
+    const existingReferenceKeys = new Set<string>();
+    for (const line of existingBankLines) {
+      if (bankAccountId && line.accountId && line.accountId !== bankAccountId) continue;
+      const key = referenceKeyOf(line.reference, line.date, line.amountCents);
+      if (key) existingReferenceKeys.add(key);
+    }
+    const existingTransactionAbsKeys = new Set<string>();
+    for (const et of existingTransactions) {
+      if (!et.reference) continue;
+      if (bankAccountId && et.lines?.length && !et.lines.some(line => line.accountId === bankAccountId)) continue;
+      const key = referenceKeyOf(et.reference, et.date, Math.abs(Number(et.totalAmountCents) || 0));
+      if (key) existingTransactionAbsKeys.add(key);
+    }
+    const seenReferenceKeys = new Set(existingReferenceKeys);
 
     const occurrences: Record<string, number> = {};
 
@@ -372,8 +400,14 @@ function StatementImporterContent({
         amountCents: tx.amountCents,
         description: tx.description,
       }, occIndex);
+
+      const referenceKey = referenceKeyOf(tx.reference, tx.date, tx.amountCents);
+      const referenceDuplicate = referenceKey
+        ? seenReferenceKeys.has(referenceKey) || existingTransactionAbsKeys.has(referenceKeyOf(tx.reference, tx.date, Math.abs(tx.amountCents)))
+        : false;
+      if (referenceKey) seenReferenceKeys.add(referenceKey);
       
-      const isDuplicate = occIndex < (inBooks.get(txKey) ?? 0);
+      const isDuplicate = referenceDuplicate || occIndex < (inBooks.get(txKey) ?? 0);
 
       // 1. Check Analytical Memory/Cache for learned patterns (Project + Account)
       const learned = AnalyticalMatcher.predict(tx.description, patternCache as Parameters<typeof AnalyticalMatcher.predict>[1]);
@@ -558,7 +592,7 @@ function StatementImporterContent({
                     </div>
                   ) : (
                     <>
-                      {(['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo'] as const).map(field => (
+                      {(['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo', 'reference'] as const).map(field => (
                         <div key={field} className="space-y-3">
                           <Labelled labelClassName="micro-label !text-[var(--text)] capitalize" label={<>{words('statementImporter.column', { field })}</>}>
                             <select 
