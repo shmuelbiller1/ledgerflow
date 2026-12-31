@@ -23,9 +23,13 @@ export function existingReferenceKeysOf(
     const key = referenceKeyOf(line.reference, line.date, line.amountCents);
     if (key) existingReferenceKeys.add(key);
   }
+  // A payment the import created for a bank line is the same movement as that line, not a second record.
+  // The bank line itself already marks a repeated statement, so do not match the line against its own payment.
+  const createdForLine = new Set(existingBankLines.map(line => line.matchedTransactionId).filter((id): id is string => Boolean(id)));
   const existingTransactionAbsKeys = new Set<string>();
   for (const et of existingTransactions) {
     if (!et.reference) continue;
+    if (createdForLine.has(et.id) || et.entryOrigin?.from?.kind === 'bankLine') continue;
     if (bankAccountId && et.lines?.length && !et.lines.some(line => line.accountId === bankAccountId)) continue;
     const key = referenceKeyOf(et.reference, et.date, Math.abs(Number(et.totalAmountCents) || 0));
     if (key) existingTransactionAbsKeys.add(key);

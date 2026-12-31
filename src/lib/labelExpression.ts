@@ -23,6 +23,7 @@ import type { DimensionNode, Transaction, TransactionLine } from '../types';
 import { stableLabelValue, storedLineDimension, valuesSharingName } from './dimensionUtils';
 import { isPostable, lineAmount } from './txFilters';
 import { lineAllocationParts } from './labelShares';
+import { allocateCents } from './Allocation';
 import { descendants } from './labelTree';
 import { recordShared } from '../locales/areas/record-shared';
 
@@ -344,10 +345,17 @@ export function scopeTransactionsToExpression<T extends Transaction>(transaction
  * - no labelled part meets it: the cash is someone else's, so the unlabelled lines go too (for `department!=SALES`
  *   an unlabelled bank line of a SALES receipt is SALES cash, not "not SALES"), and X + not-X stays the whole;
  * - no part is labelled: the unlabelled lines follow the filter itself, as in the P&L;
- * - labelled parts on both sides and an unlabelled cash line: the books do not say how much of that cash is the
- *   filter's, so the report is refused (LABEL_UNSUPPORTED, naming the entries) rather than given the whole movement
- *   or none of it. Without `isCashLine`, every unlabelled line counts as cash.
+ * - labelled parts on both sides and an unlabelled cash line: for a company filter the cash is shared across the
+ *   labelled counterpart parts by amount (largest remainder), so each company gets its share and the shares add
+ *   up to the whole movement, rounding cent included. For any other label the books do not say how much of that
+ *   cash is the filter's, so the report is refused (LABEL_UNSUPPORTED, naming the entries) rather than given the
+ *   whole movement or none of it. Without `isCashLine`, every unlabelled line counts as cash.
  */
+function signedShares(total: number, weights: number[]): number[] {
+  const positive = allocateCents(Math.abs(total), weights);
+  return total < 0 ? positive.map(value => 0 - value) : positive;
+}
+
 export function scopeCashEntriesToExpression<T extends Transaction>(transactions: readonly T[], expr: ResolvedLabelExpression | null, isCashLine: (line: TransactionLine) => boolean = () => true, options?: { companyLabel?: boolean }): T[] {
   if (!expr) return [...transactions];
   const dims = expr.clauses.map(c => c.dimensionId);
@@ -364,8 +372,37 @@ export function scopeCashEntriesToExpression<T extends Transaction>(transactions
     else if (!outside) kept = parts;
     else if (!inside) kept = [];
     else {
-      if (!options?.companyLabel && parts.some((p, i) => !labelled[i] && isCashLine(p))) unattributable.push({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) });
       kept = parts.filter((_, i) => labelled[i] && matches[i]);
+      if (options?.companyLabel) {
+        // A company filter attributes the unlabelled cash by the labelled counterpart shares, in whole cents.
+        // The largest-remainder helper gives the leftover cent to one company, so the company shares still add
+        // up to the whole cash line; no cent is dropped.
+        const nonCashLabelled = parts.map((p, i) => ({ p, i })).filter(({ p, i }) => labelled[i] && !isCashLine(p));
+        const weights = nonCashLabelled.map(({ p }) => Math.abs(expr.homeCurrency ? lineAmount(p, t, expr.homeCurrency) : Number(p.amountCents) || 0));
+        const matching = nonCashLabelled.filter(({ i }) => matches[i]);
+        if (matching.length && weights.some(weight => weight > 0)) {
+          for (let ci = 0; ci < parts.length; ci++) {
+            const cashPart = parts[ci];
+            if (labelled[ci] || !isCashLine(cashPart)) continue;
+            const nativeTotal = Math.trunc(Number(cashPart.amountCents) || 0);
+            const nativeShares = signedShares(nativeTotal, weights);
+            const homeTotal = expr.homeCurrency ? Math.trunc(lineAmount(cashPart, t, expr.homeCurrency)) : undefined;
+            const homeShares = homeTotal === undefined ? null : signedShares(homeTotal, weights);
+            const { splitAllocations: _splits, ...cashRest } = cashPart;
+            nonCashLabelled.forEach(({ p, i }, index) => {
+              if (!matches[i]) return;
+              kept.push({
+                ...cashRest,
+                amountCents: nativeShares[index],
+                ...(homeShares ? { baseAmountCents: homeShares[index] } : {}),
+                dimensions: { ...(cashPart.dimensions || {}), ...(p.dimensions || {}) },
+              });
+            });
+          }
+        }
+      } else {
+        if (parts.some((p, i) => !labelled[i] && isCashLine(p))) unattributable.push({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) });
+      }
     }
     if (kept.length) scoped.push({ ...t, lines: kept });
   }
