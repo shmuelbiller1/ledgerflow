@@ -159,7 +159,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
 
   // EG-9 / OPEN-3573: a statement line already imported (src/lib/statementLines.ts says when) is skipped, with the entry made for it in this request; the check is made again inside the transaction. The server matches statement rows by what they say even when no browser fingerprint was sent.
   let skippedDuplicates = 0;
-  const duplicateLines: Array<{ date: string; description: string; amountCents: number }> = [];
   const statement = bankLines;
   if (bankLines.length > 0) {
     const had = await statementLinesHad(db, null, wsId, bankLines);
@@ -171,7 +170,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         // A line that only claims a match to an entry outside this request still goes on to the normal refusal.
         if (!b.importIdentity && b.matchedTransactionId && !sentTxIds.has(b.matchedTransactionId)) { keep.push(b); continue; }
         skippedDuplicates += 1;
-        duplicateLines.push({ date: b.date, description: b.description, amountCents: b.amountCents });
         if (b.matchedTransactionId) dropTx.add(b.matchedTransactionId);
         continue;
       }
@@ -180,7 +178,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     bankLines = keep;
     if (dropTx.size) transactions = (transactions || []).filter(tx => !dropTx.has(tx.id));
     if (skippedDuplicates > 0 && (!transactions || transactions.length === 0) && !entityMutation && bankLines.length === 0) {
-      return alreadyAnswered(noWrite({ status: 'ok', count: 0, skippedDuplicates, ...(duplicateLines.length ? { duplicateLines } : {}) }));
+      return alreadyAnswered(noWrite({ status: 'ok', count: 0, skippedDuplicates }));
     }
   }
 
@@ -256,7 +254,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   // ONE database transaction: the document change, the ledger entries, stock moved by cost of
   // goods sold entries, and the idempotency record all commit together or not at all.
   const commit = async (t: FirestoreTransaction) => {
-    let body: Record<string, unknown> = { status: 'ok', count: validatedTransactions.length, ...(skippedDuplicates ? { skippedDuplicates } : {}), ...(duplicateLines.length ? { duplicateLines } : {}) };
+    let body: Record<string, unknown> = { status: 'ok', count: validatedTransactions.length, ...(skippedDuplicates ? { skippedDuplicates } : {}) };
     // S-09 & #1073 §2: pure approval transition metadata; dispatched via `internal.approval_notifications`
     let approvalNotice: {
       invoiceId: string;
