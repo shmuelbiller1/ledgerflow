@@ -201,6 +201,22 @@ const payoutRunSchema = z.object({
 }).strict();
 
 /** Strategy 4: Processor-backed vendor ACH/bank payouts initiated directly from a payment run. */
+/** The per-payout failure text the screen may show: a typed payout outcome maps to its stable wording (never the raw exception, which can carry processor/DB detail), a typed 4xx refusal keeps its crafted message, and anything else is one stable string. The detail is logged server-side by the caller. */
+function payoutItemMessage(itemErr: unknown): string {
+  if (itemErr instanceof PayoutTransferError) {
+    switch (itemErr.code) {
+      case 'PAYOUT_VOIDED': return 'This payout was voided, so nothing was sent. Start a new payout to pay the bill.';
+      case 'PAYOUT_VOIDED_UNKNOWN': return 'This payout was voided before the bank answered. Check the payment processor before paying this bill again.';
+      case 'PAYOUT_UNCONFIRMED': return 'The bank has not confirmed whether this payout went out. Check it again: it cannot be paid twice.';
+      case 'PAYOUT_REFUSED': return 'The bank transfer was refused. Nothing was sent, and the bill is open again.';
+      case 'PAYOUT_NOT_UNDONE': return 'The bank transfer was refused and nothing was sent, but the payment could not be undone. Void it so the bill opens again.';
+    }
+  }
+  const status = (itemErr as { status?: unknown } | null)?.status;
+  if (typeof status === 'number' && status >= 400 && status < 500 && itemErr instanceof Error) return itemErr.message;
+  return 'This payout could not be sent. Check the payout details and try again.';
+}
+
 export async function handlePayoutRun(
   req: express.Request,
   res: express.Response,
@@ -338,10 +354,11 @@ export async function handlePayoutRun(
         const ref = await sendTransfer(pid, dest);
         recordDone(pid, ref, amountMoved(created.ledgerTransaction || {}) || item.amountCents);
       } catch (itemErr) {
+        console.error('[Payout run] payout item failed:', { vendorId: item.vendorId, operationId: item.operationId }, itemErr);
         failed.push({
           vendorId: item.vendorId,
           vendorName: item.vendorName,
-          message: itemErr instanceof Error ? itemErr.message : String(itemErr),
+          message: payoutItemMessage(itemErr),
           // what the screen does next: check again, start a new payout, or neither
           ...(itemErr instanceof PayoutTransferError ? { code: itemErr.code } : {}),
         });
