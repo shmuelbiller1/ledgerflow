@@ -1,0 +1,14 @@
+{
+  "listSavedFiltersMenu.trigger": "מסננים שמורים",
+  "listSavedFiltersMenu.noFilters": "אין מסננים שמורים.",
+  "listSavedFiltersMenu.name": "שם המסננים",
+  "listSavedFiltersMenu.placeholder": "לדוגמה: שלא שולמו ברבעון",
+  "listSavedFiltersMenu.save": "שמור את הנוכחי",
+  "listSavedFiltersMenu.saved": "נשמר.",
+  "listSavedFiltersMenu.empty-name": "הזינו שם כדי לשמור.",
+  "listSavedFiltersMenu.empty": "קבעו מסנן אחד לפני השמירה.",
+  "listSavedFiltersMenu.duplicate": "השם כבר בשימוש.",
+  "listSavedFiltersMenu.full": "עד 20 מסננים — מחקו אחד קודם.",
+  "listSavedFiltersMenu.storage": "לא ניתן לשמור — אחסון הדפדפן מלא או חסום.",
+  "listSavedFiltersMenu.deleteSavedFilter": "מחק מסנן שמור"
+}

@@ -1,0 +1,8 @@
+{
+  "productTour.back": "Back",
+  "productTour.done": "Done",
+  "productTour.next": "Next",
+  "productTour.showMe": "Show me",
+  "productTour.skipTour": "Skip the tour",
+  "productTour.step": "Step {step} of {count}"
+}

@@ -1,0 +1,639 @@
+import { journalList, linesToCopy } from '../../areas/accounting/domain/journalList';
+import { useKeptState } from '../../hooks/useKeptState';
+import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';
+import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
+import { useNewRecord } from '../../hooks/useNewRecord';
+import { useRecordFocus } from '../../hooks/useRecordFocus';
+import { useDialog, useGuardedClose } from '../../hooks/useDialog';
+import React, { useId, useState, useMemo } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
+import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
+import { motion, AnimatePresence } from 'motion/react';
+import { BookOpen, Plus, Search, ArrowRightLeft, Scale } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type { ChartAccount } from '../../types';
+import type { ReconciliationResult } from '../../areas/banking/ui/ReconciliationWizard';
+import { cn, reportError, OperationType, formatCurrency, readAmountCents, formatDate } from '../../lib/utils';
+import { amountStep, minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { accountParentProblem, allowedParentAccounts } from '../../lib/accountGroups';
+import { format } from 'date-fns';
+import { toast } from 'sonner';
+import { addChartAccount } from '../../lib/recordWrites';
+import AsyncButton from '../ui/AsyncButton';
+import { ModalShell } from '../ui/ModalShell';
+import JournalEntryModal from './JournalEntryModal';
+
+// Sub-views (Dynamically loaded to optimize bundle footprint and ensure near-instant initial tab rendering)
+const ChartOfAccountsView = lazy(() => import('./ChartOfAccountsView'));
+const JournalView = lazy(() => import('./JournalView'));
+import type { JournalListEntry } from './JournalView';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { isIncomeAccount } from '../../lib/accountUtils';
+const TrialBalanceView = lazy(() => import('./TrialBalanceView'));
+// Keep legacy views reachable for the structural component guard.
+const _AuditTrailView = lazy(() => import('./AuditTrailView'));
+
+const ReconciliationWizard = lazy(() => import('../../areas/banking/ui/ReconciliationWizard'));
+const BankFeedImport = lazy(() => import('../../areas/banking/ui/BankFeedImport'));
+
+type SubTab = 'coa' | 'journal' | 'trial';
+type ModalType = 'account' | 'journal' | 'recon' | 'bank_import' | null;
+
+interface LedgerSubTabConfig {
+  id: SubTab;
+  label: string;
+  icon: LucideIcon;
+}
+
+const LEDGER_SUB_TABS: LedgerSubTabConfig[] = [
+  { id: 'coa', get label() { return ledgerWords.t('ledger.chartAccounts'); }, icon: BookOpen },
+  { id: 'journal', get label() { return ledgerWords.t('ledger.generalJournal'); }, icon: ArrowRightLeft },
+  { id: 'trial', get label() { return ledgerWords.t('ledger.trialBalance'); }, icon: Scale }
+];
+
+const TabButton = ({ label, icon: Icon, active, onClick }: { id: SubTab, label: string, icon: LucideIcon, active: boolean, onClick: () => void }) => (
+  <button type="button"
+    onClick={onClick}
+    className={cn(
+      "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap border cursor-pointer",
+      active 
+        ? "bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold border-[var(--brass-line)] shadow-sm" 
+        : "bg-[var(--surface)] border-[var(--line)]/80 text-[var(--muted)] hover:border-[var(--brass-line)]/60 hover:text-[var(--text)] shadow-3xs"
+    )}
+   >
+    <Icon aria-hidden="true" size={14} />
+    {label}
+  </button>
+);
+
+import { useAuthStore } from '../../stores/useAuthStore';
+import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useEntityOperations } from '../../hooks/useEntityOperations';
+import { repeatingEntry } from '../../areas/accounting/domain/scheduleEnd';
+import type { EntryRepeat } from '../../areas/accounting/ui/RepeatEntryForm';
+import { useTransactionActions } from '../../hooks/useTransactionActions';
+import { useCommandDispatcher } from '../../hooks/useSystemContext';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import { Labelled } from '../ui/Labelled';
+import { useServerOpening } from '../../hooks/useServerOpening';
+import { entriesAfter, withServerOpening } from '../../lib/serverBalances';
+import { kindsForType } from '../../areas/accounting/domain/accountKind';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
+
+const Ledger = React.memo(() => {
+  const words = useArea(ledgerWords);
+  const formId = useId();
+  const user = useAuthStore(s => s.user);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const bookCurrency = useBookCurrency();
+  const transactions = useLedgerStore(s => s.transactions);
+  const rawAccounts = useLedgerStore(s => s.accounts);
+  const computedAccounts = useLedgerStore(s => s.computedAccounts);
+  // L-123 step 3: the balances (chart of accounts, trial balance, profit) = the server's through the oldest loaded day +
+  // the loaded entries after it; until the server answers, the loaded entries alone (computedAccounts), as before
+  const serverOpening = useServerOpening(transactions);
+  const accounts = React.useMemo(() => {
+    if (serverOpening && rawAccounts.length > 0) return withServerOpening(rawAccounts, transactions || [], serverOpening, bookCurrency);
+    return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
+  }, [computedAccounts, rawAccounts, serverOpening, transactions, bookCurrency]);
+  const balancesNote = serverOpening
+    ? words('ledger.balancesEveryEntryThroughAs', { asOf: formatDate(serverOpening.asOf), count: entriesAfter(transactions || [], serverOpening.asOf).length })
+    : words('ledger.balancesLoadedEntriesOnlyServer');
+  const journalEntries = React.useMemo(() => journalList(transactions || [], rawAccounts, bookCurrency), [transactions, rawAccounts, bookCurrency]);
+  useLedgerStore(s => s.reconciliations);
+  useLedgerStore(s => s.bankLines || []);
+  useLedgerStore(s => s.partners);
+  useLedgerStore(s => s.auditLogs || []);
+  useLedgerStore(s => s.budgets);
+  useLedgerStore(s => s.taxRates);
+  useLedgerCollections('auditLogs', 'bankLines', 'budgets', 'reconciliations');
+  const { loading: transactionsLoading } = useLedgerCollections('transactions');
+  const dataHealth = useScreenDataHealth(['accounts', 'transactions']);
+  const transactionsFailed = dataHealth.failedKeys.includes('transactions');
+  const { handleAction: onAction } = useCommandDispatcher();
+  const txActions = useTransactionActions();
+  const { addEntity } = useEntityOperations();
+  const repeatEntry = async (entry: JournalListEntry, repeat: EntryRepeat) => {
+    const recorded = transactions.find(tx => tx.id === entry.id);
+    return Boolean(recorded && await addEntity('recurring', repeatingEntry(recorded, repeat), words('repeatEntry.saved', { date: repeat.first })));
+  };
+
+  const onCompleteReconciliation = async (data: ReconciliationResult) => {
+    if (!workspaceId) throw new Error(words('ledger.workspaceContextRequired'));
+    try {
+      try {
+        await runCommand({
+          path: '/api/v1/transactions/reconciliation/complete',
+          method: 'POST',
+          body: {
+            workspaceId,
+            accountId: data.accountId,
+            statementDate: data.statementDate,
+            statementBalanceCents: data.statementBalanceCents,
+            reconciledTransactionIds: data.reconciledIds || [],
+          },
+        });
+      } catch (err) {
+        // the route answers { error } for a refusal and { message } for a failure
+        if (err instanceof ServerCommandError) throw new Error(err.message || words('ledger.failedCompleteReconciliation'), { cause: err });
+        throw err;
+      }
+
+      toast.success(words('ledger.reconciliationFinalizedTransactionsMarkedReconciled', { count: (data.reconciledIds || []).length }));
+    } catch (err) {
+      console.error('Failed to persist reconciliation:', err);
+      toast.error(commandErrorMessage(err, uiLanguageNow()));
+      throw err;
+    }
+  };
+
+  const onDeleteAccount = txActions.handleDeleteAccount;
+  usePerformanceTrace("Ledger");
+
+  const [activeSubTab, setActiveSubTab] = useState<SubTab>('coa');
+  const [activeModal, setActiveModal] = useState<ModalType>(null);
+  // K-05: "Duplicate" opens the journal form with an entry's lines
+  const [duplicateOf, setDuplicateOf] = useState<JournalListEntry | null>(null);
+  const ledgerRole = useCurrentRole();
+  useNewRecord('journalEntry', ledgerRole !== 'viewer', () => {
+    setActiveSubTab('journal'); setDuplicateOf(null); setActiveModal('journal');
+  });
+  const [searchTerm, setSearchTerm] = useKeptState('accounts.search', '');
+  useRecordFocus('account', { ready: false, onFocus: () => { setActiveSubTab('coa'); setSearchTerm(''); } });
+  const [defaultAccountDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const [newAccount, setNewAccount] = useState(() => ({
+    code: '',
+    name: '',
+    type: 'asset' as ChartAccount['type'],
+    subtype: '',
+    category: '',
+    description: '',
+    parentId: '',
+    openingBalanceCents: 0,
+    asOfDate: defaultAccountDate,
+  }));
+  const accountDirty = Boolean(
+    newAccount.code.trim() ||
+    newAccount.name.trim() ||
+    newAccount.type !== 'asset' ||
+    newAccount.subtype !== '' ||
+    newAccount.category.trim() ||
+    newAccount.description.trim() ||
+    newAccount.parentId.trim() ||
+    newAccount.openingBalanceCents !== 0 ||
+    newAccount.asOfDate !== defaultAccountDate,
+  );
+  const closeAccountModal = useGuardedClose(
+    accountDirty,
+    words('ledger.account'),
+    () => {
+      setActiveModal(null);
+      setNewAccount({
+        code: '',
+        name: '',
+        type: 'asset',
+        subtype: '',
+        category: '',
+        description: '',
+        parentId: '',
+        openingBalanceCents: 0,
+        asOfDate: defaultAccountDate,
+      });
+    },
+    activeModal === 'account',
+  );
+  const { dialogProps: overlay1DialogProps, titleId: overlay1TitleId } = useDialog(closeAccountModal, activeModal === 'account');
+
+  const handleAddAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workspaceId) {
+      toast.error(words('ledger.workspaceContextRequired'));
+      return;
+    }
+    // K-14: the parent offered by the form is checked again here (same type, no loop, three levels)
+    const parentProblem = accountParentProblem(accounts, { id: '', name: newAccount.name, type: newAccount.type }, newAccount.parentId);
+    if (parentProblem) {
+      toast.error(words('ledger.parentAccountRefused'), { description: parentProblem });
+      return;
+    }
+    const targetWorkspaceId = workspaceId;
+    const isCurrent = () => useAuthStore.getState().currentWorkspaceId === targetWorkspaceId;
+    try {
+      const openingCents = Math.round(Number(newAccount.openingBalanceCents) || 0);
+      // `chartaccount.create` owns the row: the code must be free in this chart, and the account opens at zero —
+      // an opening figure is the transaction this flow records next, not a number typed on the account
+      const createdRef = await addChartAccount(workspaceId, {
+        code: newAccount.code,
+        name: newAccount.name,
+        type: newAccount.type,
+        ...(newAccount.subtype ? { subtype: newAccount.subtype } : {}),
+        category: newAccount.category || newAccount.type,
+        description: newAccount.description || "",
+        parentId: newAccount.parentId || null,
+        asOfDate: newAccount.asOfDate || new Date().toISOString(),
+      });
+      if (openingCents !== 0) {
+        let obeId = accounts.find(a => a.type === 'equity' && /opening balance/i.test(a.name))?.id;
+        if (!obeId) {
+          // the offset account goes through the same command; a chart that already carries 3900 refuses the
+          // create, and the account the chart has is the one this flow uses
+          try {
+            obeId = (await addChartAccount(workspaceId, {
+              code: '3900',
+              name: 'Opening Balance Equity',
+              type: 'equity',
+              category: 'Equity',
+              description: 'Balances brought in when accounts were established',
+            })).id;
+          } catch (createErr) {
+            const existing = useLedgerStore.getState().accounts.find(a => a.code === '3900');
+            if (!existing) throw createErr;
+            obeId = existing.id;
+          }
+        }
+        const isDebitNormal = newAccount.type === 'asset' || newAccount.type === 'expense';
+        const signedAmt = isDebitNormal ? openingCents : -openingCents;
+        try {
+          await runCommand({
+          path: '/api/v1/transactions',
+          method: 'POST',
+          body: {
+            workspaceId,
+            transaction: {
+              workspaceId,
+              date: (newAccount.asOfDate || format(new Date(), 'yyyy-MM-dd')).slice(0, 10),
+              description: `Opening balance for ${newAccount.name}`,
+              totalAmountCents: Math.abs(signedAmt),
+              currency: useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency(),
+              exchangeRate: 1,
+              status: 'completed',
+              type: 'journal',
+              lines: [
+                { accountId: createdRef.id, accountName: newAccount.name, amountCents: signedAmt },
+                { accountId: obeId, accountName: 'Opening Balance Equity', amountCents: -signedAmt },
+              ],
+            },
+          },
+        });
+        } catch (err) {
+          throw new Error(err instanceof ServerCommandError && err.message ? err.message : words('ledger.openingBalanceEntryRefused'), { cause: err });
+        }
+      }
+      toast.success(words('ledger.systemNodeEstablished'));
+      if (!isCurrent()) return;
+      setActiveModal(null);
+      setNewAccount({ 
+        code: '', 
+        name: '', 
+        type: 'asset', 
+        subtype: '',
+        category: '',
+        description: '',
+        parentId: '',
+        openingBalanceCents: 0,
+        asOfDate: format(new Date(), 'yyyy-MM-dd')
+      });
+    } catch (error) {
+      reportError(error, OperationType.CREATE, 'chartAccounts', { account: newAccount });
+    }
+  };
+
+  const totalProfitCents = useMemo(() => {
+    return accounts
+      .filter(a => isIncomeAccount(a) || a.type === 'expense')
+      .reduce((sum, a) => isIncomeAccount(a) ? sum + a.balanceCents : sum - a.balanceCents, 0);
+  }, [accounts]);
+
+  return (
+    <div className="space-y-6 pb-12">
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={words('ledger.pageTitle')} />
+      {/* Page heading */}
+      <div className="relative overflow-hidden bg-gradient-to-r from-[var(--brass-soft)] via-[var(--surface)]/40 to-[var(--panel)] p-6 rounded-2xl border border-[var(--brass-line)]/50 shadow-sm">
+        <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] tracking-tight">{words('ledger.pageTitle')}</h1>
+            <p className="text-xs text-[var(--muted)] font-medium mt-1">{words('ledger.pageSubtitle')}</p>
+            <p className="text-sm text-[var(--muted)] mt-3">
+              {words('ledger.resultSoFar')}{' '}
+              <span className={cn("font-mono font-bold tabular-nums", totalProfitCents >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]")}>{formatCurrency(totalProfitCents, bookCurrency)}</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button"
+              onClick={() => setActiveModal('journal')}
+              className="h-10 px-4 bg-[var(--surface)]/90 text-[var(--text)] rounded-xl text-xs font-bold hover:bg-[var(--elevated)] transition-all border border-[var(--line)] shadow-xs flex items-center gap-2 cursor-pointer"
+            >
+              <ArrowRightLeft aria-hidden="true" size={14} />
+              {words('ledger.newJournalEntry')}
+            </button>
+            <button type="button"
+              onClick={() => setActiveModal('account')}
+              className="h-10 px-5 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] hover:opacity-95 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg cursor-pointer active:scale-95"
+            >
+              <Plus aria-hidden="true" size={14} className="stroke-[3px]" />
+              {words('ledger.appendNodeAddAccount')}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Which part of the ledger is shown */}
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[var(--line)]">
+          {LEDGER_SUB_TABS.map((tab) => (
+            <TabButton 
+              key={tab.id}
+              id={tab.id} 
+              label={tab.label} 
+              icon={tab.icon} 
+              active={activeSubTab === tab.id} 
+              onClick={() => setActiveSubTab(tab.id)} 
+            />
+          ))}
+        </div>
+
+        {activeSubTab === 'coa' && (
+          <div className="relative group max-w-md">
+            <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[var(--muted)] transition-colors" size={16} />
+            <input 
+              type="text"
+              aria-label={words('ledger.searchAccountsNameCodeType')}
+              placeholder={words('ledger.searchAccountsNameCodeType2')}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="input-field w-full pl-11 pr-4 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--line)] focus:bg-[var(--surface)] transition-all text-sm font-medium text-[var(--text)] placeholder:text-[var(--faint)]"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* The chosen part */}
+      <motion.div
+        key={activeSubTab}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        className="relative"
+      >
+        <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
+        
+        <React.Suspense fallback={
+          <div className="py-24 text-center space-y-4">
+            <div className="flex justify-center gap-2">
+              {[0, 1, 2].map(dot => (
+                <motion.div 
+                  key={dot}
+                  animate={{ scale: [1, 1.2, 1], opacity: [0.4, 1, 0.4] }}
+                  transition={{ duration: 0.8, repeat: Infinity, delay: dot * 0.15 }}
+                  className="w-3 h-3 bg-[var(--brass)] rounded-full"
+                />
+              ))}
+            </div>
+            <p className="text-xs font-black uppercase text-[var(--muted)] tracking-[0.2em]">{words('ledger.synchronizingRealTimeLedgerLayers')}</p>
+          </div>
+        }>
+          
+          {(activeSubTab === 'coa' || activeSubTab === 'trial') && (transactions || []).length > 0 && (
+            <p className="text-xs text-[var(--muted)] mb-2" data-testid="balances-source">{balancesNote}</p>
+          )}
+          {activeSubTab === 'coa' && (
+            <ChartOfAccountsView
+              accounts={accounts}
+              searchTerm={searchTerm}
+              formatCurrency={formatCurrency}
+              onDrillDown={(id) => onAction('drill-down', { account: id })}
+              onAddAccount={ledgerRole !== 'viewer' ? () => setActiveModal('account') : undefined}
+              onDeleteAccount={onDeleteAccount}
+              onClearSearch={() => setSearchTerm('')}
+            />
+          )}
+          {activeSubTab === 'journal' && (
+            <JournalView journalEntries={journalEntries} formatCurrency={formatCurrency} loading={transactionsLoading && !transactionsFailed} failed={transactionsFailed}
+              canEdit={ledgerRole !== 'viewer'}
+              onAddEntry={() => setActiveModal('journal')}
+              onReverse={(entry, date, reason) => txActions.handleReverseTransaction(entry.id, date, reason)}
+              onRepeat={repeatEntry}
+              onDuplicate={entry => { setDuplicateOf(entry); setActiveModal('journal'); }} />
+          )}
+          {activeSubTab === 'trial' && (
+            <TrialBalanceView 
+              accounts={accounts} 
+              formatCurrency={formatCurrency} 
+              onDrillDown={(id, figure) => onAction('drill-down', { account: figure?.accountIds ? undefined : id, endDate: figure?.asOfDate })}
+            />
+          )}
+        </React.Suspense>
+      </motion.div>
+
+      {/* Bank Feed Import Modal */}
+      <AnimatePresence>
+        {activeModal === 'bank_import' && (
+          <BankFeedImport 
+            workspaceId={workspaceId || ""}
+            onClose={() => setActiveModal(null)}
+            onImport={(data) => {
+              onAction('import_bank_csv', data);
+              setActiveModal(null);
+            }}
+            accounts={accounts}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Add Account Modal */}
+      <AnimatePresence>
+        {activeModal === 'account' && (
+          <ModalShell dialogProps={overlay1DialogProps} onClose={closeAccountModal}
+            panelClassName="w-full max-w-lg bg-[var(--ink)] rounded-[40px] shadow-2xl border border-[var(--line)] overflow-hidden p-4 md:p-10">
+              <div className="flex items-center justify-between mb-8">
+                <h2 id={overlay1TitleId} className="text-3xl font-black text-[var(--text)] tracking-tight uppercase italic">{words('ledger.addNewAccount')}</h2>
+                <button aria-label={words('ledger.closeAddAccount')} onClick={closeAccountModal} className="dialog-close p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
+                  <Plus aria-hidden="true" className="rotate-45 text-[var(--muted)]" size={24} />
+                </button>
+              </div>
+
+              <form onSubmit={handleAddAccount} className="space-y-6">
+                <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.accountCode')}>
+                      <input 
+                        type="text" 
+                        required
+                        value={newAccount.code}
+                        onChange={(e) => setNewAccount({ ...newAccount, code: e.target.value })}
+                        placeholder="e.g. 1001"
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)]"
+                      />
+                    </Labelled>
+                  </div>
+                  <div className="space-y-2">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.accountType')}>
+                      <select 
+                        value={newAccount.type}
+                        onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'], subtype: '' })}
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)] appearance-none cursor-pointer"
+                      >
+                        <option value="asset">{words('ledger.asset')}</option>
+                        <option value="liability">{words('ledger.liability')}</option>
+                        <option value="equity">{words('ledger.equity')}</option>
+                        <option value="income">{words('ledger.income')}</option>
+                        <option value="expense">{words('ledger.expense')}</option>
+                      </select>
+                    </Labelled>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.accountName')}>
+                    <input 
+                      type="text" 
+                      required
+                      value={newAccount.name}
+                      onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })}
+                      placeholder={words('ledger.eGMainOperatingAccount')}
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
+                    />
+                  </Labelled>
+                </div>
+
+                {kindsForType(newAccount.type).length > 0 && <div className="space-y-2">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('accountKind.label')}>
+                    <select
+                      value={newAccount.subtype}
+                      onChange={(e) => setNewAccount({ ...newAccount, subtype: e.target.value })}
+                      aria-describedby={`${formId}-kind-help`}
+                      className="input-field w-full px-5 py-3.5 rounded-xl font-bold cursor-pointer"
+                    >
+                      <option value="">{words('accountKind.byName')}</option>
+                      {kindsForType(newAccount.type).map(kind => <option key={kind} value={kind}>{words(`accountKind.${kind}`)}</option>)}
+                    </select>
+                  </Labelled>
+                  <p id={`${formId}-kind-help`} className="text-xs text-[var(--muted)]">{words('accountKind.help')}</p>
+                </div>}
+
+                <div className="space-y-2">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.categoryOptional')}>
+                    <input 
+                      type="text" 
+                      value={newAccount.category}
+                      onChange={(e) => setNewAccount({ ...newAccount, category: e.target.value })}
+                      placeholder={words('ledger.eGCurrentAssets')}
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all text-[var(--text)]"
+                    />
+                  </Labelled>
+                </div>
+
+                <div className="space-y-2">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('journalEntryModal.description')}>
+                    <textarea 
+                      value={newAccount.description}
+                      onChange={(e) => setNewAccount({ ...newAccount, description: e.target.value })}
+                      placeholder={words('ledger.brieflyDescribePurposeAccount')}
+                      rows={3}
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all resize-none text-[var(--text)]"
+                    />
+                  </Labelled>
+                </div>
+
+                <div className="grid grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <label htmlFor={`${formId}-parent-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50">{words('ledger.parentAccount')}</label>
+                    <div className="relative">
+                      <input 
+                        id={`${formId}-parent-account`}
+                        list={`${formId}-parent-account-options`}
+                        value={accounts.find(a => a.id === newAccount.parentId)?.name || newAccount.parentId || ''}
+                        onChange={(e) => {
+                          const acc = accounts.find(a => a.name === e.target.value || a.id === e.target.value);
+                          setNewAccount({ ...newAccount, parentId: acc ? acc.id : e.target.value });
+                        }}
+                        placeholder={words('ledger.noneRoot')}
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
+                      />
+                      {/* K-14: only the accounts this one may sit inside are offered */}
+                      <datalist id={`${formId}-parent-account-options`}>
+                        {allowedParentAccounts(accounts.filter(acc => !acc.isArchived), { id: '', name: newAccount.name, type: newAccount.type }).map(acc => (
+                          <option key={acc.id} value={acc.name}>{acc.code}</option>
+                        ))}
+                      </datalist>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.openingBalance', { bookCurrency })}>
+                      <input 
+                        type="number" 
+                        step={amountStep(bookCurrency)}
+                        value={minorToMajor(newAccount.openingBalanceCents, bookCurrency)}
+                        onChange={(e) => {
+                          // MU-01: in the books' currency's minor units (whole yen, three-decimal dinars)
+                          setNewAccount({ ...newAccount, openingBalanceCents: readAmountCents(e.target.value, { currency: bookCurrency }) ?? 0 });
+                        }}
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)] text-right"
+                      />
+                    </Labelled>
+                    {/* N-13: the rule every report uses (src/lib/accountUtils.ts openingDebitCents) */}
+                    <p className="text-xs text-[var(--muted)] px-2">{words('ledger.asAccountShowsWhatLoan')}</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.asDate')}>
+                    <input 
+                      type="date" 
+                      value={newAccount.asOfDate}
+                      onChange={(e) => setNewAccount({ ...newAccount, asOfDate: e.target.value })}
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
+                    />
+                  </Labelled>
+                </div>
+
+                <div className="pt-4 flex gap-4">
+                  <button 
+                    type="button"
+                    onClick={closeAccountModal}
+                    className="flex-1 py-4 bg-[var(--ink)] text-[var(--muted)] rounded-xl font-black hover:text-[var(--text)] transition-all uppercase tracking-widest text-xs"
+                  >
+                    {words('journalEntryModal.cancel')}
+                  </button>
+                  <AsyncButton 
+                    type="submit"
+                    loadingText={words('ledger.establishing')}
+                    className="flex-1 py-4 btn-tonal rounded-xl font-black hover:opacity-90 transition-all shadow-xl shadow-ledger-accent/20 uppercase tracking-widest text-xs"
+                  >
+                    {words('ledger.establishNode')}
+                  </AsyncButton>
+                </div>
+              </form>
+          </ModalShell>
+        )}
+      </AnimatePresence>
+
+      {/* Reconciliation Modal */}
+      <ReconciliationWizard 
+        isOpen={activeModal === 'recon'}
+        onClose={() => setActiveModal(null)}
+        accounts={accounts}
+        onComplete={onCompleteReconciliation}
+        formatCurrency={formatCurrency}
+      />
+
+      {/* Journal Entry Modal */}
+      {user && <JournalEntryModal 
+        key={duplicateOf?.id || 'new'}
+        isOpen={activeModal === 'journal'}
+        initialEntry={duplicateOf ? { description: duplicateOf.description, reference: '', lines: linesToCopy(duplicateOf.lines, useLedgerStore.getState().dimensionNodes || [], useLedgerStore.getState().projects || []), adjusting: duplicateOf.adjusting } : undefined}
+        onClose={() => { setActiveModal(null); setDuplicateOf(null); }}
+        user={user}
+        accounts={accounts}
+        workspaceId={workspaceId || ""}
+      />}
+    </div>
+  );
+});
+
+export default Ledger;

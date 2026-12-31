@@ -1,0 +1,19 @@
+{
+  "settings.title": "Ajustes",
+  "settings.description": "Gestiona tu espacio de trabajo, apariencia, copias de seguridad e integraciones.",
+  "settings.searchLabel": "Buscar ajustes",
+  "settings.searchPlaceholder": "Encontrar un ajuste",
+  "settings.whatBooks": "ajustes que leen tus libros",
+  "settings.sections": "Secciones de ajustes",
+  "settings.found": "{count} ajustes encontrados",
+  "settings.noMatch": "Ningún ajuste coincide con tu búsqueda.",
+  "settings.pageStays": "Tu página actual sigue abierta.",
+  "settings.clearSearch": "Borrar búsqueda",
+  "settings.sectionRegion": "Ajustes de {section}",
+  "settings.loading": "Cargando ajustes…",
+  "settings.group.workspace": "Espacio de trabajo",
+  "settings.group.accounting": "Contabilidad",
+  "settings.group.documents": "Documentos y ventas",
+  "settings.group.automation": "Automatización",
+  "settings.group.data": "Datos y desarrollador"
+}

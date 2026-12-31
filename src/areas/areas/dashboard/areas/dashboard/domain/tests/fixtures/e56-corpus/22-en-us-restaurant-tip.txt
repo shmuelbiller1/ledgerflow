@@ -1,0 +1,10 @@
+ELMWOOD BISTRO
+BUFFALO NY 14222
+11/14/2026 19:52
+2 ROAST CHICKEN          44.00
+SPARKLING WATER           6.00
+SUBTOTAL                 50.00
+SALES TAX                 4.38
+TIP                      10.00
+AMOUNT DUE              $64.38
+VISA **** 8821

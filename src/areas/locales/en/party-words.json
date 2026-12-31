@@ -1,0 +1,20 @@
+{
+  "partySides.creditMemo": "Credit Memo",
+  "partySides.creditMemos": "Credit Memos",
+  "partySides.lifetimePurchases": "Lifetime Purchases",
+  "partySides.lifetimeSales": "Lifetime Sales",
+  "partySides.noBillsRecordedVendorYet": "No bills recorded for this vendor yet.",
+  "partySides.noInvoicesRecordedCustomerYet": "No invoices recorded for this customer yet.",
+  "partySides.noPaymentsMadeVendorYet": "No payments made to this vendor yet.",
+  "partySides.noPaymentsReceivedFromCustomer": "No payments received from this customer yet.",
+  "partySides.outstandingBalance": "Outstanding Balance",
+  "partySides.outstandingPayable": "Outstanding Payable",
+  "partySides.overdueAmount": "Overdue Amount",
+  "partySides.overdueBalance": "Overdue Balance",
+  "partySides.paymentsMade": "Payments Made",
+  "partySides.paymentsReceived": "Payments Received",
+  "partySides.totalDisbursements": "Total Disbursements",
+  "partySides.totalReceivedPayments": "Total Received Payments",
+  "partySides.vendorCredit": "Vendor Credit",
+  "partySides.vendorCredits": "Vendor Credits"
+}

@@ -1,0 +1,13 @@
+{
+  "app.title": "{product} — {tagline}",
+  "common.transactions": "תנועות",
+  "common.accounts": "לוח חשבונות",
+  "common.reports": "דוחות וניתוחים",
+  "common.save": "שמור שינויים",
+  "common.cancel": "ביטול",
+  "common.amount": "סכום",
+  "common.status": "סטטוס",
+  "common.date": "תאריך",
+  "common.description": "תיאור",
+  "common.balance": "יתרה"
+}

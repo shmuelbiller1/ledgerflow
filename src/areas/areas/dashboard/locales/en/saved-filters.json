@@ -1,0 +1,14 @@
+{
+  "listSavedFiltersMenu.trigger": "Saved filters",
+  "listSavedFiltersMenu.noFilters": "No saved filters on this list yet.",
+  "listSavedFiltersMenu.name": "Name these filters",
+  "listSavedFiltersMenu.placeholder": "e.g. Unpaid this quarter",
+  "listSavedFiltersMenu.save": "Save current",
+  "listSavedFiltersMenu.saved": "Saved.",
+  "listSavedFiltersMenu.empty-name": "Type a name to save these filters.",
+  "listSavedFiltersMenu.empty": "Set at least one filter before saving.",
+  "listSavedFiltersMenu.duplicate": "That name is already used on this list.",
+  "listSavedFiltersMenu.full": "This list keeps 20 saved filters — delete one first.",
+  "listSavedFiltersMenu.storage": "Couldn't save — this browser's storage is full or blocked.",
+  "listSavedFiltersMenu.deleteSavedFilter": "Delete saved filter"
+}

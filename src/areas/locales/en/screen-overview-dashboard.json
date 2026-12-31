@@ -1,0 +1,12 @@
+{
+  "dashboard.loadFailed": "Could not load your books. Check your connection, then retry the failed collection.",
+  "dashboard.tryAgain": "Try again",
+  "dashboard.whatBooks": "your books",
+  "dashboard.title": "Dashboard",
+  "dashboard.description": "Cash, what customers owe you, what you owe, and profit for the selected period.",
+  "dashboard.addEntry": "Add Entry",
+  "dashboard.whatOverview": "your overview",
+  "dashboard.guide.title": "First-hour bookkeeping guide",
+  "dashboard.planner.title": "Live tax and spending planning",
+  "dashboard.planner.help": "From today's cash, the tax on this year's profit and the bills coming up. The dates chosen above do not change it."
+}

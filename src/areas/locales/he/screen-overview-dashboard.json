@@ -1,0 +1,12 @@
+{
+  "dashboard.loadFailed": "לא ניתן היה לטעון את הספרים שלך. בדקו את החיבור ונסו שוב לטעון את מה שנכשל.",
+  "dashboard.tryAgain": "ניסיון חוזר",
+  "dashboard.whatBooks": "הספרים שלך",
+  "dashboard.title": "לוח בקרה",
+  "dashboard.description": "מזומן, מה שהלקוחות חייבים לך, מה שאת/ה חייב/ת, והרווח לתקופה שנבחרה.",
+  "dashboard.addEntry": "הוספת פקודה",
+  "dashboard.whatOverview": "הסקירה שלך",
+  "dashboard.guide.title": "מדריך הנהלת חשבונות לשעה הראשונה",
+  "dashboard.planner.title": "תכנון מס והוצאות בזמן אמת",
+  "dashboard.planner.help": "לפי המזומן של היום, המס על הרווח של השנה והחשבונות הקרובים. התאריכים שנבחרו למעלה לא משנים את זה."
+}

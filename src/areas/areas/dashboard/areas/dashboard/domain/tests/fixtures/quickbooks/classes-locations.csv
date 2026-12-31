@@ -1,0 +1,5 @@
+Date,Transaction Type,Num,Name,Memo/Description,Account,Split,Class,Location,Debit,Credit,Amount
+2026-03-02,Deposit,DEP-1,Acme Corp,Retainer March,Checking,Consulting Revenue,Retail,Downtown,1500.00,,1500.00
+2026-03-05,Check,101,Paper Co,Printer paper,Checking,Office Supplies,Wholesale,Airport,,45.99,-45.99
+2026-03-09,Deposit,DEP-2,Beta LLC,Workshop,Checking,Consulting Revenue,retail,,800.00,,800.00
+2026-03-12,Check,102,Landlord,Rent March,Checking,Rent,,,,1200.00,-1200.00

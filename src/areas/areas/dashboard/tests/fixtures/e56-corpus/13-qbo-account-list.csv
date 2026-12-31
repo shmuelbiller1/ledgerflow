@@ -1,0 +1,5 @@
+Account,Number,Type,Detail Type,Description,Currency,Balance
+Operating Checking,1010,Bank,Checking,Primary operating account,USD,"48,250.00"
+Accounts Receivable (A/R),1200,Accounts receivable (A/R),Accounts Receivable,Trade debtors,USD,"12,400.00"
+SaaS Subscriptions,4010,Income,Service/Fee Income,Recurring software revenue,USD,
+Cloud Infrastructure,6120,Expenses,Office/General Administrative Expenses,Hosting servers,USD,

@@ -1,0 +1,18 @@
+{
+  "deliveryNoteDocument.title": "Delivery note",
+  "deliveryNoteDocument.number": "Number",
+  "deliveryNoteDocument.date": "Date",
+  "deliveryNoteDocument.customer": "Customer",
+  "deliveryNoteDocument.order": "Order",
+  "deliveryNoteDocument.customerReference": "Your reference",
+  "deliveryNoteDocument.item": "Item",
+  "deliveryNoteDocument.quantity": "Quantity",
+  "deliveryNoteDocument.unitPrice": "Unit price",
+  "deliveryNoteDocument.amount": "Amount",
+  "deliveryNoteDocument.total": "Total",
+  "deliveryNoteDocument.receivedBy": "Received by (name and signature)",
+  "deliveryNoteDocument.receivedDate": "Date received",
+  "deliveryNoteDocument.noPrices": "Goods only; prices are on the invoice.",
+  "deliveryNoteDocument.serials": "Serials",
+  "deliveryNoteDocument.lot": "Lot"
+}

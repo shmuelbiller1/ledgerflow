@@ -1,0 +1,12 @@
+{
+  "screenHelpHeader.relatedMetadataCanBeEdited": "אפשר לערוך נתונים משויכים במגירה הצדית שבה היא מוצעת. השתמשו בכפתור ההצמדה בכותרת כדי לשמור דף בהישג יד במעבר למסך אחר.",
+  "screenHelpHeader.closeHelp": "סגירת העזרה",
+  "screenHelpHeader.relatedHowGuides": "מדריכים קשורים",
+  "screenHelpHeader.openHelpGuide": "פתיחת מרכז העזרה",
+  "screenManual.guide": "מדריך: {title}",
+  "screenManual.whatCanIDoHere": "מה אפשר לעשות כאן?",
+  "screenManual.enlargeSampleScreenshotNewTab": "הגדלת צילום המסך מהספרים לדוגמה (בלשונית חדשה)",
+  "helpLanguagePicker.helpLanguage": "שפת המדריך",
+  "helpLanguagePicker.english": "עברית",
+  "screenHelpHeader.helpFor": "עזרה: {label}"
+}

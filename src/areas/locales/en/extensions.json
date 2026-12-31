@@ -1,0 +1,16 @@
+{
+  "catalog.loans.meta.label": "Loans",
+  "catalog.loans.meta.description": "Loans with their repayment schedule, posted month by month.",
+  "catalog.loans.views.sidebarTabs.loans.label": "Loans",
+  "catalog.loans.views.recordActions.record-loan-installment.label": "Record Installment",
+  "catalog.vertical-accounting.meta.label": "Lease & Revenue Compliance",
+  "catalog.vertical-accounting.meta.description": "ASC 842 right-of-use lease capitalization and ASC 606 deferred revenue recognition.",
+  "catalog.vertical-accounting.views.recordTabs.compliance-schedule.label": "Revenue Schedule",
+  "catalog.vertical-accounting.views.recordActions.recognize-deferred-revenue.label": "Recognize Deferred Revenue",
+  "manifest.customFields.lenderReference.label": "Lender Reference",
+  "manifest.customFields.collateralNote.label": "Collateral Note",
+  "manifest.customFields.leaseContractRef.label": "Lease Contract Reference",
+  "manifest.customFields.performanceObligationCode.label": "Performance Obligation Code",
+  "manifest.reports.ext-lease-schedule-preview.label": "ASC 842 Lease Liability Schedule",
+  "manifest.reports.ext-deferred-revenue-slice.label": "ASC 606 Deferred Revenue Slice"
+}

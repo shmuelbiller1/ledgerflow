@@ -1,0 +1,11 @@
+{
+  "on": "Envíame estos correos el día 1, 3 y 7",
+  "what": "Desactivado hasta que lo actives. Los días cuentan desde que lo actives y puedes desactivarlo aquí cuando quieras.",
+  "language": "Idioma de los correos",
+  "ownerOnly": "Estos correos van a la persona que creó estos libros.",
+  "savedOff": "Desactivado. No habrá más correos de configuración para estos libros.",
+  "failed": "No se pudo guardar. Nada cambió.",
+  "saved": "Guardado.",
+  "english": "Inglés",
+  "hebrew": "Hebreo"
+}

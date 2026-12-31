@@ -1,0 +1,19 @@
+{
+  "settings.title": "הגדרות",
+  "settings.description": "ניהול סביבת העבודה, המראה, הגיבויים והחיבורים.",
+  "settings.searchLabel": "חיפוש בהגדרות",
+  "settings.searchPlaceholder": "איתור הגדרה",
+  "settings.whatBooks": "הגדרות שקוראות את הספרים שלך",
+  "settings.sections": "אזורי ההגדרות",
+  "settings.found": "נמצאו {count} הגדרות",
+  "settings.noMatch": "אין הגדרות שתואמות לחיפוש.",
+  "settings.pageStays": "הדף הנוכחי נשאר פתוח.",
+  "settings.clearSearch": "ניקוי החיפוש",
+  "settings.sectionRegion": "הגדרות {section}",
+  "settings.loading": "טוען הגדרות…",
+  "settings.group.workspace": "סביבת עבודה",
+  "settings.group.accounting": "חשבונאות",
+  "settings.group.documents": "מסמכים ומכירות",
+  "settings.group.automation": "אוטומציה",
+  "settings.group.data": "נתונים ומפתחים"
+}

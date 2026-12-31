@@ -1,0 +1,19 @@
+{
+  "health.severity.high": "Fix now",
+  "health.severity.medium": "Check soon",
+  "health.severity.low": "Worth a look",
+  "health.nightly.told": "Owners and accountants are told about new serious problems.",
+  "health.nightly.never": "The server also checks the whole ledger every night. {told}",
+  "health.nightly.nothing": "nothing to fix",
+  "health.nightly.found": "{high} serious, {medium} to look at, {low} minor",
+  "health.nightly.last": "Last nightly check of the whole ledger: {when}, {found}. {told}",
+  "health.title": "Data health",
+  "health.subtitle": "{count} checks on your books: entries that don't balance, duplicate numbers, missing accounts, wrong dates and more. Updated as you work.",
+  "health.show": "Show",
+  "health.all": "All ({count})",
+  "health.whatRecords": "your records to check",
+  "health.clean": "Everything checks out",
+  "health.cleanHelp": "All {count} checks passed on the records loaded.",
+  "health.open": "Open",
+  "health.more": "and {count} more"
+}

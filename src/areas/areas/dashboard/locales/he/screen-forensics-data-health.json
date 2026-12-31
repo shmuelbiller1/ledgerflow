@@ -1,0 +1,19 @@
+{
+  "health.severity.high": "לתקן עכשיו",
+  "health.severity.medium": "לבדוק בקרוב",
+  "health.severity.low": "כדאי להציץ",
+  "health.nightly.told": "בעלים ורואי חשבון מקבלים הודעה על בעיות חמורות חדשות.",
+  "health.nightly.never": "השרת בודק גם את כל הספרים בכל לילה. {told}",
+  "health.nightly.nothing": "אין מה לתקן",
+  "health.nightly.found": "{high} חמורות, {medium} לבדיקה, {low} קלות",
+  "health.nightly.last": "הבדיקה הלילית האחרונה של כל הספרים: {when}, {found}. {told}",
+  "health.title": "בריאות הנתונים",
+  "health.subtitle": "{count} בדיקות על הספרים שלך: פקודות לא מאוזנות, מספרים כפולים, חשבונות חסרים, תאריכים שגויים ועוד. מתעדכן תוך כדי עבודה.",
+  "health.show": "הצגה",
+  "health.all": "הכל ({count})",
+  "health.whatRecords": "הרשומות לבדיקה",
+  "health.clean": "הכל תקין",
+  "health.cleanHelp": "כל {count} הבדיקות עברו על הרשומות שנטענו.",
+  "health.open": "פתיחה",
+  "health.more": "ועוד {count}"
+}

@@ -1,0 +1,12 @@
+{
+  "capability.calculation.badgeEn": "Solo cálculo",
+  "capability.calculation.summaryEn": "Solo cálculo: comprueba estas cifras con un contable antes de presentarlas ante una autoridad fiscal.",
+  "capability.reviewed.badgeEn": "Revisado por un contable",
+  "capability.reviewed.summaryEn": "Revisado por un contable: confirma que no han cambiado asientos desde la revisión antes de presentar.",
+  "capability.filing-ready.badgeEn": "Listo para presentar",
+  "capability.filing-ready.summaryEn": "Listo para presentar: validado frente al formato de la autoridad para este periodo.",
+  "entityProfiles.vat": "Número de IVA",
+  "entityProfiles.company": "Registro mercantil",
+  "entityProfiles.tax": "NIF",
+  "entityProfiles.other": "Otro"
+}

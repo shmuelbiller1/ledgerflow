@@ -1,0 +1,13 @@
+{
+  "budgetEditors.label": "Quién puede editar presupuestos",
+  "budgetEditors.owners": "Solo propietarios (por defecto)",
+  "budgetEditors.bookkeepers": "Propietarios, contables y auxiliares contables",
+  "budgetEditors.saved": "Guardado quién puede editar presupuestos",
+  "budgetEditors.ownersChange": "Solo el propietario cambia esto.",
+  "budgetControlSetting.budgetControlSaved": "Control de presupuesto guardado",
+  "budgetControlSetting.doNotCheck": "No comprobar",
+  "budgetControlSetting.refusePosting": "Rechazar la contabilización",
+  "budgetControlSetting.warnPostDefault": "Avisar y contabilizar (por defecto)",
+  "budgetControlSetting.whenPostingGoesOverBudget": "Cuando una contabilización supera un presupuesto",
+  "budgetManager.budget": "presupuesto"
+}

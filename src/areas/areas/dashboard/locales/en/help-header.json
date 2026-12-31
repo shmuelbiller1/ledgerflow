@@ -1,0 +1,12 @@
+{
+  "screenHelpHeader.relatedMetadataCanBeEdited": "Related metadata can be edited in the shared side drawer where offered. Use the existing header pin control to keep a page handy while visiting another screen.",
+  "screenHelpHeader.closeHelp": "Close help",
+  "screenHelpHeader.relatedHowGuides": "Related how-to guides",
+  "screenHelpHeader.openHelpGuide": "Open Help & Guide",
+  "screenManual.guide": "Guide: {title}",
+  "screenManual.whatCanIDoHere": "What can I do here?",
+  "screenManual.enlargeSampleScreenshotNewTab": "Enlarge sample screenshot (new tab)",
+  "helpLanguagePicker.helpLanguage": "Help language",
+  "helpLanguagePicker.english": "English",
+  "screenHelpHeader.helpFor": "Help for {label}"
+}

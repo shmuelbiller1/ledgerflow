@@ -1,0 +1,5 @@
+*Code,*Name,*Type,Tax Code,Description
+105,Operating Bank,Bank,Tax Exempt,Main business checking
+210,Consulting Revenue,Revenue,Tax on Sales,Advisory billing
+320,Direct Subcontractors,Direct Costs,Tax on Purchases,Project contractors
+805,Trade Creditors,Current Liability,Tax Exempt,Supplier payables

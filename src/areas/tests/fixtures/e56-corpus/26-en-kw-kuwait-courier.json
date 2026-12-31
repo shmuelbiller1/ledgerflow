@@ -1,0 +1,19 @@
+{
+  "vendorName": "GULF EXPRESS COURIER WLL",
+  "documentNumber": "KW-88301",
+  "date": "2026-11-17",
+  "currency": "KWD",
+  "total": "18.250",
+  "tax": "0.000",
+  "lines": [
+    {
+      "description": "Same-Day Document Pouch",
+      "amount": "12.500"
+    },
+    {
+      "description": "Fuel Surcharge",
+      "amount": "5.750"
+    }
+  ],
+  "confidence": 94
+}

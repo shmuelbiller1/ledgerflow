@@ -1,0 +1,3 @@
+ContactName,InvoiceNumber,InvoiceDate,DueDate,Description,Quantity,UnitAmount,AccountCode,TaxAmount,TrackingName1,TrackingOption1,Currency,Total
+Office Supplies Ltd,BILL-700,04/03/2026,18/03/2026,Paper,10,4.50,5000,7.65,Region,North,ILS,198.32
+Office Supplies Ltd,BILL-700,04/03/2026,18/03/2026,Toner,2,62.25,5000,21.17,Region,South,ILS,198.32

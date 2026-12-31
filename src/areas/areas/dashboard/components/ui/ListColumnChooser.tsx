@@ -1,0 +1,100 @@
+import { listsWords } from '../../locales/both/lists';
+import { useEffect, useState } from 'react';
+import ExpandableSection from './ExpandableSection';
+import { useAuthStore } from '../../stores/useAuthStore';
+import {
+  listColumnCss,
+  listColumnKey,
+  readListHidden,
+  saveListHidden,
+  toggleListColumn,
+} from '../../lib/listColumns';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
+
+interface Props {
+  /** Stable DOM scope, matching `data-list-columns` on the list's scroll wrapper. */
+  scope: string;
+  label: string;
+  /** Stable grid/schema identity, independent of a translated label or reporting day. */
+  preferenceId?: string;
+  /** One name per rendered column, including Selection and Actions. */
+  columns: string[];
+  /**
+   * Indexes the reader may not hide, because the list stops working without them. The first and last
+   * columns are always locked (selection and actions); a list whose rows are named by a row header adds
+   * that column here, since hiding it would leave every row without its name and, on a report, without
+   * the only button that opens the record.
+   */
+  lockedColumns?: number[];
+  /**
+   * Told the hidden column indexes on mount and after every change, so the list's "Export CSV" can
+   * leave out the columns the reader hid (J-15). Presentation only: nothing is stored by it.
+   */
+  onHiddenChange?: (hidden: number[]) => void;
+}
+
+/**
+ * The C-29 column chooser on the main document lists. The component adds only controls and CSS;
+ * it never clones, reorders or changes a row, and printing always shows every column.
+ */
+export default function ListColumnChooser(props: Props) {
+  const user = useAuthStore(store => store.user?.uid || 'guest');
+  const workspace = useAuthStore(store => store.currentWorkspaceId || 'none');
+  const key = listColumnKey(user, workspace, props.preferenceId ?? props.label);
+  return <ScopedChooser key={`${key}:${props.columns.length}`} {...props} storageKey={key} />;
+}
+
+function ScopedChooser({ scope, label, columns, storageKey, lockedColumns, onHiddenChange }: Props & { storageKey: string }) {
+  const t = useArea(uiWords);
+  // a locked column is never hidden, even if an older saved choice hid it
+  const listText = useArea(listsWords);
+  const [hidden, setHidden] = useState(() => readListHidden(storageKey, columns.length).filter(index => !lockedColumns?.includes(index)));
+  const [storageWarning, setStorageWarning] = useState(false);
+  useEffect(() => { onHiddenChange?.(hidden); }, [hidden, onHiddenChange]);
+
+  function change(index: number) {
+    const next = toggleListColumn(hidden, index, columns.length);
+    setHidden(next);
+    setStorageWarning(!saveListHidden(storageKey, next));
+  }
+
+  function showAll() {
+    setHidden([]);
+    setStorageWarning(!saveListHidden(storageKey, []));
+  }
+
+  return (
+    <>
+      <style>{listColumnCss(scope, hidden)}</style>
+      <ExpandableSection
+        printHide
+        title={hidden.length ? listText('list.columnsHidden', { count: hidden.length }) : listText('list.columns')}
+        className="rounded-lg bg-transparent text-sm"
+        summaryClassName="text-xs font-medium text-[var(--muted)] hover:text-[var(--text)]"
+      >
+        <p className="mb-2 text-xs text-[var(--muted)]">
+          {t('listColumnChooser.hideColumnsFitScreenYour', { label: label.toLowerCase() })}
+        </p>
+        <fieldset className="flex flex-wrap gap-3">
+          <legend className="sr-only">{listText('list.columnsToShowIn', { label })}</legend>
+          {columns.map((name, index) => {
+            const locked = index === 0 || index === columns.length - 1 || Boolean(lockedColumns?.includes(index));
+            const descriptionId = `${scope}-column-${index}`;
+            return (
+              <div key={name} className="flex min-h-11 items-center gap-1">
+                <input type="checkbox" checked={!hidden.includes(index)} disabled={locked}
+                  onChange={() => change(index)} aria-label={listText('list.columnVisibility', { number: index + 1 })}
+                  aria-describedby={descriptionId} />
+                <span id={descriptionId}><bdi dir="auto">{listText('list.column', { name })}</bdi></span>
+              </div>
+            );
+          })}
+        </fieldset>
+        <button type="button" onClick={showAll}
+          className="mt-2 min-h-11 rounded border px-3" disabled={hidden.length === 0}>{listText('list.showAllColumns')}</button>
+        {storageWarning && <p role="status" className="mt-2 text-xs">{t('listColumnChooser.browserStorageUnavailableChoiceLasts')}</p>}
+      </ExpandableSection>
+    </>
+  );
+}

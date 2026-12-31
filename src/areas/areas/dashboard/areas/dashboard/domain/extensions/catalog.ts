@@ -1,0 +1,185 @@
+/**
+ * EXT-1 (Issue #1073 §5): Zero-Zod Lightweight Extension Catalog.
+ *
+ * Separates minimal module bootstrap descriptors (`EXTENSION_MODULE_SPECS`) from richer
+ * bilingual/view metadata so `app-[hash].js` stays well under its 260 KB budget.
+ */
+import { extensionsRows } from '../locales/both/extensions';
+import type {
+  ExtensionBusinessType,
+  ExtensionManifest,
+  ExtensionMeta,
+  ExtensionRecordAction,
+  ExtensionRecordTab,
+  ExtensionTargetEntity,
+  ExtensionViews,
+} from './contract';
+import { appShared } from '../locales/areas/app-shared';
+
+export interface ExtensionModuleSpec {
+  readonly id: string;
+  readonly name: string;
+  readonly about: string;
+  readonly tabs: readonly string[];
+  readonly defaultEnabled?: boolean;
+  readonly defaultForNewWorkspace?: boolean;
+  readonly dependsOn?: readonly string[];
+  readonly businessTypes?: readonly ExtensionBusinessType[];
+}
+
+export const EXTENSION_MODULE_SPECS: readonly ExtensionModuleSpec[] = [
+  {
+    id: 'loans',
+    get name() { return appShared.t('catalog.loans'); },
+    get about() { return appShared.t('catalog.loansTheirRepaymentSchedulePosted'); },
+    tabs: ['loans'],
+    businessTypes: ['realestate'],
+  },
+  {
+    id: 'vertical-accounting',
+    get name() { return appShared.t('catalog.leaseRevenueCompliance'); },
+    get about() { return appShared.t('catalog.asc842RightUseLease'); },
+    tabs: [],
+    defaultForNewWorkspace: true,
+    businessTypes: ['realestate', 'service', 'construction'],
+  },
+];
+
+export function extensionDependenciesProblem(
+  modules: Record<string, boolean> | undefined | null,
+  entries: readonly (ExtensionModuleSpec | ExtensionCatalogEntry | ExtensionManifest)[] = EXTENSION_MODULE_SPECS,
+): string | null {
+  if (!modules) return null;
+  for (const e of entries) {
+    const m = 'meta' in e ? e.meta : e;
+    if (!(e.id in modules ? modules[e.id] === true : m.defaultEnabled !== false)) continue;
+    for (const dep of m.dependsOn || []) {
+      if (dep in modules && !modules[dep]) {
+        return appShared.t('catalog.requiresRemainEnabled', { en: 'meta' in e ? e.meta.label.en : e.name, dep });
+      }
+    }
+  }
+  return null;
+}
+
+export interface ExtensionCatalogEntry {
+  readonly id: string;
+  readonly version: string;
+  readonly meta: ExtensionMeta;
+  readonly businessTypes?: readonly ExtensionBusinessType[];
+  readonly views?: ExtensionViews;
+}
+
+export const LOANS_CATALOG_ENTRY: ExtensionCatalogEntry = {
+  id: 'loans',
+  version: '1.0.0',
+  meta: {
+    label: extensionsRows['catalog.loans.meta.label'],
+    description: extensionsRows['catalog.loans.meta.description'],
+    category: 'lending',
+    defaultEnabled: true,
+    defaultForNewWorkspace: false,
+    ownedCollections: ['loans'],
+    recordCountCollection: 'loans',
+  },
+  businessTypes: ['realestate'],
+  views: {
+    sidebarTabs: [
+      {
+        id: 'loans',
+        label: extensionsRows['catalog.loans.views.sidebarTabs.loans.label'],
+        groupId: 'money_out',
+      },
+    ],
+    recordActions: [
+      {
+        id: 'record-loan-installment',
+        entity: 'loan',
+        label: extensionsRows['catalog.loans.views.recordActions.record-loan-installment.label'],
+        commandName: 'loan.payment',
+      },
+    ],
+  },
+};
+
+export const VERTICAL_ACCOUNTING_CATALOG_ENTRY: ExtensionCatalogEntry = {
+  id: 'vertical-accounting',
+  version: '1.0.0',
+  meta: {
+    label: extensionsRows['catalog.vertical-accounting.meta.label'],
+    description: extensionsRows['catalog.vertical-accounting.meta.description'],
+    category: 'compliance',
+    defaultEnabled: true,
+    defaultForNewWorkspace: true,
+    recordCountCollection: 'extensionRecords',
+  },
+  businessTypes: ['realestate', 'service', 'construction'],
+  views: {
+    recordTabs: [
+      {
+        id: 'compliance-schedule',
+        entity: 'invoice',
+        label: extensionsRows['catalog.vertical-accounting.views.recordTabs.compliance-schedule.label'],
+      },
+    ],
+    recordActions: [
+      {
+        id: 'recognize-deferred-revenue',
+        entity: 'invoice',
+        label: extensionsRows['catalog.vertical-accounting.views.recordActions.recognize-deferred-revenue.label'],
+        commandName: 'revenue.recognize',
+      },
+    ],
+  },
+};
+
+export const BUILT_IN_EXTENSION_CATALOG: readonly ExtensionCatalogEntry[] = [
+  LOANS_CATALOG_ENTRY,
+  VERTICAL_ACCOUNTING_CATALOG_ENTRY,
+];
+
+export function getExtensionCatalogEntries(): readonly ExtensionCatalogEntry[] {
+  return BUILT_IN_EXTENSION_CATALOG;
+}
+
+export function getExtensionCatalogEntry(id: string): ExtensionCatalogEntry | undefined {
+  return BUILT_IN_EXTENSION_CATALOG.find(entry => entry.id === id);
+}
+
+export function isExtensionActive(
+  modules: Record<string, boolean> | undefined | null,
+  extensionId: string,
+): boolean {
+  const entry = EXTENSION_MODULE_SPECS.find(spec => spec.id === extensionId);
+  const fallback = entry ? entry.defaultEnabled !== false : true;
+  if (!modules || !(extensionId in modules)) return fallback;
+  return modules[extensionId] === true;
+}
+
+export function activeExtensionRecordTabs(
+  entity: ExtensionTargetEntity,
+  modules?: Record<string, boolean> | null,
+): Array<ExtensionRecordTab & { extensionId: string }> {
+  const tabs: Array<ExtensionRecordTab & { extensionId: string }> = [];
+  for (const entry of BUILT_IN_EXTENSION_CATALOG) {
+    if (!isExtensionActive(modules, entry.id)) continue;
+    for (const tab of entry.views?.recordTabs || []) {
+      if (tab.entity === entity) tabs.push({ ...tab, extensionId: entry.id });
+    }
+  }
+  return tabs;
+}
+
+export function activeExtensionRecordActions(
+  entity: ExtensionTargetEntity,
+  modules?: Record<string, boolean> | null,
+): Array<ExtensionRecordAction & { extensionId: string }> {
+  const actions: Array<ExtensionRecordAction & { extensionId: string }> = [];
+  for (const entry of BUILT_IN_EXTENSION_CATALOG) {
+    if (!isExtensionActive(modules, entry.id)) continue;
+    for (const action of entry.views?.recordActions || []) {
+      if (action.entity === entity) actions.push({ ...action, extensionId: entry.id });
+    }
+  }
+  return actions;
+}

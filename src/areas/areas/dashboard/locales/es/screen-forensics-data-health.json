@@ -1,0 +1,19 @@
+{
+  "health.severity.high": "Arreglar ahora",
+  "health.severity.medium": "Revisar pronto",
+  "health.severity.low": "Merece una mirada",
+  "health.nightly.told": "Se avisa a propietarios y contables de los problemas graves nuevos.",
+  "health.nightly.never": "El servidor también revisa todo el libro mayor cada noche. {told}",
+  "health.nightly.nothing": "nada que arreglar",
+  "health.nightly.found": "{high} graves, {medium} para revisar, {low} menores",
+  "health.nightly.last": "Última comprobación nocturna de todo el libro mayor: {when}, {found}. {told}",
+  "health.title": "Estado de los datos",
+  "health.subtitle": "{count} comprobaciones de tus libros: asientos que no cuadran, números duplicados, cuentas que faltan, fechas incorrectas y más. Se actualiza mientras trabajas.",
+  "health.show": "Mostrar",
+  "health.all": "Todas ({count})",
+  "health.whatRecords": "tus registros para revisar",
+  "health.clean": "Todo está correcto",
+  "health.cleanHelp": "Las {count} comprobaciones han pasado en los registros cargados.",
+  "health.open": "Abierto",
+  "health.more": "y {count} más"
+}

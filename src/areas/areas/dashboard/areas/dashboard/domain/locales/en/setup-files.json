@@ -1,0 +1,13 @@
+{
+  "columnName": "account|account name|name|ledger account|gl account",
+  "columnType": "type|account type|class",
+  "columnFigure": "balance|debit|credit|amount",
+  "columnDate": "date|datum",
+  "columnPrivate": "patient|patient name|student|student name|pupil|pupil name|resident|resident name|child|child name|donor|donor name|guest|guest name|member|member name",
+  "typeAsset": "asset|assets|bank|cash|accounts? receivable|a r|(other )?(current|fixed|non current) assets?|other assets?|inventory|prepayment",
+  "typeLiability": "liability|liabilities|accounts? payable|a p|credit card|(other )?(current|long term|non current) liabilit(y|ies)|other liabilit(y|ies)|loan",
+  "typeEquity": "equity|capital",
+  "typeRevenue": "revenue|revenues|income|sales|other income",
+  "typeExpense": "expense|expenses|cost|costs|cost of goods( sold)?|cost of sales|direct costs|overhead|other expenses?",
+  "totalRow": "total|totals"
+}

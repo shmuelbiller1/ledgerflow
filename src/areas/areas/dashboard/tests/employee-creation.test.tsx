@@ -1,0 +1,37 @@
+import './helpers/dom';
+import { inputMoney } from './helpers/currencyExpectations';
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PayrollView } from '../components/hr/PayrollView';
+import { setComponentWorkspace, markComponentCollectionsLoaded } from './helpers/componentFixtures';
+import { employeeCreateInput } from '../server/commands/employees';
+import { useAuthStore } from '../stores/useAuthStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import { getSupabase } from '../lib/db/client';
+afterEach(async () => { cleanup(); await getSupabase().auth.dispose(); });
+test('new employees are durably saved; a refused creation retains its draft for retry', async () => {
+ setComponentWorkspace(); markComponentCollectionsLoaded('employees', 'payRuns'); useLedgerStore.setState({ employees: [], payRuns: [], transactions: [], accounts: [] });
+ let refuse = true; const writes: Record<string, unknown>[] = [];
+ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => { if (String(input).includes('/commands/employee.create')) { writes.push(JSON.parse(String(init?.body))); if (refuse) return new Response(JSON.stringify({ message: 'Server refused', code: 'ROLE_REQUIRED' }), { status: 403, headers: { 'Content-Type': 'application/json' } }); } return new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } }); }) as typeof fetch;
+ render(<PayrollView />); fireEvent.click(screen.getByRole('button', { name: 'Add Employee' }));
+ fireEvent.change(screen.getByLabelText('Full Name'), { target: { value: 'שרה Employee' } }); fireEvent.change(screen.getByLabelText(/^Annual Salary \(/), { target: { value: inputMoney(8_000_000) } });
+ await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Employee' })); });
+ assert.match(screen.getByRole('alert').textContent || '', /Server refused/); assert.equal((screen.getByLabelText('Full Name') as HTMLInputElement).value, 'שרה Employee'); assert.equal(useLedgerStore.getState().employees.length, 0);
+ refuse = false; await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save Employee' })); });
+ assert.equal(writes.length, 2); const first = writes[0] as { input?: { id?: string } }; const second = writes[1] as { input?: { id?: string } }; assert.equal(first.input?.id, second.input?.id, 'a retry reuses its creation identity'); const data = second.input as Record<string, unknown>; assert.equal(data.name, 'שרה Employee'); assert.equal(data.salaryCents, 8000000); const accepted = employeeCreateInput.safeParse(data); assert.ok(accepted.success, `the server takes what the screen sends: ${accepted.error?.message}`); assert.equal(accepted.data.payFrequency, 'Monthly'); assert.equal((second as { workspaceId?: string }).workspaceId, 'component-workspace', 'the workspace rides with the command, not on the employee row the server owns');
+ assert.equal(useLedgerStore.getState().employees.length, 1); assert.equal(useLedgerStore.getState().transactions.length, 0); assert.equal(screen.queryByRole('dialog', { name: 'Add Employee to Roster' }), null);
+});
+test('pending employee creation refuses repeats and cannot populate a different workspace', async () => {
+ const workspace = setComponentWorkspace(); markComponentCollectionsLoaded('employees', 'payRuns'); useLedgerStore.setState({ employees: [], payRuns: [], transactions: [], accounts: [] });
+ let writes = 0, release: (() => void) | undefined;
+ globalThis.fetch = (async (input: RequestInfo | URL) => { if (String(input).includes('/commands/employee.create')) { writes++; await new Promise<void>(resolve => { release = resolve; }); } return new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } }); }) as typeof fetch;
+ render(<PayrollView />); fireEvent.click(screen.getByRole('button', { name: 'Add Employee' }));
+ fireEvent.change(screen.getByLabelText('Full Name'), { target: { value: 'Old workspace draft' } }); fireEvent.change(screen.getByLabelText(/^Annual Salary \(/), { target: { value: '60000' } });
+ fireEvent.click(screen.getByRole('button', { name: 'Save Employee' })); await waitFor(() => assert.equal(writes, 1));
+ assert.equal((screen.getByRole('button', { name: 'Saving employee…' }) as HTMLButtonElement).disabled, true);
+ fireEvent.click(screen.getByRole('button', { name: 'Saving employee…' })); assert.equal(writes, 1);
+ await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'new-workspace', workspaces: [{ ...workspace, id: 'new-workspace' }] }); });
+ await act(async () => { release!(); await new Promise<void>(resolve => setTimeout(resolve, 0)); }); assert.equal(useLedgerStore.getState().employees.length, 0); assert.equal(screen.queryByRole('dialog', { name: 'Add Employee to Roster' }), null);
+});

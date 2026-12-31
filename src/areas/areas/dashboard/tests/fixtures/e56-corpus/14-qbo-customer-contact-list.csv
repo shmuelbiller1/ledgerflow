@@ -1,0 +1,3 @@
+Customer,Company Name,Email,Phone Numbers,Billing Street,Billing City,Billing State,Billing ZIP,Billing Country,Currency,Open Balance
+Harbor Books LLC,Harbor Books LLC,ap@harborbooks.example,617-555-0144,84 Wharf Rd,Boston,MA,02110,US,USD,"3,200.00"
+אורן מערכות בע"מ,אורן מערכות בע"מ,finance@oren.example,03-5550199,רחוב הרצל 22,תל אביב,,61000,IL,ILS,"5,900.00"

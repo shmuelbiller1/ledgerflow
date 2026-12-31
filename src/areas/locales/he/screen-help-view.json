@@ -1,0 +1,22 @@
+{
+  "helpView.title": "מרכז עזרה ומדריכי הפעלה",
+  "helpView.subtitle": "נהלי עבודה, תהליכים ומושגי יסוד של המערכת",
+  "helpView.notWorking": "משהו לא עובד?",
+  "helpView.status": "מצב המערכת",
+  "helpView.searchLabel": "חיפוש במדריך ובתהליכים",
+  "helpView.searchPlaceholder": "חיפוש במדריך ובתהליכים (EN / עברית)...",
+  "helpView.feedback": "שליחת משוב",
+  "helpView.tab.workflows": "תהליכי עבודה",
+  "helpView.tab.howTo": "מדריכי הפעלה ({count} עב/אנ)",
+  "helpView.tab.firstMonth": "חודש ראשון ודמו",
+  "helpView.tab.screens": "כל המסכים",
+  "helpView.tab.mainPath": "המסלול הראשי",
+  "helpView.tab.a11y": "נגישות ושפה",
+  "helpView.tour": "סיור מודרך",
+  "helpView.steps": "הוראות שלב אחר שלב",
+  "helpView.tips": "טיפים חשובים לעבודה",
+  "helpView.needHelp": "צריכים עוד עזרה? פתחו פנייה לתמיכה",
+  "helpView.library.title": "{count} מדריכי הפעלה קצרים (עברית ואנגלית)",
+  "helpView.library.count": "{shown} מתוך {total} מדריכים · {screens} מדריכי מסך דו־לשוניים",
+  "helpView.library.open": "פתיחת המסך המתאים"
+}

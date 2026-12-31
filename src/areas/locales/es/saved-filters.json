@@ -1,0 +1,14 @@
+{
+  "listSavedFiltersMenu.trigger": "Filtros guardados",
+  "listSavedFiltersMenu.noFilters": "Aún no hay filtros guardados en esta lista.",
+  "listSavedFiltersMenu.name": "Nombre de los filtros",
+  "listSavedFiltersMenu.placeholder": "p. ej. Impagadas de este trimestre",
+  "listSavedFiltersMenu.save": "Guardar actuales",
+  "listSavedFiltersMenu.saved": "Guardado.",
+  "listSavedFiltersMenu.empty-name": "Escribe un nombre para guardar estos filtros.",
+  "listSavedFiltersMenu.empty": "Aplica al menos un filtro antes de guardar.",
+  "listSavedFiltersMenu.duplicate": "Ese nombre ya está en uso en esta lista.",
+  "listSavedFiltersMenu.full": "Esta lista admite 20 filtros guardados: elimina uno primero.",
+  "listSavedFiltersMenu.storage": "No se pudo guardar: el almacenamiento del navegador está lleno o bloqueado.",
+  "listSavedFiltersMenu.deleteSavedFilter": "Eliminar filtro guardado"
+}

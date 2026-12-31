@@ -1,0 +1,23 @@
+{
+  "systemGlossary.dashboard.welcome.title": "Bienvenido al sistema",
+  "systemGlossary.dashboard.welcome.subtitle": "Completa estos pasos para tener tu ERP en marcha.",
+  "systemGlossary.dashboard.onboarding.step1.title": "Crea el espacio de trabajo",
+  "systemGlossary.dashboard.onboarding.step1.desc": "Configura el perfil de tu negocio y tus preferencias.",
+  "systemGlossary.dashboard.onboarding.step2.title": "Añade cuentas bancarias",
+  "systemGlossary.dashboard.onboarding.step2.desc": "Conecta o crea cuentas de activo para seguir el flujo de caja.",
+  "systemGlossary.dashboard.onboarding.step3.title": "Crea tu primera factura",
+  "systemGlossary.dashboard.onboarding.step3.desc": "Cobra de tus clientes y registra las ventas.",
+  "systemGlossary.overview": "Resumen general",
+  "systemGlossary.transactions": "Transacciones",
+  "systemGlossary.generalLedger": "Libro mayor",
+  "systemGlossary.trialBalance": "Balance de sumas y saldos",
+  "systemGlossary.profitAndLoss": "Pérdidas y ganancias",
+  "systemGlossary.balanceSheet": "Balance de situación",
+  "systemGlossary.reconciliation": "Conciliación",
+  "systemGlossary.settings": "Ajustes",
+  "systemGlossary.budget": "Presupuestos",
+  "systemGlossary.secureAuthentication": "Autenticación segura",
+  "systemGlossary.loginWithGoogle": "Iniciar sesión con Google",
+  "systemGlossary.connectingSecureVault": "Conectando a la cámara segura",
+  "systemGlossary.professionalFinancialManagement": "Gestión financiera profesional para empresas modernas. Auditoría e informes inteligentes."
+}
