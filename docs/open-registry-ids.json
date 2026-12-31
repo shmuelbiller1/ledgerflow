@@ -3853,5 +3853,12 @@
   "ai-queue:docs/coordination/AI-3.md:APW-15": "OPEN-3852",
   "ai-queue:docs/coordination/AI-3.md:APW-16": "OPEN-3853",
   "ai-queue:docs/coordination/AI-3.md:APW-17": "OPEN-3854",
-  "ai-queue:docs/coordination/AI-3.md:APW-18": "OPEN-3855"
+  "ai-queue:docs/coordination/AI-3.md:APW-18": "OPEN-3855",
+  "GitHub #2151:(Medium) A waiting draft shows foreign money as the books' currency (#2114). `journal.create` preview (`src/server/commands/ledger.ts`) sends posting lines without a `currency`, so `stepView` formats them in the books' c": "OPEN-3856",
+  "GitHub #2151:(Low) Vendor without a payout account gets a useless message (#2133). `paymentRoutes.ts`: `requireConnectDest` throws a plain `Error`, so `payoutItemMessage` answers \"This payout could not be sent\" and drops the advice t": "OPEN-3857",
+  "GitHub #2151:(Low) Dinar nightly check is red (`src/tests/bank-line-categorize.test.tsx`, added 30 Dec). Test only: `getByText` gets a string with a non-breaking space. Replace it with a normal space (tried: 2 of 2 pass on KWD). — fi": "OPEN-3858",
+  "GitHub #2151:(Low) Credit note lines from the browser path have no size or shape check (#2129, migration `20261230020000`): the database allows the keys only; the 500 limit is checked in the API. — fixed in #2144": "OPEN-3859",
+  "GitHub #2151:(Low) `security.txt` under `npm start` (#2117): `express.static` skips dot folders, so the standalone server answers with the app page. (Read from the code.) — fixed in #2144": "OPEN-3860",
+  "GitHub #2151:(Low) `security-reporting.test.ts` compares the expiry with a fixed date (#2117), so an expired file would still pass. Compare with today. — fixed in #2144": "OPEN-3861",
+  "GitHub #2151:(Low) Six browser tests were flaky in the 31 Dec detector run (each passed on other runs): keyboard journey, passkey sign-in, phase9 inbox, guest contrast 390px, Hebrew selection contract, P4.2 estimate. — fixed in #2144": "OPEN-3862"
 }

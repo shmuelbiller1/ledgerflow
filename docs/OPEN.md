@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-31 · Rows scanned: 3046 · Open: 379 (source-stated P0–P2: 19, unrated: 344, backlog P3: 16) · Decided: 18 · Done: 1138 · Duplicates merged: 418
+Generated: 2026-12-31 · Rows scanned: 3053 · Open: 379 (source-stated P0–P2: 19, unrated: 344, backlog P3: 16) · Decided: 18 · Done: 1145 · Duplicates merged: 418
 
 ## How to read this
 
@@ -1272,7 +1272,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1138) — kept for audit, not counted as open
+## Done (1145) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1476,7 +1476,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3471 | P2 | unassigned | EASY-1 (medium) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only w | GitHub #1333 (EASY-1) | GitHub #1333:0 · source ID EASY-1 · #1580 |
 | OPEN-3473 | P2 | unassigned | EASY-3 (medium) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action. — fixed in #1580 (e62330f00) | GitHub #1333 (EASY-3) | GitHub #1333:0 · source ID EASY-3 · #1580 |
 | OPEN-3474 | P2 | unassigned | EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e6 | GitHub #1333 (EASY-4) | GitHub #1333:0 · source ID EASY-4 · #1580, #1637 |
-| … | | | 938 more done rows (see `--json`) | | |
+| … | | | 945 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2619,4 +2619,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-31T16:00:12.045Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-31T19:56:33.655Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
