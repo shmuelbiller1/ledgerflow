@@ -262,6 +262,8 @@
   "closeChecklist.invoicesBillsMoreThan60": "{old} חשבוניות באיחור של יותר מ-60 יום, לפי {end} כתאריך הייחוס לפירעון ולפי היתרות הלא משולמות של היום.",
   "closeChecklist.transactionsWithoutAccount": "{uncategorized} תנועות בלי חשבון.",
   "closeChecklist.receivablesAgree": "מה שהלקוחות חייבים תואם לספרים",
+  "closeChecklist.healthCheck": "בדיקת בריאות הספרים",
+  "closeChecklist.healthCheckProblems": "בדיקת בריאות הספרים מצאה {count} בעיות. יש לטפל בהן לפני הסגירה.",
   "closeChecklist.payablesAgree": "מה שחייבים לספקים תואם לספרים",
   "closeChecklist.stockAgrees": "שווי המלאי תואם לספרים",
   "closeChecklist.bothSay": "בשניהם {amount} ב־{end}.",

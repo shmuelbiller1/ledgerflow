@@ -39,14 +39,19 @@ export function buildOffsetLines(opts: {
   cleared: Array<{ parts: OpenPart[]; accountId?: string }>;
   rateOn: (r: RateUsed | null) => { rateUsedId?: string };
   bookedRate: RateUsed | null;
+  /** TB-24: the payment day's rate, for the unapplied rest line: its amount is at that rate, not the invoice's */
+  unappliedRate?: RateUsed | null;
 }): Array<ClearedPart & { description?: string; rateUsedId?: string }> {
-  const { isReceipt, paymentNumber, offsetAccountId, offsetBaseCents, hasAdvance, cleared, rateOn, bookedRate } = opts;
+  const { isReceipt, paymentNumber, offsetAccountId, offsetBaseCents, hasAdvance, cleared, rateOn, bookedRate, unappliedRate } = opts;
   const sign = isReceipt ? -1 : 1;
   const parts = cleared.flatMap(c => linesOfParts(c.parts, sign, accountToClear(c.accountId || offsetAccountId)));
   const rest = sign * offsetBaseCents - parts.reduce((sum, l) => sum + l.amountCents, 0);
-  const lines = addedUp([...parts, { accountId: offsetAccountId, amountCents: rest }]);
-  if (!lines.length && !hasAdvance) lines.push({ accountId: offsetAccountId, amountCents: 0 });
-  return lines.map(line => ({ ...line, description: `Offset ${isReceipt ? 'Credit' : 'Debit'} for Payment ${paymentNumber}`, ...rateOn(bookedRate) }));
+  const clearedLines = addedUp(parts).map(line => ({ ...line, description: `Offset ${isReceipt ? 'Credit' : 'Debit'} for Payment ${paymentNumber}`, ...rateOn(bookedRate) }));
+  // the unapplied part stays a line of its own so its rate label matches its amount, even on the same control account
+  const restLine = rest !== 0 || (!clearedLines.length && !hasAdvance)
+    ? [{ accountId: offsetAccountId, amountCents: rest, description: `Offset ${isReceipt ? 'Credit' : 'Debit'} for Payment ${paymentNumber}`, ...rateOn(unappliedRate ?? bookedRate) }]
+    : [];
+  return [...clearedLines, ...restLine];
 }
 
 /** PM-01/02: a payment settles one document kind, and its own party owns every document it settles. */

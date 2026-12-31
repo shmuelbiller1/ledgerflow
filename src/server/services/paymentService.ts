@@ -510,11 +510,12 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     // the number names the entry and its lines, and is taken after the last read: until then the entry stands without it
     const entryNamed = (paymentNumber: string) => {
       // each document is cleared under its own labels; the part held as an advance belongs to none yet
-      const offsetLines = buildOffsetLines({ isReceipt, paymentNumber, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate });
+      const offsetLines = buildOffsetLines({ isReceipt, paymentNumber, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate, unappliedRate: cashRate });
       const advanceLines = advance && advanceBaseCents > 0 ? [{
         accountId: advance.id,
         amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
-        description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentNumber}`
+        description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentNumber}`,
+        ...rateOn(cashRate)
       }] : [];
 
       return withTotal({

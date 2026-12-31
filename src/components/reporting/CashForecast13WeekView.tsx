@@ -5,7 +5,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import {
-  CASH_FORECAST_CSV_HEADERS, DEFAULT_FORECAST_WEEKS, cashForecast13Week, cashForecastCsvRows, owedByDay, recurringDirection,
+  CASH_FORECAST_CSV_HEADERS, DEFAULT_FORECAST_WEEKS, cashForecast13Week, cashForecastCsvRows, owedByDay, openCreditForecast, recurringDirection,
   type CashForecastReport, type ForecastRecurringRule,
 } from '../../lib/cashForecast13Week';
 import { formatCurrency, getLocalDateISO, readAmountCents, formatDate } from '../../lib/utils';
@@ -39,12 +39,14 @@ export default function CashForecast13WeekView() {
   const invoices = useLedgerStore(state => state.invoices);
   const bills = useLedgerStore(state => state.bills);
   const recurring = useLedgerStore(state => state.recurring);
+  const creditNotes = useLedgerStore(state => state.creditNotes);
+  const vendorCredits = useLedgerStore(state => state.vendorCredits);
   const accounts = useLedgerStore(state => state.accounts);
   const truncated = useLedgerStore(state => state.truncatedCollections);
   const failed = useDataNeedsStore(state => state.failed);
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
-  const { loading } = useLedgerCollections('invoices', 'bills', 'recurring');
+  const { loading } = useLedgerCollections('invoices', 'bills', 'creditNotes', 'vendorCredits', 'recurring');
   const [asOf, setAsOf] = useState(getLocalDateISO());
   const [typedCash, setTypedCash] = useState<string | null>(null);
   const homeCurrency = workspace?.currency || openBooksCurrency();
@@ -78,11 +80,13 @@ export default function CashForecast13WeekView() {
       weeks: DEFAULT_FORECAST_WEEKS,
       invoices: invoices.filter(inWorkspace).flatMap(invoice => owedByDay(invoice, invoice.number || invoice.customerName || t('partyTransactionsShared.type.Invoice'))),
       bills: bills.filter(inWorkspace).flatMap(bill => owedByDay(bill, bill.number || bill.vendorName || t('partyTransactionsShared.type.Bill'))),
+      creditNotes: creditNotes.filter(inWorkspace).flatMap(cn => openCreditForecast(cn, cn.number || cn.customerName || t('partyTransactionsShared.type.CreditNote'))),
+      vendorCredits: vendorCredits.filter(inWorkspace).flatMap(vc => openCreditForecast(vc, vc.number || vc.vendorName || t('partyTransactionsShared.type.VendorCredit'))),
       recurring: rules,
     });
-  }, [invoices, bills, recurring, accounts, workspaceId, homeCurrency, asOf, openingCashCents, validDay, reportText, t]);
+  }, [invoices, bills, creditNotes, vendorCredits, recurring, accounts, workspaceId, homeCurrency, asOf, openingCashCents, validDay, reportText, t]);
 
-  const partial = Boolean(truncated.invoices || failed.invoices || truncated.bills || failed.bills || truncated.recurring || failed.recurring);
+  const partial = Boolean(truncated.invoices || failed.invoices || truncated.bills || failed.bills || truncated.creditNotes || failed.creditNotes || truncated.vendorCredits || failed.vendorCredits || truncated.recurring || failed.recurring);
   return <CashForecast13WeekPanel
     report={report}
     currency={homeCurrency}

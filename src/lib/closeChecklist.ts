@@ -29,6 +29,7 @@ export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'payables', get title() { return booksShared.t('closeChecklist.payablesAgree'); } },
   { id: 'stock', get title() { return booksShared.t('closeChecklist.stockAgrees'); } },
   { id: 'rates', get title() { return booksShared.t('closeChecklist.ratesDone'); } },
+  { id: 'health', get title() { return booksShared.t('closeChecklist.healthCheck'); } },
 ] as const;
 
 export type CloseItemId = typeof CLOSE_CHECKLIST_ITEMS[number]['id'];
@@ -73,6 +74,8 @@ export interface CloseChecklistInput {
   agreements?: readonly CloseAgreement[];
   /** worked out by the server, as the agreements are; left out when nothing in another currency was open */
   rates?: CloseRates;
+  /** TB-3: findings of the same books health check the health screen and check_the_books run; blocks the close while any remain */
+  health?: { findings: number };
 }
 
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
@@ -96,7 +99,7 @@ export const closeRecord = (collection: string, record: unknown): CloseRecord =>
 const MISMATCHED = { invoice: 'invoices', bill: 'bills', 'credit-note': 'creditNotes', 'vendor-credit': 'vendorCredits' } as const;
 
 /** The records that keep each item from being done: the checklist counts these, and an app or Flo is told which they are. */
-export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | CloseAgreement['id']>, CloseRecord[]> {
+export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | 'health' | CloseAgreement['id']>, CloseRecord[]> {
   const { month } = input;
   const end = monthEnd(month);
   const drafts = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['journalEntries', input.journalEntries || []]] as const)
@@ -155,6 +158,8 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     { id: 'postings', title: title('postings'), count: mismatches.length,
       status: mismatches.length ? 'attention' : 'done',
       detail: mismatches.length ? (mismatches.length === 1 ? booksShared.t('closeChecklist.1DocumentWhoseLedgerEntry') : booksShared.t('closeChecklist.documentsWhoseLedgerEntryMissing', { count: mismatches.length })) : booksShared.t('closeChecklist.everyInvoiceBillCreditNote') },
+    ...(input.health && input.health.findings > 0 ? [{ id: 'health' as const, title: title('health'), count: input.health.findings, status: 'blocker' as const,
+      detail: booksShared.t('closeChecklist.healthCheckProblems', { count: input.health.findings }) }] : []),
     ...(input.agreements ?? []).map(({ id, recordsCents, booksCents }): CloseItem => {
       const agrees = recordsCents === booksCents, money = (cents: number) => formatMoney(cents, input.baseCurrency);
       return {

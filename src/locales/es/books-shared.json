@@ -262,6 +262,8 @@
   "closeChecklist.invoicesBillsMoreThan60": "{old} facturas o facturas de proveedor con más de 60 días de retraso usando {end} como fecha de referencia del vencimiento y los saldos sin pagar de hoy.",
   "closeChecklist.transactionsWithoutAccount": "{uncategorized} transacciones sin cuenta.",
   "closeChecklist.receivablesAgree": "Lo que deben los clientes coincide con los libros",
+  "closeChecklist.healthCheck": "Comprobación de salud de los libros",
+  "closeChecklist.healthCheckProblems": "La comprobación de salud de los libros encontró {count} problema(s). Resuélvelos antes de cerrar.",
   "closeChecklist.payablesAgree": "Lo que se debe a proveedores coincide con los libros",
   "closeChecklist.stockAgrees": "El valor de las existencias coincide con los libros",
   "closeChecklist.bothSay": "Ambos dicen {amount} el {end}.",

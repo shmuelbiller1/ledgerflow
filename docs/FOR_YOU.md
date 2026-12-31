@@ -14,6 +14,12 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+
+## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
+
+- [ ] **Customer statement in the customer's own currency when some documents are in the books' currency.** The statement now uses the customer's (vendor's) currency when one is set, and each payment counts what it cleared at each document's rate plus the unapplied part at the payment day's rate. **Safe default used now:** a document already in the customer's currency shows its own amount; a home-currency document is converted through the rate of one of that customer's documents in their currency (if there is none, the number is left unchanged and only the label changes). Tell me which rate should convert home-currency documents on a foreign-currency statement.
+- [ ] **When an open customer credit note is money out in the 13-week cash forecast.** Open credit notes now appear as an outflow on their due date (or issue date when there is no due date), and open vendor credits mirror them as an inflow. **Safe default used now:** the date on the credit note, whole remaining amount, in the books' currency only (foreign-currency credits are still counted as skipped, not converted). Tell me if credit notes should be left out of the forecast or handled another way.
+
 ## 31 Dec — database updates for #2092, #2127, #2128: applied
 
 All are on the live database (the owner applied five of #2127 and #2128; the draft allowance table of #2092 was checked to exist). Do not run them again; the live history records them under newer version numbers. Nothing for you to do.

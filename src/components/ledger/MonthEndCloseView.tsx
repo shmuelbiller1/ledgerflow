@@ -19,6 +19,7 @@ import type { CloseAgreement, CloseItem, CloseRates } from '../../lib/closeCheck
 import { useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { identityScope } from '../../lib/serverAction';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { useDataCheckFindings } from '../../hooks/useDataCheckFindings';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import CloseReportLink from './CloseReportLink';
 import { monthCloseState, monthEnd, worldLockOf, type PeriodLockSettings } from '../../lib/periodLock';
@@ -102,6 +103,9 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   // Name the keys at the call so the on-demand collection guard can verify the subscriptions.
   useLedgerCollections('accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits');
   const dataHealth = useScreenDataHealth(CLOSE_INPUTS);
+  const checkHealth = useDataCheckFindings();
+  // the browser's health check is only trusted once its collections finished loading
+  const healthFindings = checkHealth.loading || checkHealth.failed ? 0 : checkHealth.findings.length;
   const loadedWorkspaceId = useDataNeedsStore(s => s.loadedWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   const currentData = isGuest || Boolean(workspaceId && loadedWorkspaceId === workspaceId);
@@ -181,8 +185,8 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   // a month is not closed over a difference that is still being looked for
   const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.source !== agreementsSource;
   const items = useMemo(() => buildCloseChecklist({
-    month, baseCurrency, agreements, rates, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
-  }), [month, baseCurrency, agreements, rates, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
+    month, baseCurrency, agreements, rates, health: { findings: healthFindings }, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [],
+  }), [month, baseCurrency, agreements, rates, healthFindings, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets]);
   const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};

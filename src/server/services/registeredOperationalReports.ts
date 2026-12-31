@@ -67,7 +67,7 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
     ],
     emptyMessage: isAr ? 'No open customer receivables.' : 'No open vendor payables.',
     async compute(ctx, params) {
-      const { asOfIso, labels, documents, credits, partyName: names } = await openByDocument(ctx, side, params);
+      const { asOfIso, labels, documents, credits, unappliedCredits, partyName: names } = await openByDocument(ctx, side, params);
       const zero = () => ({ currentCents: 0, d1_30Cents: 0, d31_60Cents: 0, d61_90Cents: 0, d90PlusCents: 0, totalCents: 0 });
       const byParty = new Map<string, ReturnType<typeof zero> & { partyId: string; partyName: string }>();
       const summary = zero();
@@ -90,6 +90,19 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         }
         entry.totalCents += out;
         summary.totalCents += out;
+      }
+
+      // TB-3 + TB-24: unapplied payments held on the control accounts are a credit per customer (supplier), in Current.
+      for (const credit of unappliedCredits) {
+        let entry = byParty.get(credit.partyId);
+        if (!entry) {
+          entry = { partyId: credit.partyId, partyName: credit.partyName, ...zero() };
+          byParty.set(credit.partyId, entry);
+        }
+        entry.currentCents -= credit.cents;
+        entry.totalCents -= credit.cents;
+        summary.currentCents -= credit.cents;
+        summary.totalCents -= credit.cents;
       }
 
       // SF-13: open credits (issued, not void or draft) not yet used or paid back by the cutoff; a credit

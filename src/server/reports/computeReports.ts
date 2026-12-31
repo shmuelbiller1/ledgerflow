@@ -545,12 +545,63 @@ export function computeStatement(
 ) {
   const start = startDate || "1970-01-01";
   const home = homeCurrency ? homeCurrency.toUpperCase() : undefined;
+  // TB-3: a statement is in the customer's (vendor's) own currency when one is set, else the books' currency
+  const contactCurrency = typeof (contact as { currency?: unknown } | undefined)?.currency === 'string'
+    ? String((contact as { currency?: string }).currency).trim().toUpperCase() : '';
+  const statementCurrency = contactCurrency || home;
   // a document in another currency counts at its own rate, by each currency's minor units (¥ has none, KWD three)
+  const positive = (value: unknown) => (typeof value === 'number' && value > 0 ? value : undefined);
+  // the rate between the statement currency and the books' currency, read from the documents themselves
+  const statementToBookRate = (() => {
+    if (!bookNeedsConversion()) return 1;
+    const sources = [...invoices, ...bills, ...payments, ...credits] as Array<{ currency?: string; exchangeRate?: number; paymentExchangeRate?: number }>;
+    for (const doc of sources) {
+      if (String(doc.currency || '').toUpperCase() !== statementCurrency) continue;
+      const rate = positive(doc.paymentExchangeRate) ?? positive(doc.exchangeRate);
+      if (rate) return rate;
+    }
+    return 1;
+  })();
+  function bookNeedsConversion(): boolean {
+    return Boolean(home && statementCurrency && statementCurrency !== home);
+  }
   const inHome = (doc: { currency?: string; exchangeRate?: number }, cents: number | undefined) => {
     const amount = cents || 0;
+    if (!statementCurrency) return amount;
     const from = doc.currency ? String(doc.currency).toUpperCase() : undefined;
-    if (!home || !from || from === home) return amount;
-    return convertMinorUnits(amount, typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1, from, home);
+    if (!from || from === statementCurrency) return amount;
+    const rate = positive(doc.exchangeRate) ?? 1;
+    if (!home || statementCurrency === home) return convertMinorUnits(amount, rate, from, statementCurrency);
+    if (from === home) return convertMinorUnits(amount, 1 / statementToBookRate, home, statementCurrency);
+    const inBook = convertMinorUnits(amount, rate, from, home);
+    return convertMinorUnits(inBook, 1 / statementToBookRate, home, statementCurrency);
+  };
+  /** TB-24: a payment values what it cleared at each document's rate and the unapplied part at the payment day's rate. */
+  const paymentInHome = (payment: Payment) => {
+    const rec = payment as Payment & { paymentExchangeRate?: number; unappliedCents?: number; unappliedBaseCents?: number; allocations?: Array<{ amountCents?: number }> };
+    const amount = rec.amountCents || 0;
+    if (!statementCurrency) return amount;
+    const from = rec.currency ? String(rec.currency).toUpperCase() : undefined;
+    if (from && from === statementCurrency) return amount;
+    const bookedRate = positive(rec.exchangeRate) ?? 1;
+    const dayRate = positive(rec.paymentExchangeRate) ?? bookedRate;
+    const split = (currency: string) => {
+      const list = Array.isArray(rec.allocations) ? rec.allocations : [];
+      const allocated = list.reduce((sum, part) => sum + (Number(part?.amountCents) || 0), 0);
+      const clearedCents = Math.min(amount, Math.max(0, allocated));
+      const unappliedCents = typeof rec.unappliedCents === 'number' ? Math.max(0, Number(rec.unappliedCents)) : Math.max(0, amount - clearedCents);
+      const cleared = convertMinorUnits(clearedCents, bookedRate, currency, home || currency);
+      const unapplied = typeof rec.unappliedBaseCents === 'number' && Number.isSafeInteger(rec.unappliedBaseCents) && rec.unappliedBaseCents >= 0
+        ? rec.unappliedBaseCents
+        : convertMinorUnits(unappliedCents, dayRate, currency, home || currency);
+      return cleared + unapplied;
+    };
+    if (!home || statementCurrency === home) {
+      if (!from || from === home) return amount;
+      return split(from);
+    }
+    const inBook = !from || from === home ? amount : split(from);
+    return convertMinorUnits(inBook, 1 / statementToBookRate, home, statementCurrency);
   };
   const end = endDate || "2099-12-31";
 
@@ -565,14 +616,14 @@ export function computeStatement(
       openingBalanceCents += inHome(inv, inv.amountCents);
     });
     payments.filter((p) => p.contactId === contactId && (p.date || '') < start && p.direction === 'received' && p.status === 'posted').forEach((p) => {
-      openingBalanceCents -= inHome(p, p.amountCents);
+      openingBalanceCents -= paymentInHome(p);
     });
   } else {
     bills.filter((b) => b.vendorId === contactId && (b.date || b.issueDate || '') < start && BILL_IS_ISSUED.has(b.status)).forEach((b) => {
       openingBalanceCents += inHome(b, b.amountCents);
     });
     payments.filter((p) => p.contactId === contactId && (p.date || '') < start && p.direction === 'made' && p.status === 'posted').forEach((p) => {
-      openingBalanceCents -= inHome(p, p.amountCents);
+      openingBalanceCents -= paymentInHome(p);
     });
   }
 
@@ -593,13 +644,14 @@ export function computeStatement(
 
   /** A payment in the stream is money against the balance, whichever side of it the contact is on. */
   const pushPaymentActivity = (p: Payment) => {
+    const amount = paymentInHome(p);
     activityItems.push({
       id: p.id,
       date: p.date || '',
       type: 'Payment',
       reference: p.reference || p.id,
-      amountCents: -inHome(p, p.amountCents),
-      creditCents: inHome(p, p.amountCents),
+      amountCents: -amount,
+      creditCents: amount,
       debitCents: 0
     });
   };
@@ -664,7 +716,7 @@ export function computeStatement(
     contactId,
     contactName: contact?.name || 'Contact',
     type,
-    ...(home ? { currency: home } : {}),
+    ...(statementCurrency ? { currency: statementCurrency } : {}),
     startDate: start,
     endDate: end,
     openingBalanceCents,

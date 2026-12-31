@@ -262,6 +262,8 @@
   "closeChecklist.invoicesBillsMoreThan60": "{old} invoices or bills more than 60 days overdue using {end} as the due-date reference and today’s unpaid balances.",
   "closeChecklist.transactionsWithoutAccount": "{uncategorized} transactions without an account.",
   "closeChecklist.receivablesAgree": "What customers owe agrees with the books",
+  "closeChecklist.healthCheck": "Books health check",
+  "closeChecklist.healthCheckProblems": "The books health check found {count} problem(s). Clear them before closing.",
   "closeChecklist.payablesAgree": "What you owe suppliers agrees with the books",
   "closeChecklist.stockAgrees": "The value of the stock agrees with the books",
   "closeChecklist.bothSay": "Both say {amount} on {end}.",

@@ -23,6 +23,7 @@ import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
 import { amountMoved } from './openParts';
 import { booksShared } from '../locales/areas/books-shared';
+import { unappliedPaymentCredits } from '../areas/accounting/public';
 
 export { RECORD_TABS } from './recordLinks';
 export type { RecordType } from './recordLinks';
@@ -77,12 +78,13 @@ export interface CheckContext {
   /** The sources read only up to a cap, by name (nightly caps; the browser's cut collections, EG-10), never an any-collection flag. */
   truncated?: string[];
   /** EG-2 payment-ledger rows (`paymentAllocations`); the nightly check reads them, the browser does not. */
-  allocations?: Array<{ id: string; documentId?: string; documentType?: string; kind?: string; amountCents?: number; baseClearedCents?: number }>;
+  allocations?: Array<{ id: string; documentId?: string; documentType?: string; kind?: string; amountCents?: number; baseClearedCents?: number; sourceType?: string; sourceId?: string; date?: string }>;
   /** Credit notes and vendor credits: what is left unapplied is already off the receivable or payable account. */
   creditNotes?: Array<{ id: string; status?: string; amountCents?: number; remainingCents?: number; currency?: string; exchangeRate?: number }>;
   vendorCredits?: CheckContext['creditNotes'];
   /** Payment records (CB-23: each has its entry in the ledger). */
-  payments?: Array<Partial<Payment> & { id: string; number?: string; status?: string; amountCents?: number; exchangeRate?: number; paymentExchangeRate?: number; paymentDate?: string; currency?: string; date?: string; contactName?: string; entityName?: string }>;
+  payments?: Array<Partial<Payment> & { id: string; number?: string; status?: string; amountCents?: number; exchangeRate?: number; paymentExchangeRate?: number; paymentDate?: string; currency?: string; date?: string; contactName?: string; entityName?: string;
+    direction?: string; customerId?: string; vendorId?: string; unappliedCents?: number; unappliedBaseCents?: number; advanceAccountId?: string; offsetAccountId?: string; voidDate?: string | null }>;
 }
 
 export interface DataCheck {
@@ -576,9 +578,9 @@ export const DATA_CHECKS: DataCheck[] = [
     id: 'control-balance',
     get label() { return booksShared.t('dataChecks.receivablePayableAccountBalanceDiffers'); },
     get remedy() { return booksShared.t('dataChecks.lookEntriesPostedReceivablePayable'); },
-    run: ({ invoices, bills, accounts, transactions, allocations, creditNotes, vendorCredits, baseCurrency, truncated }) => {
+    run: ({ invoices, bills, accounts, transactions, allocations, creditNotes, vendorCredits, payments, baseCurrency, today, truncated }) => {
       // a balance over part of the entries or documents is not a difference to report
-      const cut = (truncated || []).filter(k => ['transactions', 'accounts', 'chartAccounts', 'invoices', 'bills', 'creditNotes', 'vendorCredits'].includes(k));
+      const cut = (truncated || []).filter(k => ['transactions', 'accounts', 'chartAccounts', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'payments'].includes(k));
       const open = openDocuments(invoices, bills);
       return (['ar', 'ap'] as const).flatMap(role => {
         const controls = accounts.filter(a => resolveAccountRole(a) === role);
@@ -595,23 +597,30 @@ export const DATA_CHECKS: DataCheck[] = [
         // its own (a ledger row's baseClearedCents; without rows, the amount paid in one conversion), less the deposit
         const cleared = new Map<string, number>();
         for (const r of allocations || []) if (r.documentType === type && r.documentId && Number.isFinite(Number(r.baseClearedCents))) cleared.set(r.documentId, (cleared.get(r.documentId) || 0) + Number(r.baseClearedCents));
+        // TB-3 + TB-24: money received (paid) held on the control accounts that no document has used yet is a credit there
+        const unappliedPayments = unappliedPaymentCredits({
+          side: role, baseCurrency, asOf: today, controlAccountIds: control,
+          payments: payments || [], transactions, allocations,
+        }).reduce((sum, credit) => sum + credit.cents, 0);
+        let openCount = 0;
         const expected = docs.reduce((s, { d }) => {
           const rate = Number(d.exchangeRate) > 0 ? Number(d.exchangeRate) : 1;
           const home = (cents: number) => convertMinorUnits(cents, rate, d.currency || baseCurrency, baseCurrency);
           const paid = paidCents(d);
           if (calculateAmountDue({ ...d, amountPaidCents: paid }) === 0) return s;
+          openCount += 1;
           // the part paid with the document is posted by the document itself (invoicePosting/billPosting), converted
           // on its own; the payment records' part is the rows' cleared amounts, or what is left of the amount paid
           const withDocument = cashPostedWithDocumentCents(d);
           const records = cleared.has(d.id) && cleared.get(d.id) !== 0 ? cleared.get(d.id)! : home(Math.max(0, paid - withDocument));
           const settled = home(withDocument) + records;
           return s + home(Math.max(0, d.amountCents || 0)) - home(depositAppliedCents(d)) - settled;
-        }, 0) - unappliedCents(role === 'ar' ? creditNotes : vendorCredits, baseCurrency);
+        }, 0) - unappliedCents(role === 'ar' ? creditNotes : vendorCredits, baseCurrency) - unappliedPayments;
         if (ledger === expected) return [];
         return [{
           id: `control-balance-${role}`, checkId: 'control-balance', severity: 'medium' as const,
           title: role === 'ar' ? booksShared.t('dataChecks.accountsReceivableOpenInvoicesAdd', { amount: formatCurrency(ledger, baseCurrency), amount2: formatCurrency(expected, baseCurrency) }) : booksShared.t('dataChecks.accountsPayableOpenBillsAdd', { amount: formatCurrency(ledger, baseCurrency), amount2: formatCurrency(expected, baseCurrency) }),
-          description: role === 'ar' ? booksShared.t('dataChecks.differenceOverOpenInvoiceS', { amount: formatCurrency(ledger - expected, baseCurrency), count: docs.length }) : booksShared.t('dataChecks.differenceOverOpenBillS', { amount: formatCurrency(ledger - expected, baseCurrency), count: docs.length }),
+          description: role === 'ar' ? booksShared.t('dataChecks.differenceOverOpenInvoiceS', { amount: formatCurrency(ledger - expected, baseCurrency), count: openCount }) : booksShared.t('dataChecks.differenceOverOpenBillS', { amount: formatCurrency(ledger - expected, baseCurrency), count: openCount }),
         }];
       });
     },

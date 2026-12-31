@@ -1,7 +1,7 @@
 import { booksCurrency } from '../../lib/bookCurrency';
 import { requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
-import { runDataChecks, type CheckContext } from '../../lib/dataChecks';
+import { runDataChecks, type CheckContext, type CheckFinding } from '../../lib/dataChecks';
 import { healthSummary, newSeriousProblems, problemNotice, type LedgerHealth } from '../../lib/ledgerHealth';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -44,6 +44,33 @@ export const LEDGER_HEALTH_SOURCES = {
 } as const;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * TB-3: the one read and run of the books health checks over a workspace, as of a day. The nightly monitor,
+ * `check_the_books` and the month-end checklist all call this, so they cannot report different results.
+ */
+export async function runWorkspaceDataChecks(
+  db: Firestore,
+  workspaceId: string,
+  workspace: Record<string, unknown>,
+  today: string,
+  baseCurrency = booksCurrency(workspace),
+): Promise<CheckFinding[]> {
+  const loaded = await Promise.all(Object.entries(LEDGER_HEALTH_SOURCES).map(async ([key, s]) => {
+    const snap = await db.collection(s.table).where('workspaceId', '==', workspaceId).limit(s.cap).get();
+    return [key, snap.docs.map(d => ({ ...d.data(), id: d.id }))] as const;
+  }));
+  const data = Object.fromEntries(loaded) as unknown as Omit<CheckContext, 'today' | 'baseCurrency'>;
+  // EG-7: a source read up to its cap is partial: the checks over it say so instead of comparing
+  data.truncated = loaded.filter(([key, rows]) => rows.length >= LEDGER_HEALTH_SOURCES[key as keyof typeof LEDGER_HEALTH_SOURCES].cap).map(([key]) => key);
+  return runDataChecks({
+    ...data,
+    books: workspace as CheckContext['books'],
+    today,
+    baseCurrency,
+    dimensions: Array.isArray(workspace.dimensions) ? workspace.dimensions as CheckContext['dimensions'] : undefined,
+  });
+}
 
 /**
  * What the checks read, in one string that changes when anything is added, changed or deleted: how
