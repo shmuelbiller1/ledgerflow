@@ -8,7 +8,7 @@ import { executeCommand } from '../server/utils/commandExecutor';
 import { paymentReceiveCommand, paymentReceiveInput } from '../server/commands/payments';
 import { recordAuthEvent } from '../server/services/authAuditService';
 import type { Firestore } from '../server/db/firestore';
-import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedBooks, workspaceId } from './helpers/commandTestUtils';
+import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedBooks, SerialDb, workspaceId } from './helpers/commandTestUtils';
 import { clearFreshSignIn, markFreshSignIn, sessionStartEvent } from '../areas/platform/domain/authSessionAudit';
 
 test('recording a part payment refreshes the stored customer balance to match the open invoice', async () => {
@@ -44,6 +44,37 @@ test('recording a part payment refreshes the stored customer balance to match th
   assert.equal(outcome.ok, true, JSON.stringify(outcome));
   assert.equal(db.read('invoices/inv-part')?.amountPaidCents, 4000);
   assert.equal(db.read(`customers/${customerId}`)?.balanceCents, 6000, 'the stored balance drops by the part payment');
+});
+
+test('two payments for the same customer at once leave the stored balance matching both', async () => {
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const customerId = `${workspaceId}_c1`;
+  db.seed(`customers/${customerId}`, { id: customerId, workspaceId, name: 'Bright Side Co', balanceCents: 20000 });
+  for (const [id, number] of [['inv-a', 'INV-1'], ['inv-b', 'INV-2']] as const) {
+    db.seed(`invoices/${id}`, {
+      id, workspaceId, customerId, customerName: 'Bright Side Co', number, date: '2026-11-01', dueDate: '2026-11-30', status: 'sent',
+      amountCents: 10000, totalAmountCents: 10000, amountPaidCents: 0, currency: 'USD',
+      items: [{ id: `${id}-line`, description: 'Work', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: `${workspaceId}_sales` }],
+      createdAt: '2026-11-01T10:00:00.000Z',
+    });
+  }
+  const move = (documentId: string, amountCents: number) => paymentReceiveInput.parse({
+    amountCents, paymentDate: '2026-11-15', cashAccountId: `${workspaceId}_cash`, paymentMethod: 'bank_transfer',
+    customerId, entityName: 'Bright Side Co', allocations: [{ documentId, documentType: 'invoice', amountCents }],
+  });
+  const inputA = move('inv-a', 4000);
+  const inputB = move('inv-b', 6000);
+  const pay = (input: typeof inputA) => executeCommand(
+    fakeRequest(owner, { workspaceId, input }), captureResponse().response,
+    { definition: paymentReceiveCommand, workspaceId, input }, runnerDependencies(db),
+  );
+  const [a, b] = await Promise.all([pay(inputA), pay(inputB)]);
+  assert.equal(a.ok, true, JSON.stringify(a));
+  assert.equal(b.ok, true, JSON.stringify(b));
+  assert.equal(db.read('invoices/inv-a')?.amountPaidCents, 4000);
+  assert.equal(db.read('invoices/inv-b')?.amountPaidCents, 6000);
+  assert.equal(db.read(`customers/${customerId}`)?.balanceCents, 10000, 'both payments are in the stored balance, in one transaction');
 });
 
 test('the login audit records a real sign-in, a resumed session and a workspace open as three separate actions', async () => {

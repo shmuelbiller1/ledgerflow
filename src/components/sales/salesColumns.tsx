@@ -1,13 +1,13 @@
 import React from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { differenceInDays } from 'date-fns/differenceInDays';
 import { toast } from 'sonner';
 import {
   Bell, BellOff, Copy, Download, Eye, Mail, Plus, Trash2, Undo2, Users,
 } from 'lucide-react';
 import type { Customer, Invoice, Payment } from '../../types';
 import type { InvoiceApprovalSettings } from '../../lib/invoiceApproval';
-import { cn, formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
+import { cn, formatCurrency, formatDate, getLocalDateISO, safeConfirm } from '../../lib/utils';
+import { dayNumber } from '../../lib/calendarDate';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { daysOverdue } from '../../lib/aging';
 import { estimateDeposits } from '../../lib/advancePayments';
@@ -129,7 +129,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               className={cn('whitespace-nowrap font-semibold text-[var(--text)]', inv.status === 'overdue' && 'text-[var(--neg)]')}
             />
             {inv.status === 'pending' && (() => {
-              const daysLeft = differenceInDays(parseLocalDate(inv.dueDate), new Date());
+              const daysLeft = dayNumber(inv.dueDate) - dayNumber(getLocalDateISO());
               return (
                 <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 opacity-60">
                   {daysLeft === 0 ? salesText('status.dueToday', 'Due today') : `${daysLeft} ${salesText('status.daysLeft', 'T-Days Left')}`}

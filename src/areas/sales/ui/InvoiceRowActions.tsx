@@ -21,7 +21,7 @@ export function InvoiceRowActions({ moreLabel, edit, pay, writeOff, actions }: {
   actions: InvoiceMenuAction[];
 }) {
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+  const [place, setPlace] = useState<{ left: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -41,7 +41,11 @@ export function InvoiceRowActions({ moreLabel, edit, pay, writeOff, actions }: {
       event.preventDefault();
       close(true);
     };
-    const onDismiss = () => close(false);
+    const onDismiss = (event: Event) => {
+      // Scrolling the menu itself must not close it; only movement of the page behind it should.
+      if (event.type === 'scroll' && event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      close(false);
+    };
     document.addEventListener('pointerdown', onPointer, true);
     document.addEventListener('keydown', onKey);
     window.addEventListener('resize', onDismiss);
@@ -61,11 +65,18 @@ export function InvoiceRowActions({ moreLabel, edit, pay, writeOff, actions }: {
     const rect = trigger.getBoundingClientRect();
     const width = 240;
     const margin = 8;
-    const estimatedHeight = Math.min(actions.length * 44 + 16, window.innerHeight - margin * 2);
-    const openingUp = rect.bottom + 4 + estimatedHeight > window.innerHeight && rect.top - 4 > estimatedHeight;
+    const estimatedHeight = actions.length * 44 + 16;
+    // Room between the trigger and the viewport edge (including the 4px gap and margin).
+    const below = Math.max(0, window.innerHeight - rect.bottom - 4 - margin);
+    const above = Math.max(0, rect.top - 4 - margin);
+    // Open down when it fits there; otherwise open on the side with the most room and stay inside it.
+    const openingUp = estimatedHeight > below && above > below;
+    const available = openingUp ? above : below;
+    const maxHeight = Math.max(0, Math.min(available, Math.round(window.innerHeight * 0.7), 420));
     setPlace({
       left: Math.max(margin, Math.min(rect.right - width, window.innerWidth - width - margin)),
       ...(openingUp ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
+      maxHeight,
     });
     setOpen(true);
   };
@@ -102,7 +113,7 @@ export function InvoiceRowActions({ moreLabel, edit, pay, writeOff, actions }: {
       </button>
       {open && place && createPortal(
         <div ref={menuRef} id={menuId} role="menu" aria-label={moreLabel} tabIndex={-1} onKeyDown={onMenuKeyDown}
-          style={{ position: 'fixed', left: place.left, top: place.top, bottom: place.bottom, width: 240, maxHeight: 'min(70vh, 420px)' }}
+          style={{ position: 'fixed', left: place.left, top: place.top, bottom: place.bottom, width: 240, maxHeight: place.maxHeight }}
           className="z-[150] overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1.5 shadow-xl">
           {actions.map(action => (
             <button key={action.key} type="button" role="menuitem" aria-label={action.ariaLabel} onClick={() => run(action.onSelect)}

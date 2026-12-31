@@ -132,22 +132,25 @@ export async function refreshStoredContactBalance(
   const spec = kind === 'customer'
     ? { contacts: 'customers', documents: 'invoices', partyField: 'customerId', isOpen: isOpenInvoice }
     : { contacts: 'vendors', documents: 'bills', partyField: 'vendorId', isOpen: isOpenBill };
-  const contactRef = db.collection(spec.contacts).doc(id);
-  const snapshot = await contactRef.get();
-  const contact = snapshot.data();
-  if (!snapshot.exists || contact?.workspaceId !== workspaceId) return null;
-  const documents = await db.collection(spec.documents)
-    .where('workspaceId', '==', workspaceId)
-    .where(spec.partyField, '==', id)
-    .get();
-  const open = documents.docs.map(row => row.data()).filter(spec.isOpen);
-  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
-  const base = bookCurrencyFrom(workspace);
-  if (!base) return null;
-  const balanceCents = open.reduce((sum, document) => sum
-    + openBaseCents(document as Parameters<typeof openBaseCents>[0], base), 0);
-  await contactRef.update({ balanceCents, updatedAt: new Date().toISOString() });
-  return { id, balanceCents, openDocuments: open.length, baseCurrency: base };
+  return db.runTransaction(async tx => {
+    const contactRef = db.collection(spec.contacts).doc(id);
+    const snapshot = await tx.get(contactRef);
+    const contact = snapshot.data();
+    if (!snapshot.exists || contact?.workspaceId !== workspaceId) return null;
+    const documents = await tx.get(
+      db.collection(spec.documents)
+        .where('workspaceId', '==', workspaceId)
+        .where(spec.partyField, '==', id),
+    );
+    const open = documents.docs.map(row => row.data()).filter(spec.isOpen);
+    const workspace = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    const base = bookCurrencyFrom(workspace);
+    if (!base) return null;
+    const balanceCents = open.reduce((sum, document) => sum
+      + openBaseCents(document as Parameters<typeof openBaseCents>[0], base), 0);
+    tx.update(contactRef, { balanceCents, updatedAt: new Date().toISOString() });
+    return { id, balanceCents, openDocuments: open.length, baseCurrency: base };
+  });
 }
 
 /** Refresh the stored balance of every contact a payment touches, including a party named only on its allocations. */

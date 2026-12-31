@@ -11,8 +11,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { RecordPage } from '../components/common/RecordPage';
 import DocumentLineEditor from '../components/common/DocumentLineEditor';
 import { buildInvoiceColumns } from '../components/sales/salesColumns';
+import { InvoiceRowActions } from '../areas/sales/ui/InvoiceRowActions';
 import { screenStrings } from '../locales/areas/screen-strings';
 import { registerBrowserWorkspacePrefs } from '../lib/workspacePrefs';
+import { addDaysYMD } from '../lib/calendarDate';
 import { getLocalDateISO } from '../lib/utils';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount } from './fixtures';
@@ -99,6 +101,15 @@ describe('F-29: translated status labels and due-today wording', () => {
     assert.match(container.textContent || '', /Due today/);
     assert.doesNotMatch(container.textContent || '', /T-Days Left/);
   });
+
+  test('an invoice due tomorrow does not say Due today', () => {
+    const translated: Record<string, string> = { 'status.dueToday': 'Due today' };
+    const columns = buildColumns({ salesText: (key, fallback) => translated[key] ?? fallback });
+    const dueColumn = columns.find(c => 'accessorKey' in c && c.accessorKey === 'dueDate')!;
+    const { container } = renderCell(dueColumn, makeInvoice({ dueDate: addDaysYMD(getLocalDateISO(), 1) }));
+    assert.match(container.textContent || '', /1\s*T-Days Left/);
+    assert.doesNotMatch(container.textContent || '', /Due today/);
+  });
 });
 
 describe('F-29: invoice row actions menu', () => {
@@ -131,6 +142,34 @@ describe('F-29: invoice row actions menu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Spread' }));
     assert.equal(spreadCalls, 1);
     assert.equal(screen.queryByRole('menu'), null, 'choosing an action closes the menu');
+  });
+
+  test('on a phone it opens toward the side with more room, caps its height, and ignores its own scroll', (t) => {
+    const savedHeight = window.innerHeight;
+    const savedWidth = window.innerWidth;
+    t.after(() => {
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: savedHeight });
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: savedWidth });
+    });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 420 });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 320 });
+    const actions = Array.from({ length: 8 }, (_, i) => ({ key: `a${i}`, label: `Action ${i}`, onSelect: () => {} }));
+    render(<InvoiceRowActions moreLabel="More actions" actions={actions} />);
+    const trigger = screen.getByRole('button', { name: 'More actions' });
+    trigger.getBoundingClientRect = () => ({
+      x: 250, y: 250, top: 250, left: 250, bottom: 290, right: 290, width: 40, height: 40, toJSON: () => ({}),
+    }) as DOMRect;
+    fireEvent.click(trigger);
+    const menu = screen.getByRole('menu', { name: 'More actions' });
+    // above has 238px of room, below only 118px: open upward and stay within 238px.
+    assert.equal(menu.style.bottom, `${420 - 250 + 4}px`);
+    assert.equal(menu.style.top, '');
+    assert.equal(menu.style.maxHeight, '238px');
+
+    fireEvent.scroll(menu);
+    assert.ok(screen.getByRole('menu', { name: 'More actions' }), 'scrolling inside the menu keeps it open');
+    fireEvent.scroll(document);
+    assert.equal(screen.queryByRole('menu'), null, 'scrolling the page closes it');
   });
 });
 

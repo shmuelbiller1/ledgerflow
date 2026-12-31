@@ -242,12 +242,24 @@ export async function signInWithEmailAndPassword(_auth: Auth, email: string, pas
     const res = await postAuthJson('/api/v1/auth/password-sign-in', { email, password });
     if (res.ok) {
       const payload = (await res.json()) as { access_token: string; refresh_token: string; user: Parameters<typeof toUser>[0] };
-      const { data, error } = await getSupabase().auth.setSession({
-        access_token: payload.access_token,
-        refresh_token: payload.refresh_token,
-      });
-      if (error || !(data.user ?? payload.user)) fail(error, 'invalid-credential');
+      // Mark before setSession: Supabase notifies auth listeners while it resolves, and the listener
+      // must see this as a fresh sign-in (not a resumed session). Clear the mark if the session fails.
       markFreshSignIn();
+      let data: Awaited<ReturnType<ReturnType<typeof getSupabase>['auth']['setSession']>>['data'];
+      let error: Awaited<ReturnType<ReturnType<typeof getSupabase>['auth']['setSession']>>['error'];
+      try {
+        ({ data, error } = await getSupabase().auth.setSession({
+          access_token: payload.access_token,
+          refresh_token: payload.refresh_token,
+        }));
+      } catch (err) {
+        clearFreshSignIn();
+        throw err;
+      }
+      if (error || !(data.user ?? payload.user)) {
+        clearFreshSignIn();
+        fail(error, 'invalid-credential');
+      }
       return {
         user: toUser((data.user ?? payload.user)!),
         secondFactorRequired: data.session ? pendingFactorId(data.session) !== null : false,
@@ -265,9 +277,19 @@ export async function signInWithEmailAndPassword(_auth: Auth, email: string, pas
       throw err;
     }
   }
-  const { data, error } = await getSupabase().auth.signInWithPassword({ email, password });
-  if (error || !data.user) fail(error, 'invalid-credential');
   markFreshSignIn();
+  let data: Awaited<ReturnType<ReturnType<typeof getSupabase>['auth']['signInWithPassword']>>['data'];
+  let error: Awaited<ReturnType<ReturnType<typeof getSupabase>['auth']['signInWithPassword']>>['error'];
+  try {
+    ({ data, error } = await getSupabase().auth.signInWithPassword({ email, password }));
+  } catch (err) {
+    clearFreshSignIn();
+    throw err;
+  }
+  if (error || !data.user) {
+    clearFreshSignIn();
+    fail(error, 'invalid-credential');
+  }
   return { user: toUser(data.user), secondFactorRequired: data.session ? pendingFactorId(data.session) !== null : false };
 }
 
@@ -381,8 +403,11 @@ export async function signInWithPopup(_auth: Auth, provider: GoogleAuthProvider)
       redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
       scopes: provider.scopeString || undefined,
     },
-  });
-  if (error) fail(error, 'popup-closed-by-user');
+  }).catch(err => { clearFreshSignIn(); throw err; });
+  if (error) {
+    clearFreshSignIn();
+    fail(error, 'popup-closed-by-user');
+  }
   // The page is navigating away; this promise never needs to resolve.
   return new Promise<UserCredential>(() => {});
 }
@@ -410,8 +435,11 @@ export async function signInWithMicrosoft(): Promise<void> {
   const { error } = await getSupabase().auth.signInWithOAuth({
     provider: 'azure',
     options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: 'email' },
-  });
-  if (error) fail(error, 'popup-closed-by-user');
+  }).catch(err => { clearFreshSignIn(); throw err; });
+  if (error) {
+    clearFreshSignIn();
+    fail(error, 'popup-closed-by-user');
+  }
   // The page is navigating away; this promise never needs to resolve.
   return new Promise<void>(() => {});
 }
@@ -551,10 +579,21 @@ export function passkeysOff(e: unknown): boolean {
 }
 
 export async function signInWithPasskey(_auth: Auth): Promise<UserCredential> {
-  const { data, error } = await getSupabase().auth.signInWithPasskey();
-  const session = data?.session;
-  if (error || !session?.user) fail(error, 'passkey-sign-in-failed');
+  // Mark before the WebAuthn call: Supabase notifies listeners before it resolves.
   markFreshSignIn();
+  let result: Awaited<ReturnType<ReturnType<typeof getSupabase>['auth']['signInWithPasskey']>>;
+  try {
+    result = await getSupabase().auth.signInWithPasskey();
+  } catch (err) {
+    clearFreshSignIn();
+    throw err;
+  }
+  const { data, error } = result;
+  const session = data?.session;
+  if (error || !session?.user) {
+    clearFreshSignIn();
+    fail(error, 'passkey-sign-in-failed');
+  }
   return { user: toUser(session.user), secondFactorRequired: pendingFactorId(session) !== null };
 }
 

@@ -158,6 +158,30 @@ describe('Invoice dialog', () => {
     assert.equal(saved[0].number, 'INV-100');
   });
 
+  test('a refused save keeps the reserved number and a retry reuses it', async () => {
+    const saved: Partial<Invoice>[] = [];
+    let attempts = 0;
+    render(
+      <InvoiceModal
+        isOpen
+        onClose={() => {}}
+        onSave={inv => { attempts += 1; if (attempts === 1) throw new Error('Credit limit refused'); saved.push(inv); }}
+        customers={customers}
+        accounts={accounts}
+      />,
+    );
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(input('Invoice Number').value, 'INV-100'));
+    assert.equal(numberRequests, 1);
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(numberRequests, 1, 'the retry does not reserve another number');
+    assert.equal(saved[0].number, 'INV-100');
+  });
+
   test('a new invoice that cannot get its real number is not saved with the provisional one', async () => {
     const fallback = globalThis.fetch;
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>

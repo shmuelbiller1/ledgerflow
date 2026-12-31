@@ -8944,7 +8944,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithEmailAndPassword#1",
-      "fingerprint": "85c9cd46eea6b1c1a7dd45a6ec54c0ac9ef3798114858ae72aba8f2c8c3317df",
+      "fingerprint": "37915a3cf2a49483cc83b85ba65580ffa527c7468c38f23cdb0b7913c13de143",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -8958,7 +8958,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithMicrosoft#1",
-      "fingerprint": "b08f25234e0a9a8b9f45337293f5c8ab09b7e8ca649267e3f91795f47eb4e9cf",
+      "fingerprint": "597d551453c8f1e4013d3603ceaf73f7129c814cc80dad7600ef6a352662a24c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -8972,7 +8972,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithPasskey#1",
-      "fingerprint": "72bd6d35d976be9e1dad2fe511a5b618151efdbe53320d9a34249d54600fdf69",
+      "fingerprint": "7c33243f82f901de1b918cb4df9e7719cbb4f227c37e1ff457fc10d27e2b1346",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -8986,7 +8986,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithPopup#1",
-      "fingerprint": "05706b0c7c1fee62bacba1c25547aa5f9d6e8d492d27ffdfcfa45d7084328301",
+      "fingerprint": "3b113d11f4d3eb0171cfb1a339eebf31a1b7c9199270d029d693b00169b3463c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -11202,7 +11202,7 @@
     },
     {
       "id": "command:src/server/commands/contactBalances.ts:customer.balance#1",
-      "fingerprint": "07e6144b82c0c20c0c41ad6e4ca14819f170bfefcccd7245a0663371f8c473ae",
+      "fingerprint": "48887cd7ffbfdf37b4dd07affe98d78a09e5b48b4cdf9661b7969dad29703a3e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11233,7 +11233,7 @@
     },
     {
       "id": "command:src/server/commands/contactBalances.ts:vendor.balance#1",
-      "fingerprint": "07e6144b82c0c20c0c41ad6e4ca14819f170bfefcccd7245a0663371f8c473ae",
+      "fingerprint": "48887cd7ffbfdf37b4dd07affe98d78a09e5b48b4cdf9661b7969dad29703a3e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21534,7 +21534,7 @@
     },
     {
       "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/audit\"#1",
-      "fingerprint": "12f634e50ee18d3293e1c186670ddf697837aea077364c933df88cd12256b129",
+      "fingerprint": "d834fca29a1919d5d14bacb10a4b0a60e4e02a325cf3cd42efdaa9a919d4d672",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21544,7 +21544,8 @@
           "authAuditRateLimiter"
         ],
         "guardCallCandidates": [
-          "String(req.headers[\"user-agent\"] || \"unknown\").slice"
+          "String(req.headers[\"user-agent\"] || \"unknown\").slice",
+          "[\"login\", \"session_resumed\", \"workspace_opened\"].includes"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -21554,8 +21555,8 @@
         "src/tests/batch6-pr1097-review-fixes.test.tsx"
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "12f634e50ee18d3293e1c186670ddf697837aea077364c933df88cd12256b129",
+      "reviewedAtRevision": "6f4dbb5066f79db30be7c149d2f39c91bd2b49f0",
+      "reviewedFingerprint": "d834fca29a1919d5d14bacb10a4b0a60e4e02a325cf3cd42efdaa9a919d4d672",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -29136,7 +29137,7 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.setSession#1",
-      "fingerprint": "8a049bb99a2b1677c7fc2bad41dbed17c1f381233ed28f598bbb27f8a5180dcb",
+      "fingerprint": "68b9da37057b3aa5e8344e80bc9975d6dabadd36d255346179c927cc5bb70ba4",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ access_token: payload.access_token, refresh_token: payload.refresh_token, }",

@@ -367,7 +367,10 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
         email: user.email,
         metadata: parsed.data.metadata,
         // SEC-12: whether the account has a two-step code now, read by the server (never from the browser)
-        ...(parsed.data.event === "login" ? { authenticator: await hasVerifiedAuthenticator(user.uid, { fresh: true }).catch(() => undefined) } : {}),
+        // A resumed session and a workspace open are reading points too: a stolen session must still raise the removal alert.
+        ...(["login", "session_resumed", "workspace_opened"].includes(parsed.data.event)
+          ? { authenticator: await hasVerifiedAuthenticator(user.uid, { fresh: true }).catch(() => undefined) }
+          : {}),
       });
       res.json({ success: true, id });
     } catch (error) {

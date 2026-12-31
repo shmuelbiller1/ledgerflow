@@ -305,6 +305,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       if (!editingExisting && !keepsOwnNumber && isProvisionalInvoiceNumber(number)) {
         try {
           number = await nextDocumentNumber(currentWorkspaceId || 'default', 'invoice');
+          // Keep the reserved number in the form so a refused save or retry reuses it instead of reserving another.
+          setInvoice(prev => ({ ...prev, number }));
           setFieldErrors(({ 'inv-number': _stale, ...rest }) => rest);
         } catch (e) {
           console.error('Failed to fetch next invoice number', e);
