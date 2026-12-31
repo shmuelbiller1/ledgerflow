@@ -217,6 +217,25 @@ function complexBook(today: string): GuestSampleBookData {
   post('cx-bill-2-post', `${lastYear}-05-15`, 'Bill CB-002', [{ accountId: 'cx-costs', amountCents: 120_000 }, { accountId: 'cx-ap', amountCents: -120_000 }], { type: 'bill-accrual', billId: 'cx-bill-2', vendorId: 'cx-vendor-2' });
   post('cx-bill-2-paid', `${lastYear}-06-15`, 'Part payment CB-002', [{ accountId: 'cx-ap', amountCents: 50_000 }, { accountId: 'cx-bank', amountCents: -50_000 }], { type: 'bill-payment', billId: 'cx-bill-2', vendorId: 'cx-vendor-2' });
   post('cx-bill-3-post', `${lastYear}-10-15`, 'Bill CB-003', [{ accountId: 'cx-costs', amountCents: 75_000 }, { accountId: 'cx-ap', amountCents: -75_000 }], { type: 'bill-accrual', billId: 'cx-bill-3', vendorId: 'cx-vendor-3' });
+  const creditNoteDate = `${lastYear}-11-15`;
+  const creditNotes = [{
+    id: 'cx-cn-1', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, number: 'CX-CN-001',
+    customerId: customers[2].id, customerName: customers[2].name,
+    date: creditNoteDate, status: 'applied', currency: 'USD', exchangeRate: 1, amountCents: 30_000, remainingCents: 0,
+    refundedCents: 30_000, refundTransactionIds: ['cx-cn-1-post'],
+    reason: 'Consulting service credit', createdAt: creditNoteDate, updatedAt: creditNoteDate,
+    lines: [{ description: 'Consulting service credit', quantity: 1, rateCents: 30_000, amountCents: 30_000, accountId: 'cx-income' }],
+  }];
+  post('cx-cn-1-post', creditNoteDate, 'Credit note CX-CN-001 refund', [
+    { accountId: 'cx-income', amountCents: 30_000 }, { accountId: 'cx-bank', amountCents: -30_000 },
+  ], { type: 'credit-refund', refundOfCreditId: 'cx-cn-1', creditKind: 'customer', customerId: 'cx-customer-3', documentAmountCents: 30_000 });
+  const bankLines = [
+    { id: 'cx-bl-1', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, accountId: 'cx-bank', date: `${lastYear}-03-01`, description: 'Deposit Cedar Client', amountCents: 220_000, currency: 'USD', status: 'matched', matchedTransactionId: 'cx-inv-1-paid', matchedPaymentId: 'cx-inv-1-paid-record' },
+    { id: 'cx-bl-2', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, accountId: 'cx-bank', date: `${lastYear}-07-01`, description: 'Deposit Dune Client', amountCents: 90_000, currency: 'USD', status: 'matched', matchedTransactionId: 'cx-inv-2-paid', matchedPaymentId: 'cx-inv-2-paid-record' },
+    { id: 'cx-bl-3', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, accountId: 'cx-bank', date: `${lastYear}-03-15`, description: 'Payment Cedar Supplier', amountCents: -90_000, currency: 'USD', status: 'matched', matchedTransactionId: 'cx-bill-1-paid', matchedPaymentId: 'cx-bill-1-paid-record' },
+    { id: 'cx-bl-4', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, accountId: 'cx-bank', date: `${lastYear}-06-15`, description: 'Payment Dune Supplier', amountCents: -50_000, currency: 'USD', status: 'matched', matchedTransactionId: 'cx-bill-2-paid', matchedPaymentId: 'cx-bill-2-paid-record' },
+    { id: 'cx-bl-5', uid: UID, workspaceId: SAMPLE_WORKSPACE_ID, accountId: 'cx-bank', date: creditNoteDate, description: 'Refund Elm Client credit note', amountCents: -30_000, currency: 'USD', status: 'matched', matchedTransactionId: 'cx-cn-1-post' },
+  ];
   return {
     name: 'Complex sample business', currency: 'USD',
     dimensions: [
@@ -229,6 +248,8 @@ function complexBook(today: string): GuestSampleBookData {
       dimensionNodes: dimensionNodes as unknown as Array<Record<string, unknown>>,
       customers: customers as unknown as Array<Record<string, unknown>>, vendors: vendors as unknown as Array<Record<string, unknown>>,
       invoices: invoices as unknown as Array<Record<string, unknown>>, bills: bills as unknown as Array<Record<string, unknown>>,
+      creditNotes: creditNotes as unknown as Array<Record<string, unknown>>,
+      bankLines: bankLines as unknown as Array<Record<string, unknown>>,
       paymentAllocations: [], projects: [],
       payments: paymentRecords(transactions, [
         ['cx-inv-1-paid', invoices[0]!], ['cx-inv-2-paid', invoices[1]!], ['cx-bill-1-paid', bills[0]!], ['cx-bill-2-paid', bills[1]!],
