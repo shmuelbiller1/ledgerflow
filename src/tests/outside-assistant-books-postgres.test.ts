@@ -247,7 +247,8 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
       account('4000', 'Repair Income', 'revenue')], 'chain-accounts', chain);
     assert.equal(accounts.status, 201, accounts.text);
     const checking = (await stepsOf(db.pool, accounts.json.sandboxId))[0].preview.entityId;
-    const invoice = { id: `${id}_inv`, customerId: `${id}_c`, customerName: 'Bluebird Cycling Club', number: 'INV-1001', date: '2026-03-02', dueDate: '2026-04-01', status: 'sent', currency: 'USD', amountCents: 48050 };
+    const invoice = { id: `${id}_inv`, customerId: `${id}_c`, customerName: 'Bluebird Cycling Club', number: 'INV-1001', date: '2026-03-02', dueDate: '2026-04-01', status: 'sent', currency: 'USD', amountCents: 48050,
+      items: [{ description: 'Bicycle repair', quantity: 1, rateCents: 48050, amountCents: 48050 }] };
     const sale = await prepare([{ action: 'customer.create', input: { customer: { id: `${id}_c`, name: 'Bluebird Cycling Club' } } }, { action: 'invoice.create', input: { invoice } }], 'chain-sale', chain);
     assert.equal(sale.status, 201, sale.text);
     const paid = await prepare([{ action: 'payment.receive', input: { amountCents: 20000, paymentDate: '2026-03-05', cashAccountId: checking, customerId: `${id}_c`, allocations: [{ documentId: `${id}_inv`, documentType: 'invoice', amountCents: 20000 }] } }], 'chain-paid', chain);
@@ -283,7 +284,8 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     review = await reviewSandbox(asPerson, scope, { kind: 'review' }, db);
     await accept(deferred.json.steps.filter(step => state(step.stepId) === 'pending').map(step => step.stepId));
     const { rows: [income] } = await db.pool.query(`select id from public."chartAccounts" where workspace_id = $1 and data->>'code' = '4000'`, [id]);
-    const plan = { ...invoice, id: `${id}_plan`, number: 'INV-1002', amountCents: 90000 };
+    const plan = { ...invoice, id: `${id}_plan`, number: 'INV-1002', amountCents: 90000,
+      items: [{ description: 'Bicycle repair', quantity: 1, rateCents: 90000, amountCents: 90000 }] };
     const settle = (amountCents: number, paymentDate: string) => ({ action: 'payment.receive', input: { amountCents, paymentDate, cashAccountId: checking, customerId: `${id}_c`, allocations: [{ documentId: plan.id, documentType: 'invoice', amountCents }] } });
     const whole = await prepare([{ action: 'invoice.create', input: { invoice: plan } },
       { action: 'invoice.spread', input: { invoiceId: plan.id, revenueAccountId: income.id, amountCents: 90000, months: 3, startMonth: '2026-03' } },

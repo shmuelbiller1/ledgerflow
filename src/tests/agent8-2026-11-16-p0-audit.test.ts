@@ -305,6 +305,7 @@ describe('Agent #8 (2026-11-16) — Live PostgreSQL P0/P1 Security & Accounting 
           number: 'INV-A8-1', customerId: 'c1', customerName: 'Acme', date: '2026-06-10',
           status: 'paid', currency: 'USD', exchangeRate: 1, amountCents: 50_000,
           amountPaidCents: 50_000, settledByRecordsCents: 50_000,
+          items: [{ description: 'Work', quantity: 1, rateCents: 50_000, amountCents: 50_000 }],
         },
       }),
       (e: unknown) => e instanceof BulkRefusal && e.status === 409,
@@ -354,7 +355,8 @@ describe('Agent #8 (2026-11-16) — Live PostgreSQL P0/P1 Security & Accounting 
     const inv3 = id('inv_locked');
     const prep3 = await prepareDocumentPost(db, user, {
       collection: 'invoices', docId: inv3, workspaceId: ws, action: 'create',
-      data: { number: 'INV-A8-3', customerId: 'c1', customerName: 'Acme', date: '2026-05-10', status: 'sent', currency: 'USD', exchangeRate: 1, amountCents: 20_000 },
+      data: { number: 'INV-A8-3', customerId: 'c1', customerName: 'Acme', date: '2026-05-10', status: 'sent', currency: 'USD', exchangeRate: 1, amountCents: 20_000,
+        items: [{ description: 'Work', quantity: 1, rateCents: 20_000, amountCents: 20_000 }] },
     });
     await commitPreparedDocumentPost(db, user, prep3);
     // Also create a draft in May (should STILL be movable to June!)
@@ -558,7 +560,8 @@ describe('Agent #8 (2026-11-16) — Live PostgreSQL P0/P1 Security & Accounting 
     const user = { uid: owner, email: 'owner@test.local' };
     const prep = await prepareDocumentPost(db, user, {
       collection: 'invoices', docId: invId, workspaceId: ws, action: 'create',
-      data: { number: 'INV-BD-1', customerId: 'c1', customerName: 'Acme', date: '2026-06-01', status: 'sent', currency: 'USD', exchangeRate: 1, amountCents: 12_000 },
+      data: { number: 'INV-BD-1', customerId: 'c1', customerName: 'Acme', date: '2026-06-01', status: 'sent', currency: 'USD', exchangeRate: 1, amountCents: 12_000,
+        items: [{ description: 'Work', quantity: 1, rateCents: 12_000, amountCents: 12_000 }] },
     });
     await commitPreparedDocumentPost(db, user, prep);
 

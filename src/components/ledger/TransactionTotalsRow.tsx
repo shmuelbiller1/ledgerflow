@@ -13,9 +13,9 @@ export function TransactionTotalsRow({ inflowCents, outflowCents, count, incompl
   const bookCurrency = useBookCurrency();
   return <section aria-label={t('transactionTotalsRow.filteredTransactionTotals')} className={`sticky bottom-0 z-10 border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2 ${incomplete ? "" : "md:hidden"}`}>
     {totalsView && onTotalsViewChange && (
-      <div role="group" aria-label={journalText('journal.totalsView', 'In/Out totals view')} className="mb-2 inline-flex items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5 text-xs">
-        <button type="button" aria-pressed={totalsView === 'effective'} onClick={() => onTotalsViewChange('effective')} className={`min-h-11 rounded-md px-2 font-semibold ${totalsView === 'effective' ? 'bg-[var(--brass-soft)] text-[var(--brass-text)]' : 'text-[var(--muted)]'}`}>{journalText('journal.totalsEffective', 'Effective activity')}</button>
-        <button type="button" aria-pressed={totalsView === 'all'} onClick={() => onTotalsViewChange('all')} className={`min-h-11 rounded-md px-2 font-semibold ${totalsView === 'all' ? 'bg-[var(--brass-soft)] text-[var(--brass-text)]' : 'text-[var(--muted)]'}`}>{journalText('journal.totalsAll', 'All activity')}</button>
+      <div role="radiogroup" aria-label={journalText('journal.totalsView', 'In/Out totals view')} className="mb-2 inline-flex items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5 text-xs">
+        <button type="button" role="radio" aria-checked={totalsView === 'effective'} onClick={() => onTotalsViewChange('effective')} className={`option-state min-h-11 rounded-md px-2 font-semibold ${totalsView === 'effective' ? 'bg-[var(--brass-soft)] text-[var(--brass-text)]' : 'text-[var(--muted)]'}`}>{journalText('journal.totalsEffective', 'Effective activity')}</button>
+        <button type="button" role="radio" aria-checked={totalsView === 'all'} onClick={() => onTotalsViewChange('all')} className={`option-state min-h-11 rounded-md px-2 font-semibold ${totalsView === 'all' ? 'bg-[var(--brass-soft)] text-[var(--brass-text)]' : 'text-[var(--muted)]'}`}>{journalText('journal.totalsAll', 'All activity')}</button>
       </div>
     )}
     <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm tabular-nums">

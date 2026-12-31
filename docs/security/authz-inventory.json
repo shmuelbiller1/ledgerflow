@@ -10885,7 +10885,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "signInWithEmailAndPassword",
-      "fingerprint": "af3d38a8e77b816e680d1650e78dba559532b52344bbf980aa730284c2da8f1c",
+      "fingerprint": "85c9cd46eea6b1c1a7dd45a6ec54c0ac9ef3798114858ae72aba8f2c8c3317df",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10895,7 +10895,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "signInWithMicrosoft",
-      "fingerprint": "6a445971d653f0e804b3a1eff998c49c338897020bfc37a0fd671bb64dd2f2a5",
+      "fingerprint": "b08f25234e0a9a8b9f45337293f5c8ab09b7e8ca649267e3f91795f47eb4e9cf",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10905,7 +10905,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "signInWithPasskey",
-      "fingerprint": "19bcd0bc46e41849ec77aaf47bce4b1ae2d4d37bb6bd78019debad2ebe628ab8",
+      "fingerprint": "72bd6d35d976be9e1dad2fe511a5b618151efdbe53320d9a34249d54600fdf69",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10915,7 +10915,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "signInWithPopup",
-      "fingerprint": "e130b081f917d5e531cdac072207633a5471e2b3cb3759ad065ab0beae724692",
+      "fingerprint": "05706b0c7c1fee62bacba1c25547aa5f9d6e8d492d27ffdfcfa45d7084328301",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -14165,7 +14165,7 @@
       "kind": "command",
       "operation": "customer.balance",
       "source": "src/server/commands/contactBalances.ts",
-      "fingerprint": "c98dada92b085ba5f56c7e6501669e8617ebfef9d4c344cf210c768403a951cd",
+      "fingerprint": "07e6144b82c0c20c0c41ad6e4ca14819f170bfefcccd7245a0663371f8c473ae",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14192,7 +14192,7 @@
       "kind": "command",
       "operation": "vendor.balance",
       "source": "src/server/commands/contactBalances.ts",
-      "fingerprint": "c98dada92b085ba5f56c7e6501669e8617ebfef9d4c344cf210c768403a951cd",
+      "fingerprint": "07e6144b82c0c20c0c41ad6e4ca14819f170bfefcccd7245a0663371f8c473ae",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16500,7 +16500,7 @@
       "kind": "command",
       "operation": "payment.apply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "006e3504668cae972c9e379ccbc03c4dc010d71977c06ebab468a65e96bffb0d",
+      "fingerprint": "dae1d659eae3c46403c95c47c6e69cc68913303f0bca8687f9b2efc206f01888",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16527,7 +16527,7 @@
       "kind": "command",
       "operation": "payment.creditapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "006e3504668cae972c9e379ccbc03c4dc010d71977c06ebab468a65e96bffb0d",
+      "fingerprint": "dae1d659eae3c46403c95c47c6e69cc68913303f0bca8687f9b2efc206f01888",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16554,7 +16554,7 @@
       "kind": "command",
       "operation": "payment.creditrefund",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "006e3504668cae972c9e379ccbc03c4dc010d71977c06ebab468a65e96bffb0d",
+      "fingerprint": "dae1d659eae3c46403c95c47c6e69cc68913303f0bca8687f9b2efc206f01888",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16581,7 +16581,7 @@
       "kind": "command",
       "operation": "payment.creditsautoapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "006e3504668cae972c9e379ccbc03c4dc010d71977c06ebab468a65e96bffb0d",
+      "fingerprint": "dae1d659eae3c46403c95c47c6e69cc68913303f0bca8687f9b2efc206f01888",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16608,7 +16608,7 @@
       "kind": "command",
       "operation": "payment.deposit",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "006e3504668cae972c9e379ccbc03c4dc010d71977c06ebab468a65e96bffb0d",
+      "fingerprint": "dae1d659eae3c46403c95c47c6e69cc68913303f0bca8687f9b2efc206f01888",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16635,7 +16635,7 @@
       "kind": "command",
       "operation": "payment.receive",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "006e3504668cae972c9e379ccbc03c4dc010d71977c06ebab468a65e96bffb0d",
+      "fingerprint": "dae1d659eae3c46403c95c47c6e69cc68913303f0bca8687f9b2efc206f01888",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16662,7 +16662,7 @@
       "kind": "command",
       "operation": "payment.void",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "006e3504668cae972c9e379ccbc03c4dc010d71977c06ebab468a65e96bffb0d",
+      "fingerprint": "dae1d659eae3c46403c95c47c6e69cc68913303f0bca8687f9b2efc206f01888",
       "policy": "command-workspace",
       "details": {
         "roles": [

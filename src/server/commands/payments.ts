@@ -171,7 +171,8 @@ export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput
       throw Object.assign(new Error(message), { status: paymentRefusalStatus(message) });
     }
     // The stored contact balance must agree with the invoices the payment just settled, as it does after an invoice save.
-    ctx.afterCommit(async () => {
+    // A sandbox draft cannot queue callbacks: the accepted replay refreshes the live balance after its commit.
+    if (!ctx.db.sandboxId) ctx.afterCommit(async () => {
       await refreshPaymentContactBalances(ctx.db, ctx.workspaceId, result.payment as unknown as Record<string, unknown>);
     });
     return result;
@@ -473,7 +474,7 @@ export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<Ret
     const payment = (await tx.get(ctx.db.collection('payments').doc(input.paymentId))).data();
     const result = await voidPayment(ctx.db, { ...rest, returned: returnedByBank, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
     // Reopened documents change what the contact still owes; refresh the stored total after the void commits.
-    ctx.afterCommit(async () => {
+    if (!ctx.db.sandboxId) ctx.afterCommit(async () => {
       await refreshPaymentContactBalances(ctx.db, ctx.workspaceId, payment);
     });
     return result;

@@ -15,7 +15,7 @@ import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateM
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { calculateDueDate, isFixedTerm, termsForCustomer } from '../../lib/paymentTerms';
 import { isArchivedParty } from '../../lib/contacts';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { isIncomeAccount, isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { X } from 'lucide-react';
@@ -275,12 +275,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError(`inv-item-qty-${negativeQuantityLine}`, t('invoiceModal.negativeQuantityUseCredit'));
       return;
     }
-    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
-    const meaningfulLine = items.some(item => Boolean(item.description.trim() || item.itemId || Number(item.rateCents) !== 0 || Number(item.amountCents) !== 0));
-    if (postingStatus && !meaningfulLine) {
-      showFieldError('inv-item-desc-0', t('invoiceModal.addLineBeforePosting'));
-      return;
-    }
     // APW-04: payment, credit, write-off and reversal records own the paid/partially paid status. An edit keeps it
     // as it was saved so a correction to a part-paid invoice is not refused as a status change.
     const paymentManaged = Boolean(initialInvoice && ['paid', 'partially_paid'].includes(String(initialInvoice.status)));
@@ -291,6 +285,12 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     }
     if ((invoice.depositCents || 0) > totals.amountCents) {
       showFieldError('inv-deposit', t('invoiceModal.depositCantBeMoreThan'));
+      return;
+    }
+    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
+    const meaningfulLine = items.some(item => Boolean(item.description.trim() || item.itemId || Number(item.rateCents) !== 0 || Number(item.amountCents) !== 0));
+    if (postingStatus && !meaningfulLine) {
+      showFieldError('inv-item-desc-0', t('invoiceModal.addLineBeforePosting'));
       return;
     }
     if (receipt && !paidIntoId) {
