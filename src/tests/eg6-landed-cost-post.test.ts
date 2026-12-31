@@ -76,7 +76,7 @@ describe('EG-6: posting landed cost', { skip: !url && 'LF_TEST_DATABASE_URL not 
   });
   const postBill = async (id: string, date: string, splits: Array<Record<string, unknown>>) => {
     const data = {
-      id, workspaceId: ws, uid: OWNER, number: id.slice(-6), vendorId: 'v', vendorName: 'Supplier', date, dueDate: date, status: 'pending' as const, currency: 'USD',
+      id, workspaceId: ws, uid: OWNER, number: id, vendorId: 'v', vendorName: 'Supplier', date, dueDate: date, status: 'pending' as const, currency: 'USD',
       amountCents: splits.reduce((s, x) => s + Number(x.amountCents), 0), splits,
     };
     await db.collection('bills').doc(id).set(data);
@@ -89,7 +89,7 @@ describe('EG-6: posting landed cost', { skip: !url && 'LF_TEST_DATABASE_URL not 
   const freight = (id: string) => postBill(id, '2026-10-02', [{ amountCents: 20_000, accountId: acct['5100'].id, description: 'Freight' }]);
   const sell = async (id: string, itemId: string, quantity: number, date = '2026-10-03') => {
     const data = {
-      id, workspaceId: ws, uid: OWNER, number: id.slice(-4), customerId: 'acme', customerName: 'Acme', date, dueDate: date, status: 'sent' as const,
+      id, workspaceId: ws, uid: OWNER, number: id, customerId: 'acme', customerName: 'Acme', date, dueDate: date, status: 'sent' as const,
       amountCents: quantity * 30_000, amountPaidCents: 0, currency: 'USD', taxVersion: 2, taxAmountCents: 0,
       items: [{ id: 'l1', itemId, description: 'Stock', quantity, rateCents: 30_000, amountCents: quantity * 30_000, accountId: acct['4000'].id }],
     };

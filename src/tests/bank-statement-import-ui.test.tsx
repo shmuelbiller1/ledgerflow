@@ -11,7 +11,8 @@ import Banking from '../components/banking/Banking';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { useAuthStore } from '../stores/useAuthStore';
-import { makeTransaction } from './fixtures';
+import { makeChartAccount, makeTransaction } from './fixtures';
+import type { BankStatementLine } from '../types';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetch } from './helpers/dom';
 import { getSupabase } from '../lib/db/client';
@@ -95,6 +96,54 @@ test('QIF requires date order, offers retry, reviews signed amounts and imports 
   // B-5 (AI #5, batch 6): the QIF reader now reports where each record starts; the selected one begins at D06/10'26.
   assert.equal((saved[0] as { importRow?: number }).importRow, 8, 'the second QIF record starts on physical line 8');
   assert.equal(aiCalls, 0);
+});
+
+test('AI #3: bank import preview marks a likely duplicate by reference, date, amount and account, and lets the owner exclude it', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const account = makeChartAccount({ id: 'bank-1', name: 'Checking', category: 'Cash', currency: 'USD', workspaceId: 'component-workspace' });
+  const existing = {
+    id: 'existing-line', uid: 'test-user', workspaceId: 'component-workspace', accountId: 'bank-1',
+    date: '2026-10-05', description: 'Earlier wording', amountCents: 25050, reference: 'CUSTOMERREF1', status: 'pending',
+  } as BankStatementLine;
+  // Same reference, date and amount but in a different account: it must not mark the line in this account.
+  const otherAccount = {
+    ...existing, id: 'other-account-line', accountId: 'bank-2', description: 'Other account', amountCents: -5000, reference: '1042',
+  } as BankStatementLine;
+  useLedgerStore.setState({ accounts: [account], transactions: [], bankLines: [existing, otherAccount] });
+  const saved: Array<{ reference?: string; bankAccountId?: string; description: string }> = [];
+  render(<StatementImporter isOpen onClose={() => {}} onImport={rows => { saved.push(...(rows as typeof saved)); }}
+    existingTransactions={[]} existingBankLines={[existing, otherAccount]} businessContext="" accounts={[account]} patternCache={{}} />);
+
+  await upload('checking.bai2', fixture('checking.bai2'));
+  assert.ok(await screen.findByText('Duplicate Detected'));
+  assert.equal(screen.getAllByText('Duplicate Detected').length, 1, 'only the matching line in this account is marked');
+  assert.ok(screen.getByRole('button', { name: 'Import 1 Entries' }), 'the likely duplicate is excluded by default');
+
+  // The owner can exclude the remaining line too, leaving nothing selected.
+  const secondRow = screen.getAllByRole('button', { name: /^Select .+ on / })[1];
+  fireEvent.click(secondRow);
+  assert.ok(screen.getByRole('button', { name: 'Import 0 Entries' }));
+
+  // The owner can also choose the likely duplicate if it is really new; its reference travels with the import.
+  const duplicateRow = screen.getAllByRole('button', { name: /^Select .+ on / })[0];
+  fireEvent.click(duplicateRow);
+  assert.ok(screen.getByRole('button', { name: 'Import 1 Entries' }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import 1 Entries' })); });
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].reference, 'CUSTOMERREF1');
+  assert.equal(saved[0].bankAccountId, 'bank-1');
+});
+
+test('AI #3: two identical lines in one file mark the second as a likely duplicate, not the first', async () => {
+  setComponentWorkspace('owner', 'USD');
+  useLedgerStore.setState({ accounts: [], transactions: [], bankLines: [] });
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}} existingTransactions={[]} existingBankLines={[]} businessContext="" accounts={[]} patternCache={{}} />);
+  const csv = 'Date,Description,Reference,Amount\n2026-10-10,Coffee,REF-9,-4.50\n2026-10-10,Coffee,REF-9,-4.50\n2026-10-10,Coffee,REF-10,-4.50\n';
+  await upload('duplicates.csv', csv);
+  const review = await screen.findByRole('button', { name: 'Review and continue' });
+  await act(async () => { fireEvent.click(review); });
+  assert.equal(await screen.findAllByText('Duplicate Detected').then(rows => rows.length), 1);
+  assert.ok(screen.getByRole('button', { name: 'Import 2 Entries' }), 'the first and the different-reference line stay selected');
 });
 
 test('BAI2 review preserves existing duplicate fingerprints and keeps duplicates unselected', async () => {

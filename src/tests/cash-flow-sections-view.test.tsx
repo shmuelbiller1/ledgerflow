@@ -25,22 +25,35 @@ const chart = [
   makeChartAccount({ id: 'sales', code: '4000', name: 'Sales', type: 'income', category: 'Revenue' }),
 ];
 
+
+function setupCompanyWorkspace(nodes: DimensionNode[]) {
+  stubFetch(404);
+  const workspace = setComponentWorkspace('owner', 'USD');
+  useAuthStore.setState({ workspaces: [{ ...workspace, dimensions: [{ id: 'world', name: 'Company', isWorld: true }] }] as never });
+  return nodes;
+}
+
+function buyEquipment(id = 'f26-buy') {
+  return makeTransaction({
+    id, date: '2026-03-02', description: 'Buy equipment', status: 'completed', posted: true,
+    lines: [
+      { accountId: 'equipment', amountCents: 10_000, dimensions: { world: 'A' } },
+      { accountId: 'bankA', amountCents: -10_000, dimensions: { world: 'A' } },
+    ],
+  } as never);
+}
+
+function seedCashFlow(nodes: DimensionNode[], ledger: unknown[]) {
+  useLedgerStore.setState({ accounts: chart, transactions: ledger as never, truncatedCollections: {}, isDataTruncated: false, dimensionNodes: nodes });
+}
+
 describe('F-26 cash flow screen sections and company filter', () => {
   afterEach(() => { cleanup(); });
 
   test('investing/financing lines carry signs and records, no-activity text shows for empty sections, and the company filter defaults to all', async () => {
-    stubFetch(404);
-    const workspace = setComponentWorkspace('owner', 'USD');
-    useAuthStore.setState({ workspaces: [{ ...workspace, dimensions: [{ id: 'world', name: 'Company', isWorld: true }] }] as never });
-    const nodes = ['A', 'B'].map(id => ({ id, dimensionId: 'world', description: `${id} company` })) as DimensionNode[];
-    const ledger = [
-      makeTransaction({
-        id: 'f26-buy-equipment', date: '2026-03-02', description: 'Buy equipment', status: 'completed', posted: true,
-        lines: [
-          { accountId: 'equipment', amountCents: 10_000, dimensions: { world: 'A' } },
-          { accountId: 'bankA', amountCents: -10_000, dimensions: { world: 'A' } },
-        ],
-      } as never),
+    const nodes = setupCompanyWorkspace(['A', 'B'].map(id => ({ id, dimensionId: 'world', description: `${id} company` })) as DimensionNode[]);
+    seedCashFlow(nodes, [
+      buyEquipment('f26-buy-equipment'),
       makeTransaction({
         id: 'f26-owner-capital', date: '2026-03-03', description: 'Owner contribution', status: 'completed', posted: true,
         lines: [
@@ -48,8 +61,7 @@ describe('F-26 cash flow screen sections and company filter', () => {
           { accountId: 'capital', amountCents: -5_000, dimensions: { world: 'A' } },
         ],
       } as never),
-    ];
-    useLedgerStore.setState({ accounts: chart, transactions: ledger, truncatedCollections: {}, isDataTruncated: false, dimensionNodes: nodes });
+    ]);
     const view = render(<CashFlowView startDate="2026-03-01" endDate="2026-03-31" />);
 
     // Default is all companies; both companies are offered.
@@ -96,20 +108,14 @@ describe('F-26 cash flow screen sections and company filter', () => {
   });
 
   test('the company filter is not offered when the workspace has one company', () => {
-    stubFetch(404);
-    const workspace = setComponentWorkspace('owner', 'USD');
-    useAuthStore.setState({ workspaces: [{ ...workspace, dimensions: [{ id: 'world', name: 'Company', isWorld: true }] }] as never });
-    const nodes = [{ id: 'A', dimensionId: 'world', description: 'A company' }] as DimensionNode[];
-    useLedgerStore.setState({ accounts: chart, transactions: [], truncatedCollections: {}, isDataTruncated: false, dimensionNodes: nodes });
+    const nodes = setupCompanyWorkspace([{ id: 'A', dimensionId: 'world', description: 'A company' }] as DimensionNode[]);
+    seedCashFlow(nodes, []);
     const view = render(<CashFlowView startDate="2026-03-01" endDate="2026-03-31" />);
     assert.equal(view.queryByLabelText('Company'), null);
   });
 
   test('the same company in the selector and the label filter makes one clause, not a refusal', async () => {
-    stubFetch(404);
-    const workspace = setComponentWorkspace('owner', 'USD');
-    useAuthStore.setState({ workspaces: [{ ...workspace, dimensions: [{ id: 'world', name: 'Company', isWorld: true }] }] as never });
-    const nodes = ['A', 'B'].map(id => ({ id, dimensionId: 'world', description: id === 'A' ? 'A company' : 'B company' })) as DimensionNode[];
+    const nodes = setupCompanyWorkspace(['A', 'B'].map(id => ({ id, dimensionId: 'world', description: id === 'A' ? 'A company' : 'B company' })) as DimensionNode[]);
     const ledger = [
       makeTransaction({
         id: 'f26-a-capital', date: '2026-03-03', description: 'Owner contribution', status: 'completed', posted: true,
@@ -126,7 +132,7 @@ describe('F-26 cash flow screen sections and company filter', () => {
         ],
       } as never),
     ];
-    useLedgerStore.setState({ accounts: chart, transactions: ledger, truncatedCollections: {}, isDataTruncated: false, dimensionNodes: nodes });
+    seedCashFlow(nodes, ledger);
     const view = render(<CashFlowView startDate="2026-03-01" endDate="2026-03-31" />);
     fireEvent.change(view.getByLabelText('Company'), { target: { value: 'A' } });
     fireEvent.change(view.getByLabelText('Label kind'), { target: { value: 'world' } });
@@ -137,20 +143,8 @@ describe('F-26 cash flow screen sections and company filter', () => {
   });
 
   test('category amounts and detail rows use the report money formatter', async () => {
-    stubFetch(404);
-    const workspace = setComponentWorkspace('owner', 'USD');
-    useAuthStore.setState({ workspaces: [{ ...workspace, dimensions: [{ id: 'world', name: 'Company', isWorld: true }] }] as never });
-    const nodes = [{ id: 'A', dimensionId: 'world', description: 'A company' }] as DimensionNode[];
-    const ledger = [
-      makeTransaction({
-        id: 'f26-money', date: '2026-03-02', description: 'Buy equipment', status: 'completed', posted: true,
-        lines: [
-          { accountId: 'equipment', amountCents: 10_000, dimensions: { world: 'A' } },
-          { accountId: 'bankA', amountCents: -10_000, dimensions: { world: 'A' } },
-        ],
-      } as never),
-    ];
-    useLedgerStore.setState({ accounts: chart, transactions: ledger, truncatedCollections: {}, isDataTruncated: false, dimensionNodes: nodes });
+    const nodes = setupCompanyWorkspace([{ id: 'A', dimensionId: 'world', description: 'A company' }] as DimensionNode[]);
+    seedCashFlow(nodes, [buyEquipment('f26-money')]);
     const format = (cents: number | null | undefined) => `R${((Number(cents) || 0) / 100).toFixed(2)}`;
     const view = render(
       <ReportMoneyContext.Provider value={{ format: format as never, onShown: () => undefined }}>
@@ -165,20 +159,8 @@ describe('F-26 cash flow screen sections and company filter', () => {
   });
 
   test('when the ledger becomes capped the selected company is cleared with its control', async () => {
-    stubFetch(404);
-    const workspace = setComponentWorkspace('owner', 'USD');
-    useAuthStore.setState({ workspaces: [{ ...workspace, dimensions: [{ id: 'world', name: 'Company', isWorld: true }] }] as never });
-    const nodes = ['A', 'B'].map(id => ({ id, dimensionId: 'world', description: `${id} company` })) as DimensionNode[];
-    const ledger = [
-      makeTransaction({
-        id: 'f26-buy', date: '2026-03-02', description: 'Buy equipment', status: 'completed', posted: true,
-        lines: [
-          { accountId: 'equipment', amountCents: 10_000, dimensions: { world: 'A' } },
-          { accountId: 'bankA', amountCents: -10_000, dimensions: { world: 'A' } },
-        ],
-      } as never),
-    ];
-    useLedgerStore.setState({ accounts: chart, transactions: ledger, truncatedCollections: {}, isDataTruncated: false, dimensionNodes: nodes });
+    const nodes = setupCompanyWorkspace(['A', 'B'].map(id => ({ id, dimensionId: 'world', description: `${id} company` })) as DimensionNode[]);
+    seedCashFlow(nodes, [buyEquipment()]);
     const view = render(<CashFlowView startDate="2026-03-01" endDate="2026-03-31" />);
     fireEvent.change(view.getByLabelText('Company'), { target: { value: 'B' } });
     await waitFor(() => assert.ok(view.getByTestId('cf-section-empty-investing')));

@@ -14,6 +14,8 @@ export interface ParsedTx {
   date: string;
   description: string;
   amountCents: number;
+  /** Bank reference (bank reference, check number, FITID). */
+  reference?: string;
   importIdentity?: string;
   bankAccountId?: string;
   /** Filename supplied by the browser, not a verified server fact. */
