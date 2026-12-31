@@ -127,8 +127,6 @@ type PreparedDocumentCommand = {
   plan: PreparedDocumentPost;
   /** a new invoice only: its lines that are not at this customer's price */
   prices?: PriceDifference[];
-  /** TB-14: the number this document repeats from another live one (a warning, not a refusal) */
-  numberRepeated?: { documentId: string; number: string };
 };
 
 type DocumentCommandResult = {
@@ -143,8 +141,7 @@ type DocumentCommandResult = {
   totalDifference?: TotalDifference;
   priceDifferences?: PriceDifference[];
   cogsPendingReason?: string;
-  /** TB-14: the number this document repeats from another live one (a warning, not a refusal) */
-  numberRepeated?: { documentId: string; number: string };
+  warnings?: string[];
   approvalNotice?: {
     invoiceId: string;
     event: 'requested' | 'approved' | 'rejected';
@@ -306,7 +303,8 @@ function previewLines(prepared: PreparedDocumentCommand, workspace: { currency?:
     `${String(prepared.document.status || 'document')} — ${formatMoney(Number(prepared.document.amountCents) || 0, documentCurrency(prepared.document, workspace))}`,
     `${prepared.plan.transactions.length} ledger posting${prepared.plan.transactions.length === 1 ? '' : 's'} prepared`,
     `${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
-    ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices, numberRepeated: prepared.numberRepeated }, documentCurrency(prepared.document, workspace)),
+    ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices }, documentCurrency(prepared.document, workspace)),
+    ...(prepared.plan.duplicateWarning ? [prepared.plan.duplicateWarning] : []),
   ];
 }
 
@@ -373,14 +371,12 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     documentNumber: String(prepared.document.number || prepared.documentId),
     body: result.body,
     transactions: result.transactions,
-    // a repeated number is a warning about the document, not about money: the reviewer's preview renders the amount
-    // lines only when a currency comes with them, so the currency goes out for that warning too (codex review)
-    ...(off || prepared.prices?.length || prepared.numberRepeated ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
+    ...(off || prepared.prices?.length ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
     ...(off ? { totalDifference: off } : {}),
     ...(prepared.prices?.length ? { priceDifferences: prepared.prices } : {}),
+    ...(result.warnings?.length ? { warnings: result.warnings } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
-    ...(prepared.numberRepeated ? { numberRepeated: prepared.numberRepeated } : {}),
   };
 }
 
@@ -508,16 +504,16 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       inputRecord.opened as Record<string, unknown> | undefined,
     );
     if (collection === 'creditNotes' && !(data.status === 'void' || data.status === 'draft')) await checkCreditNoteSource(ctx, prepared.document);
-    if (collection !== 'invoices') return prepared;
-    // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
-    // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).
-    const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'currency', 'customerId', 'lines', 'items', 'revenueAccountId'].includes(key)));
-    if (touched.size) {
-      const merged = { ...(prepared.document as Record<string, unknown>), ...data };
-      await refuseBadInvoice(ctx, merged, touched);
+    if (collection === 'invoices') {
+      // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
+      // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).
+      const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'currency', 'customerId', 'lines', 'items', 'revenueAccountId'].includes(key)));
+      if (touched.size) {
+        const merged = { ...(prepared.document as Record<string, unknown>), ...data };
+        await refuseBadInvoice(ctx, merged, touched);
+      }
     }
-    const numberRepeated = 'number' in data ? await repeatedInvoiceNumber(ctx, { ...(prepared.document as Record<string, unknown>), ...data }, id) : undefined;
-    return numberRepeated ? { ...prepared, numberRepeated } : prepared;
+    return prepared;
   };
   return {
     name: config.name,
