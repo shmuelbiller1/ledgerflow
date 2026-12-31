@@ -308,6 +308,11 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
         </div>
 
         <form ref={formRef} onSubmit={handleSubmit} className="p-6 space-y-4">
+          <div>
+            <Labelled labelClassName={labelClass} label={side === 'customer' ? t('partyModal.customerName') : t('partyModal.vendorName')}>
+              <input name="partyName" type="text" required value={form.name} onChange={e => set({ name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+            </Labelled>
+          </div>
           {!editing && (
             <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
               <label htmlFor="party-source-text" className="block text-xs font-semibold text-[var(--text)]">{t(side === 'customer' ? 'partyModal.pasteCustomerText' : 'partyModal.pasteVendorText')}</label>
@@ -323,11 +328,6 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
               )}
             </div>
           )}
-          <div>
-            <Labelled labelClassName={labelClass} label={side === 'customer' ? t('partyModal.customerName') : t('partyModal.vendorName')}>
-              <input name="partyName" type="text" required value={form.name} onChange={e => set({ name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-            </Labelled>
-          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Labelled labelClassName={labelClass} label={t('partyModal.emailAddress')}>

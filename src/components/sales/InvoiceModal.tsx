@@ -136,6 +136,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const [dueDateEdited, setDueDateEdited] = useState(false);
   // the rate fills itself in for another currency until the person types one (BA-06, I-23)
   const [rateTyped, setRateTyped] = useState(false);
+  // EU-I3: a draft from the free maker was already shown in the maker's own preview before the person
+  // pressed Save; the form does not show the same lines a second time in a review card.
+  const fromFreeMaker = initialInvoice?.metadata?.source === 'free-invoice-maker';
   if (isOpen && initialInvoice && initialInvoice !== filledFrom) {
     // Copy a changed pre-filled invoice once per opening (adjusting state during render).
     setFilledFrom(initialInvoice);
@@ -145,7 +148,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     // terms, as picking the customer in the form does (I-23, CC-11: its own, its group's, its last);
     // terms the caller set, and every existing invoice, are kept as they are.
     // a free-maker draft carries the due date already printed on it: the customer's terms don't move it
-    const fromFreeMaker = initialInvoice.metadata?.source === 'free-invoice-maker';
     const preset = !initialInvoice.id && initialInvoice.customerId && !initialInvoice.paymentTerms && !fromFreeMaker
       ? termsForCustomer(safeCustomers.find(c => c.id === initialInvoice.customerId) as { id: string; paymentTerms?: string; groupId?: string } | undefined,
         pastInvoices, useAuthStore.getState().getCurrentWorkspace()?.customerGroups)
@@ -642,7 +644,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             fieldError={fieldError}
           />
           {/* Step 9: number, date, terms, lines and total in one place; it saves nothing by itself. */}
-          <InvoiceReviewCard
+          {!fromFreeMaker && <InvoiceReviewCard
             invoice={invoice}
             lines={items}
             customerName={invoice.customerName || safeCustomers.find(c => c.id === invoice.customerId)?.name || ''}
@@ -650,7 +652,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             paymentTermDays={paymentTermDays}
             numberTaken={numberTaken}
             money={money}
-          />
+          />}
         </form>
         </div>
         {/* F-8: a save that never reached the server keeps the form and offers Retry */}
