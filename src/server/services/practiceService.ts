@@ -17,13 +17,21 @@ export async function practiceRows(db: Firestore, uid: string, today: string): P
   const ids = [...(await openable(db, uid))];
   if (ids.length === 0) return [];
   const existing = await db.tables();
-  const counts = async (table: string, where: string): Promise<Map<string, number>> => {
+  // Only these fragments may be interpolated into the count query: callers pass a key, never SQL text.
+  const COUNT_WHERE = {
+    pendingBankLines: `data->>'status' = 'pending'`,
+    allRows: 'true',
+    loginRequiredBanks: `data->>'status' = 'login_required'`,
+    openClientQueries: `data->>'status' = 'open'`,
+    draftRows: `data->>'status' = 'draft'`,
+  } as const;
+  const counts = async (table: string, whereKey: keyof typeof COUNT_WHERE): Promise<Map<string, number>> => {
     if (!existing.has(table)) return new Map();
-    const { rows } = await db.pool.query(`select workspace_id as id, count(*)::int as n from ${db.tableSource(table)} where workspace_id = any($1) and ${where} group by 1`, [ids]);
+    const { rows } = await db.pool.query(`select workspace_id as id, count(*)::int as n from ${db.tableSource(table)} where workspace_id = any($1) and ${COUNT_WHERE[whereKey]} group by 1`, [ids]);
     return new Map(rows.map(r => [String(r.id), Number(r.n)]));
   };
-  const bankLines = await counts('bankLines', `data->>'status' = 'pending'`);
-  const totalBankLines = await counts('bankLines', 'true');
+  const bankLines = await counts('bankLines', 'pendingBankLines');
+  const totalBankLines = await counts('bankLines', 'allRows');
   const noTouchBankLines = new Map<string, number>();
   if (existing.has('bankLines') && existing.has('transactions')) {
     const { rows } = await db.pool.query(
@@ -69,9 +77,9 @@ export async function practiceRows(db: Firestore, uid: string, today: string): P
     );
     for (const r of rows) noTouchBankLines.set(String(r.id), Number(r.n));
   }
-  const bankLogins = await counts('banks', `data->>'status' = 'login_required'`);
-  const questions = await counts('clientQueries', `data->>'status' = 'open'`);
-  const drafts = [await counts('transactions', `data->>'status' = 'draft'`), await counts('invoices', `data->>'status' = 'draft'`), await counts('bills', `data->>'status' = 'draft'`)];
+  const bankLogins = await counts('banks', 'loginRequiredBanks');
+  const questions = await counts('clientQueries', 'openClientQueries');
+  const drafts = [await counts('transactions', 'draftRows'), await counts('invoices', 'draftRows'), await counts('bills', 'draftRows')];
   // bills in force with no file attached to them
   const withoutFile = new Map<string, number>();
   if (existing.has('bills') && existing.has('documents')) {

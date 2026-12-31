@@ -1,6 +1,6 @@
 import express from 'express';
 import { assertWorkspaceAccess, getDb } from '../db/firestore';
-import { errorMessage, requestUser } from '../auth/requestUser';
+import { requestUser } from '../auth/requestUser';
 import { computeMultiEntityCloseStatus } from '../../lib/selfBalancingDimensions';
 import { consolidationRoleError, consolidationVerifyCommand } from '../commands/consolidation';
 import { executeCommand } from '../utils/commandExecutor';
@@ -27,7 +27,7 @@ consolidationRouter.post('/eliminate', async (req, res) => {
       if (outcome.code === 'ROLE_REQUIRED') return { status: 403, body: { error: consolidationRoleError } };
       if (outcome.code === 'NOT_A_MEMBER') return { status: 403, body: { error: 'Unauthorized: You are not a member of this workspace.' } };
       if (outcome.code === 'WORKSPACE_NOT_FOUND') return { status: 400, body: { error: 'Workspace not found.' } };
-      if (outcome.status >= 500) return { status: 400, body: { error: errorMessage(outcome.error) } };
+      if (outcome.status >= 500) return { status: 500, body: { error: 'An internal server error occurred.' } };
       return { status: outcome.status, body: { error: outcome.message } };
     },
   });
@@ -60,6 +60,10 @@ consolidationRouter.get('/close-status', async (req, res) => {
     if (/not a member|Forbidden|Unauthorized/i.test(message)) {
       return res.status(403).json({ error: message });
     }
-    return res.status(400).json({ error: message });
+    if (/workspace not found/i.test(message)) {
+      return res.status(400).json({ error: 'Workspace not found.' });
+    }
+    console.error('[Consolidation] close status could not be calculated:', err);
+    return res.status(500).json({ error: 'The close status could not be calculated' });
   }
 });

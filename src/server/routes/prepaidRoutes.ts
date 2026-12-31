@@ -29,8 +29,7 @@ function answer(outcome: CommandExecutionOutcome): { status: number; body: unkno
     return { status: 400, body: { status: 'error', message: 'Invalid request', details: (outcome.error as { issues?: unknown })?.issues } };
   }
   if (outcome.status < 500) return { status: outcome.status, body: { status: 'error', message: outcome.message } };
-  const cause = outcome.error instanceof Error ? outcome.error.message : String(outcome.error ?? outcome.message);
-  return { status: 500, body: { status: 'error', message: 'The spread could not be saved', details: cause } };
+  return { status: 500, body: { status: 'error', message: 'The spread could not be saved' } };
 }
 
 prepaidRouter.post('/:billId/spread', async (req, res) => {

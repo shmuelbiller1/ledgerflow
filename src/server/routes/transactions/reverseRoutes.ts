@@ -3,7 +3,6 @@ import { executeCommand, withLegacyInputIdempotencyHash } from '../../utils/comm
 import { journalReverseCommand } from '../../commands/journalReverse';
 import { journalIntercompanyCommand } from '../../commands/journalIntercompany';
 import { getDb } from '../../db/firestore';
-import { errorMessage } from '../../auth/requestUser';
 
 /** Reversing an entry and intercompany transfers. Part of /api/v1/transactions (F-06), registered in the original order. */
 export function registerReverseRoutes(transactionRouter: express.Router): void {
@@ -27,12 +26,15 @@ export function registerReverseRoutes(transactionRouter: express.Router): void {
         input: { id, ...(requestedWorkspaceId ? { requestedWorkspaceId } : {}), ...(reversalDate ? { reversalDate } : {}), ...(reason ? { reason } : {}), ...(replacement ? { replacement } : {}) },
         formatResponse(outcome) {
           if (outcome.ok) return { status: 200, body: { status: 'ok', ...(outcome.data as Record<string, unknown>) } };
-          const message = outcome.error ? errorMessage(outcome.error) : outcome.message;
+          const message = outcome.message;
           const status = outcome.status === 500 ? 400 : outcome.status;
           return { status, body: { error: message } };
         },
       });
-    } catch (error) { return res.status(400).json({ error: errorMessage(error) }); }
+    } catch (error) {
+      console.error('[TRANSACTION_REVERSE] failed:', error);
+      return res.status(500).json({ error: 'An internal server error occurred.' });
+    }
   });
 
   /**
@@ -49,7 +51,7 @@ export function registerReverseRoutes(transactionRouter: express.Router): void {
       definition: withLegacyInputIdempotencyHash(journalIntercompanyCommand), workspaceId: sourceWorkspaceId,
       input: { sourceWorkspaceId, targetWorkspaceId, amountCents, ...(description ? { description } : {}), ...(date ? { date } : {}), ...(sourceAccountId ? { sourceAccountId } : {}), ...(targetAccountId ? { targetAccountId } : {}), ...(targetAmountCents !== undefined ? { targetAmountCents } : {}) },
       formatResponse(outcome) {
-        if (!outcome.ok) return { status: outcome.status, body: { error: outcome.error ? errorMessage(outcome.error) : outcome.message } };
+        if (!outcome.ok) return { status: outcome.status, body: { error: outcome.message } };
         const result = outcome.data as { sourceTxId: string; targetTxId: string; sharedIdentityHash: string };
         return { status: 200, body: { status: 'ok', message: 'Intercompany reciprocal entries posted successfully', sourceTxId: result.sourceTxId, targetTxId: result.targetTxId, sharedIdentityHash: result.sharedIdentityHash } };
       },

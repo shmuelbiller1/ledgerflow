@@ -8,7 +8,6 @@
  */
 import { commandRunner } from '../utils/commandRunner';
 import express from 'express';
-import { errorMessage } from '../auth/requestUser';
 import { passMember } from '../auth/memberGate';
 import { getDb } from '../db/firestore';
 import { DELIVERY_ID } from '../../lib/deliveries';
@@ -46,7 +45,7 @@ import type { Estimate, Transaction as LedgerTransaction } from '../../types';
  */
 function stockCommandResponse(outcome: CommandExecutionOutcome): { status: number; body: unknown } {
   if (outcome.ok) return { status: 200, body: outcome.data };
-  if (outcome.status >= 500) return { status: outcome.status, body: { error: errorMessage(outcome.error ?? outcome.message) } };
+  if (outcome.status >= 500) return { status: outcome.status, body: { error: outcome.message } };
   const status = outcome.code === 'PERIOD_LOCKED' ? 409 : outcome.status;
   return { status, body: { error: outcome.message } };
 }
@@ -163,7 +162,8 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
       res.setHeader('Content-Disposition', `inline; filename="delivery_note_${layout.order.replace(/[^\w.-]+/g, '_')}_${layout.date}.pdf"`);
       res.send(pdf);
     } catch (e) {
-      res.status(500).json({ error: errorMessage(e) });
+      console.error('[Delivery note] PDF could not be built:', e);
+      res.status(500).json({ error: 'The delivery note could not be built' });
     }
   });
 
