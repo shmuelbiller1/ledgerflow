@@ -154,7 +154,8 @@ describe('SBX-1 assistant token, read tools and routes (PostgreSQL)', { skip: !u
     const steps = () => (customer.json.steps as Array<{ id: string; state: string; preview: { allocatedIds: Record<string, string>; effects: unknown[] } }>);
     const customerId = steps()[0].preview.allocatedIds['customers:0'];
     const invoice = await f.assistant('POST', '/steps', { command: 'invoice.create', input: { invoice: { customerId, customerName: 'Acme Design', date,
-      dueDate: '2026-11-01', status: 'sent', currency: 'USD', exchangeRate: 1, number: 'TEST-1', amountCents: 12_500 } } });
+      dueDate: '2026-11-01', status: 'sent', currency: 'USD', exchangeRate: 1, number: 'TEST-1', amountCents: 12_500,
+      items: [{ description: 'Design work', quantity: 1, rateCents: 12_500, amountCents: 12_500, accountId: f.id('sales') }] } } });
     assert.equal(invoice.status, 201, JSON.stringify(invoice.json));
     const invoiceId = (invoice.json.steps as typeof customer.json.steps as ReturnType<typeof steps>)[1].preview.allocatedIds['invoices:0'];
     const payment = await f.assistant('POST', '/steps', { command: 'payment.receive', input: { customerId, entityName: 'Acme Design', amountCents: 3000,

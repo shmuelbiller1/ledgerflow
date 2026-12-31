@@ -60,8 +60,8 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     const change = (intent: SandboxReviewIntent, user = owner as RequestUser, binding = scope) => reviewSandbox(request(user), binding, intent, live);
     const add = (command: string, input: unknown) => change({ kind: 'add', command, input });
     const task = (title = 'Follow up on these books') => ({ task: { title, assignee: editor.uid } });
-    const invoice = (customerId: string, amountCents = 12_500) => ({ invoice: { customerId, customerName: 'Acme Design', date,
-      dueDate: '2026-11-01', status: 'sent', currency: 'USD', exchangeRate: 1, number: 'TEST-1', amountCents } });
+    const invoice = (customerId: string, amountCents = 12_500) => ({ invoice: { customerId, customerName: 'Acme Design', date, dueDate: '2026-11-01',
+      status: 'sent', currency: 'USD', exchangeRate: 1, number: 'TEST-1', amountCents, items: [{ id: id('line-1'), description: 'Design work', quantity: 1, rateCents: amountCents, amountCents, accountId: id('sales') }] } });
     const count = async (table: string, db = live) => (await db.collection(table).where('workspaceId', '==', workspaceId).count().get()).data().count;
     const fingerprint = async () => Promise.all(tables.map(async table => (await live.pool.query(`
       select count(*)::int as n, sandbox.content_version(jsonb_agg(data order by id)) as version

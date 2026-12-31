@@ -3531,5 +3531,9 @@
   "chartAccounts.invalidRegisterId": "El identificador de la cuenta contiene caracteres no válidos",
   "chartAccounts.reservedSystemAccountId": "Ese identificador de cuenta está reservado para las cuentas automáticas de pagos; elige otro identificador u omítelo",
   "onlinePaymentService.couldNotAllocateStripeClearing": "No se pudo asignar la cuenta de compensación de Stripe",
-  "onlinePaymentService.couldNotAllocateCustomerDeposits": "No se pudo asignar la cuenta de depósitos de clientes"
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "No se pudo asignar la cuenta de depósitos de clientes",
+  "invoiceInputRefusal.quantityMustBeAboveZero": "Cada línea de la factura necesita una cantidad mayor que cero, porque una línea con cantidad 0 añade 0.00 a la factura",
+  "invoiceInputRefusal.negativeQuantityUseCredit": "Una línea de factura no puede tener una cantidad negativa. Una cantidad negativa va a una nota de crédito; escribe una cantidad mayor que cero en esta factura.",
+  "invoiceInputRefusal.addLineBeforePosting": "Añade al menos una línea con una descripción o un importe antes de emitir esta factura, o guárdala como borrador.",
+  "crudRoutes.invalidCursor": "Cursor no válido"
 }

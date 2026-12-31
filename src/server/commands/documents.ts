@@ -26,8 +26,7 @@ import type { InventoryItem, Transaction as LedgerTransaction } from '../../type
 import type { PriceList } from '../../lib/priceLists';
 
 import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
-import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
-import { billInputRefusal } from '../../areas/accounting/server/billInputRefusal';
+import { billInputRefusal, invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
 import { creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
@@ -202,9 +201,9 @@ async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknow
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
 }
 
-/** TB-14: a bill's vendor must be a vendor of these books. */
-async function refuseBadBill(ctx: PrepareContext, data: Record<string, unknown>, touched?: ReadonlySet<string>): Promise<void> {
-  const refusal = await billInputRefusal(ctx.db, ctx.workspaceId, data, touched);
+/** TB-14: a bill names a supplier that must be in these books, asked in the one place every create path passes. */
+async function refuseBadBill(ctx: PrepareContext, data: Record<string, unknown>): Promise<void> {
+  const refusal = await billInputRefusal(ctx.db, ctx.workspaceId, data);
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
 }
 
@@ -258,7 +257,7 @@ async function prepareCreate(
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
   if (collection === 'invoices') await refuseBadInvoice(ctx, document, undefined, options);
-  if (collection === 'bills') await refuseBadBill(ctx, document);
+  else if (collection === 'bills' && !options?.partyKnown) await refuseBadBill(ctx, document);
   const prepared = await preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
   const numberRepeated = collection === 'invoices' ? await repeatedInvoiceNumber(ctx, document, id) : undefined;
   return numberRepeated ? { ...prepared, numberRepeated } : prepared;
@@ -510,7 +509,7 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
     );
     if (collection === 'creditNotes' && !(data.status === 'void' || data.status === 'draft')) await checkCreditNoteSource(ctx, prepared.document);
     if (collection === 'bills') {
-      if ('vendorId' in data) await refuseBadBill(ctx, { ...(prepared.document as Record<string, unknown>), ...data }, new Set(['vendorId']));
+      if ('vendorId' in data) await refuseBadBill(ctx, { ...(prepared.document as Record<string, unknown>), ...data });
       return prepared;
     }
     if (collection !== 'invoices') return prepared;

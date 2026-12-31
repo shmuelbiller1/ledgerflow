@@ -196,7 +196,8 @@ test('A-273: printing an invoice document gives the loaded document alone, not t
   const row = page.getByRole('row').filter({ hasText: 'DEMO-US-001' }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
   // the row's own PDF-preview control opens the document preview
-  await row.getByRole('button', { name: 'Preview PDF', exact: true }).click();
+  await row.getByRole('button', { name: 'More actions for invoice DEMO-US-001', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Preview PDF', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: /Invoice DEMO-US-001/ });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
 

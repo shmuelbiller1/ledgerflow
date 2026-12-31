@@ -30,7 +30,7 @@ import {
 const OWNER = 'owner-1';
 const WS = 'ws-tb14';
 const id = (name: string) => `${WS}_${name}`;
-const COMMANDS: AnyCommandDefinition[] = [invoiceCreateCommand, invoiceUpdateCommand, billCreateCommand, journalCreateCommand, documentPostCommand];
+const COMMANDS: AnyCommandDefinition[] = [billCreateCommand, invoiceCreateCommand, invoiceUpdateCommand, journalCreateCommand, documentPostCommand];
 
 function seed(db: MemoryDb): void {
   db.seed(`workspaces/${WS}`, { uid: OWNER, name: 'Ledger Lane Co', currency: TEST_CURRENCY, members: [OWNER], roles: { [OWNER]: 'owner' } });
@@ -41,6 +41,7 @@ function seed(db: MemoryDb): void {
     { id: id('rent'), name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
   ]) db.seed(`chartAccounts/${account.id}`, { workspaceId: WS, uid: OWNER, balanceCents: 0, ...account });
   db.seed(`customers/${id('c1')}`, { workspaceId: WS, uid: OWNER, name: 'Acme' });
+  db.seed(`vendors/${id('v1')}`, { workspaceId: WS, uid: OWNER, name: 'Paper Co' });
 }
 
 const harness = () => commandHarness({ commands: COMMANDS, workspaceId: WS, seed });
@@ -49,6 +50,12 @@ const invoice = (extra: Record<string, unknown> = {}) => ({
   customerId: id('c1'), number: 'INV-1', date: '2026-03-10', dueDate: '2026-04-10',
   amountCents: 10000, currency: TEST_CURRENCY, status: 'draft',
   lines: [{ description: 'Work', quantity: 1, unitPriceCents: 10000, amountCents: 10000 }],
+  ...extra,
+});
+
+const bill = (extra: Record<string, unknown> = {}) => ({
+  vendorId: id('v1'), number: 'BILL-1', date: '2026-03-10', dueDate: '2026-04-10',
+  amountCents: 10000, currency: TEST_CURRENCY, status: 'draft',
   ...extra,
 });
 
@@ -108,6 +115,91 @@ describe('TB-14 the inputs that are refused', () => {
     // the invoice being saved keeps its own number: the warning (if any) names another document, never itself
     const keptBody = await kept.json() as { data?: { numberRepeated?: { documentId: string } } };
     assert.notEqual(keptBody.data?.numberRepeated?.documentId, String(firstBody.data?.documentId));
+  });
+
+  test('a zero-quantity invoice line is refused, with the reason in plain words', async () => {
+    const h = await harness();
+    const zero = await refusal(await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ lines: [{ description: 'Free line', quantity: 0, unitPriceCents: 10000, amountCents: 10000 }] }),
+    }));
+    assert.equal(zero.status, 400, zero.message);
+    assert.match(zero.message, /Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0\.00 to the invoice/);
+    assert.equal(h.db.read(`invoices/${id('inv-zero')}`), undefined, 'nothing was saved');
+  });
+
+  test('a negative invoice quantity is refused and points to a credit note', async () => {
+    const h = await harness();
+    const negative = await refusal(await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ lines: [{ description: 'Returned work', quantity: -1, unitPriceCents: 10000, amountCents: 10000 }] }),
+    }));
+    assert.equal(negative.status, 400, negative.message);
+    assert.match(negative.message, /An invoice line cannot have a negative quantity\. A negative quantity goes to a credit note; enter a quantity greater than zero on this invoice\./);
+    assert.equal(h.db.read(`invoices/${id('inv-zero')}`), undefined, 'nothing was saved');
+  });
+
+  test('quantity 0.5, quantity 1 at price 0 and an empty draft are allowed', async () => {
+    const h = await harness();
+    const half = await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ number: 'INV-HALF', lines: [{ description: 'Half hour', quantity: 0.5, unitPriceCents: 10000, amountCents: 5000 }], amountCents: 5000 }),
+    });
+    assert.equal(half.status, 200, await half.clone().text());
+    const free = await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ number: 'INV-FREE', lines: [{ description: 'Free sample', quantity: 1, unitPriceCents: 0, amountCents: 0 }], amountCents: 0, status: 'draft' }),
+    });
+    assert.equal(free.status, 200, await free.clone().text());
+    const emptyDraft = await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ number: 'INV-EMPTY', lines: [], amountCents: 0, status: 'draft' }),
+    });
+    assert.equal(emptyDraft.status, 200, await emptyDraft.clone().text());
+  });
+
+  test('posting an invoice with no meaningful lines is refused, while a described zero-price line can post', async () => {
+    const h = await harness();
+    const empty = await refusal(await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ number: 'INV-EMPTY-SENT', lines: [], amountCents: 0, status: 'pending' }),
+    }));
+    assert.equal(empty.status, 400, empty.message);
+    assert.match(empty.message, /Add at least one line with a description or an amount before posting this invoice, or save it as a draft\./);
+    const blankLine = await refusal(await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ number: 'INV-BLANK-SENT', lines: [{ description: '', quantity: 1, unitPriceCents: 0, amountCents: 0 }], amountCents: 0, status: 'pending' }),
+    }));
+    assert.equal(blankLine.status, 400, blankLine.message);
+    assert.match(blankLine.message, /Add at least one line with a description or an amount before posting/);
+    const free = await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ number: 'INV-FREE-SENT', lines: [{ description: 'Free sample', quantity: 1, unitPriceCents: 0, amountCents: 0 }], amountCents: 0, status: 'pending' }),
+    });
+    assert.equal(free.status, 200, await free.clone().text());
+    // the screen's post route saves an existing draft with an update; posting it still asks for a meaningful line
+    const docId = id('draft-empty');
+    h.db.seed(`invoices/${docId}`, {
+      id: docId, workspaceId: WS, uid: OWNER, number: 'INV-DRAFT-EMPTY', customerId: id('c1'), customerName: 'Acme',
+      status: 'draft', amountCents: 0, currency: TEST_CURRENCY, date: '2026-03-10', dueDate: '2026-04-10', lines: [], items: [],
+    });
+    const posted = await refusal(await h.run(OWNER, 'document.post', { collection: 'invoices', docId, action: 'update', data: { status: 'pending' } }));
+    assert.equal(posted.status, 400, posted.message);
+    assert.match(posted.message, /Add at least one line with a description or an amount before posting this invoice/);
+  });
+
+  test('a legal correction on a partially paid invoice still saves', async () => {
+    const h = await harness();
+    const docId = id('inv-part');
+    h.db.seed(`invoices/${docId}`, {
+      id: docId, workspaceId: WS, uid: OWNER, number: 'INV-PART', customerId: id('c1'), customerName: 'Acme',
+      status: 'partially_paid', amountCents: 10000, amountPaidCents: 4000, currency: TEST_CURRENCY,
+      date: '2026-03-10', dueDate: '2026-04-10',
+      items: [{ id: 'l1', description: 'Work', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: id('sales') }],
+    });
+    const saved = await h.run(OWNER, 'invoice.update', {
+      id: docId,
+      data: {
+        status: 'partially_paid', notes: 'Corrected description',
+        items: [{ id: 'l1', description: 'Work revised', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: id('sales') }],
+      },
+    });
+    assert.equal(saved.status, 200, await saved.clone().text());
+    const stored = h.db.read(`invoices/${docId}`) as Record<string, unknown> | undefined;
+    assert.equal(stored?.status, 'partially_paid');
+    assert.equal(stored?.notes, 'Corrected description');
   });
 
   test('an invoice due before it was issued', async () => {
@@ -264,6 +356,27 @@ describe('TB-14 the inputs that are refused', () => {
       } });
       assert.equal(answer.status, 200, `${party.vendorId}: ${JSON.stringify(await answer.clone().json())}`);
     }
+  });
+
+  test('a bill for a vendor that does not exist in these books', async () => {
+    const h = await harness();
+    const missing = await refusal(await h.run(OWNER, 'bill.create', { bill: bill({ vendorId: 'nobody' }) }));
+    assert.equal(missing.status, 400, missing.message);
+    assert.match(missing.message, /That supplier does not exist in these books \(nobody\)/);
+    assert.equal(h.db.read(`bills/${id('bill-new')}`), undefined, 'nothing was saved');
+    const preview = await refusal(await h.preview(OWNER, 'bill.create', { bill: bill({ vendorId: 'nobody' }) }));
+    assert.equal(preview.status, 400, 'the preview asks the same question');
+    assert.match(preview.message, /does not exist in these books/);
+  });
+
+  test('a vendor of another set of books is a wrong reference (403), not a bad id (400)', async () => {
+    const h = await harness();
+    h.db.seed(`vendors/${id('v-other')}`, { workspaceId: 'someone-else', uid: OWNER, name: 'Elsewhere Supplies' });
+    const foreign = await refusal(await h.run(OWNER, 'bill.create', { bill: bill({ vendorId: id('v-other') }) }));
+    assert.equal(foreign.status, 403, foreign.message);
+    assert.equal(foreign.code, 'WRONG_WORKSPACE');
+    assert.match(foreign.message, /does not exist in these books/);
+    assert.equal(h.db.read(`bills/${id('bill-new')}`), undefined, 'nothing was saved');
   });
 
   test('a try-out asks the same questions as the real save', async () => {

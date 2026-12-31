@@ -5,6 +5,8 @@
   "errorRemediesCopy.english.billApprovalSecondPerson.remedy": "La persona que registró la factura de proveedor no puede aprobarla. Pide a un propietario o a otro contable que la decida; si es el único aprobador, puede aprobar la suya y queda registrado.",
   "errorRemediesCopy.english.billApprovalBeforePayment.title": "Aprueba la factura de proveedor antes de pagarla",
   "errorRemediesCopy.english.billApprovalBeforePayment.remedy": "Una factura de proveedor por encima del límite de aprobación debe aprobarse primero. Pide a un propietario o a un contable que la apruebe y luego registra el pago.",
+  "errorRemediesCopy.english.paymentStatus.title": "El estado de pago cambia solo cuando se registra un pago",
+  "errorRemediesCopy.english.paymentStatus.remedy": "Para corregir la factura, guarda los cambios sin cambiar el estado de pago. Para cambiar el estado de pago, registra primero un pago, crédito, baja por insolvencia o su reversión y vuelve a intentarlo.",
   "errorRemediesCopy.english.fieldNotAllowed.title": "No se pudo guardar este cambio",
   "errorRemediesCopy.english.fieldNotAllowed.remedy": "La aplicación envió un dato que la base de datos no acepta. Avísalo (Ayuda → Soporte) e indica qué estabas haciendo.",
   "errorRemediesCopy.english.lockedPeriod.title": "Esa fecha está en un periodo cerrado",

@@ -62,7 +62,8 @@ function PaymentsView() {
     (alloc.documentType === 'bill' ? numbers.bill : numbers.invoice).get(alloc.documentId) || `#${alloc.documentId.slice(0, 8)}`;
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const openSales = useUIStore(s => s.setActiveTab);
-  const [previewPayment, setPreviewPayment] = useState<import("../../types").Payment | null>(null);
+  const [previewPaymentId, setPreviewPaymentId] = useKeptState<string | null>('payments.preview', null);
+  const previewPayment = useMemo(() => previewPaymentId ? (payments || []).find(p => p.id === previewPaymentId) || null : null, [previewPaymentId, payments]);
   const [returnedPayment, setReturnedPayment] = useState<import("../../types").Payment | null>(null);
   const [filesPayment, setFilesPayment] = useState<import("../../types").Payment | null>(null);
   const filesDialog = useDialog(() => setFilesPayment(null), Boolean(filesPayment));
@@ -182,7 +183,7 @@ columns={[
                         <Paperclip aria-hidden="true" size={16} />
                       </button>
                       <button aria-label={t('paymentsView.previewPdfReceipt')}
-                        onClick={() => setPreviewPayment(payment)}
+                        onClick={() => setPreviewPaymentId(payment.id)}
                         className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
                         title={t('paymentsView.previewPdfReceipt')}
                       >
@@ -221,7 +222,7 @@ columns={[
       {previewPayment && (
         <PdfPreviewModal
           isOpen={!!previewPayment}
-          onClose={() => setPreviewPayment(null)}
+          onClose={() => setPreviewPaymentId(null)}
           title={t('paymentsView.paymentReceipt', { number: previewPayment.number || previewPayment.id })}
           documentType="payment"
           documentId={previewPayment.id}

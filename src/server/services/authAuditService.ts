@@ -5,7 +5,7 @@ import { notify } from './notificationService';
 import { sendSecurityEmail } from '../../areas/platform/server/securityEmail';
 
 // 'two_step_check': a password-only session asked whether it must set up two-step (SEC-12: the server read the code)
-export type AuthAuditEventType = 'login' | 'logout' | 'failed_login' | 'password_reset' | 'token_refresh' | 'two_step_check';
+export type AuthAuditEventType = 'login' | 'logout' | 'failed_login' | 'password_reset' | 'token_refresh' | 'two_step_check' | 'session_resumed' | 'workspace_opened';
 
 export const FAILED_LOGIN_BURST_THRESHOLD = 5;
 export const FAILED_LOGIN_BURST_WINDOW_MS = 15 * 60 * 1000;
@@ -44,14 +44,15 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
   };
 
   try {
+    const readsTwoStep = eventData.event === 'login' || eventData.event === 'session_resumed' || eventData.event === 'workspace_opened';
     const newNet =
-      eventData.event === 'login'
+      eventData.event === 'login' || eventData.event === 'session_resumed'
         ? await isNewSignInNetwork(db, eventData.uid, ip).catch(() => false)
         : false;
-    // SEC-12: a two-step code that was there at the last sign-in and is gone now. Removing it happens between
-    // the browser and Supabase, so this is where the server notices: at the next sign-in, by anyone.
+    // SEC-12: a two-step code that was there at the last reading and is gone now. Removing it happens between
+    // the browser and Supabase, so this is where the server notices: at the next reading, by anyone.
     const removedSince =
-      eventData.event === 'login' && eventData.authenticator === false
+      readsTwoStep && eventData.authenticator === false
         ? await twoStepRemovedSince(db, eventData.uid).catch(() => null)
         : null;
 
@@ -64,33 +65,59 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
       }).catch(() => undefined);
     }
 
-    if (eventData.event === 'login' || eventData.event === 'failed_login') {
+    if (eventData.event === 'login' || eventData.event === 'failed_login' || eventData.event === 'session_resumed' || eventData.event === 'workspace_opened') {
       const books = await resolveUserWorkspaces(db, eventData.uid, eventData.workspaceId);
       const recipientsFor = (ownerUid: string | null) =>
         ownerUid && ownerUid !== eventData.uid ? [eventData.uid, ownerUid] : [eventData.uid];
+      const alertNewNetwork = async () => {
+        if (!newNet) return;
+        await Promise.all(
+          books.map(({ workspaceId, ownerUid }) =>
+            notify(db, {
+              workspaceId,
+              kind: 'security.new_sign_in',
+              title: 'New sign-in to your account',
+              message: `Your account signed in from a network not seen before (IP ${ip}). If this was not you, sign out all sessions in Settings → Security and change your password.`,
+              eventKey: `new-sign-in:${eventData.uid}:${ip}`,
+              onlyUids: recipientsFor(ownerUid),
+            }),
+          ),
+        );
+        await sendSecurityEmail(db, {
+          uid: eventData.uid, email: eventData.email, kind: 'newDevice',
+          values: { ip, time: `${timestamp.slice(0, 16).replace('T', ' ')} UTC` },
+        }).catch(() => undefined);
+      };
+      const alertRemoved = async () => {
+        if (!removedSince) return;
+        await alertTwoStepRemoved(db, { uid: eventData.uid, email: eventData.email, ip, timestamp, removedSince, auditId: docRef.id });
+      };
 
-      if (eventData.event === 'login') {
-        if (newNet) {
-          await Promise.all(
-            books.map(({ workspaceId, ownerUid }) =>
-              notify(db, {
+      if (eventData.event === 'session_resumed' || eventData.event === 'workspace_opened') {
+        const action = eventData.event === 'session_resumed' ? 'SESSION_RESUMED' : 'WORKSPACE_OPENED';
+        const description = eventData.event === 'session_resumed' ? 'User resumed an existing session' : 'User opened a workspace';
+        await alertNewNetwork();
+        await alertRemoved();
+        await Promise.all(
+          books.map(({ workspaceId }) =>
+            writeServerAuditLog(
+              {
                 workspaceId,
-                kind: 'security.new_sign_in',
-                title: 'New sign-in to your account',
-                message: `Your account signed in from a network not seen before (IP ${ip}). If this was not you, sign out all sessions in Settings → Security and change your password.`,
-                eventKey: `new-sign-in:${eventData.uid}:${ip}`,
-                onlyUids: recipientsFor(ownerUid),
-              }),
+                uid: eventData.uid,
+                email: eventData.email,
+                action,
+                entityType: 'auth',
+                entityId: eventData.uid,
+                timestamp,
+                details: { description, loginAuditId: docRef.id, ip },
+              },
+              { db },
             ),
-          );
-          await sendSecurityEmail(db, {
-            uid: eventData.uid, email: eventData.email, kind: 'newDevice',
-            values: { ip, time: `${timestamp.slice(0, 16).replace('T', ' ')} UTC` },
-          }).catch(() => undefined);
-        }
-        if (removedSince) {
-          await alertTwoStepRemoved(db, { uid: eventData.uid, email: eventData.email, ip, timestamp, removedSince, auditId: docRef.id });
-        }
+          ),
+        );
+      } else if (eventData.event === 'login') {
+        await alertNewNetwork();
+        await alertRemoved();
         await Promise.all(
           books.map(({ workspaceId }) =>
             writeServerAuditLog(
@@ -216,7 +243,7 @@ export async function countRecentFailedLogins(
   return snap.docs.length;
 }
 
-const READS_TWO_STEP = new Set(['login', 'two_step_check']);
+const READS_TWO_STEP = new Set(['login', 'session_resumed', 'workspace_opened', 'two_step_check']);
 
 /** The last reading of the account's two-step code (a sign-in or a setup check), when it showed one. */
 export async function twoStepRemovedSince(db: Firestore, uid: string): Promise<{ id: string; timestamp: string } | null> {

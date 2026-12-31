@@ -97,7 +97,8 @@ describe('Correcting drafted steps: labels on many bills, and payments (PostgreS
   test('#1470 B15: a payment cannot be edited off its last document, which would turn 900 yen into 9 dollars', { timeout: 15_000 }, async t => {
     const f = await setup(t);
     const customerId = (await f.add('customer.create', { customer: { name: 'Acme Design' } })).steps[0].preview.allocatedIds['customers:0'];
-    const doc = { customerId, customerName: 'Acme Design', date, dueDate: '2026-11-01', status: 'sent', number: 'TEST-1', amountCents: 900 };
+    const doc = { customerId, customerName: 'Acme Design', date, dueDate: '2026-11-01', status: 'sent', number: 'TEST-1', amountCents: 900,
+      items: [{ description: 'Design work', quantity: 1, rateCents: 900, amountCents: 900, accountId: f.id('sales') }] };
     const invoiceId = (await f.add('invoice.create', { invoice: { ...doc, currency: 'JPY', exchangeRate: 0.01 } })).steps[1].preview.allocatedIds['invoices:0'];
     const allocation = { documentId: invoiceId, documentType: 'invoice', amountCents: 900 };
     const input = { customerId, entityName: 'Acme Design', amountCents: 900, paymentDate: date, cashAccountId: f.id('bank'), allocations: [allocation] };

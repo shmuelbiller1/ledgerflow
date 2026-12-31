@@ -30,5 +30,10 @@
   "journal.flag": "סימון לבדיקה",
   "journal.void": "ביטול",
   "journal.clearSelection": "ניקוי בחירת התנועות",
-  "journal.exported": "התנועות יוצאו לקובץ CSV."
+  "journal.exported": "התנועות יוצאו לקובץ CSV.",
+  "journal.totalsView": "תצוגת סיכומי נכנס/יוצא",
+  "journal.totalsEffective": "פעילות לאחר תיקונים",
+  "journal.totalsEffectiveHint": "אחרי תיקונים: תנועות שבוטלו והביטולים שלהן אינם נכללים",
+  "journal.totalsAll": "כל הפעילות",
+  "journal.totalsAllHint": "כולל ביטולים ותנועות שתוקנו"
 }
