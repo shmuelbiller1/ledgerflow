@@ -79,6 +79,27 @@ describe('TB-19 selling stock moves it on the invoice (PostgreSQL)', { skip: !ur
     assert.equal(revenueCents, -3_000, 'the invoice booked 30.00 of revenue');
   });
 
+  test('an invoice made from an order in delivery mode warns, posts no cost, and leaves the stock for delivery', { timeout: 30_000 }, async t => {
+    const f = await setup(t);
+    await live.doc(`workspaces/${f.workspaceId}`).update({ goodsLeaveWith: 'delivery' });
+    const docId = f.id('invoice-from-order');
+    const data = { ...invoiceFor(f, docId), metadata: { convertedFromEstimateId: f.id('order') } };
+    const result = await postDocument(live, f.owner, { collection: 'invoices', docId, workspaceId: data.workspaceId, action: 'create', data });
+    assert.equal(result.cogsPendingReason, undefined, 'this is not an unknown cost to retry');
+    const warnings = (result.body.warnings as string[] | undefined) ?? [];
+    assert.ok(warnings.some(warning => /Deliver the goods from the order/.test(warning)), 'the invoice says delivery still has to happen');
+    const item = (await live.doc(`inventory/${f.itemId}`).get()).data();
+    assert.equal(item?.quantityAtHand, 15, 'the stock stays in place until the delivery');
+    const stored = (await live.doc(`invoices/${docId}`).get()).data();
+    assert.notEqual(stored?.metadata?.cogsPending, true, 'the invoice is not flagged as a failed cost posting');
+    const txs = (await live.collection('transactions').where('workspaceId', '==', data.workspaceId).get()).docs
+      .map(doc => ({ ...doc.data(), id: doc.id }) as Transaction);
+    assert.equal(txs.filter(tx => tx.metadata?.type === 'invoice-cogs-auto').length, 0, 'no cost of goods was posted');
+    const revenueCents = txs.flatMap(tx => tx.lines || []).filter(line => line.accountId === f.id('sales'))
+      .reduce((sum, line) => sum + line.amountCents, 0);
+    assert.equal(revenueCents, -3_000, 'revenue was still posted');
+  });
+
   test('a stock line with no recorded cost is flagged for review: it posts revenue, no cost of goods, and leaves stock alone', { timeout: 30_000 }, async t => {
     const f = await setup(t, { itemCostCents: null });
     const docId = f.id('invoice-unknown-cost');

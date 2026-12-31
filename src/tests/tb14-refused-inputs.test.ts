@@ -17,7 +17,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { AnyCommandDefinition } from '../server/commands/types';
-import { invoiceCreateCommand, invoiceUpdateCommand } from '../server/commands/documents';
+import { billCreateCommand, invoiceCreateCommand, invoiceUpdateCommand } from '../server/commands/documents';
 import { journalCreateCommand } from '../server/commands/ledger';
 import { documentPostCommand } from '../server/commands/documentPost';
 import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
@@ -30,7 +30,7 @@ import {
 const OWNER = 'owner-1';
 const WS = 'ws-tb14';
 const id = (name: string) => `${WS}_${name}`;
-const COMMANDS: AnyCommandDefinition[] = [invoiceCreateCommand, invoiceUpdateCommand, journalCreateCommand, documentPostCommand];
+const COMMANDS: AnyCommandDefinition[] = [billCreateCommand, invoiceCreateCommand, invoiceUpdateCommand, journalCreateCommand, documentPostCommand];
 
 function seed(db: MemoryDb): void {
   db.seed(`workspaces/${WS}`, { uid: OWNER, name: 'Ledger Lane Co', currency: TEST_CURRENCY, members: [OWNER], roles: { [OWNER]: 'owner' } });
@@ -41,6 +41,7 @@ function seed(db: MemoryDb): void {
     { id: id('rent'), name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
   ]) db.seed(`chartAccounts/${account.id}`, { workspaceId: WS, uid: OWNER, balanceCents: 0, ...account });
   db.seed(`customers/${id('c1')}`, { workspaceId: WS, uid: OWNER, name: 'Acme' });
+  db.seed(`vendors/${id('v1')}`, { workspaceId: WS, uid: OWNER, name: 'Paper Co' });
 }
 
 const harness = () => commandHarness({ commands: COMMANDS, workspaceId: WS, seed });
@@ -49,6 +50,12 @@ const invoice = (extra: Record<string, unknown> = {}) => ({
   customerId: id('c1'), number: 'INV-1', date: '2026-03-10', dueDate: '2026-04-10',
   amountCents: 10000, currency: TEST_CURRENCY, status: 'draft',
   lines: [{ description: 'Work', quantity: 1, unitPriceCents: 10000, amountCents: 10000 }],
+  ...extra,
+});
+
+const bill = (extra: Record<string, unknown> = {}) => ({
+  vendorId: id('v1'), number: 'BILL-1', date: '2026-03-10', dueDate: '2026-04-10',
+  amountCents: 10000, currency: TEST_CURRENCY, status: 'draft',
   ...extra,
 });
 
@@ -302,6 +309,27 @@ describe('TB-14 the inputs that are refused', () => {
     assert.equal(foreign.status, 403, foreign.message);
     assert.match(foreign.message, /does not exist in these books/);
     assert.equal(h.db.read(`invoices/${id('inv-new')}`), undefined, 'nothing was saved');
+  });
+
+  test('a bill for a vendor that does not exist in these books', async () => {
+    const h = await harness();
+    const missing = await refusal(await h.run(OWNER, 'bill.create', { bill: bill({ vendorId: 'nobody' }) }));
+    assert.equal(missing.status, 400, missing.message);
+    assert.match(missing.message, /That supplier does not exist in these books \(nobody\)/);
+    assert.equal(h.db.read(`bills/${id('bill-new')}`), undefined, 'nothing was saved');
+    const preview = await refusal(await h.preview(OWNER, 'bill.create', { bill: bill({ vendorId: 'nobody' }) }));
+    assert.equal(preview.status, 400, 'the preview asks the same question');
+    assert.match(preview.message, /does not exist in these books/);
+  });
+
+  test('a vendor of another set of books is a wrong reference (403), not a bad id (400)', async () => {
+    const h = await harness();
+    h.db.seed(`vendors/${id('v-other')}`, { workspaceId: 'someone-else', uid: OWNER, name: 'Elsewhere Supplies' });
+    const foreign = await refusal(await h.run(OWNER, 'bill.create', { bill: bill({ vendorId: id('v-other') }) }));
+    assert.equal(foreign.status, 403, foreign.message);
+    assert.equal(foreign.code, 'WRONG_WORKSPACE');
+    assert.match(foreign.message, /does not exist in these books/);
+    assert.equal(h.db.read(`bills/${id('bill-new')}`), undefined, 'nothing was saved');
   });
 
   test('a try-out asks the same questions as the real save', async () => {

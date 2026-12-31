@@ -103,3 +103,20 @@ export async function invoiceInputRefusal(
   }
   return null;
 }
+
+/**
+ * TB-14 (#2086): a bill names a supplier that must be in these books, checked the same way as an invoice's
+ * customer: a missing id is bad input (400), and an id that belongs to another workspace is a wrong reference (403).
+ * An email receipt may be staged as a draft without a supplier, so no id means nothing to ask here.
+ */
+export async function billInputRefusal(
+  db: Firestore,
+  workspaceId: string,
+  data: Record<string, unknown>,
+): Promise<InvoiceInputRefusal | null> {
+  if (typeof data.vendorId !== 'string' || !data.vendorId) return null;
+  const vendor = await db.collection('vendors').doc(data.vendorId).get();
+  const stored = vendor.data() as { workspaceId?: unknown } | undefined;
+  const missing = missingPartyProblem('supplier', data.vendorId, !!stored && stored.workspaceId === workspaceId);
+  return missing ? new InvoiceInputRefusal(missing, stored ? 403 : 400, stored ? 'WRONG_WORKSPACE' : 'INVALID_INPUT') : null;
+}
