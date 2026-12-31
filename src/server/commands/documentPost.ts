@@ -1,6 +1,6 @@
 import { WRITERS } from './types';
 import { id200, optionalDict, trimmedNonempty, nonempty, z } from '../../lib/validation';
-import { commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost,
+import { commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost, replayDocumentRequest,
   type DocumentPostInput, type DocumentPostResult, type PreparedDocumentRequest } from '../services/documentPostService';
 import { requestPayloadHash } from '../utils/idempotency';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -32,10 +32,26 @@ async function assertDocumentValues(ctx: Pick<CommandContext, 'db' | 'workspaceI
   const post = postInput(ctx, input, idempotencyKey);
   if (post.action === 'delete') return;
   const existing = (await ctx.db.collection(post.collection).doc(post.docId).get()).data() as Record<string, unknown> | undefined;
+  // Never merge or judge another workspace's stored document here: prepareDocumentPost owns the 403 refusal and
+  // must not let a value refusal reveal the stored record's dates or party.
+  if (existing && existing.workspaceId !== ctx.workspaceId) return;
   const merged = existing ? { ...existing, ...post.data } : post.data;
   const touched = existing ? new Set(Object.keys(post.data)) : undefined;
-  const refusal = await documentInputRefusal(ctx.db, ctx.workspaceId, post.collection, merged, touched);
+  // Posting does not write a customer or vendor. The save door already checked them, and a document kept from
+  // before its party was removed must still be able to post.
+  const refusal = await documentInputRefusal(ctx.db, ctx.workspaceId, post.collection, merged, touched, { parties: false });
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
+}
+
+async function prepareDocumentCommand(ctx: Pick<CommandContext, 'db' | 'user' | 'workspaceId'>, input: Input, idempotencyKey?: string): Promise<PreparedDocumentRequest> {
+  const request = postInput(ctx, input, idempotencyKey);
+  // A completed retry answers before today's checks, even if the document has since been edited or removed.
+  if (request.idempotencyKey) {
+    const replay = await replayDocumentRequest(ctx.db, ctx.user, request);
+    if (replay) return { replay };
+  }
+  await assertDocumentValues(ctx, input, idempotencyKey);
+  return prepareDocumentRequest(ctx.db, ctx.user, request);
 }
 
 export const documentPostCommand: CommandDefinition<typeof inputSchema, DocumentPostResult, PreparedDocumentRequest> = {
@@ -47,10 +63,7 @@ export const documentPostCommand: CommandDefinition<typeof inputSchema, Document
     const { postingDay: _day, ...hashed } = input;
     return requestPayloadHash(hashed);
   },
-  prepare: async (ctx, input) => {
-    await assertDocumentValues(ctx, input);
-    return prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input));
-  },
+  prepare: async (ctx, input) => prepareDocumentCommand(ctx, input),
   async handler(ctx, tx) {
     const prepared = ctx.prepared as PreparedDocumentRequest;
     return 'replay' in prepared ? prepared.replay : commitPreparedDocumentPost(ctx.db, ctx.user, prepared.plan, { transaction: tx, afterCommit: ctx.afterCommit });
@@ -81,8 +94,5 @@ export const documentPostCommand: CommandDefinition<typeof inputSchema, Document
 /** No new caller can supply a legacy shared retry key in command input. */
 export function documentPostWithLegacyKey(idempotencyKey: string | undefined): typeof documentPostCommand {
   if (!idempotencyKey) return documentPostCommand;
-  return { ...documentPostCommand, prepare: async (ctx, input) => {
-    await assertDocumentValues(ctx, input, idempotencyKey);
-    return prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input, idempotencyKey));
-  } };
+  return { ...documentPostCommand, prepare: async (ctx, input) => prepareDocumentCommand(ctx, input, idempotencyKey) };
 }

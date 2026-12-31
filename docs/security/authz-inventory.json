@@ -14939,7 +14939,7 @@
       "kind": "command",
       "operation": "document.post",
       "source": "src/server/commands/documentPost.ts",
-      "fingerprint": "7db632ffbd9284db4857d658ce3ad836dd57faecee21bc1e543ea3a8c3cbb583",
+      "fingerprint": "c5bc57ef98e410b4c13dbc27753f65bc7a584159b1979e6ecf1d2a5d0354d283",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16237,7 +16237,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "ca169066f21b037ff83c08e6b55a53054e40abd35e58aa7cc5ccecdc97c5b379",
+      "fingerprint": "f730c151ac0dfadf6c563b04a75661656bc13143f45dfc5bc0918a0724fb0d9b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16264,7 +16264,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "ca169066f21b037ff83c08e6b55a53054e40abd35e58aa7cc5ccecdc97c5b379",
+      "fingerprint": "f730c151ac0dfadf6c563b04a75661656bc13143f45dfc5bc0918a0724fb0d9b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16372,7 +16372,7 @@
       "kind": "command",
       "operation": "journal.bulk",
       "source": "src/server/commands/ledgerBulk.ts",
-      "fingerprint": "c415d9e4bbcaa79713ace01790b2e210d6484f5d004be49b572b2153bca9ff70",
+      "fingerprint": "32e51ab1c6b751dfc3aa3d12cfffb07f926a01792559099253b6c4745a8f3a8c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16500,7 +16500,7 @@
       "kind": "command",
       "operation": "payment.apply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e779c061fe2de1d7c71e62e9cb52a6d41a00f9cac6076deb0f6fe4ed120ba275",
+      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16527,7 +16527,7 @@
       "kind": "command",
       "operation": "payment.creditapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e779c061fe2de1d7c71e62e9cb52a6d41a00f9cac6076deb0f6fe4ed120ba275",
+      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16554,7 +16554,7 @@
       "kind": "command",
       "operation": "payment.creditrefund",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e779c061fe2de1d7c71e62e9cb52a6d41a00f9cac6076deb0f6fe4ed120ba275",
+      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16581,7 +16581,7 @@
       "kind": "command",
       "operation": "payment.creditsautoapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e779c061fe2de1d7c71e62e9cb52a6d41a00f9cac6076deb0f6fe4ed120ba275",
+      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16608,7 +16608,7 @@
       "kind": "command",
       "operation": "payment.deposit",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e779c061fe2de1d7c71e62e9cb52a6d41a00f9cac6076deb0f6fe4ed120ba275",
+      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16635,7 +16635,7 @@
       "kind": "command",
       "operation": "payment.receive",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e779c061fe2de1d7c71e62e9cb52a6d41a00f9cac6076deb0f6fe4ed120ba275",
+      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16662,7 +16662,7 @@
       "kind": "command",
       "operation": "payment.void",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e779c061fe2de1d7c71e62e9cb52a6d41a00f9cac6076deb0f6fe4ed120ba275",
+      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -31386,7 +31386,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/batch-create'",
-      "fingerprint": "473688ed69437b8ea525ecd09df0b8dba6d7bdd27d5ec3061d1163157a40da73",
+      "fingerprint": "0a18b49262e42a248a2a4ab1790f5d495ddc0b4c596a0176f7b38fa33e1b9fde",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

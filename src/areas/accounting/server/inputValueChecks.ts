@@ -19,6 +19,16 @@ function refusal(problem: InputProblem, status = problem.status ?? 400): InputVa
 }
 
 type StoredAccount = Partial<ChartAccount> & { workspaceId?: unknown; id?: string; name?: unknown; type?: unknown; role?: unknown };
+export type LedgerChart = Map<string, StoredAccount | undefined>;
+
+/** The chart read once for a batch of entries, instead of once per entry. */
+export async function loadLedgerChart(db: Firestore, workspaceId: string): Promise<LedgerChart> {
+  const chart: LedgerChart = new Map();
+  for (const doc of (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs) {
+    chart.set(doc.id, { ...doc.data(), id: doc.id } as StoredAccount);
+  }
+  return chart;
+}
 
 async function readAccount(db: Firestore, workspaceId: string, accountId: string): Promise<{ account?: StoredAccount; foreign: boolean }> {
   const snap = await db.collection('chartAccounts').doc(accountId).get();
@@ -34,12 +44,20 @@ async function accountRefusal(db: Firestore, workspaceId: string, accountId: str
 }
 
 async function partyRefusal(db: Firestore, workspaceId: string, kind: 'customer' | 'supplier', id: string): Promise<InputValueRefusal | null> {
+  // Connected apps and MCP deliberately build an unverified party id before a person accepts the draft.
+  if (id.startsWith('unverified:')) return null;
   const collection = kind === 'customer' ? 'customers' : 'vendors';
   const stored = (await db.collection(collection).doc(id).get()).data() as { workspaceId?: unknown } | undefined;
   const found = Boolean(stored && stored.workspaceId === workspaceId);
   const foreign = Boolean(stored && stored.workspaceId !== workspaceId);
   const problem = missingPartyCheck(kind, id, found, foreign);
-  return problem ? refusal(problem) : null;
+  if (!problem) return null;
+  // A book with no party directory yet (an import, a legacy test book, a bare workspace) has no list to check an id against.
+  if (!stored) {
+    const directory = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(1).get();
+    if (directory.empty) return null;
+  }
+  return refusal(problem);
 }
 
 function rowsOf(data: Record<string, unknown>): Array<Record<string, unknown>> {
@@ -54,17 +72,11 @@ function rowsOf(data: Record<string, unknown>): Array<Record<string, unknown>> {
 }
 
 function partyRefsOf(entry: Record<string, unknown>): { customerId?: unknown; vendorId?: unknown } {
+  // The canonical party reference is stored on the entry. Line metadata is stripped by TransactionLineSchema, so
+  // reading it here could pass a check for a customer that would never be written.
   const meta = entry.metadata && typeof entry.metadata === 'object' && !Array.isArray(entry.metadata)
     ? entry.metadata as Record<string, unknown> : {};
-  let customerId = meta.customerId ?? meta.customer;
-  let vendorId = meta.vendorId ?? meta.vendor;
-  for (const row of rowsOf(entry)) {
-    const lineMeta = row.metadata && typeof row.metadata === 'object' && !Array.isArray(row.metadata)
-      ? row.metadata as Record<string, unknown> : {};
-    if (customerId === undefined) customerId = lineMeta.customerId ?? lineMeta.customer;
-    if (vendorId === undefined) vendorId = lineMeta.vendorId ?? lineMeta.vendor;
-  }
-  return { customerId, vendorId };
+  return { customerId: meta.customerId ?? meta.customer, vendorId: meta.vendorId ?? meta.vendor };
 }
 
 /** Checks for a journal entry about to be saved or posted. */
@@ -72,14 +84,12 @@ export async function ledgerInputRefusal(
   db: Firestore,
   workspaceId: string,
   entry: Record<string, unknown>,
+  preloadedChart?: LedgerChart,
 ): Promise<InputValueRefusal | null> {
   if (isVoidDocumentStatus(entry.status)) return null;
   const draft = String(entry.status || '').toLowerCase() === 'draft';
   const lines = Array.isArray(entry.lines) ? entry.lines as Array<Record<string, unknown>> : [];
-  const chart = new Map<string, StoredAccount | undefined>();
-  for (const doc of (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs) {
-    chart.set(doc.id, { ...doc.data(), id: doc.id } as StoredAccount);
-  }
+  const chart = preloadedChart ?? await loadLedgerChart(db, workspaceId);
   const roleOf = (accountId: string) => resolveAccountRole(chart.get(accountId) as never);
 
   for (const field of ['date', 'dueDate'] as const) {
@@ -101,8 +111,12 @@ export async function ledgerInputRefusal(
   if (!draft) {
     const empty = emptyEntryCheck(lines as never);
     if (empty) return refusal(empty);
-    const partyless = partylessLedgerCheck(lines as never, roleOf, party);
-    if (partyless) return refusal(partyless);
+    // Only an explicit manual journal is held to the customer rule (TB-14). A plain ledger transaction with a
+    // receivable line and no customer is allowed, as it always was.
+    if (String(entry.type || '').toLowerCase() === 'journal') {
+      const partyless = partylessLedgerCheck(lines as never, roleOf, party);
+      if (partyless) return refusal(partyless);
+    }
   } else {
     // draft still being filled in: only impossible values are refused, not incomplete lines
     const pure = entryInputCheck(entry as never, roleOf, { draft: true });
@@ -156,7 +170,7 @@ export async function documentInputRefusal(
   if (options.parties !== false) {
     if (sales) {
       const customerId = typeof data.customerId === 'string' ? data.customerId.trim() : '';
-      if (customerId && !(draft && isDraftPlaceholderId(customerId))) {
+      if (customerId && !isDraftPlaceholderId(customerId)) {
         if (asked('customerId')) {
           const missing = await partyRefusal(db, workspaceId, 'customer', customerId);
           if (missing) return missing;

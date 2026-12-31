@@ -165,6 +165,12 @@ describe('F-27 input value checks', () => {
       { metadata: { customerId: id('c1') } },
     )));
     assert.equal(good.status, 200, good.message);
+
+    const plain = await say(await h.run(OWNER, 'journal.create', journal(
+      [{ accountId: id('ar'), amountCents: -100 }, { accountId: id('bank'), amountCents: 100 }],
+      { type: undefined },
+    )));
+    assert.equal(plain.status, 200, plain.message);
   });
 
   test('a customer, vendor or account that does not exist in these books is refused, and real ones still save', async () => {
@@ -223,6 +229,24 @@ describe('F-27 input value checks', () => {
       amountCents: 1000, paymentDate: '2026-03-10', cashAccountId: id('bank'), customerId: 'nobody',
     }));
     assert.equal(payment.code, INPUT_CHECK_CODES.partyNotFound, payment.message);
+
+    const badPaymentDate = await say(await h.run(OWNER, 'payment.receive', {
+      amountCents: 1000, paymentDate: '2026-02-30', cashAccountId: id('bank'), customerId: id('c1'),
+    }));
+    assert.equal(badPaymentDate.code, INPUT_CHECK_CODES.invalidDate, badPaymentDate.message);
+
+    const unverified = await say(await h.run(OWNER, 'bill.create', {
+      bill: bill({ vendorId: 'unverified:pool-limit-app:pool-inv-0' }),
+    }));
+    assert.equal(unverified.status, 200, unverified.message);
+
+    h.db.seed(`invoices/${id('placeholder-draft')}`, {
+      id: id('placeholder-draft'), workspaceId: WS, uid: OWNER, customerId: 'new-123', number: 'INV-NEW',
+      date: '2026-03-10', dueDate: '2026-04-10', amountCents: 1000, currency: TEST_CURRENCY,
+      status: 'draft', lines: [{ description: 'Work', amountCents: 1000, accountId: id('sales') }],
+    });
+    const issued = await say(await h.run(OWNER, 'invoice.update', { id: id('placeholder-draft'), data: { status: 'sent' } }));
+    assert.equal(issued.code, INPUT_CHECK_CODES.customerRequired, issued.message);
 
     const db = new MemoryDb();
     (db as unknown as { sandboxId?: string }).sandboxId = 'sbx-f27';

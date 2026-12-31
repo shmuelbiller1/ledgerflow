@@ -250,8 +250,12 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       }
       // a new label must not move the entry into another company's closed month either (as the batch edit checks it)
       if (current.date) assertPostingOpen(current.date, ws, ctx.actor, [...worldValuesOfEntry(current as never, ws), ...worldValuesOfEntry(merged, ws)]);
-      // Strict dimension gates apply whenever a partial update turns a draft into a postable entry.
+      // A partial update that turns a draft into a postable entry asks the same value checks as the create door.
       if (!isPostable(current as Entry) && isPostable(merged as Entry)) {
+        const lines = Array.isArray(merged.lines) ? merged.lines : [];
+        if (lines.length < 2) fail('An entry has at least two lines');
+        const postingProblem = await entryProblem(ctx, merged as Record<string, unknown>);
+        if (postingProblem) throw postingProblem;
         const strict = strictPostingRefusal(merged as Entry, ws?.dimensions as DimensionDefinition[] | undefined);
         if (strict) fail(strict, 400);
       }

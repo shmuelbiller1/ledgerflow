@@ -13,7 +13,7 @@ import type { DocumentData } from '../../db/firestore';
 import { getAbsoluteTotal, isPostable } from '../../../lib/txFilters';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../../utils/commandExecutor';
 import { executeLegacyCommand } from '../../../areas/accounting/server/legacyCommand';
-import { ledgerInputRefusal } from '../../../areas/accounting/server/inputValueChecks';
+import { ledgerInputRefusal, loadLedgerChart } from '../../../areas/accounting/server/inputValueChecks';
 import { journalDeleteCommand, journalEditCommand } from '../../commands/journalEdit';
 import type { CommandExecutionOutcome } from '../../commands/types';
 import { deriveScopedOperationKey, extractCanonicalOperationId } from '../../utils/idempotency';
@@ -316,6 +316,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       if (!wsDoc.exists || !isWorkspaceMemberData(wsData, user, workspaceId)) throw new HttpError('Not a member', 403);
       const prepared: Transaction[] = [];
       const ids = new Set<string>();
+      const chart = await loadLedgerChart(db, workspaceId);
       for (const [index, raw] of (transactions as Array<Record<string, unknown>>).entries()) {
         const entry: Record<string, unknown> = { ...stripServerOwnedEntryFields(raw || {}), workspaceId, uid: user.uid };
         if (!entry.totalAmountCents) entry.totalAmountCents = getAbsoluteTotal(entry as unknown as Transaction, booksCurrency(wsData));
@@ -327,7 +328,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         if (ids.has(id)) throw new HttpError(`Entry ${index}: the id ${id} is used twice in this request`, 400);
         ids.add(id);
         try {
-          const inputRefusal = await ledgerInputRefusal(db, workspaceId, { ...parsed.data, id });
+          const inputRefusal = await ledgerInputRefusal(db, workspaceId, { ...parsed.data, id }, chart);
           if (inputRefusal) throw Object.assign(new HttpError(inputRefusal.message, inputRefusal.status), { code: inputRefusal.code, details: inputRefusal.details });
           prepared.push(await TransactionValidator.validateAndPrepare({ ...parsed.data, id } as Transaction, { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData }, undefined, t));
         } catch (err) {

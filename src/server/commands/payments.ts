@@ -28,7 +28,8 @@ const paymentAllocationSchema = z.object({
 export const paymentReceiveInput = z.object({
   workspaceId: optionalNonempty,
   amountCents: positiveInt,
-  paymentDate: z.string().refine(isIsoDate, 'paymentDate must be a real date (YYYY-MM-DD)').optional(),
+  // The shared input check owns the day's refusal so an impossible date keeps its stable INVALID_DATE code.
+  paymentDate: z.string().optional(),
   cashAccountId: nonempty,
   paymentMethod: optionalText,
   paymentTypeId: nonempty.max(40).optional(),
