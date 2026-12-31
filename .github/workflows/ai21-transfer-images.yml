@@ -1,5 +1,7 @@
 name: ai21-transfer-images-test
 on:
+  push:
+    branches: [ai21/personal-pages-part3]
   workflow_dispatch:
 permissions:
   contents: write
