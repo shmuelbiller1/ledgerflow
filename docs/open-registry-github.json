@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T02:13:34.980Z",
+  "generatedAt": "2026-12-31T03:33:14.647Z",
   "issues": [
     {
       "number": 150,
@@ -4288,7 +4288,7 @@
         {
           "id": "TB-2",
           "checked": false,
-          "text": "TB-2 (High) Exchange gain is spread over the wrong money. A euro overpayment spread its 8.00 gain over the extra cash too: one project shows 7.11 and 0.89 shows as unassigned. The gain belongs to what was settled, with that invoice's labels."
+          "text": "TB-2 (High) Exchange gain is spread over the wrong money. A euro overpayment spread its 8.00 gain over the extra cash too: one project shows 7.11 and 0.89 shows as unassigned. The gain belongs to what was settled, with that invoice's labels. — partly fixed in #2129: realized FX and cash allocation by applied label corrected and tested across currencies; verify the unapplied line's exchange-rate metadata separately."
         },
         {
           "id": "TB-3",
@@ -4297,8 +4297,8 @@
         },
         {
           "id": "TB-4",
-          "checked": false,
-          "text": "TB-4 (Medium) Credit notes have no lines. A credit for one project's 99.99 fee was spread over both projects, so the other lost 92.50. A credit note needs lines (or at least a chosen line/label) so it lands where it belongs."
+          "checked": true,
+          "text": "TB-4 (Medium) Credit notes have no lines. A credit for one project's 99.99 fee was spread over both projects, so the other lost 92.50. A credit note needs lines (or at least a chosen line/label) so it lands where it belongs. — fixed in #2129: invoice-line selection, explicit credit lines, label/account allocation and scoped tax regression tests; migration `20261230020000_credit_note_line_selection.sql` applied and verified on live Supabase (recorded as `20261231033127`). PR CI passed; production"
         },
         {
           "id": "TB-5",
@@ -4313,12 +4313,12 @@
         {
           "id": "TB-7",
           "checked": false,
-          "text": "TB-7 (High) Books per company can stop balancing with no warning. `journal.create` (and tryOut) accepts entries that balance overall but not within each Company value, or with a label on one side only; `check_the_books` and `month-end-checklist` stay green while the labelled trial balance says unbalanced. Also flag: identical duplicate entries, a negative bank or savings balance, one company paying another's personal cost. Month not ready while a company does not balance."
+          "text": "TB-7 (High) Books per company can stop balancing with no warning. `journal.create` (and tryOut) accepts entries that balance overall but not within each Company value, or with a label on one side only; `check_the_books` and `month-end-checklist` stay green while the labelled trial balance says unbalanced. Also flag: identical duplicate entries, a negative bank or savings balance, one company paying another's personal cost. Month not ready while a company does not balance. — partly fixed in #2129"
         },
         {
           "id": "TB-8",
-          "checked": false,
-          "text": "TB-8 (High) Invoice posting guards. A total that does not equal lines plus tax only warns \"recorded at the total\" (should refuse); with no receivable or sales account an invoice posted to unrelated asset and income accounts without asking."
+          "checked": true,
+          "text": "TB-8 (High) Invoice posting guards. A total that does not equal lines plus tax only warns \"recorded at the total\" (should refuse); with no receivable or sales account an invoice posted to unrelated asset and income accounts without asking. — fixed in #2129: rejects mismatched totals and missing proper posting accounts; explicit mappings and legitimate rental income are covered, with USD/JPY/KWD regression tests and passing PR CI."
         },
         {
           "id": "TB-9",
@@ -4347,8 +4347,8 @@
         },
         {
           "id": "TB-14",
-          "checked": true,
-          "text": "TB-14 (Medium) Inputs accepted that should be refused (tryOut too): a date that does not exist, an unknown currency, a repeated invoice number (at least a warning), due date before invoice date, invoice revenue on a bank account, an all-zero journal, a vendor that does not exist, a journal straight to receivables with no customer. — fixed in #2092"
+          "checked": false,
+          "text": "TB-14 (Medium) Inputs accepted that should be refused (tryOut too): a date that does not exist, an unknown currency, a repeated invoice number (at least a warning), due date before invoice date, invoice revenue on a bank account, an all-zero journal, a vendor that does not exist, a journal straight to receivables with no customer. — partly fixed in #2092: a vendor that does not exist is still not checked when a bill is prepared or tried out; only the customer is checked, and there is no test for"
         },
         {
           "id": "TB-15",
@@ -4372,8 +4372,8 @@
         },
         {
           "id": "TB-19",
-          "checked": true,
-          "text": "TB-19 Selling stock does not move it: an invoice for 3 units of a stock item booked revenue but no cost of goods sold, and quantity on hand stayed at 15. — fixed in #2127"
+          "checked": false,
+          "text": "TB-19 Selling stock does not move it: a direct invoice for stock now posts cost of goods sold and moves the stock; an invoice made from an order with `goodsLeaveWith` set to `delivery` posts no cost of goods sold, leaves the stock unchanged, and gives no warning that a separate delivery step is needed. — partly fixed in #2127."
         },
         {
           "id": "TB-20",
@@ -4398,12 +4398,12 @@
         {
           "id": "TB-24",
           "checked": false,
-          "text": "TB-24 (Medium, AI #21) Books health check calls customer overpayments a receivables mismatch; unapplied customer money should be counted or shown as credit per customer. An unapplied foreign-currency line is labelled with the invoice's rate while its amount uses the payment's rate."
+          "text": "TB-24 (Medium, AI #21) Books health check calls customer overpayments a receivables mismatch; unapplied customer money should be counted or shown as credit per customer. An unapplied foreign-currency line is labelled with the invoice's rate while its amount uses the payment's rate. — #2129 fixes realized FX allocation on applied amounts; overpayment health reporting and rate metadata are still open."
         },
         {
           "id": "TB-25",
           "checked": false,
-          "text": "TB-25 (Medium, AI #3) Health check and month-end checklist miss planted problems: one company out of balance, identical entries, a negative savings account, company money paying personal costs, a line with no company. Month-end also says \"no drafts\" while drafts dated in the month wait."
+          "text": "TB-25 (Medium, AI #3) Health check and month-end checklist miss planted problems: one company out of balance, identical entries, a negative savings account, company money paying personal costs, a line with no company. Month-end also says \"no drafts\" while drafts dated in the month wait. — partly fixed in #2129: company balance, missing company allocations, company paying another cost and month-end balance blocker; duplicate entries, negative balances and waiting-draft checklist coverage remain t"
         },
         {
           "id": "TB-26",
@@ -4472,8 +4472,8 @@
         },
         {
           "id": "F-9",
-          "checked": false,
-          "text": "F-9 Show why a draft was held for review, and readable draft titles (with TB-5, TB-17). — partly fixed: readable draft titles, internal ids and needs-recheck reason fixed in #2114 (c01da2b83); showing why a draft is held for review remains."
+          "checked": true,
+          "text": "F-9 Show why a draft was held for review, and readable draft titles (with TB-5, TB-17). — fixed in #2114 (c01da2b83); proof: `plainDraftTitle` in `sandboxStepCommands.ts` and `tb17-drafts-and-words.test.ts`."
         },
         {
           "id": "F-10",

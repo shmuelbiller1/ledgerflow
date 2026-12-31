@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-31 · Rows scanned: 3023 · Open: 357 (source-stated P0–P2: 20, unrated: 321, backlog P3: 16) · Decided: 18 · Done: 1137 · Duplicates merged: 418
+Generated: 2026-12-31 · Rows scanned: 3024 · Open: 357 (source-stated P0–P2: 19, unrated: 322, backlog P3: 16) · Decided: 18 · Done: 1138 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,14 +35,14 @@ Generated: 2026-12-31 · Rows scanned: 3023 · Open: 357 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 136 | listed and unticked in the source file |
+| Still open in its source | 135 | listed and unticked in the source file |
 | In progress | 89 | started, not finished ([~]) |
-| Waiting for an owner | 56 | questions/decisions that need the owner first |
+| Waiting for an owner | 57 | questions/decisions that need the owner first |
 | Needs re-verification | 7 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
 | **Total open** | **357** | sum of the rows above |
 
-Severity coverage of those 357: **321 carry no severity** (no source states a grade — the check pass assigns it), 20 are source-graded P0–P2, 16 are P3 backlog.
+Severity coverage of those 357: **322 carry no severity** (no source states a grade — the check pass assigns it), 19 are source-graded P0–P2, 16 are P3 backlog.
 
 **Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 355 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
@@ -53,17 +53,17 @@ Same-ID rows not yet reconciled (26 rows: BUG-02, H-5, H-2, H-3, F-2, F-4, F-5, 
 | Severity | Open |
 |---|---|
 | P0 | 0 |
-| P1 | 7 |
+| P1 | 6 |
 | P2 | 13 |
 | P3 | 16 |
-| unrated | 321 |
+| unrated | 322 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 111 |
-| unassigned | 93 |
+| unassigned | 92 |
 | AI #3 | 64 |
-| Owner | 56 |
+| Owner | 57 |
 | AI #4 | 12 |
 | AI #7 | 9 |
 | AI #2 | 6 |
@@ -73,9 +73,9 @@ Same-ID rows not yet reconciled (26 rows: BUG-02, H-5, H-2, H-3, F-2, F-4, F-5, 
 | Status | Open |
 |---|---|
 | in-progress | 89 |
-| needs-owner | 56 |
+| needs-owner | 57 |
 | needs-verification | 7 |
-| open | 136 |
+| open | 135 |
 | parked | 69 |
 
 ## Code check — 2 open rows read against the code (0 still open · 0 fixed · 2 unclear)
@@ -87,23 +87,22 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 | OPEN-315 | unclear | none | P2 | src/components/migration/QBOMigrationWizard.tsx:501 | QBOMigrationWizard account-creation loop is documented fail-fast (PREV-0 comment: a failed account stops the import before any entry, accounts reused on retry) — the loop shape is the deliberate safety design. — VERDICT STALE: src/components/migration/QBOMigrationWizard.tsx:501 beyond EOF (482 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (20) — work these first
+## Open — source-stated P0–P2 (19) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
 | OPEN-040 | P1 | unassigned | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #2015 |
 | OPEN-044 | P1 | unassigned | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465, #2008, #2015 |
-| OPEN-3752 | P1 | unassigned | open | TB-2 (High) Exchange gain is spread over the wrong money. A euro overpayment spread its 8.00 gain over the extra cash too: one project shows 7.11 and 0.89 shows as unassigned. The gain belongs to what was settled, with t | GitHub #2086 (TB-2) | no code cited | GitHub #2086:0 · source ID TB-2 |
+| OPEN-3752 | P1 | unassigned | open | TB-2 (High) Exchange gain is spread over the wrong money. A euro overpayment spread its 8.00 gain over the extra cash too: one project shows 7.11 and 0.89 shows as unassigned. The gain belongs to what was settled, with t | GitHub #2086 (TB-2) | no code cited | GitHub #2086:0 · source ID TB-2 · #2129 |
 | OPEN-3753 | P1 | unassigned | open | TB-3 (High) Receivables disagree. The ledger says 288.13, the aging report 344.13, and a customer statement is 1.00 off the ledger. The health check flags it, yet the month-end checklist says everything agrees and the mo | GitHub #2086 (TB-3) | no code cited | GitHub #2086:0 · source ID TB-3 |
-| OPEN-3755 | P1 | unassigned | open | TB-7 (High) Books per company can stop balancing with no warning. `journal.create` (and tryOut) accepts entries that balance overall but not within each Company value, or with a label on one side only; `check_the_books`  | GitHub #2086 (TB-7) | no code cited | GitHub #2086:0 · source ID TB-7 |
-| OPEN-3756 | P1 | unassigned | open | TB-8 (High) Invoice posting guards. A total that does not equal lines plus tax only warns "recorded at the total" (should refuse); with no receivable or sales account an invoice posted to unrelated asset and income accou | GitHub #2086 (TB-8) | no code cited | GitHub #2086:0 · source ID TB-8 |
+| OPEN-3755 | P1 | unassigned | open | TB-7 (High) Books per company can stop balancing with no warning. `journal.create` (and tryOut) accepts entries that balance overall but not within each Company value, or with a label on one side only; `check_the_books`  | GitHub #2086 (TB-7) | no code cited | GitHub #2086:0 · source ID TB-7 · #2129 |
 | OPEN-3626 | P1 | AI #1 | in-progress | OR-1 (High) · checked on 25 Dec with the real Claude Code on a local server: it finds the sign-in page, registers, signs in and connects (`docs/AGENT_PROVIDER_MATRIX.md`). Claude on the web is connected to the live site  | docs/TRACKER.md (OR-1) | no code cited | docs/TRACKER.md:100 · source ID OR-1 |
-| OPEN-3759 | P2 | unassigned | open | TB-4 (Medium) Credit notes have no lines. A credit for one project's 99.99 fee was spread over both projects, so the other lost 92.50. A credit note needs lines (or at least a chosen line/label) so it lands where it belo | GitHub #2086 (TB-4) | no code cited | GitHub #2086:0 · source ID TB-4 |
 | OPEN-3760 | P2 | unassigned | open | TB-5 (Medium) "Record without asking" is uneven. New customers, vendors, credit applications and one payment still waited for review, and new project labels could not be added at all. For each: should it record alone und | GitHub #2086 (TB-5) | no code cited | GitHub #2086:0 · source ID TB-5 · #2114 |
 | OPEN-3761 | P2 | unassigned | open | TB-9 (Medium) Cash flow by company refuses the whole report (`LABEL_UNSUPPORTED`) when some entries have cash in that company and other lines outside; show the rest and put the unexplained cash on its own line. The messa | GitHub #2086 (TB-9) | no code cited | GitHub #2086:0 · source ID TB-9 |
+| OPEN-3762 | P2 | unassigned | open | TB-14 (Medium) Inputs accepted that should be refused (tryOut too): a date that does not exist, an unknown currency, a repeated invoice number (at least a warning), due date before invoice date, invoice revenue on a bank | GitHub #2086 (TB-14) | no code cited | GitHub #2086:0 · source ID TB-14 · #2092 |
 | OPEN-3764 | P2 | unassigned | open | TB-16 (Medium) Figures and checks: sales by customer includes tax (sales by product and P&L do not); a repeated bill sent as evidence with a new external id comes back as "new"; the month-end checklist says no drafts are | GitHub #2086 (TB-16) | no code cited | GitHub #2086:0 · source ID TB-16 |
-| OPEN-3801 | P2 | unassigned | open | TB-24 (Medium, AI #21) Books health check calls customer overpayments a receivables mismatch; unapplied customer money should be counted or shown as credit per customer. An unapplied foreign-currency line is labelled wit | GitHub #2086 (TB-24) | no code cited | GitHub #2086:0 · source ID TB-24 |
-| OPEN-3802 | P2 | unassigned | open | TB-25 (Medium, AI #3) Health check and month-end checklist miss planted problems: one company out of balance, identical entries, a negative savings account, company money paying personal costs, a line with no company. Mo | GitHub #2086 (TB-25) | no code cited | GitHub #2086:0 · source ID TB-25 |
+| OPEN-3801 | P2 | unassigned | open | TB-24 (Medium, AI #21) Books health check calls customer overpayments a receivables mismatch; unapplied customer money should be counted or shown as credit per customer. An unapplied foreign-currency line is labelled wit | GitHub #2086 (TB-24) | no code cited | GitHub #2086:0 · source ID TB-24 · #2129 |
+| OPEN-3802 | P2 | unassigned | open | TB-25 (Medium, AI #3) Health check and month-end checklist miss planted problems: one company out of balance, identical entries, a negative savings account, company money paying personal costs, a line with no company. Mo | GitHub #2086 (TB-25) | no code cited | GitHub #2086:0 · source ID TB-25 · #2129 |
 | OPEN-3803 | P2 | unassigned | open | TB-26 (Medium, AI #21) Test runs (tryOut) never show the lines that would post, and count drafts still waiting for review as posted (stock revaluation). — partly fixed: tryOut now shows the posting lines (fixed in #2114, | GitHub #2086 (TB-26) | no code cited | GitHub #2086:0 · source ID TB-26 · #2114 |
 | OPEN-3804 | P2 | unassigned | open | TB-27 (Medium, AI #3) Connected assistant: a quote cannot be converted even with an exact copy of its lines (and the refusal does not say which field differs); a time entry silently loses its rate; a new stock item with  | GitHub #2086 (TB-27) | no code cited | GitHub #2086:0 · source ID TB-27 · #2114 |
 | OPEN-3805 | P2 | unassigned | open | TB-28 (Medium, AI #3) Set-up check says there is no receivable or payable account when both exist. | GitHub #2086 (TB-28) | no code cited | GitHub #2086:0 · source ID TB-28 |
@@ -112,7 +111,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 · #1852, #1856, #1867, #1879 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 
-## Open — unrated (321): the source states no severity — assign it in the check pass
+## Open — unrated (322): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -169,6 +168,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3774 | unrated | unassigned | open | SF-76 [P3] Free invoice builder: "Email invoice" looks ready while the customer email field is empty and only explains after a click (`FreeInvoiceMaker.tsx`, tester feedback). | GitHub #1620 (SF-76) | no code cited | GitHub #1620:0 · source ID SF-76 |
 | OPEN-3775 | unrated | unassigned | open | SF-77 [P2] The type check needs about 5 GB on `main` (1.66 M types), at the edge of the default Node heap. Find what expands the most (test helpers are a large part) and trim it, then remove the raised heap. | GitHub #1620 (SF-77) | no code cited | GitHub #1620:0 · source ID SF-77 |
 | OPEN-3776 | unrated | unassigned | open | TB-11 (Feature, owner approved 29 Dec) Intercompany inside one set of books (design note in `docs/design/` first, then build after AI #1 checks it): no way to mark accounts as intercompany or eliminate them in the whole- | GitHub #2086 (TB-11) | no code cited | GitHub #2086:0 · source ID TB-11 |
+| OPEN-3778 | unrated | unassigned | open | TB-19 Selling stock does not move it: a direct invoice for stock now posts cost of goods sold and moves the stock; an invoice made from an order with `goodsLeaveWith` set to `delivery` posts no cost of goods sold, leaves | GitHub #2086 (TB-19) | no code cited | GitHub #2086:0 · source ID TB-19 · #2127 |
 | OPEN-3781 | unrated | unassigned | open | TB-22 Bank lines: importing the same lines again gave no warning; a saved rule for a supplier made no suggestion; only 1 of 5 lines got any suggestion. | GitHub #2086 (TB-22) | no code cited | GitHub #2086:0 · source ID TB-22 |
 | OPEN-3782 | unrated | unassigned | open | TB-23 (their bug 28) A draft that creates a project and fails once can never be approved afterwards; two such drafts are stuck. | GitHub #2086 (TB-23) | no code cited | GitHub #2086:0 · source ID TB-23 |
 | OPEN-3825 | unrated | unassigned | open | F-0 (owner, 30 Dec; AI #21; before F-1 to F-4) Finish the ledger-lines table. Correction by AI #1: `public.transaction_lines` already exists (trigger-filled, existing entries copied in; DB-1, migration `20261130020000`), | GitHub #2086 (F-0) | no code cited | GitHub #2086:0 · source ID F-0 |
@@ -180,7 +180,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3814 | unrated | unassigned | open | F-6 Investing and financing sections in the cash flow report. | GitHub #2086 (F-6) | no code cited | GitHub #2086:0 · source ID F-6 |
 | OPEN-3815 | unrated | unassigned | open | F-7 Vendor on journal expenses (for expense-by-vendor and 1099). | GitHub #2086 (F-7) | no code cited | GitHub #2086:0 · source ID F-7 |
 | OPEN-3816 | unrated | unassigned | open | F-8 Duplicate detection: entries, invoice numbers, bills, imported bank lines (with TB-14, TB-22). | GitHub #2086 (F-8) | no code cited | GitHub #2086:0 · source ID F-8 |
-| OPEN-3817 | unrated | unassigned | open | F-9 Show why a draft was held for review, and readable draft titles (with TB-5, TB-17). — partly fixed: readable draft titles, internal ids and needs-recheck reason fixed in #2114 (c01da2b83); showing why a draft is held | GitHub #2086 (F-9) | no code cited | GitHub #2086:0 · source ID F-9 · #2114 |
 | OPEN-3818 | unrated | unassigned | open | F-10 (owner, 30 Dec: after the two lists) Review and approve inside the outside assistant's chat (MCP Apps, `docs/PLAN.md` "Inside other assistants"): a review card with the items, edit and approve. A button in another c | GitHub #2086 (F-10) | no code cited | GitHub #2086:0 · source ID F-10 |
 | OPEN-3827 | unrated | unassigned | open | UI-2 (AI #3, after #2087) Tidy the middle of the page: the page tabs, the Views row (reads as plain words) and the controls around them, on Overview and Transactions first. A picture for the owner before building. | GitHub #2086 (UI-2) | no code cited | GitHub #2086:0 · source ID UI-2 · #2087 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
@@ -236,7 +235,8 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3792 | unrated | Owner | needs-owner | 29 Dec — Explain-the-books tools: findings cap (#1958) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:561 · #1958 |
 | OPEN-3800 | unrated | Owner | needs-owner | 29 Dec — Email that goes out by itself: what email may be used for, and own mailboxes (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:565 |
 | OPEN-3829 | unrated | Owner | needs-owner | 29 Dec — The daily round: Flo's cost and defaults (#daily-round) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:573 |
-| OPEN-3831 | unrated | Owner | needs-owner | 30 Dec — Input (purchase) tax on vendor bills, including tax on each bill line (AI #3, item 7) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:580 |
+| OPEN-3833 | unrated | Owner | needs-owner | TB-5 — Recording without asking | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:581 |
+| OPEN-3831 | unrated | Owner | needs-owner | 30 Dec — Input (purchase) tax on vendor bills, including tax on each bill line (AI #3, item 7) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:591 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. *(LATER — running payroll is stage C, PLAN §15; importing a provider's results, PAY-1, is what  | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1075 | unrated | AI #3 | open | P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed. | docs/TODO_2.md (P2-9) | no code cited | docs/TODO_2.md:25 · source ID P2-9 |
 | OPEN-1076 | unrated | AI #3 | in-progress | P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11. — partly done in #1672 (fe59548dc): invented scores, made-up security claims and simulated | docs/TODO_2.md (P2-10) | no code cited | docs/TODO_2.md:26 · source ID P2-10 · #1672 |
@@ -1249,7 +1249,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1137) — kept for audit, not counted as open
+## Done (1138) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1329,6 +1329,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3621 | P1 | unassigned | BUG-40 — SQL migration defects: world period lock case/legacy mismatch (`20261221130000`) & trigger dimension/FX/half-cent rounding bugs (`20261224040000`) Fixed in #1752 (fc817af3f). | GitHub #1671 (BUG-40) | GitHub #1671:0 · source ID BUG-40 · #1752 |
 | OPEN-3751 | P1 | unassigned | TB-1 (High) Waiting drafts count as done. With a credit prepared but waiting for approval, a payment of 452.99 was refused ("only 344.13 left") although the invoice screen showed 452.99 open. A waiting draft should not r | GitHub #2086 (TB-1) | GitHub #2086:0 · source ID TB-1 · #2098 |
 | OPEN-3754 | P1 | unassigned | TB-6 (High) Balance sheet "Net Income" is all-time profit. Last year's profit stays in "Net Income" instead of Retained Earnings, so it disagrees with the P&L. Equity should show Retained Earnings (before the fiscal year | GitHub #2086 (TB-6) | GitHub #2086:0 · source ID TB-6 · #2092 |
+| OPEN-3756 | P1 | unassigned | TB-8 (High) Invoice posting guards. A total that does not equal lines plus tax only warns "recorded at the total" (should refuse); with no receivable or sales account an invoice posted to unrelated asset and income accou | GitHub #2086 (TB-8) | GitHub #2086:0 · source ID TB-8 · #2129 |
 | OPEN-3757 | P1 | unassigned | TB-12 (High, permissions) A connection's limits must hold on every route to the same effect. Check that bulk entry cannot import bank lines when bank import is not allowed, and that an automation rule cannot do what the  | GitHub #2086 (TB-12) | GitHub #2086:0 · source ID TB-12 · #2092 |
 | OPEN-3758 | P1 | unassigned | TB-13 (High) Account guards. Archiving a bank account that still holds money, changing the receivable account's kind with invoices open, and depositing a payment into an expense account are accepted without a word. — fix | GitHub #2086 (TB-13) | GitHub #2086:0 · source ID TB-13 · #2092 |
 | OPEN-047 | P1 | AI #4 | server-partial-batch-commit src/server/services/maintenanceService.ts:25 — batch.commit | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:190 · src/server/services/maintenanceService.ts:25 · code check FAILED: src/server/services/maintenanceService.ts:25 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
@@ -1452,8 +1453,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3471 | P2 | unassigned | EASY-1 (medium) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only w | GitHub #1333 (EASY-1) | GitHub #1333:0 · source ID EASY-1 · #1580 |
 | OPEN-3473 | P2 | unassigned | EASY-3 (medium) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action. — fixed in #1580 (e62330f00) | GitHub #1333 (EASY-3) | GitHub #1333:0 · source ID EASY-3 · #1580 |
 | OPEN-3474 | P2 | unassigned | EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e6 | GitHub #1333 (EASY-4) | GitHub #1333:0 · source ID EASY-4 · #1580, #1637 |
-| OPEN-3475 | P2 | unassigned | EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. — partly done in #1580 (e62330f00): d | GitHub #1333 (EASY-5) | GitHub #1333:0 · source ID EASY-5 · #1580, #1619, #1637 |
-| … | | | 937 more done rows (see `--json`) | | |
+| … | | | 938 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2562,9 +2562,9 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | Source file | Open rows |
 |---|---|
 | docs/TRACKER.md | 110 |
-| docs/FOR_YOU.md | 53 |
+| docs/FOR_YOU.md | 54 |
 | docs/coordination/AI-3.md | 48 |
-| GitHub #2086 | 31 |
+| GitHub #2086 | 30 |
 | docs/TODO_2.md | 16 |
 | GitHub #1067 | 9 |
 | GitHub #1620 | 9 |
@@ -2594,4 +2594,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-31T02:13:34.980Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-31T03:33:14.647Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
