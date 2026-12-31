@@ -37,7 +37,9 @@ const dateFromStep = (value: unknown): string | undefined => {
 
 /** Unresolved steps of open drafts in this workspace: they wait for a person and carry a date. */
 async function waitingSandboxDrafts(db: Firestore, workspaceId: string): Promise<CloseRecord[]> {
-  if (db.sandboxId || typeof db.readRows !== 'function') return [];
+  // The sandbox schema belongs to the Postgres data layer. A handle without tablesExist (a partial or test
+  // double) has no sandbox tables, so there are no sandbox drafts to report.
+  if (db.sandboxId || typeof db.readRows !== 'function' || typeof db.tablesExist !== 'function') return [];
   const rows = await db.readRows<{ id: string; command: string; input: unknown; preview: unknown }>(
     `select st.id, st.command_name as command, st.input, st.preview from sandbox."sandboxSteps" st
       join sandbox.sandboxes s on s.id = st.sandbox_id
