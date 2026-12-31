@@ -1,11 +1,11 @@
 import React, { useId, useState } from 'react';
 import { toast } from 'sonner';
-import type { AutoRule, BankStatementLine, ChartAccount } from '../../../types';
+import type { BankStatementLine, ChartAccount } from '../../../types';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { isCashAccount } from '../../../lib/txFilters';
 import { addChartAccount } from '../../../lib/recordWrites';
-import { runNamedCommand } from '../../../lib/commandByName';
+import { createAutoRule } from '../../../hooks/useAutoRules';
 import { workspaceActionScope } from '../../../lib/workspaceActionScope';
 import { commonWords } from '../../../locales/areas/common';
 import { reconcileWords } from '../../../locales/areas/reconcile';
@@ -38,7 +38,7 @@ export function BankFeeOffer({ line, accounts, onDone }: {
   const choices = accounts.filter(a => !isCashAccount(a) && !a.archived && a.isActive !== false);
   const description = bankFeeRuleDescription(line);
   const canSubmit = choice === 'new' ? Boolean(newName.trim() && newCode.trim()) : Boolean(existingId);
-  const field = 'input-field w-full min-h-11 rounded-lg px-2 text-xs';
+  const field = 'w-full min-h-11 rounded-lg px-2 text-xs';
   const confirmText = choice === 'new'
     ? (addRule ? words('bankFeeOffer.confirmNewRule') : words('bankFeeOffer.confirmNew'))
     : (addRule ? words('bankFeeOffer.confirmExistingRule') : words('bankFeeOffer.confirmExisting'));
@@ -73,18 +73,12 @@ export function BankFeeOffer({ line, accounts, onDone }: {
         accountName = existing.name;
       }
       if (addRule && description) {
-        const result = await runNamedCommand<{ rule?: AutoRule }>('autorule.create', {
-          rule: {
-            name: words('bankFeeOffer.ruleName'),
-            condition: { descriptionContains: description },
-            action: { type: 'categorize', targetAccountId: accountId, targetCategory: accountName },
-          },
-        }, { workspaceId });
+        await createAutoRule(workspaceId, {
+          name: words('bankFeeOffer.ruleName'),
+          condition: { descriptionContains: description },
+          action: { type: 'categorize', targetAccountId: accountId, targetCategory: accountName },
+        });
         if (!scope.isCurrent()) return;
-        if (result?.rule) {
-          const store = useLedgerStore.getState();
-          store.setAutoRules([...(store.autoRules || []), result.rule]);
-        }
       }
       if (!scope.isCurrent()) return;
       toast.success(words('bankFeeOffer.ready'));
@@ -108,10 +102,10 @@ export function BankFeeOffer({ line, accounts, onDone }: {
       {choice === 'new' && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs text-[var(--faint)]">{words('bankFeeOffer.accountName')}
-            <input className={field} value={newName} onChange={e => setNewName(e.target.value)} />
+            <input className={`input-field ${field}`} value={newName} onChange={e => setNewName(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1 text-xs text-[var(--faint)]">{words('bankFeeOffer.accountCode')}
-            <input className={field} value={newCode} onChange={e => setNewCode(e.target.value)} placeholder={words('bankFeeOffer.accountCodeExample')} />
+            <input className={`input-field ${field}`} value={newCode} onChange={e => setNewCode(e.target.value)} placeholder={words('bankFeeOffer.accountCodeExample')} />
           </label>
         </div>
       )}
@@ -121,7 +115,7 @@ export function BankFeeOffer({ line, accounts, onDone }: {
       </label>
       {choice === 'existing' && (
         <label className="flex flex-col gap-1 text-xs text-[var(--faint)]">{words('bankFeeOffer.existingAccount')}
-          <select className={field} value={existingId} onChange={e => setExistingId(e.target.value)}>
+          <select className={`input-field ${field}`} value={existingId} onChange={e => setExistingId(e.target.value)}>
             <option value="">{words('bankFeeOffer.chooseAccount')}</option>
             {choices.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
           </select>
@@ -133,7 +127,7 @@ export function BankFeeOffer({ line, accounts, onDone }: {
       </label>
       {addRule && <p className="text-xs text-[var(--muted)]">{words('bankFeeOffer.ruleMatch', { description })}</p>}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <button type="button" disabled={busy} onClick={() => onDone()} className="btn-quiet min-h-11">{words('bankFeeOffer.notNow')}</button>
+        <button type="button" disabled={busy} aria-busy={false} onClick={() => onDone()} className="btn-quiet min-h-11">{words('bankFeeOffer.notNow')}</button>
         <button type="button" disabled={busy || !canSubmit} aria-busy={busy || undefined} onClick={submit} className="btn-primary min-h-11 whitespace-nowrap">
           {busy ? commonWords.t('saving') : confirmText}
         </button>

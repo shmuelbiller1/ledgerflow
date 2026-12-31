@@ -10,6 +10,7 @@ import { useUIStore } from '../stores/useUIStore';
 import type { BankStatementLine } from '../types';
 import { makeChartAccount } from './fixtures';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
+import { expectedMoney } from './helpers/currencyExpectations';
 
 const accounts = [
   makeChartAccount({ id: 'bank', code: '1010', name: 'Operating Account', type: 'asset', category: 'Cash' }),
@@ -54,7 +55,7 @@ describe('Step 17: single-account Categorize on a waiting bank line', () => {
     const account = within(dialog).getByLabelText('Account for this line') as HTMLSelectElement;
     assert.equal(account.value, 'fees', 'the saved rule suggestion is offered, not guessed');
     assert.ok(within(dialog).getByText('Suggested by your bank rules. Check it or change it.'));
-    assert.ok(within(dialog).getByText('Amount: $25.00'));
+    assert.ok(within(dialog).getByText(`Amount: ${expectedMoney(2500)}`));
     assert.equal(within(dialog).queryByLabelText('Amount for line 1'), null, 'the full line amount is not typed again');
 
     fireEvent.change(within(dialog).getByLabelText('Memo'), { target: { value: 'Monthly account fee' } });

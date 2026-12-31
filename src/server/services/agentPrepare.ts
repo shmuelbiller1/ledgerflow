@@ -449,7 +449,8 @@ async function accountsOfSteps(db: Firestore, context: AgentGrantContext, steps:
 /** Every `vendorId` in the steps is a vendor of these books, or one an earlier step makes. */
 export async function vendorsOfSteps(db: Firestore, context: AgentGrantContext, steps: ReadonlyArray<{ action: string; input: Record<string, unknown> }>): Promise<void> {
   const { workspaceId } = context;
-  const made = new Set<string>(), used: Array<{ step: number; field: string; vendorId: string }> = [];
+  const made = new Set<string>(), used: Array<{ step: number; field: string; vendorId: string; action: string; named: boolean }> = [];
+  const namedVendorSteps = new Set<number>();
   const madeBy = (action: string, input: unknown): void => {
     const id = objectOf(objectOf(input)?.vendor)?.id;
     if (action === 'vendor.create' && typeof id === 'string' && id.trim()) made.add(id.trim());
@@ -460,22 +461,25 @@ export async function vendorsOfSteps(db: Firestore, context: AgentGrantContext, 
       if (!value || typeof value !== 'object') return;
       for (const [key, inner] of Object.entries(value)) {
         const at = path ? `${path}.${key}` : key;
-        if (key === 'vendorId' && typeof inner === 'string' && inner.trim()) used.push({ step: index, field: at, vendorId: inner.trim() });
+        if (key === 'vendorName' && typeof inner === 'string' && inner.trim()) namedVendorSteps.add(index);
+        if (key === 'vendorId' && typeof inner === 'string' && inner.trim()) used.push({ step: index, field: at, vendorId: inner.trim(), action: step.action, named: false });
         else walk(inner, at);
       }
     };
     madeBy(step.action, step.input);
     walk(step.input, '');
   });
+  // a bill draft may name the vendor from the paper before that vendor is saved; a vendor credit must name one of these books
+  const mustExist = (row: { step: number; action: string }) => !(row.action === 'bill.create' && namedVendorSteps.has(row.step));
   const isThere = async (id: string): Promise<boolean> => {
     if (id.includes('/')) return false;
     const row = (await db.collection('vendors').doc(id).get()).data();
     return row?.workspaceId === workspaceId;
   };
   const unknown = async () => {
-    const ids = [...new Set(used.map(row => row.vendorId))].filter(id => !made.has(id));
+    const ids = [...new Set(used.filter(mustExist).map(row => row.vendorId))].filter(id => !made.has(id));
     const found = new Map(await Promise.all(ids.map(async id => [id, await isThere(id)] as const)));
-    return used.find(row => found.get(row.vendorId) === false);
+    return used.find(row => mustExist(row) && found.get(row.vendorId) === false);
   };
   let missing = await unknown();
   if (!missing) return;

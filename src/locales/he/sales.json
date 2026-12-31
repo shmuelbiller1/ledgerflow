@@ -532,7 +532,7 @@
   "invoiceModal.reviewNoLines": "אין עדיין שורות",
   "invoiceModal.reviewNoCustomer": "עדיין לא נבחר לקוח",
   "invoiceModal.reviewNumberTaken": "מספר זה כבר בשימוש בחשבונית אחרת.",
-  "invoiceModal.reviewTotal": "סך הכל",
+  "invoiceModal.reviewTotal": "סך הכל חשבונית",
   "salesColumns.dueInDays": "לתשלום בעוד {days} ימים",
   "salesColumns.dueInOneDay": "לתשלום בעוד יום אחד",
   "salesColumns.dueToday": "לתשלום היום",

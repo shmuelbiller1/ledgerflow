@@ -228,18 +228,21 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
   });
 
   const continueFromAi = () => run(async () => {
+    // move on at once, then come back here with the reason when the server finds no active connection
+    setStep(3);
     setAiConnection('checking');
     try {
       const body = await runCommand<{ grants?: PartnerGrantPublic[] }>({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/connected-apps` });
       const connected = (Array.isArray(body.grants) ? body.grants : []).some(grant => grant.status === 'active');
       if (!connected) {
         setAiConnection('none');
+        setStep(2);
         return;
       }
       setAiConnection('idle');
-      setStep(3);
     } catch {
       setAiConnection('failed');
+      setStep(2);
     }
   });
 
@@ -391,8 +394,8 @@ export default function SetupWizard({ onStarted, onDone, reviewOnly = false, rev
                   <p role="status" className="text-sm">{t(aiConnection === 'checking' ? 'setup.connectAi.checking' : aiConnection === 'none' ? 'setup.connectAi.notConnected' : 'setup.connectAi.checkFailed')}</p>
                 )}
                 <div className="flex justify-between">
-                  <button type="button" className="btn-tonal min-h-11" onClick={() => { setAiConnection('idle'); setShowAiSteps(false); }} disabled={busy} aria-busy={busy || undefined}>{t('setup.back')}</button>
-                  <button type="button" className="btn-tonal min-h-11" onClick={continueFromAi} disabled={busy} aria-busy={busy || undefined}>{t('setup.connectAi.continue')}</button>
+                  <button type="button" className="btn-tonal min-h-11" onClick={() => { setAiConnection('idle'); setShowAiSteps(false); }} disabled={busy} aria-busy={false}>{t('setup.back')}</button>
+                  <button type="button" className="btn-tonal min-h-11" onClick={continueFromAi} disabled={busy} aria-busy={busy || undefined}>{busy ? t('setup.connectAi.checking') : t('setup.connectAi.continue')}</button>
                 </div>
               </>
             )}

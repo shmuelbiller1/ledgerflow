@@ -29,6 +29,7 @@ import type { MatchingLedgerItem } from '../domain/matchingEntries';
 import type { useReconciliationModel } from './useReconciliationModel';
 import { percentWidthStyle } from '../../../lib/percentBar';
 import { reconcileWords } from '../../../locales/areas/reconcile';
+import { commonWords } from '../../../locales/areas/common';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 import { useDialog } from '../../../hooks/useDialog';
@@ -245,7 +246,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       layout
                       onClick={() => setSelectedBankId(btx.id)}
                       className={cn(
-                        "p-4 rounded-xl transition-all cursor-pointer border flex items-center justify-between group relative overflow-hidden",
+                        "p-4 rounded-xl transition-all cursor-pointer border flex flex-col gap-3 md:flex-row md:items-center md:justify-between group relative overflow-hidden",
                         isSelected
                           ? "bg-[var(--brass-soft)] text-[var(--text)] border-[var(--brass-line)] shadow-md"
                           : "bg-[var(--surface)] border-[var(--line)] hover:bg-[var(--ink)]/50 hover:border-[var(--line)]"
@@ -256,7 +257,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         <div className="absolute top-0 start-0 w-1.5 h-full bg-[var(--pos)]" />
                       )}
 
-                      <div className="flex flex-col gap-1 overflow-hidden min-w-0">
+                      <div className="flex flex-col gap-1 overflow-hidden min-w-0 flex-1">
                       <button type="button" aria-pressed={isSelected} className="option-state min-h-11 text-start flex flex-col gap-1 overflow-hidden ps-1 focus-ring-inset">
                         <span className={cn("text-xs font-bold uppercase tracking-wider font-mono", isSelected ? "text-[var(--text)]" : "text-[var(--muted)]")}>
                           {formatDate(btx.date)}
@@ -280,11 +281,11 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                         className="ps-1 text-xs text-[var(--muted)]"
                       />
                       </div>
-                      <div className="flex flex-col items-end shrink-0 ms-4">
+                      <div className="flex flex-col items-end shrink-0 md:ms-4">
                          <span className="text-md font-mono font-bold tabular-nums tracking-tight">
                           <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(btx.amountCents, btx.currency)}</bdi>
                         </span>
-                        {canWrite && <div className="flex gap-1 mt-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+                        {canWrite && <div className="flex flex-wrap justify-end gap-1 mt-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
                            <button type="button" onClick={(e) => { e.stopPropagation(); setBankLineAction({ mode: 'pay', line: btx }); }} className="btn-tonal px-2 text-xs font-bold uppercase tracking-wider" title={btx.amountCents > 0 ? words('reconciliationView.depositPaysInvoices') : words('reconciliationView.paymentPaysBills')}>
                              {btx.amountCents > 0 ? words('reconciliationView.invoices') : words('reconciliationView.bills')}
                            </button>
@@ -357,7 +358,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       )}
 
                       <motion.button type="button" role="button" aria-pressed={isSelected} layout onClick={() => setSelectedLedgerId(ltx.id)}
-                        className="flex flex-1 min-w-0 items-center justify-between gap-0 text-start whitespace-normal text-base font-normal">
+                        className="option-state flex flex-1 min-w-0 items-center justify-between gap-0 text-start whitespace-normal text-base font-normal">
                         <div className="text-start flex flex-col gap-1 overflow-hidden ps-1">
                           <div className="flex items-center gap-2">
                             <span className={cn("text-xs font-semibold uppercase tracking-wider font-mono", isSelected ? "text-[var(--text)]" : "text-[var(--muted)]")}>
@@ -643,7 +644,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       className="btn-tonal w-full sm:w-auto"
                     >
                       <ShieldCheck aria-hidden="true" size={18} />
-                      {words('reconciliationView.confirmMatch')}
+                      {isMatchingLedger ? commonWords.t('saving') : words('reconciliationView.confirmMatch')}
                     </button>
                   ) : (
                     <AsyncButton

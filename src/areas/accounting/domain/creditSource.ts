@@ -115,13 +115,15 @@ export function creditNoteSourceProblem(
     return 'The invoiceLineId is not a line of the credited invoice. Choose a line of that invoice, or give the credit its own lines.';
   }
   if (hasLines || chosenLineId || hasGoods) return null;
-  const targets = new Set(items.map(line => JSON.stringify([
-    String(line.accountId || ''),
-    ...(options.configuredLabels ? [] : [Object.entries(line.dimensions || {})
+  // A configured label axis splits a credit over the invoice's recorded lines (as its tax and payments already do);
+  // only unconfigured labels make the allocation a guess that needs the person's source choice.
+  if (options.configuredLabels) return null;
+  const targets = new Set(items.map(line => JSON.stringify(
+    Object.entries(line.dimensions || {})
       .filter(([k, v]) => k && typeof v === 'string' && v.trim() !== '')
       .map(([k, v]) => [k, v.trim()])
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))]),
-  ])));
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  )));
   if (targets.size > 1) {
     return 'This credit has no lines and no chosen invoice line. Choose the invoice line it belongs to (invoiceLineId), or give the credit lines with an account and labels.';
   }
