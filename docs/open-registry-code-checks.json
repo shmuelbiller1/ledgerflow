@@ -1205,6 +1205,12 @@
     "snippet": "id: string;",
     "at": "2026-12-14T22:18:46.388Z"
   },
+  "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Hard-Deletion of Posted/Document-Linked/`reconciled` GL Entries: `DELETE /api/v1/transactions/:id` permanently deletes `completed` posted GL entries (instead of requiring reversal), fails to check `reconciled === true` w": {
+    "file": "src/server/routes/transactions/crudRoutes.ts",
+    "line": 397,
+    "snippet": "});",
+    "at": "2026-12-30T21:01:57.442Z"
+  },
   "audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:Reconciliation TOCTOU & `updateTransaction` Lock/Door Bypass: Reads `wsData` and role outside `db.runTransaction` (TOCTOU against concurrent period close), writes `t.update`/`t.create` bypassing `ledgerDoor`, and lets `u": {
     "file": "src/areas/banking/routes/reconcileRoutes.ts",
     "line": 40,
@@ -1288,6 +1294,12 @@
     "line": 68,
     "snippet": "// the preview lists it) instead of coming back as an active account",
     "at": "2026-12-14T22:18:46.390Z"
+  },
+  "audit/agent7-2026-11-13/02-ARCHITECTURE-AND-SECURITY-AUDIT.md:`#654` (`A7-08`)": {
+    "file": "src/server/routes/transactions/crudRoutes.ts",
+    "line": 358,
+    "snippet": "if (snap.exists && !actual) return res.status(400).json({ error: 'Corrupt transaction: missing workspaceId' });",
+    "at": "2026-12-30T09:03:41.855Z"
   },
   "audit/agent7-2026-11-16/01_INSTRUCTION_SOURCES_AND_CONFLICT_RESOLUTION.md:`refundCredit` non-2-decimal FX minor-unit bug (`JPY`/`KWD`), custom `arAccountId`/`apAccountId` ignored, missing server audit log": {
     "file": "src/server/services/creditService.ts",

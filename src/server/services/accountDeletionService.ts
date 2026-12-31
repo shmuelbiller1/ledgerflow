@@ -12,6 +12,7 @@
 import type { Firestore } from '../db/firestore';
 import { pseudonymiseEmailAddress } from '../../lib/auditHashChain';
 import { writeServerAuditLog } from './auditLogService';
+import { releaseSignUpSlot } from '../../areas/platform/server/registrationSlots';
 import { scheduledPurgeAt as purgeDate } from '../../lib/retention';
 import { forgetPerson } from './conversationStore';
 import type { Runner } from '../db/pg/sql';
@@ -181,5 +182,6 @@ export async function deleteAccount(db: Firestore, user: { uid: string; email?: 
     if (Object.keys(update).length) await d.ref.update(update);
   }
   await deleteSignIn(user.uid);
+  await releaseSignUpSlot(db);
   return { scheduledForDeletion: plan.scheduleDeletion.map(w => w.id), left: plan.leave.map(w => w.id) };
 }

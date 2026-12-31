@@ -115,6 +115,51 @@ describe('Bill dialog', () => {
     assert.equal(saved[0].taxAmountCents, 1500);
   });
 
+  test('reopening a taxed inclusive line and editing its amount recalculates the tax', async () => {
+    const saved = setup();
+    fireEvent.change(screen.getByLabelText('Vendor'), { target: { value: 'v1' } });
+    type(screen.getByLabelText('Description'), 'Paper');
+    fireEvent.change(screen.getByLabelText('Expense Account'), { target: { value: 'exp' } });
+    type(screen.getByLabelText(/^Amount \(/), '110');
+    fireEvent.change(screen.getByLabelText('Line tax code'), { target: { value: 'gst' } });
+    await click('Save & Close');
+    await waitFor(() => assert.equal(saved.length, 1));
+    const draft = saved[0];
+    assert.equal(draft.amountCents, 11000);
+    assert.equal(draft.taxAmountCents, 1000);
+    const first = draft.splits![0] as unknown as Record<string, unknown>;
+    assert.equal('taxAmountCents' in first, false, 'calculated line tax is not saved as a manual override');
+    assert.equal(first.netAmountCents, 10000);
+
+    cleanup();
+    const edited = setup({ ...draft, id: 'b-reopen', number: 'B-REOPEN', status: 'pending' });
+    type(screen.getByLabelText(/^Amount \(/), '220');
+    await click('Save & Close');
+    await waitFor(() => assert.equal(edited.length, 1));
+    assert.equal(edited[0].amountCents, 22000);
+    assert.equal(edited[0].taxAmountCents, 2000, 'doubling the line doubles its calculated tax');
+  });
+
+  test('changing the inclusive setting recalculates calculated line tax', async () => {
+    const saved = setup();
+    fireEvent.change(screen.getByLabelText('Vendor'), { target: { value: 'v1' } });
+    fireEvent.change(screen.getByLabelText('Expense Account'), { target: { value: 'exp' } });
+    type(screen.getByLabelText(/^Amount \(/), '110');
+    fireEvent.change(screen.getByLabelText('Line tax code'), { target: { value: 'gst' } });
+    await click('Save & Close');
+    await waitFor(() => assert.equal(saved.length, 1));
+    const draft = saved[0];
+    assert.equal(draft.taxAmountCents, 1000);
+
+    cleanup();
+    const toggled = setup({ ...draft, id: 'b-exclusive', number: 'B-EXCLUSIVE', status: 'pending' });
+    fireEvent.click(screen.getByLabelText(/Amounts include tax/));
+    await click('Save & Close');
+    await waitFor(() => assert.equal(toggled.length, 1));
+    assert.equal(toggled[0].pricesIncludeTax, false);
+    assert.equal(toggled[0].taxAmountCents, 1100, '110.00 before 10% tax carries 11.00 tax');
+  });
+
   test('approving a bill over 5,000 leaves it pending; under, it is approved', async () => {
     let saved = setup();
     fireEvent.change(screen.getByLabelText('Vendor'), { target: { value: 'v1' } });

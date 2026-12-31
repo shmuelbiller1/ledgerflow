@@ -23,6 +23,8 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { toast } from 'sonner';
 import type { ChartAccount, DimensionDefinition, EntityMetadata, InventoryItem } from '../../types';
+import type { TaxCode, TaxTreatment } from '../../areas/tax/domain/taxCodes';
+import { BillLineTaxFields, type BillTaxLineFields } from '../../areas/tax/ui/BillLineTaxFields';
 import { BudgetLeft } from './BudgetLeft';
 import { DimensionValueActions, InlineAddDimensionAxis } from './DimensionValueActions';
 import { LineLabels } from './LineLabels';
@@ -54,6 +56,15 @@ export interface InvoiceEditorLine extends LineBase {
 export interface BillEditorLine extends LineBase {
   quantity?: number;
   exchangeRate?: number;
+  /** Line-level purchase tax (AI #3, item 7). */
+  taxRate?: number;
+  taxAmountCents?: number;
+  /** True only when the user typed the tax amount; calculated tax is not an override. */
+  taxAmountManual?: boolean;
+  /** Derived by the tax plan when the bill is saved. */
+  netAmountCents?: number;
+  taxCodeId?: string;
+  taxTreatment?: TaxTreatment;
   landedCost?: boolean;
   orderLine?: number;
   orderQuantity?: number;
@@ -94,6 +105,8 @@ interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   /** Invoice-only item pricing and tax-code autofill. */
   customerId?: string;
   taxCodeIds?: string[];
+  /** Purchase tax codes offered on each bill line (bill-only). */
+  taxCodes?: TaxCode[];
   onTaxCodeFill?: (taxCodeId: string) => void;
   fillDefaults?: (line: T, defaults: DocumentDefaults) => T;
   onFieldEdit?: (lineId: string, field: string) => void;
@@ -141,6 +154,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   customerId,
   vendorId,
   taxCodeIds = [],
+  taxCodes = [],
   onTaxCodeFill,
   fillDefaults = line => line,
   onFieldEdit,
@@ -186,6 +200,13 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
     });
   };
   const money = (cents: number) => formatCurrency(cents, currency);
+  const updateTaxLine = (index: number, update: (line: BillTaxLineFields) => BillTaxLineFields) => {
+    updateAt(index, current => {
+      const next = update(current) as unknown as Record<string, unknown>;
+      delete next.netAmountCents;
+      return next as unknown as T;
+    });
+  };
 
   if (side === 'journal') {
     const totalDebit = lines.reduce((sum, l) => sum + (isJournalLine(l) ? l.debit || 0 : 0), 0);
@@ -579,7 +600,13 @@ return (<MoneyInput
                   invalid={Boolean(fieldErrors[`bill-split-amount-${idx}`])}
                   ariaDescribedBy={fieldErrors[`bill-split-amount-${idx}`] ? `bill-split-amount-${idx}-error` : undefined}
                   className="w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono tabular-nums"
-                  onChange={amountCents => updateAt(idx, current => ({ ...current, amountCents }) as T)}
+                  onChange={amountCents => updateAt(idx, current => {
+                    const next: Record<string, unknown> = { ...current, amountCents };
+                    // A different amount recalculates tax; only a tax amount the user typed stays.
+                    delete next.netAmountCents;
+                    if (next.taxAmountManual !== true) delete next.taxAmountCents;
+                    return next as unknown as T;
+                  })}
                 />
                 <EditorFieldError id={`bill-split-amount-${idx}`} errors={fieldErrors} />
               </div>
@@ -663,6 +690,17 @@ return (<MoneyInput
                   </label>
                 )}
               </div>
+            )}
+
+            {!invoice && (
+              <BillLineTaxFields
+                idx={idx}
+                line={line}
+                currency={currency}
+                taxCodes={taxCodes}
+                onFieldEdit={onFieldEdit}
+                updateLine={update => updateTaxLine(idx, update)}
+              />
             )}
 
             <div className="col-span-12">

@@ -24,7 +24,7 @@ interface PurchaseDoc {
   billId?: string;
   fixedAsset?: boolean;
   metadata?: { fixedAsset?: boolean; [key: string]: unknown } | null;
-  splits?: Array<{ accountId: string; amountCents: number }>;
+  splits?: unknown;
 }
 
 const marked = (doc: PurchaseDoc): boolean | undefined =>
@@ -35,7 +35,8 @@ export function billEquipmentKind(bill: PurchaseDoc, accounts: ChartAccount[]): 
   const own = marked(bill);
   if (own !== undefined) return own ? 'equipment' : 'other';
   const byId = new Map(accounts.map(a => [a.id, a]));
-  const lines = (bill.splits || []).filter(l => Number(l.amountCents) !== 0);
+  const all = (Array.isArray(bill.splits) ? bill.splits : []) as Array<{ accountId: string; amountCents: number }>;
+  const lines = all.filter(l => Number(l.amountCents) !== 0);
   const assets = lines.filter(l => isFixedAssetAccount(byId.get(l.accountId))).length;
   if (assets === 0) return 'other';
   return assets === lines.length ? 'equipment' : 'mixed';

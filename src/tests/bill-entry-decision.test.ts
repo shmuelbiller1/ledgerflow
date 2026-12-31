@@ -1,7 +1,8 @@
 /** The bill window says beforehand what the server decides: the amount owed with its tax, against the server's own limit. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { billDecision, copyBillLine } from '../areas/purchases/domain/billEntry';
+import { billDecision, billToSave, copyBillLine } from '../areas/purchases/domain/billEntry';
+import { planLineTaxes } from '../areas/tax/domain/lineTax';
 import { serverBillApproval } from '../server/services/billApprovalGuard';
 import type { Bill } from '../types';
 
@@ -70,4 +71,26 @@ test('a line copied to a new bill leaves the order line behind', () => {
   assert.equal(copyBillLine(line).orderLine, 1);
   assert.equal('orderLine' in copyBillLine(line, false), false);
   assert.equal(copyBillLine(line, false).quantity, 2);
+  const stale = copyBillLine({ amountCents: 12000, accountId: 'a', taxRate: 0.2, taxCodeId: 'vat20', taxAmountCents: 2000 } as never);
+  assert.equal('taxAmountCents' in stale, false, 'calculated line tax cents are not copied as a manual override');
+});
+
+test('a mixed bill keeps its header tax code so lines that use bill tax keep it when reopened', () => {
+  const vat = { id: 'vat20', name: 'VAT 20%', treatment: 'standard' as const, components: [{ name: 'VAT', rate: 20 }] };
+  const lines = [
+    { id: 'l1', accountId: 'a', amountCents: 12000 },
+    { id: 'l2', accountId: 'b', amountCents: 5000, taxTreatment: 'out_of_scope' as const },
+  ];
+  const plan = planLineTaxes(lines, { pricesIncludeTax: true, codes: [vat], defaultCode: vat });
+  assert.ok(plan);
+  assert.equal(plan.taxCodeId, undefined, 'two different line treatments have no single line code');
+  const saved = billToSave({
+    bill: {}, lines, decision: { status: 'pending', notTheirs: false, overLimit: false, deciding: false },
+    currency: 'USD', home: 'USD', totals: plan as never, taxCode: vat as never,
+    lineTax: { taxCodeId: plan.taxCodeId, treatment: plan.treatment }, pricesIncludeTax: true,
+    customFields: {}, memo: '', labels: [],
+  });
+  assert.equal(saved.taxCodeId, 'vat20', 'the header code stays on the saved bill');
+  const reopened = planLineTaxes(saved.splits as never, { pricesIncludeTax: true, codes: [vat], defaultCode: vat });
+  assert.equal(reopened?.taxCents, 2000, 'the line using bill tax keeps its tax after reopening');
 });

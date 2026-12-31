@@ -300,11 +300,26 @@ export async function verifySecondFactor(auth: Auth, code: string): Promise<void
 }
 
 export async function createUserWithEmailAndPassword(_auth: Auth, email: string, password: string): Promise<UserCredential> {
-  const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined;
-  // The sign-up form only submits after the person ticks the Terms and Privacy Policy box.
-  const { data, error } = await getSupabase().auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, data: { policyAcceptance: policyAcceptanceRecord('signup') } } });
-  if (error || !data.user) fail(error, 'signup-failed');
-  return { user: toUser(data.user) };
+  // The sign-up form only submits after the person ticks the Terms and Privacy Policy box; the server
+  // records that and checks the registration limit before the account is made.
+  const res = await fetch('/api/v1/auth/sign-up', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    user?: SupabaseUser; session?: { accessToken: string; refreshToken: string }; error?: string; code?: string;
+  };
+  if (!res.ok || !body.user) fail({ message: body.error || startupWords.t('auth.signFailed'), code: body.code || 'signup-failed' }, 'signup-failed');
+  if (body.session) {
+    const { data, error } = await getSupabase().auth.setSession({
+      access_token: body.session.accessToken,
+      refresh_token: body.session.refreshToken,
+    });
+    if (error) fail(error, 'signup-failed');
+    return { user: toUser(data.session?.user ?? body.user) };
+  }
+  return { user: toUser(body.user) };
 }
 
 /** Records that the signed-in person accepted the current Terms and Privacy Policy. */

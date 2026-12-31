@@ -204,7 +204,7 @@ const lineAmountCents = (l: TaxBearingLine) =>
       ? Math.round(l.totalCents)
       : Math.round((l.unitPriceCents ?? 0) * (l.quantity ?? 1));
 /** The taxed lines before tax, to share the taxed amount over: where the prices include it, each line's own tax comes off. */
-const beforeTax = (doc: TaxBearingDoc, lines: TaxBearingLine[] | null) => (doc.taxInclusive && lines ? lines.map(l => {
+const beforeTax = (doc: TaxBearingDoc, lines: TaxBearingLine[] | null) => ((doc.pricesIncludeTax ?? doc.taxInclusive) && lines ? lines.map(l => {
   const gross = lineAmountCents(l), own = lineTaxCents(l);
   return { ...l, amountCents: gross - (own || Math.round(includedTaxExact(gross, normalizeTaxRate(l.taxRate ?? doc.taxRate)))) };
 }) : lines);
@@ -254,7 +254,8 @@ function docTaxableNet(doc: TaxBearingDoc, rawTax: number): number | null {
 
   const { lines, marked } = taxedLinesOf(doc, rawTax);
   if (marked && lines) {
-    const sum = lines.reduce((total, l) => total + Math.max(0, doc.taxInclusive ? lineAmountCents(l) - lineTaxCents(l) : lineAmountCents(l)), 0);
+    const includesTax = doc.pricesIncludeTax ?? doc.taxInclusive;
+    const sum = lines.reduce((total, l) => total + Math.max(0, includesTax ? lineAmountCents(l) - lineTaxCents(l) : lineAmountCents(l)), 0);
     return lines.length === 0 && rawTax === 0 ? null : Math.min(rawNet, sum);
   }
 
