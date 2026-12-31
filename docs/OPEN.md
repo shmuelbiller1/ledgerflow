@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-31 · Rows scanned: 3027 · Open: 360 (source-stated P0–P2: 19, unrated: 325, backlog P3: 16) · Decided: 18 · Done: 1138 · Duplicates merged: 418
+Generated: 2026-12-31 · Rows scanned: 3046 · Open: 379 (source-stated P0–P2: 19, unrated: 344, backlog P3: 16) · Decided: 18 · Done: 1138 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-31 · Rows scanned: 3027 · Open: 360 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 138 | listed and unticked in the source file |
+| Still open in its source | 157 | listed and unticked in the source file |
 | In progress | 89 | started, not finished ([~]) |
 | Waiting for an owner | 57 | questions/decisions that need the owner first |
 | Needs re-verification | 7 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **360** | sum of the rows above |
+| **Total open** | **379** | sum of the rows above |
 
-Severity coverage of those 360: **325 carry no severity** (no source states a grade — the check pass assigns it), 19 are source-graded P0–P2, 16 are P3 backlog.
+Severity coverage of those 379: **344 carry no severity** (no source states a grade — the check pass assigns it), 19 are source-graded P0–P2, 16 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 358 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 2 of 2 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 2 unclear; 0 cited rows not yet read. The other 377 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -56,13 +56,13 @@ Same-ID rows not yet reconciled (26 rows: BUG-02, H-5, H-2, H-3, F-2, F-4, F-5, 
 | P1 | 6 |
 | P2 | 13 |
 | P3 | 16 |
-| unrated | 325 |
+| unrated | 344 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 111 |
-| unassigned | 65 |
-| AI #3 | 64 |
+| AI #3 | 82 |
+| unassigned | 66 |
 | Owner | 57 |
 | AI #21 | 30 |
 | AI #4 | 12 |
@@ -76,7 +76,7 @@ Same-ID rows not yet reconciled (26 rows: BUG-02, H-5, H-2, H-3, F-2, F-4, F-5, 
 | in-progress | 89 |
 | needs-owner | 57 |
 | needs-verification | 7 |
-| open | 138 |
+| open | 157 |
 | parked | 69 |
 
 ## Code check — 2 open rows read against the code (0 still open · 0 fixed · 2 unclear)
@@ -112,7 +112,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 · #1852, #1856, #1867, #1879 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 
-## Open — unrated (325): the source states no severity — assign it in the check pass
+## Open — unrated (344): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -186,6 +186,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3834 | unrated | unassigned | open | Preserve the safe, actionable message when a vendor payout account is not connected, including the existing bank-file alternative where applicable. | GitHub #2137 | no code cited | GitHub #2137:0 |
 | OPEN-3835 | unrated | unassigned | open | Use the existing typed business-refusal contract so expected setup problems are distinguishable from unexpected failures. Preserve #2133's generic unexpected-error responses and existing authorization, approval and payme | GitHub #2137 | no code cited | GitHub #2137:0 · #2133 |
 | OPEN-3836 | unrated | unassigned | open | Add regression coverage for the setup refusal and unexpected-error behavior, including the user-facing payout dialog. Verify no transfer or payment is recorded when preflight refuses the operation. | GitHub #2137 | no code cited | GitHub #2137:0 |
+| OPEN-3837 | unrated | unassigned | open | Yen, KWD or time-zone tests failed on main | GitHub #2141 | no code cited | GitHub #2141:0 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3783 | unrated | Owner | needs-owner | 29 Dec — Search in Russian, Arabic and Japanese (#1620 SF-57) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:27 · #1620 |
 | OPEN-3786 | unrated | Owner | needs-owner | 29 Dec — Transfer between bank accounts in different currencies (#1762 / OPEN-3573) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:49 · #1762 |
@@ -415,6 +416,24 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3330 | unrated | AI #3 | open | I18N-7 Move `src/components/support`, `intelligence` and the rest of `src/components` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:234 |
 | OPEN-3331 | unrated | AI #3 | open | I18N-8 Server text — refusal words, emails, PDFs, cheques, dunning letters (`src/server`, `src/lib/refusalCodeWords.ts`, `paymentRefusals.ts`, `dunningLetters.ts`, `documentLanguage.ts`) read from the table with the same | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:235 |
 | OPEN-3332 | unrated | AI #3 | open | I18N-9 Proof — a test-only pseudo-language column (`[[Save]]`) rendered on every main screen in the browser; anything without brackets is still hard-coded and fails; the ratchet baseline reaches 0 and the test then forbi | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:236 |
+| OPEN-3838 | unrated | AI #3 | open | APW-01 Invoice number reserved when the new invoice form opens — `src/components/sales/InvoiceModal.tsx` and `src/services/documentNumbers.ts`: opening a new invoice asks for and reserves the next number before the invoi | docs/coordination/AI-3.md (APW-01) | no code cited | docs/coordination/AI-3.md:240 · source ID APW-01 |
+| OPEN-3839 | unrated | AI #3 | open | APW-02 Stored customer balance after payments and part payments — `src/server/commands/payments.ts` and `src/server/commands/contactBalances.ts`: the stored contact balance is not refreshed after a payment or part paymen | docs/coordination/AI-3.md (APW-02) | no code cited | docs/coordination/AI-3.md:241 · source ID APW-02 |
+| OPEN-3840 | unrated | AI #3 | open | APW-03 Login audit counts workspace opens as USER_LOGIN — `src/server/routes/authRoutes.ts`, `src/server/services/authAuditService.ts` and `src/lib/db/auth.ts`: a resumed session or workspace open is recorded as `USER_LO | docs/coordination/AI-3.md (APW-03) | no code cited | docs/coordination/AI-3.md:242 · source ID APW-03 |
+| OPEN-3841 | unrated | AI #3 | open | APW-04 Editing a partially paid invoice shows a generic save error — `src/components/sales/InvoiceModal.tsx`, `src/lib/errorRemedies.ts` and the error-remedy locales: an edit sends a payment-managed status back, the serv | docs/coordination/AI-3.md (APW-04) | no code cited | docs/coordination/AI-3.md:243 · source ID APW-04 |
+| OPEN-3842 | unrated | AI #3 | open | APW-05 Tablet: status bar covers the bottom menu — `src/components/layout/BottomNav.tsx` and `src/core/layout/RootLayout.tsx`: at tablet width the fixed bottom navigation sits under the 32px status bar. Evidence: Appwalk | docs/coordination/AI-3.md (APW-05) | no code cited | docs/coordination/AI-3.md:244 · source ID APW-05 |
+| OPEN-3843 | unrated | AI #3 | open | APW-06 1280 x 720: buttons squeeze the invoice title — `src/components/common/RecordPage.tsx`: the title and action row do not wrap or protect the title width, so action buttons squeeze a long invoice title. Evidence: Ap | docs/coordination/AI-3.md (APW-06) | no code cited | docs/coordination/AI-3.md:245 · source ID APW-06 |
+| OPEN-3844 | unrated | AI #3 | open | APW-07 Journal Entries In/Out totals count reversed entries — `src/hooks/useLedgerComputation.ts`, `src/components/ledger/TransactionTotalsRow.tsx` and `src/lib/txFilters.ts`: the In and Out totals count reversed journal | docs/coordination/AI-3.md (APW-07) | no code cited | docs/coordination/AI-3.md:246 · source ID APW-07 |
+| OPEN-3845 | unrated | AI #3 | open | APW-08 Ask Flo covers Add and Download PDF on phone — `src/components/intelligence/FloatingAssistant.tsx` and `src/core/layout/RootLayout.tsx`: the floating Ask Flo button overlaps the Add and Download PDF buttons on pho | docs/coordination/AI-3.md (APW-08) | no code cited | docs/coordination/AI-3.md:247 · source ID APW-08 |
+| OPEN-3846 | unrated | AI #3 | open | APW-09 Invoice list actions bin is cut off — `src/components/sales/salesColumns.tsx`: the invoice row actions menu clips the bin (delete) action at narrow width. Evidence: Appwalk audit (30 Dec, fictional data, Jakub Mar | docs/coordination/AI-3.md (APW-09) | no code cited | docs/coordination/AI-3.md:248 · source ID APW-09 |
+| OPEN-3847 | unrated | AI #3 | open | APW-10 cs-CZ bin overlaps the amount — `src/components/common/DocumentLineEditor.tsx`: with a long cs-CZ currency format the invoice-line amount and the bin action overlap. Evidence: Appwalk audit (30 Dec, fictional data | docs/coordination/AI-3.md (APW-10) | no code cited | docs/coordination/AI-3.md:249 · source ID APW-10 |
+| OPEN-3848 | unrated | AI #3 | open | APW-11 Status shows PARTIALLY_PAID with the underscore — `src/locales/en/screen-strings.json` and the invoice list status labels: the raw `PARTIALLY_PAID` code is shown instead of the translated label. Evidence: Appwalk  | docs/coordination/AI-3.md (APW-11) | no code cited | docs/coordination/AI-3.md:250 · source ID APW-11 |
+| OPEN-3849 | unrated | AI #3 | open | APW-12 Export backup text contrast 3.9:1 — `src/components/platform/settings/BackupExportSettings.tsx` and the warn colour in `src/index.css`: the Export backup text measures about 3.9:1 in the light theme, below AA 4.5: | docs/coordination/AI-3.md (APW-12) | no code cited | docs/coordination/AI-3.md:251 · source ID APW-12 |
+| OPEN-3850 | unrated | AI #3 | open | APW-13 An invoice due today says "0 T-days left" — `src/locales/en/screen-strings.json` and the invoice status wording: an invoice due today shows "0 T-Days Left" instead of "Due today". Evidence: Appwalk audit (30 Dec,  | docs/coordination/AI-3.md (APW-13) | no code cited | docs/coordination/AI-3.md:252 · source ID APW-13 |
+| OPEN-3851 | unrated | AI #3 | open | APW-14 Zero-quantity invoice saved as 0.00 — `src/components/sales/InvoiceModal.tsx` and `src/areas/accounting/server/invoiceInputRefusal.ts`: an invoice line with quantity 0 saves as a 0.00 line, a negative quantity has | docs/coordination/AI-3.md (APW-14) | no code cited | docs/coordination/AI-3.md:253 · source ID APW-14 |
+| OPEN-3852 | unrated | AI #3 | open | APW-15 PWA precache on first load (1,127 asset addresses seen) — PWA service-worker precache built from the Vite configuration: the first load precaches 1,127 asset addresses. Evidence: Appwalk audit (30 Dec, fictional d | docs/coordination/AI-3.md (APW-15) | no code cited | docs/coordination/AI-3.md:254 · source ID APW-15 |
+| OPEN-3853 | unrated | AI #3 | open | APW-16 Appwalk's confirmed scenarios as our own Playwright tests — `e2e/`: no Playwright specs reproduce Appwalk's confirmed scenarios in our own suite yet. Evidence: Appwalk audit (30 Dec, fictional data, Jakub Mareš);  | docs/coordination/AI-3.md (APW-16) | no code cited | docs/coordination/AI-3.md:255 · source ID APW-16 |
+| OPEN-3854 | unrated | AI #3 | open | APW-17 Editing INV-2026-0009 returned 409 from invoice.update — `src/server/commands/documents.ts` (`invoice.update`): editing invoice INV-2026-0009 returned HTTP 409. Evidence: Appwalk audit (30 Dec, fictional data, Jak | docs/coordination/AI-3.md (APW-17) | no code cited | docs/coordination/AI-3.md:256 · source ID APW-17 |
+| OPEN-3855 | unrated | AI #3 | open | APW-18 The invoice-linked evidence guard migration (merged in #2128) — the migration for the invoice-linked evidence guard merged in #2128 is recorded here so the queue shows its state; evidence: PR #2128 and Appwalk aud | docs/coordination/AI-3.md (APW-18) | no code cited | docs/coordination/AI-3.md:257 · source ID APW-18 · #2128, #2128, #2128 |
 | OPEN-1473 | unrated | AI #4 | parked | D-16 US state payroll tables (PLAN US-6): all states with income tax (brackets, standard deductions, *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-4.md (D-16) | no code cited | docs/coordination/AI-4.md:113 · source ID D-16 · also docs/COORDINATION.md:550 |
 | OPEN-1474 | unrated | AI #4 | parked | D-17 Israel payroll tables (PLAN IL-7): 2026 income tax brackets, credit point value, Bituach Leumi and health *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-4.md (D-17) | no code cited | docs/coordination/AI-4.md:115 · source ID D-17 · also docs/COORDINATION.md:552 |
 | OPEN-1475 | unrated | AI #4 | parked | D-19 Israel payroll golden tests the Tax Authority's and Bituach Leumi's published examples against D-17. *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-4.md (D-19) | no code cited | docs/coordination/AI-4.md:123 · source ID D-19 · also docs/COORDINATION.md:560 |
@@ -2433,7 +2452,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-2502 | needs-verification | A8-025 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:80 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:80 · source ID A8-025 · src/server/commands/autoRules.ts:22-41 · audit recorded no structured status — verbatim: “**A8-025** Cross-Workspace Refs `src/server/commands/autoRules.ts:22-41` `autorule.create`/`update` skip workspace ownership validation on `targetAccountId`, `bankAccountId`, `cont” |
 | OPEN-2503 | needs-verification | A8-026 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:81 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:81 · source ID A8-026 · src/server/routes/taxRoutes.ts:39 · audit recorded no structured status — verbatim: “**A8-026** Multi-Reg Tax Preview `src/server/routes/taxRoutes.ts:39` `GET /preview` omits `registration` query parameter supported by `POST /`. **Document for AI #1**” |
 | OPEN-2504 | needs-verification | A8-027 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:82 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:82 · source ID A8-027 · src/server/services/onlinePaymentService.ts:154 · code check FAILED: src/server/services/onlinePaymentService.ts:154 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-027** Minor-Unit Notification `src/server/services/onlinePaymentService.ts:154` Hardcodes `/ 100` in Stripe overpayment refund-review notification. **Fix with Pack B**” |
-| OPEN-2505 | needs-verification | A7N-08 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:83 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:83 · src/server/routes/transactions/crudRoutes.ts:440 · src/server/routes/transactions/crudRoutes.ts:440 beyond EOF (405 lines) — file shrank, verify · audit recorded no structured status — verbatim: “**A7N-08** Stale API Response `src/server/routes/transactions/crudRoutes.ts:440` Returns stale input object instead of updated document. **Document for AI #1**” |
+| OPEN-2505 | needs-verification | A7N-08 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:83 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:83 · src/server/routes/transactions/crudRoutes.ts:440 · src/server/routes/transactions/crudRoutes.ts:440 beyond EOF (407 lines) — file shrank, verify · audit recorded no structured status — verbatim: “**A7N-08** Stale API Response `src/server/routes/transactions/crudRoutes.ts:440` Returns stale input object instead of updated document. **Document for AI #1**” |
 | OPEN-2506 | needs-verification | A8-028 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:84 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:84 · source ID A8-028 · audit recorded no structured status — verbatim: “**A8-028** CoA Browser Integrity Live Postgres `public.chartAccounts` Allows direct browser `UPDATE` changing account `type` or `DELETE` of non-system accounts referenced by posted” |
 | OPEN-2507 | needs-verification | A8-005 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:33 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:33 · source ID A8-005 · audit recorded no structured status — verbatim: “**A8-005** P0 Document Settlement & Server-Managed Fields `documentPostService.ts`: Strips server-managed settlement/write-off/refund/schedule/applied fields on incoming create/upd” |
 | OPEN-2508 | needs-verification | A8-007 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:34 | audit/agent8-2026-11-16/02-FINAL-AUDIT-AND-REMEDIATION-REPORT.md:34 · source ID A8-007 · audit recorded no structured status — verbatim: “**A8-007** P0 Period Lock / Re-Dating `documentPostService.ts`: Enforces `assertPostingOpen` on **both** the existing document date (and existing posted transaction dates) **and** ” |
@@ -2566,8 +2585,8 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | Source file | Open rows |
 |---|---|
 | docs/TRACKER.md | 110 |
+| docs/coordination/AI-3.md | 66 |
 | docs/FOR_YOU.md | 54 |
-| docs/coordination/AI-3.md | 48 |
 | GitHub #2086 | 30 |
 | docs/TODO_2.md | 16 |
 | GitHub #1067 | 9 |
@@ -2591,6 +2610,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1029 | 1 |
 | GitHub #1373 | 1 |
 | GitHub #1514 | 1 |
+| GitHub #2141 | 1 |
 | docs/COORDINATION.md | 1 |
 | docs/coordination/AI-14.md | 1 |
 | docs/coordination/AI-18.md | 1 |
@@ -2599,4 +2619,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-31T04:31:49.448Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-31T16:00:12.045Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
