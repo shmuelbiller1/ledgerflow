@@ -21,7 +21,7 @@ import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemp
 import { createHash } from 'crypto';
 import { deriveScopedOperationKey } from '../utils/idempotency';
 import { ALLOCATION_OPERATIONS, AllocationError, allocationId, allocationLedgerReady, assertApplicationDate, realizedFxFor, recordAllocation, type AllocationSide, type NewAllocation } from './allocationLedger';
-import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from './contactBalanceRefresh';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 
 /**
  * Customer credit notes and vendor credits after they are issued:

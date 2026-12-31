@@ -22,7 +22,7 @@ import { advanceAccount } from '../../lib/advancePayments';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAllocations, type AllocationSide } from './allocationLedger';
-import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from './contactBalanceRefresh';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError, PaymentRefusedError } from './paymentOffsetLines';
 import { documentOpen, settlingRate, takeFrom } from './openAmounts';
 import { effectiveDocument } from '../../areas/accounting/server/postedState';

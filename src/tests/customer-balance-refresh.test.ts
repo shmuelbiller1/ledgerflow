@@ -7,11 +7,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MemoryDb } from './helpers/commandTestUtils';
-import { prepareCustomerBalanceRefresh } from '../server/services/contactBalanceRefresh';
+import { prepareCustomerBalanceRefresh } from '../areas/accounting/server/contactBalanceRefresh';
 import { computeStatement, computeCustomerBalanceSummary } from '../server/reports/computeReports';
+import type { CustomerBalanceSummaryRow } from '../server/reports/partyReports';
 import { computePartyAging } from '../lib/aging';
 import { dashboardAging } from '../lib/dashboardOverview';
-import type { Customer, Invoice, Payment, CreditNote, Transaction, ChartAccount, CustomerBalanceSummaryRow } from '../types';
+import type { Customer, Invoice, Payment, CreditNote, Transaction, ChartAccount } from '../types';
 
 const WS = 'ws_balance';
 const CUSTOMER = 'cust_1';
@@ -29,7 +30,7 @@ const customer = (): Customer => ({
 
 function invoice(overrides: Record<string, unknown> = {}): Invoice {
   return {
-    id: INVOICE, workspaceId: WS, customerId: CUSTOMER, customerName: 'Bright Side Co', number: 'INV-1',
+    id: INVOICE, uid: 'owner-1', workspaceId: WS, customerId: CUSTOMER, customerName: 'Bright Side Co', number: 'INV-1',
     date: '2026-01-02', dueDate: '2026-01-31', status: 'sent', currency: 'USD', exchangeRate: 1,
     amountCents: 10000, amountPaidCents: 0, arAccountId: AR, ...overrides,
   } as Invoice;

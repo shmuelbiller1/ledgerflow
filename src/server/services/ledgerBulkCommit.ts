@@ -31,7 +31,7 @@ import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE } from '../../lib/deliveries';
 import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 import { statementLinesHad, prepareBankRuleSuggestions } from '../../areas/banking/server/bankRuleService';
 import { linkRowRef } from './publicLinkCodes';
-import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from './contactBalanceRefresh';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 
 /**
  * The commit of POST /transactions/bulk, moved here unchanged (L94-STEP2) so that POST /documents/:type/:id/post, which
@@ -479,7 +479,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     const ruleSuggestions = await prepareBankRuleSuggestions(db, t, wsId, bankLines);
 
     // Every money path refreshes the stored customer balance inside this same transaction, before any write.
-    const balanceTargets: Array<{ customerId: string; overlay?: import('./contactBalanceRefresh').ContactBalanceOverlay }> = [];
+    const balanceTargets: Array<{ customerId: string; overlay?: import('../../areas/accounting/server/contactBalanceRefresh').ContactBalanceOverlay }> = [];
     if (entityRef && entityMutation && (entityMutation.collection === 'invoices' || entityMutation.collection === 'creditNotes')) {
       const data = entityMutation.data || {};
       const full = { ...(existingEntity || {}), ...data, id: entityMutation.docId, workspaceId: wsId };

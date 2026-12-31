@@ -20,7 +20,7 @@ import { asManualJournal } from '../journalEntryClass';
 import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { CommandContext, CommandDefinition } from './types';
-import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../services/contactBalanceRefresh';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 
 const JournalEntryInputSchema = TransactionSchema.extend({
   uid: optionalText,

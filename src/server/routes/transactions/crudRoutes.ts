@@ -30,7 +30,7 @@ import { stripServerOwnedEntryFields } from '../../services/ledgerEditGuards';
 import { asManualJournal } from '../../journalEntryClass';
 import { refuseEntryFromBilledFile } from '../../services/billSourceGuard';
 import { settlesUnpostedRefusal } from '../../../areas/banking/server/reconciliationAudit';
-import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../services/contactBalanceRefresh';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../../areas/accounting/server/contactBalanceRefresh';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
   const error = outcome.error as { currentTransaction?: unknown; missingLabels?: unknown } | undefined;

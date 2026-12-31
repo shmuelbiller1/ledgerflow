@@ -19,7 +19,7 @@ import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
 import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { CommandDefinition } from './types';
-import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan, type ContactBalanceOverlay } from '../services/contactBalanceRefresh';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan, type ContactBalanceOverlay } from '../../areas/accounting/server/contactBalanceRefresh';
 
 const id = id200;
 const editInput = z.object({

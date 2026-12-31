@@ -7,7 +7,7 @@ import { openBaseCents } from '../reports/partyReports';
 import { HttpError } from '../auth/requestUser';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import type { CommandContext, CommandDefinition } from './types';
-import { prepareCustomerBalanceRefresh } from '../services/contactBalanceRefresh';
+import { prepareCustomerBalanceRefresh } from '../../areas/accounting/server/contactBalanceRefresh';
 
 /**
  * The balance a contact's row carries: what is still owed to a customer, or by us to a vendor.

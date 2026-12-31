@@ -1,12 +1,12 @@
-import type { DocumentReference, Firestore, Transaction } from '../db/firestore';
-import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { cashPostedWithDocumentCents, writtenOffBaseCents } from '../../lib/documentMath';
-import { isPostable } from '../../lib/txFilters';
-import { resolveAccountRole } from '../../lib/accountUtils';
-import { computeCustomerBalanceSummary, toBaseCents } from '../reports/partyReports';
-import { takenByRefund } from '../reports/partySettlements';
-import type { PartySettlements } from '../../lib/partySettlements';
-import type { CreditNote, Customer, Invoice, Payment } from '../../types';
+import type { DocumentReference, Firestore, Transaction } from '../../../server/db/firestore';
+import { bookCurrencyFrom } from '../../../lib/bookCurrency';
+import { cashPostedWithDocumentCents, writtenOffBaseCents } from '../../../lib/documentMath';
+import { isPostable } from '../../../lib/txFilters';
+import { resolveAccountRole } from '../../../lib/accountUtils';
+import { computeCustomerBalanceSummary, toBaseCents } from '../../../server/reports/partyReports';
+import { takenByRefund } from '../../../server/reports/partySettlements';
+import type { PartySettlements } from '../../../lib/partySettlements';
+import type { CreditNote, Customer, Invoice, Payment } from '../../../types';
 
 /**
  * The stored customer balance is a cache of what the customer owes in the books. Money paths update it in the
@@ -44,6 +44,15 @@ export interface ContactBalancePlan {
   balanceCents: number;
   previousBalanceCents: number;
   changed: boolean;
+}
+
+/** Lock the customer row before reading its documents, so a later payment cannot write an older total. */
+async function lockCustomerRow(db: Firestore, tx: Transaction, contactRef: DocumentReference): Promise<void> {
+  if (db.sandboxId) return; // drafts commit through the live command's own transaction and lock
+  const reader = tx as unknown as { readRows?: (sql: string, params: unknown[]) => Promise<unknown[]> };
+  if (typeof reader.readRows !== 'function') return; // the in-memory database runs each transaction alone
+  // readRows goes through the transaction's failure state, so a serialization stop retries the whole save.
+  await reader.readRows(`select id from ${db.tableSource('customers')} where id = $1 for update`, [contactRef.id]);
 }
 
 function applyOverlay<T extends { id?: string }>(rows: T[], overlays: BalanceOverlayDoc[] | undefined): T[] {
@@ -89,6 +98,7 @@ export async function prepareCustomerBalanceRefresh(
 ): Promise<ContactBalancePlan | null> {
   if (!customerId) return null;
   const contactRef = db.collection('customers').doc(customerId);
+  await lockCustomerRow(db, tx, contactRef);
   const contactSnap = await tx.get(contactRef);
   const contact = contactSnap.data() as Customer | undefined;
   if (!contact || contact.workspaceId !== workspaceId) return null;

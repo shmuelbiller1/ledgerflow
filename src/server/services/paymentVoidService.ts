@@ -15,7 +15,7 @@ import type { DocumentData, DocumentReference, Firestore, Transaction as DbTrans
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
 import { allocationLedgerReady, liveStoredRowsOf, liveStoredRowsOfSource, reverseAllocation } from './allocationLedger';
-import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from './contactBalanceRefresh';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 import { PaymentApplyError } from './paymentService';
 import { planReturn, sharedLabels, type ReturnedByBank } from '../../areas/sales/server/returnedPayment';
 
