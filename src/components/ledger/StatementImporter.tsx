@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, ChartAccount, AutoRule, type BankStatementLine } from '../../types';
-import { existingReferenceKeysOf, referenceKeyOf } from '../../areas/banking/domain/statementReferenceDuplicates';
+import { createBankImportDuplicateMatcher } from '../../areas/banking/domain/bankImportDuplicateWarnings';
 import { aiService } from '../../services/aiService';
 import { IntentResolver } from '../../lib/intentResolver';
 import { cn, getLocalDateISO, formatDate, formatCurrency, getCurrencyDivisor } from '../../lib/utils';
@@ -359,16 +359,7 @@ function StatementImporterContent({
     
     // Two payments that say the same are two payments: a line is in the books already only as often as they have it
     const keyOf = (date: string, cents: number, description: string) => `${date}-${Math.abs(cents)}-${description.toLowerCase().trim()}`;
-    const inBooks = new Map<string, number>();
-    // Older entries without a bank reference keep the plain date/amount/text match. A reference is matched strictly.
-    existingTransactions.filter(et => !et.reference).forEach(et => { const key = keyOf(et.date, et.totalAmountCents, et.description); inBooks.set(key, (inBooks.get(key) ?? 0) + 1); });
-
-    // AI #3 item 4: a bank line is a likely duplicate when its reference, date and amount match a line
-    // already imported into the selected account (with the same sign). A repeat inside this file only warns.
-    const { existingReferenceKeys, existingTransactionAbsKeys } = existingReferenceKeysOf(
-      existingTransactions, existingBankLines, bankAccount?.id,
-    );
-    const seenReferenceKeys = new Set<string>();
+    const matchDuplicate = createBankImportDuplicateMatcher(existingTransactions, existingBankLines, bankAccount?.id);
 
     const occurrences: Record<string, number> = {};
 
@@ -384,13 +375,7 @@ function StatementImporterContent({
         description: tx.description,
       }, occIndex);
 
-      const referenceKey = referenceKeyOf(tx.reference, tx.date, tx.amountCents);
-      const repeatedInFile = Boolean(referenceKey && seenReferenceKeys.has(referenceKey));
-      if (referenceKey) seenReferenceKeys.add(referenceKey);
-      const referenceDuplicate = Boolean(referenceKey && (existingReferenceKeys.has(referenceKey) || existingTransactionAbsKeys.has(referenceKey)));
-
-      const isDuplicate = referenceDuplicate || occIndex < (inBooks.get(txKey) ?? 0);
-      const referenceWarning = repeatedInFile && !isDuplicate;
+      const { isDuplicate, referenceWarning } = matchDuplicate(tx, occIndex);
 
       // 1. Check saved bank rules, then analytical memory/cache for learned patterns (Project + Account)
       const ruleSuggestion = suggestFromRules(autoRules || [], {
