@@ -72,7 +72,7 @@ const COUNTS: Record<string, number> = {
   'screen-support': 59,
   'screen-transactions-attachments': 21,
   'screen-transactions-drill-down': 32,
-  'screen-transactions-journal-toolbar': 32,
+  'screen-transactions-journal-toolbar': 37, // five rows added: the In/Out totals view switch and its labels
   'screen-transactions-linked-record': 61,
   'screen-transactions-record-notes': 32,
 };
@@ -142,7 +142,7 @@ describe('I18N-2: the folded tables', () => {
     assert.equal(ONBOARDING_STRINGS.length, 73, 'two rows added for waiting labels (password reset, policy acceptance)');
     assert.equal(SETUP_TRANSLATIONS.length, 159, 'two for sending answers to the connected AI; eleven rows added for the Connect your AI setup step; two for try/still in setup; thirty-one for all plan disclosures; one for repairs not done yet; five for setup review link errors and missing books; ten for the connected-AI check, business-kind proposal and chart-gap notes');
     assert.equal(SCREEN_TEXT_PARTS.length, 14, 'the screens’ text parts');
-    assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 441, 'their rows');
+    assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 446, 'their rows');
     // the shared table is first in the bundle, as it was: a key listed twice kept the first copy
     assert.equal(REPORTS_TRANSLATION_BUNDLE.strings[0].key, SHARED_REPORT_STRINGS[0].key);
     assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.at(-1)?.key, MORE_REPORT_STRINGS.at(-1)?.key);

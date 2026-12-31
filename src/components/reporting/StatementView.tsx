@@ -42,7 +42,8 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   const t = useArea(reportingWords);
   const Heading = embedded ? 'h2' : 'h1';
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useKeptState<'open' | null>('statement.preview', null);
+  const isPreviewOpen = Boolean(previewOpen);
   const customers = useLedgerStore(s => s.customers);
   const vendors = useLedgerStore(s => s.vendors);
   const invoices = useLedgerStore(s => s.invoices);
@@ -165,7 +166,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
             <>
               {/* C-78: the server PDF is scoped to the entity chosen here, as the screen is */}
               <button
-                onClick={() => setIsPreviewOpen(true)}
+                onClick={() => setPreviewOpen('open')}
                 className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:bg-[var(--brass-soft)] rounded-lg transition-colors border border-[var(--brass-line)] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Eye className="w-4 h-4" />
@@ -406,7 +407,7 @@ columns={[
       {isPreviewOpen && selectedContact && pdfScope && (
         <PdfPreviewModal
           isOpen={isPreviewOpen}
-          onClose={() => setIsPreviewOpen(false)}
+          onClose={() => setPreviewOpen(null)}
           title={fill(reportText('r.account-statement-for', 'Account Statement - {name}'), { name: selectedContact.name || selectedContact.id })}
           documentType="statement"
           documentId={selectedContact.id}

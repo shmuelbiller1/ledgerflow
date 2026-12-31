@@ -96,4 +96,20 @@ describe('SEC-12 two-step removed alert', { skip: !url && 'LF_TEST_DATABASE_URL 
     await signIn('2026-11-10T09:00:00.000Z', true);
     assert.equal((await removed()).length, before + 2);
   });
+
+  test('a resumed session is a reading point too: a removed code alerts on resume', async () => {
+    const before = (await removed()).length;
+    await signIn('2027-01-01T09:00:00.000Z', true);
+    assert.equal((await removed()).length, before);
+    await recordAuthEvent({
+      uid, email: 'acct@example.com', event: 'session_resumed', workspaceId, ip: '203.0.113.10',
+      timestamp: '2027-01-01T10:00:00.000Z', authenticator: false,
+    }, db);
+    assert.equal((await removed()).length, before + 2, 'the person and the owner are told when a resumed session has no code');
+    await recordAuthEvent({
+      uid, email: 'acct@example.com', event: 'session_resumed', workspaceId, ip: '203.0.113.10',
+      timestamp: '2027-01-01T11:00:00.000Z', authenticator: false,
+    }, db);
+    assert.equal((await removed()).length, before + 2, 'a later resume with the code still off does not alert twice');
+  });
 });

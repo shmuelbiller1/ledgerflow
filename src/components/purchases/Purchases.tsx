@@ -104,7 +104,9 @@ export default function Purchases() {
   const [searchTerm, setSearchTerm] = useKeptState('purchases.search', '');
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
   const [editingBill, setEditingBill] = useState<Partial<Bill> | undefined>(undefined);
-  const [previewBill, setPreviewBill] = useState<Bill | null>(null);
+  const [previewBillId, setPreviewBillId] = useKeptState<string | null>('purchases.previewBill', null);
+  const previewBill = useMemo(() => previewBillId ? bills.find(b => b.id === previewBillId) || null : null, [previewBillId, bills]);
+  const setPreviewBill = useCallback((bill: Bill | null) => setPreviewBillId(bill?.id ?? null), [setPreviewBillId]);
   const [spreadingBill, setSpreadingBill] = useState<Bill | null>(null);
   const [paymentRunOpen, setPaymentRunOpen] = useState(false);
   const [openingOpen, setOpeningOpen] = useState(false);
@@ -360,7 +362,7 @@ export default function Purchases() {
     onVoid: handleVoidBill,
     onDelete: handleDeleteBill,
     isHeld,
-  }), [purchasesText, canEditContacts, updateEntity, billOpenerId, openRecord, openBillEditor, handleUndoSpread, openBillPayment, handleVoidBill, handleDeleteBill, isHeld]);
+  }), [purchasesText, canEditContacts, updateEntity, billOpenerId, openRecord, openBillEditor, handleUndoSpread, openBillPayment, handleVoidBill, handleDeleteBill, isHeld, setPreviewBill]);
 
   const vendorColumns = useMemo(() => buildVendorColumns({ purchasesText, t, canEditContacts, detailOpenerId, vendorCategories, updateEntity, vendorBalances, homeCurrency, onOpenVendor: setSelectedVendorId }),
     [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, vendorBalances, homeCurrency, t]);

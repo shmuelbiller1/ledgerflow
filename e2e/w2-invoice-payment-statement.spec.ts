@@ -1,6 +1,9 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { randomUUID } from 'node:crypto';
 import { measure, mountScreen, type FixtureUser, type MountOptions } from './helpers/browserMount';
+
+test.use({ timezoneId: 'UTC', reducedMotion: 'reduce' });
 
 /**
  * W2 (RELEASE_GATE): invoice → payment → customer statement, driven on the real screens.
@@ -177,6 +180,33 @@ test('W2 browser: desktop Sales screen with invoice and payment figures', async 
   await expect(table).toContainText('$1,180.00');
   await expect(table).toContainText('Still due $580.00');
 
+  expect(errors, JSON.stringify(errors)).toEqual([]);
+});
+
+test('W2 browser: an invoice due today says Due today and one due tomorrow does not', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-04-15T12:00:00Z'));
+  await page.setViewportSize({ width: 1200, height: 800 });
+  const todayNumber = `DUE-TODAY-${randomUUID().slice(0, 8)}`;
+  const tomorrowNumber = `DUE-TOMORROW-${randomUUID().slice(0, 8)}`;
+  const base = salesOptions([]);
+  const dueInvoices = [
+    { ...INVOICES[0], id: 'due-today', number: todayNumber, status: 'pending', date: '2026-04-15', dueDate: '2026-04-15', amountCents: 10000, amountPaidCents: 0 },
+    { ...INVOICES[0], id: 'due-tomorrow', number: tomorrowNumber, status: 'pending', date: '2026-04-15', dueDate: '2026-04-16', amountCents: 20000, amountPaidCents: 0 },
+  ];
+  const errors = await mountScreen(page, {
+    ...base,
+    fixture: 'w2-due-date-fixture',
+    collections: { ...base.collections, invoices: dueInvoices },
+  });
+
+  const table = page.getByRole('table').first();
+  const todayRow = table.getByRole('row').filter({ hasText: todayNumber });
+  const tomorrowRow = table.getByRole('row').filter({ hasText: tomorrowNumber });
+  await expect(todayRow.getByText('Due today', { exact: true })).toBeVisible();
+  await expect(todayRow).not.toContainText('T-Days Left');
+  await expect(tomorrowRow.getByText('Due in 1 day', { exact: true })).toBeVisible();
+  await expect(tomorrowRow).not.toContainText('Due today');
+  await expect(tomorrowRow).not.toContainText('T-Days Left');
   expect(errors, JSON.stringify(errors)).toEqual([]);
 });
 

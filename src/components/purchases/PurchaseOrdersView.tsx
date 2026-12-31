@@ -3,6 +3,7 @@ import { listsWords } from '../../locales/both/lists';
 import { RowTable } from '../ui/RowTable';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { useDialog } from '../../hooks/useDialog';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { useNewRecord } from '../../hooks/useNewRecord';
@@ -126,7 +127,9 @@ export const PurchaseOrdersView: React.FC = () => {
   const [receivedLots, setReceivedLots] = useState<Record<string, string>>({});
   const [receivedExpiry, setReceivedExpiry] = useState<Record<string, string>>({});
   const [billingPO, setBillingPO] = useState<PurchaseOrder | null>(null);
-  const [previewPO, setPreviewPO] = useState<PurchaseOrder | null>(null);
+  const [previewPOId, setPreviewPOId] = useKeptState<string | null>('purchaseOrders.preview', null);
+  const previewPO = useMemo(() => previewPOId ? purchaseOrders.find(po => po.id === previewPOId) || null : null, [previewPOId, purchaseOrders]);
+  const setPreviewPO = (po: PurchaseOrder | null) => setPreviewPOId(po?.id ?? null);
   const pdfWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const [saving, setSaving] = useState(false);
   const [openOrders, setOpenOrders] = useState<Set<string>>(() => new Set());
