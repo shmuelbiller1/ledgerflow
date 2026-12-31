@@ -295,7 +295,7 @@ columns={[
                             aria-label={t('documentLineEditor.vendorLine', { idx: idx + 1 })}
                             value={line.vendorId || ''}
                             onChange={e => updateAt(idx, current => ({ ...current, vendorId: e.target.value || undefined }) as T)}
-                            className="btn-tonal w-full mt-1 min-w-[150px] text-xs text-[var(--text)]"
+                            className="input-field w-full mt-1 min-w-[150px] text-xs text-[var(--text)]"
                           >
                             <option value="">{t('documentLineEditor.noVendor')}</option>
                             {vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
