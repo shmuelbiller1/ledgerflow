@@ -5,7 +5,7 @@ import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { inChartOrder, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
-import { calculateAmountDue, recordsClearedBaseCents } from '../../lib/documentMath';
+import { calculateAmountDue, documentPaidCents, documentSettledByRecordsCents, recordsClearedBaseCents, writtenOffFoldedIntoPaid } from '../../lib/documentMath';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -131,11 +131,12 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     const now = new Date().toISOString();
     t.update(ref, {
       status: 'paid',
-      amountPaidCents: (Number(invoice.amountPaidCents) || 0) + dueCents,
-      // posted by its own entry: re-posting the invoice must not post it as cash (documentMath)
-      settledByRecordsCents: (Number(invoice.settledByRecordsCents) || 0) + dueCents,
-      settledByRecordsBaseCents: recordsClearedBaseCents(invoice, bookCurrency(workspace)) + baseCents,
+      // paid and written off stay two separate figures: the entry settles the write-off, not cash.
+      // The marker says so durably, and the base figure is what the entry cleared, so a later void
+      // or balance can take exactly this part off without reconverting it at another day's rate.
       writtenOffCents: dueCents,
+      paidExcludesWriteOff: true,
+      writtenOffBaseCents: baseCents,
       writeOffTransactionId: ledgerTx.id,
       writeOffReason: reason || null,
       writtenOffAt: date,
@@ -156,7 +157,11 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'INVOICE_WRITTEN_OFF', entityType: 'invoice', entityId: input.invoiceId,
       details: { description, amountCents: dueCents, baseCents, transactionId: ledgerTx.id },
     }, { db, tx: t });
-    return { invoiceId: input.invoiceId, transactionId: ledgerTx.id, writtenOffCents: dueCents, baseCents };
+    const amountPaidCents = documentPaidCents(invoice);
+    return {
+      invoiceId: input.invoiceId, transactionId: ledgerTx.id, writtenOffCents: dueCents, baseCents,
+      amountPaidCents, openCents: calculateAmountDue({ ...invoice, amountPaidCents, writtenOffCents: dueCents }),
+    };
   });
 }
 
@@ -196,17 +201,25 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
 
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     ledgerMark(t, db.collection('transactions').doc(String(invoice.writeOffTransactionId)), { reversalEventId: ledgerTx.id, updatedAt: new Date().toISOString() });
-    const paid = Math.max(0, (Number(invoice.amountPaidCents) || 0) - writtenOff);
+    const paid = documentPaidCents(invoice);
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     const books = bookCurrency(workspace);
     const docRate = typeof invoice.exchangeRate === 'number' && invoice.exchangeRate > 0 ? invoice.exchangeRate : 1;
+    // the base the write-off entry itself cleared (its allocation row, else its entry total):
+    // reconverting the written-off part can be a cent off that remaining-base figure
     const writtenOffBase = rows.reduce((sum, row) => sum + (Number(row.data.baseClearedCents) || 0), 0)
+      || Math.abs(Number(original.totalAmountCents) || 0)
       || convertMinorUnits(writtenOff, docRate, String(invoice.currency || books), books);
+    const folded = writtenOffFoldedIntoPaid(invoice);
     t.update(ref, {
       status: paid > 0 ? 'partially_paid' : invoice.dueDate && String(invoice.dueDate) < today ? 'overdue' : 'sent',
       amountPaidCents: paid,
-      settledByRecordsCents: Math.max(0, (Number(invoice.settledByRecordsCents) || 0) - writtenOff),
-      settledByRecordsBaseCents: Math.max(0, recordsClearedBaseCents(invoice, books) - writtenOffBase),
+      settledByRecordsCents: documentSettledByRecordsCents(invoice),
+      ...(folded ? { settledByRecordsBaseCents: Math.max(0, recordsClearedBaseCents(invoice, books) - writtenOffBase) } : {}),
+      // the counters written above are the split figures either way now: say so, and drop the
+      // write-off's stored base with the write-off itself
+      paidExcludesWriteOff: true,
+      writtenOffBaseCents: 0,
       writtenOffCents: 0,
       writeOffTransactionId: null,
       writeOffReversalTransactionId: ledgerTx.id,

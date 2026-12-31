@@ -32,13 +32,24 @@ const sorted = (value: unknown): unknown => {
   if (!value || typeof value !== 'object') return value;
   return Object.fromEntries(Object.entries(value).filter(([, held]) => held !== undefined && held !== null && held !== '').sort(([a], [b]) => byCodeUnit(a, b)).map(([key, held]) => [key, sorted(held)]));
 };
-/** What a rule catches, what it does and whether it hides the rules after it, in these books. The name, the group and the order may change freely. */
-export const ruleTerms = (rule: Pick<AutoRule, 'condition' | 'action' | 'stopProcessingOnMatch'>, workspaceId: string): string =>
-  JSON.stringify([workspaceId, sorted(rule.condition ?? {}), sorted(rule.action ?? {}), rule.stopProcessingOnMatch === true]);
+/** What a rule catches, what it does, whether it hides the rules after it, and the account id it targets, in these books. The name, the group and the order may change freely. */
+export const ruleTerms = (
+  rule: Pick<AutoRule, 'condition' | 'action' | 'stopProcessingOnMatch'>,
+  workspaceId: string,
+  accountId?: string,
+): string => {
+  const boundId = accountId ?? rule.action?.targetAccountId ?? rule.action?.targetNodeId ?? null;
+  return JSON.stringify([workspaceId, sorted(rule.condition ?? {}), sorted(rule.action ?? {}), rule.stopProcessingOnMatch === true, boundId]);
+};
 
-/** The owner who approved the rule as it stands now, or null. */
-export const ruleApprovedBy = (rule: AutoRule, workspaceId: string): string | null =>
-  rule.recordAlone?.byUid && rule.recordAlone.terms === ruleTerms(rule, workspaceId) ? rule.recordAlone.byUid : null;
+/** The owner who approved the rule as it stands now (bound to its resolved account id), or null. */
+export const ruleApprovedBy = (rule: AutoRule, workspaceId: string, accountId?: string): string | null => {
+  const explicitId = rule.action?.targetAccountId || rule.action?.targetNodeId;
+  const boundId = accountId ?? explicitId;
+  if (!boundId || (explicitId && accountId && explicitId !== accountId)) return null;
+  if (rule.recordAlone?.accountId && rule.recordAlone.accountId !== boundId) return null;
+  return rule.recordAlone?.byUid && rule.recordAlone.terms === ruleTerms(rule, workspaceId, boundId) ? rule.recordAlone.byUid : null;
+};
 
 const WAY: Record<string, 'in' | 'out' | undefined> = { expense: 'out', cogs: 'out', revenue: 'in' };
 export type RuleRefusal = 'noWords' | 'noAccount' | 'accountKind' | 'accountCurrency' | 'asksReview';
@@ -49,17 +60,23 @@ export function ruleCannotRecordAlone(rule: AutoRule, context: BankRuleContext):
   const longEnough = (text: string | undefined) => (text ?? '').replace(/[^\p{L}\p{N}]+/gu, '').length >= 3;
   if (![condition.descriptionContains, condition.descriptionStartsWith, condition.vendor].some(longEnough)) return 'noWords';
   if (action.flagForReview || action.deleteTransaction || action.setAmountCents !== undefined || action.targetTransactionKind === 'transfer') return 'asksReview';
-  const account = accountOf(rule, context);
+  const account = ruleAccount(rule, context);
   if (!account) return 'noAccount';
   if (!WAY[resolveAccountRole(account)]) return 'accountKind';
   if (account.currency && context.currency && account.currency.toUpperCase() !== context.currency.toUpperCase()) return 'accountCurrency';
   return null;
 }
 const isUsable = (account: ChartAccount) => !account.archived && !account.isArchived && account.isActive !== false;
-function accountOf(rule: AutoRule, context: BankRuleContext): ChartAccount | undefined {
+
+/** The single usable account a rule resolves to, or undefined when missing or ambiguous by name. */
+export function ruleAccount(rule: AutoRule, context: BankRuleContext): ChartAccount | undefined {
   const { targetAccountId, targetNodeId, targetCategory } = rule.action ?? {};
   const id = targetAccountId || targetNodeId;
-  return (context.accounts ?? []).find(account => (id ? account.id === id : !!targetCategory && account.name === targetCategory) && isUsable(account));
+  const usable = (context.accounts ?? []).filter(isUsable);
+  if (id) return usable.find(account => account.id === id);
+  if (!targetCategory) return undefined;
+  const named = usable.filter(account => account.name === targetCategory);
+  return named.length === 1 ? named[0] : undefined;
 }
 
 export interface RuledInput {
@@ -76,7 +93,10 @@ export function approvedRuleFor(input: Pick<RuledInput, 'workspaceId' | 'rules' 
   // what each rule that matched says by itself: the first with an account decides, and the others may not say another
   const said = all.ruleIds.map(id => rules.find(rule => rule.id === id)!).map(rule => ({ rule, own: suggestFromRules([{ ...rule, groupIsActive: undefined }], line, context) }));
   const deciding = said.find(({ own }) => own?.accountId)?.rule;
-  const approvedBy = deciding && !ruleCannotRecordAlone(deciding, context) ? ruleApprovedBy(deciding, workspaceId) : null;
+  const account = deciding ? ruleAccount(deciding, context) : undefined;
+  const approvedBy = deciding && account && all.accountId === account.id && !ruleCannotRecordAlone(deciding, context)
+    ? ruleApprovedBy(deciding, workspaceId, account.id)
+    : null;
   if (!deciding || !approvedBy) return null;
   const disagree = said.some(({ rule, own }) => (own?.accountId && own.accountId !== all.accountId) || (own?.contactId && own.contactId !== all.contactId) || rule.action?.flagForReview);
   return { rule: { id: deciding.id, name: deciding.name || all.accountName || deciding.id, approvedBy }, suggestion: { ...all, accountId: all.accountId }, disagree };

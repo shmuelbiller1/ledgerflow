@@ -11,6 +11,7 @@ import type { ChartAccount, Transaction } from '../../types';
 import { logger } from '../utils/logger';
 import { notify } from './notificationService';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { booksAtRest } from '../../lib/scheduledWork';
 
 /**
  * Ledger health monitor (CA-32), part of the daily job: runs the Data Health checks on each
@@ -127,7 +128,7 @@ export async function runLedgerHealthMonitor(
   const due: Array<{ id: string; checkedAt: string }> = [];
   for (const doc of workspaces.docs) {
     const ws = doc.data();
-    if (!ws || ws.deletedAt) continue;
+    if (!ws || booksAtRest(ws)) continue;
     const last = ws.ledgerHealth as LedgerHealth | undefined;
     const checkedAt = String(last?.checkedAt || '');
     // checked within the week and nothing added, changed or deleted since: nothing to do

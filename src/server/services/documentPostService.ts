@@ -1,5 +1,6 @@
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
+import { documentSettledByRecordsCents } from '../../lib/documentMath';
 import { commandStageId } from '../db/pg/commandStage';
 import crypto from 'crypto';
 import { itemsExceedTotal, strictTotalDifference } from '../../lib/documentItemsCheck';
@@ -112,6 +113,8 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
   'settledByRecordsCents',
   'settledByRecordsBaseCents',
   'writtenOffCents',
+  'paidExcludesWriteOff',
+  'writtenOffBaseCents',
   'writeOffTransactionId',
   'writeOffReversalTransactionId',
   'writeOffReason',
@@ -335,16 +338,40 @@ function assertDocumentMutationAllowed(
   if (action === 'update' && existing) {
     const settled = asNonNegativeNumber(existing.settledByRecordsCents);
     const writtenOff = asNonNegativeNumber(existing.writtenOffCents);
-    if (settled > 0 || writtenOff > 0) {
+    // What has already cleared the receivable: payment records and credits, plus any write-off.
+    // A write-off written before the two figures were kept apart sits inside settledByRecordsCents
+    // already, so the records part is taken with the folded part out and the write-off put back
+    // once: the floor a new total must cover is the same figure in both stored shapes. Without the
+    // write-off here, a written-off invoice (10,000 total, 3,000 paid, 7,000 written off) could be
+    // edited down to 5,000 and reposted with a negative receivable.
+    const clearedReceivable = documentSettledByRecordsCents({
+      amountCents: asNonNegativeNumber(existing.amountCents),
+      amountPaidCents: asNonNegativeNumber(existing.amountPaidCents),
+      depositCents: asNonNegativeNumber(existing.depositCents),
+      writtenOffCents: writtenOff,
+      paidExcludesWriteOff: existing.paidExcludesWriteOff === true,
+      settledByRecordsCents: settled,
+    }) + writtenOff;
+    const paidAmount = asNonNegativeNumber(existing.amountPaidCents);
+    const existingStatus = typeof existing.status === 'string' ? existing.status : '';
+    const isPaymentManaged = PAYMENT_MANAGED_STATUSES.has(existingStatus);
+    if (settled > 0 || writtenOff > 0 || paidAmount > 0 || isPaymentManaged) {
       if (typeof incoming.status === 'string' && UNPOSTED_DOCUMENT_STATUSES.has(incoming.status)) {
         throw new BulkRefusal(409, { error: `Cannot change a settled or written-off ${NAMES[collection]} to ${incoming.status}.` });
       }
       if (typeof incoming.amountPaidCents === 'number' && incoming.amountPaidCents < settled) {
         throw new BulkRefusal(409, { error: `The amount paid, ${formatMoney(incoming.amountPaidCents, currency)}, cannot be less than the ${formatMoney(settled, currency)} already recorded.` });
       }
-      // A write-off is already counted in settledByRecordsCents (badDebtService), so it is not added again.
-      if (typeof incoming.amountCents === 'number' && incoming.amountCents < settled) {
-        throw new BulkRefusal(409, { error: `The total cannot be less than the ${formatMoney(settled, currency)} already paid, credited or written off.` });
+      const existingTotal = asNonNegativeNumber(existing.amountCents);
+      if (typeof incoming.amountCents === 'number' && incoming.amountCents !== existingTotal) {
+        if (clearedReceivable > 0 && incoming.amountCents < clearedReceivable) {
+          throw new BulkRefusal(409, { error: `The total cannot be less than the ${formatMoney(clearedReceivable, currency)} already paid, credited or written off.` });
+        }
+        throw new BulkRefusal(409, { error: `Cannot change the total of a paid or partially paid ${NAMES[collection]}. Void or unapply payments, credits, or write-offs first.` });
+      }
+      const existingDeposit = asNonNegativeNumber(existing.depositCents);
+      if (typeof incoming.depositCents === 'number' && incoming.depositCents !== existingDeposit) {
+        throw new BulkRefusal(409, { error: `Cannot change the deposit of a paid or partially paid ${NAMES[collection]}. Void or unapply payments, credits, or write-offs first.` });
       }
     }
   }
@@ -437,6 +464,9 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   }
   const wsRecord = workspace || {};
   const context: LedgerPostContext = await loadPostingContext(db, { workspaceId, uid: user.uid, collection, docId, document, workspace: wsRecord, lockChecked: true });
+  // The invoice as already saved: invoice posting matches id-less update lines back to these
+  // saved lines (by content, not by their new position) before it assigns stored line ids.
+  if (collection === 'invoices' && existing) context.invoices = [{ ...existing, id: docId } as unknown as Invoice];
   context.today = agreedPostingDay(context.today || todayIn(wsRecord.timezone as string | undefined), input.postingDay);
   const key = DOCUMENT_ENTRY_KEY[collection];
   const reversedIds = new Set(

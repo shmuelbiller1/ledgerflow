@@ -19,6 +19,7 @@ import type { RecordingLimit } from '../../lib/scheduledWork';
 import { postingLock, worldValuesOfPayload } from '../../lib/periodLock';
 import { recordingGroupOf, recordingRuleOf, type CorrectionApp, type RecordingGroup, type RecordingWaitCode } from '../../lib/recordingRules';
 import { correctionStepProblem, partnerChartAccounts, stepMayRecordAlone } from './partnerRecording';
+import { assertAssistantWorldUnscoped, isAssistantWorldScoped } from './agentOperations';
 
 /** What the owner allowed, as it stands now. */
 export interface RecordingAllowance { limit: RecordingLimit; groups: readonly RecordingGroup[]; spentToday: number }
@@ -77,6 +78,12 @@ export async function stepsInsideLimits(db: Firestore, holder: RecordingHolder, 
   const waits = new Map<string, WaitingStep>();
   const wait = (step: StoredStep, code: RecordingWaitCode, reason?: string) =>
     waits.set(step.id, { stepId: step.id, code, group: recordingGroupOf(step.command), ...(reason ? { reason } : {}) });
+  if (isAssistantWorldScoped(holder.workspace)) {
+    for (const step of steps) {
+      if (isUnresolved(step)) wait(step, 'rule', 'Recording without a person is unavailable while an assistant world boundary is active.');
+    }
+    return { ids: [], converted, waiting: [...waits.values()] };
+  }
   const accounts = await partnerChartAccounts(db, holder.workspaceId);
   const newParties = new Set<string>();
   const app = recorderApp(holder);
@@ -121,6 +128,7 @@ export async function stepsInsideLimits(db: Firestore, holder: RecordingHolder, 
  */
 export async function recordInsideLimits(db: Firestore, holder: RecordingHolder, review: SandboxReview, { ids, converted }: Pick<StepsInsideLimits, 'ids' | 'converted'>): Promise<string[]> {
   if (!ids.length) return [];
+  assertAssistantWorldUnscoped(holder.workspace, 'recording');
   const stepOf = (id: string) => review.steps.find(step => step.id === id);
   const riskOf = (id: string) => stepRisk(stepOf(id)?.command ?? '');
   const normal = ids.filter(id => riskOf(id) !== 'high');

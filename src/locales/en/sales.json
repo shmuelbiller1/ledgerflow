@@ -232,6 +232,7 @@
   "invoiceRecordPage.noItemizedLinesRecorded": "No itemized lines recorded.",
   "invoiceRecordPage.noPaymentsAppliedInvoiceYet": "No payments applied to this invoice yet.",
   "invoiceRecordPage.paid": "Paid",
+  "invoiceRecordPage.depositReceived": "Deposit received",
   "invoiceRecordPage.payments": "Payments ({count})",
   "invoiceRecordPage.qty": "Qty {quantity} × {amount}",
   "invoiceRecordPage.recordPayment": "Record payment",

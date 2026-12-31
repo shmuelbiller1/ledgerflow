@@ -232,6 +232,7 @@
   "invoiceRecordPage.noItemizedLinesRecorded": "לא נרשמו שורות מפורטות.",
   "invoiceRecordPage.noPaymentsAppliedInvoiceYet": "עדיין לא שויכו תשלומים לחשבונית הזו.",
   "invoiceRecordPage.paid": "שולם",
+  "invoiceRecordPage.depositReceived": "מקדמה שהתקבלה",
   "invoiceRecordPage.payments": "תשלומים ({count})",
   "invoiceRecordPage.qty": "כמות {quantity} × {amount}",
   "invoiceRecordPage.recordPayment": "רישום תשלום",

@@ -91,7 +91,7 @@ describe('settlements in a random order leave nothing open', { skip: !process.en
         }
       }
     };
-    const due = (d: Row) => d.amountCents - Math.min(d.amountCents, d.depositCents || 0) - (d.amountPaidCents || 0);
+    const due = (d: Row) => d.amountCents - Math.min(d.amountCents, d.depositCents || 0) - (d.amountPaidCents || 0) - (d.writtenOffCents || 0);
     const documents = async () => (await c.rows(side.documents)).filter(d => due(d) > 0);
     const credits = async () => (await c.rows(side.credits)).filter(n => n.remainingCents > 0);
     const money = (m: Row) => `${m.currency}${m.exchangeRate ? `@${m.exchangeRate}` : ''}`;

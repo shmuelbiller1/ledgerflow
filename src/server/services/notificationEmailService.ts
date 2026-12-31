@@ -8,6 +8,7 @@ import { getTrustedAppUrl } from '../utils/urlHelper';
 import { logger } from '../utils/logger';
 import { noticeIn, personLanguage } from './noticeWords';
 import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
+import { booksAtRest } from '../../lib/scheduledWork';
 
 /**
  * Notices by email (S-18). The choice is kept on the person's user record (`notificationEmail`,
@@ -46,7 +47,7 @@ export async function emailNoticeNow(
   recipients: Array<{ uid: string; user?: Record<string, unknown> }>,
   notice: { workspaceId: string; workspace: Record<string, unknown>; workspaceName: string; title: string; message: string },
 ) {
-  if (!isMailConfigured()) return 0;
+  if (!isMailConfigured() || booksAtRest(notice.workspace)) return 0;
   let sent = 0;
   for (const { uid, user } of recipients) {
     const to = typeof user?.email === 'string' ? user.email : '';
@@ -97,9 +98,9 @@ export async function runNotificationDigest(db: Firestore, now = new Date()): Pr
         if (!check) {
           const snap = await db.collection('workspaces').doc(workspaceId).get();
           const wsData = snap.data();
-          let allowed = true;
+          let allowed = !booksAtRest(wsData);
           try {
-            if (wsData) await assertEmailAllowance(db, workspaceId, wsData, now);
+            if (allowed && wsData) await assertEmailAllowance(db, workspaceId, wsData, now);
           } catch (err) {
             if (err instanceof PlanLimitError && err.code === 'EMAIL_CAPACITY_EXCEEDED') {
               allowed = false;

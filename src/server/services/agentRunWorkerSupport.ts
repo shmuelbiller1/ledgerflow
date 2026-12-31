@@ -16,7 +16,7 @@ import {
   type BackgroundJobProgress,
   type BackgroundJobRecord,
 } from '../jobs/backgroundJobs';
-import { automationStopped } from '../../lib/scheduledWork';
+import { automationStopped, booksAtRest } from '../../lib/scheduledWork';
 import { labelsNamedIn, labelThatDiffers } from '../../lib/labelsInText';
 import type { DimensionDefinition, DimensionNode } from '../../model/ledger';
 import { looksLikeSameBill, sameBillNumber, type ReviewBill } from '../../lib/duplicateBills';
@@ -167,7 +167,8 @@ export async function updateRunFenced(
 export async function pausedByOwner(db: Firestore, job: BackgroundJobRecord, run: AgentRunRecord, now: Date): Promise<boolean> {
   if (!startedByNight(job)) return false;
   return db.runTransaction(async tx => {
-    if (!automationStopped((await tx.get(db.collection('workspaces').doc(run.workspaceId))).data())) return false;
+    const ws = (await tx.get(db.collection('workspaces').doc(run.workspaceId))).data();
+    if (!automationStopped(ws) && !booksAtRest(ws)) return false;
     const jobRef = db.collection('backgroundJobs').doc(job.id);
     const latestJob = (await tx.get(jobRef)).data() as BackgroundJobRecord | undefined;
     if (latestJob?.status !== 'running' || latestJob.leaseToken !== job.leaseToken) return true;

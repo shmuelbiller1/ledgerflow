@@ -190,6 +190,8 @@
   "reportPack.totalFinancing": "Total financiación",
   "reportPack.totalIncome": "Ingresos totales",
   "reportPack.totalInputTax": "Total impuestos soportados",
+  "reportPack.claimableInputTax": "del cual recuperable",
+  "reportPack.inputTaxInCosts": "del cual en costes",
   "reportPack.totalInputVat": "{prefix}Total IVA soportado",
   "reportPack.totalInvesting": "Total inversión",
   "reportPack.totalLiabilitiesEquityIncludingEarnings": "Total pasivo y patrimonio neto incluido el resultado",

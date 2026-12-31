@@ -12,6 +12,7 @@
   "registeredComplianceReports.documents": "מסמכים",
   "registeredComplianceReports.taxableBase": "בסיס חייב",
   "registeredComplianceReports.taxAmountSignedLiability": "סכום מס (נטו לתשלום)",
+  "registeredComplianceReports.taxCharged": "מס שנגבה",
   "registeredComplianceReports.inventory-valuation.title": "שווי מלאי",
   "registeredComplianceReports.sku": "מק״ט",
   "registeredComplianceReports.item": "פריט",

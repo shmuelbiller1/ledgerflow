@@ -232,6 +232,7 @@
   "invoiceRecordPage.noItemizedLinesRecorded": "No hay líneas detalladas registradas.",
   "invoiceRecordPage.noPaymentsAppliedInvoiceYet": "Aún no hay pagos aplicados a esta factura.",
   "invoiceRecordPage.paid": "Pagada",
+  "invoiceRecordPage.depositReceived": "Depósito recibido",
   "invoiceRecordPage.payments": "Pagos ({count})",
   "invoiceRecordPage.qty": "Cant. {quantity} × {amount}",
   "invoiceRecordPage.recordPayment": "Registrar pago",

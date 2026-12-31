@@ -359,6 +359,8 @@
   "r.purchases": "Purchases",
   "r.by-treatment": "by treatment",
   "r.tax-by-rate-collected-minus-paid": "Tax by rate (collected minus paid)",
+  "r.tax-by-rate-collected-minus-reclaimable": "Tax by rate (collected minus reclaimable paid)",
+  "r.in-costs": "In costs",
   "r.sales-of": "Sales of",
   "r.have-no-tax-code-and-are-not-in-the-boxes-if-the": "have no tax code and are not in the boxes. If they are taxable, zero-rated or exempt, set a tax code on those invoices.",
   "r.reference-optional": "Reference (optional)",

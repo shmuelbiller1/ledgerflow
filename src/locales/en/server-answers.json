@@ -3488,5 +3488,20 @@
   "tb.creditNeedsInvoice": "An invoiceLineId needs the credited invoice (invoiceId)",
   "tb.creditInvalidInvoiceLine": "The invoiceLineId is not a line of the credited invoice. Choose a line of that invoice, or give the credit its own lines",
   "tb.creditNeedsLines": "This credit has no lines and no chosen invoice line. Choose the invoice line it belongs to (invoiceLineId), or give the credit lines with an account and labels",
-  "tb.documentTotalMismatch": "The total {total} does not equal its lines plus tax: lines {lines} plus tax {tax}, less discount {discount} and retainage {retainage}, is {expected}, a difference of {difference}. Work out the total again and save"
+  "tb.documentTotalMismatch": "The total {total} does not equal its lines plus tax: lines {lines} plus tax {tax}, less discount {discount} and retainage {retainage}, is {expected}, a difference of {difference}. Work out the total again and save",
+  "documentPostService.changeTotalPaidOrPartiallyPaid": "Cannot change the total of a paid or partially paid {collection}. Void or unapply payments, credits, or write-offs first",
+  "documentPostService.changeDepositPaidOrPartiallyPaid": "Cannot change the deposit of a paid or partially paid {collection}. Void or unapply payments, credits, or write-offs first",
+  "sellerBillingRunService.workspaceAtRest": "Workspace is at rest",
+  "attachments.pendingVendorUpload": "This file is waiting in the vendor upload inbox. Accept or reject the upload first",
+  "agentOperations.draftingUnavailableWorldBoundary": "Drafting is unavailable while an assistant world boundary is active",
+  "agentOperations.draftPreviewsUnavailableWorldBoundary": "Draft previews are unavailable while an assistant world boundary is active",
+  "agentOperations.recordingUnavailableWorldBoundary": "Recording without a person is unavailable while an assistant world boundary is active",
+  "assistantTurnHandler.draftingUnavailableWorldBoundary": "Drafting is unavailable under the assistant world boundary",
+  "agentPartner.draftingUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so drafting is not available",
+  "agentPartner.draftPreviewsUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so draft previews are not available",
+  "agentPartner.recordingUnavailableWorldBoundary": "The owner keeps assistants to one company of these books, so recording without a person is not available",
+  "chartAccounts.invalidRegisterId": "Account ID contains invalid characters",
+  "chartAccounts.reservedSystemAccountId": "That account ID is reserved for automatic payment accounts; choose another ID or omit it",
+  "onlinePaymentService.couldNotAllocateStripeClearing": "Could not allocate Stripe clearing account",
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "Could not allocate Customer Deposits account"
 }
