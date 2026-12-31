@@ -388,6 +388,8 @@
   "securitySettings.scanQrCodeEnterSetup": "Scan this QR code or enter the setup key in your authenticator app, then verify its current code.",
   "securitySettings.serverReturnedInvalidActivityList": "The server returned an invalid activity list.",
   "securitySettings.sessionRefreshed": "Session refreshed",
+  "securitySettings.sessionResumed": "Session resumed",
+  "securitySettings.workspaceOpened": "Workspace opened",
   "securitySettings.signed": "Signed in",
   "securitySettings.signedOut": "Signed out",
   "securitySettings.signManageYourAuthenticators": "Sign in to manage your authenticators.",

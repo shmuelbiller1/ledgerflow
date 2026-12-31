@@ -18,6 +18,7 @@ import type { ChartAccount, Invoice } from '../../types';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { salesWords } from '../../locales/areas/sales';
+import { isProvisionalInvoiceNumber } from '../../services/documentNumbers';
 import { useArea } from '../../locales/useArea';
 
 interface InvoiceMoreOptionsSectionProps {
@@ -102,6 +103,7 @@ export function InvoiceMoreOptionsSection({
             onChange={(e) => setInvoice({ ...invoice, number: e.target.value })}
             className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono font-bold"
           />{fieldError('inv-number')}
+          {!initialId && isProvisionalInvoiceNumber(invoice.number) && <p className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.numberAssignedOnSave')}</p>}
           {numberTaken && <p id="inv-number-taken" role="status" className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.numberTaken')}</p>}
         </div>
         <div className="space-y-2">

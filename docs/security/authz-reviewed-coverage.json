@@ -8944,7 +8944,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithEmailAndPassword#1",
-      "fingerprint": "af3d38a8e77b816e680d1650e78dba559532b52344bbf980aa730284c2da8f1c",
+      "fingerprint": "37915a3cf2a49483cc83b85ba65580ffa527c7468c38f23cdb0b7913c13de143",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -8958,7 +8958,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithMicrosoft#1",
-      "fingerprint": "6a445971d653f0e804b3a1eff998c49c338897020bfc37a0fd671bb64dd2f2a5",
+      "fingerprint": "e4e83bbc4b7b389ef990433b15a6b2c11b73f3d4f1a8ebe5549d4d5b80425190",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -8972,7 +8972,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithPasskey#1",
-      "fingerprint": "19bcd0bc46e41849ec77aaf47bce4b1ae2d4d37bb6bd78019debad2ebe628ab8",
+      "fingerprint": "7c33243f82f901de1b918cb4df9e7719cbb4f227c37e1ff457fc10d27e2b1346",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -8986,7 +8986,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithPopup#1",
-      "fingerprint": "e130b081f917d5e531cdac072207633a5471e2b3cb3759ad065ab0beae724692",
+      "fingerprint": "76882c76b1db9acd1d10830792a2ed8e63bea8b717ec5ef11d6887b101e4a50e",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -11202,7 +11202,7 @@
     },
     {
       "id": "command:src/server/commands/contactBalances.ts:customer.balance#1",
-      "fingerprint": "c98dada92b085ba5f56c7e6501669e8617ebfef9d4c344cf210c768403a951cd",
+      "fingerprint": "48887cd7ffbfdf37b4dd07affe98d78a09e5b48b4cdf9661b7969dad29703a3e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11233,7 +11233,7 @@
     },
     {
       "id": "command:src/server/commands/contactBalances.ts:vendor.balance#1",
-      "fingerprint": "c98dada92b085ba5f56c7e6501669e8617ebfef9d4c344cf210c768403a951cd",
+      "fingerprint": "48887cd7ffbfdf37b4dd07affe98d78a09e5b48b4cdf9661b7969dad29703a3e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11939,7 +11939,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.create#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11971,7 +11971,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.delete#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12002,7 +12002,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.update#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12033,7 +12033,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.create#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12064,7 +12064,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.delete#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12095,7 +12095,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.update#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12126,7 +12126,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.create#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12157,7 +12157,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.delete#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12188,7 +12188,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.update#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12219,7 +12219,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.create#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12250,7 +12250,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.delete#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12281,7 +12281,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.update#1",
-      "fingerprint": "41ee3c0dbeb03335e7ce74d398cb4c9585f0ef47b69d26c2f811f4ee6acfcd48",
+      "fingerprint": "559546414851b1bffd176c2d169e4f6451a585225866b10d48b1f43850039013",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13941,7 +13941,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.apply#1",
-      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
+      "fingerprint": "0813e34f52e659848204745b567d24a18d9f4ac6f2d70443d281ca05bdd4c164",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13971,7 +13971,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditapply#1",
-      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
+      "fingerprint": "0813e34f52e659848204745b567d24a18d9f4ac6f2d70443d281ca05bdd4c164",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14002,7 +14002,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditrefund#1",
-      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
+      "fingerprint": "0813e34f52e659848204745b567d24a18d9f4ac6f2d70443d281ca05bdd4c164",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14033,7 +14033,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditsautoapply#1",
-      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
+      "fingerprint": "0813e34f52e659848204745b567d24a18d9f4ac6f2d70443d281ca05bdd4c164",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14064,7 +14064,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.deposit#1",
-      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
+      "fingerprint": "0813e34f52e659848204745b567d24a18d9f4ac6f2d70443d281ca05bdd4c164",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14095,7 +14095,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.receive#1",
-      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
+      "fingerprint": "0813e34f52e659848204745b567d24a18d9f4ac6f2d70443d281ca05bdd4c164",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14125,7 +14125,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.void#1",
-      "fingerprint": "de41b87015bf454986ac76fd62394e4cf2ec534562929df412e50cf3a7495acd",
+      "fingerprint": "0813e34f52e659848204745b567d24a18d9f4ac6f2d70443d281ca05bdd4c164",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21091,7 +21091,7 @@
     },
     {
       "id": "express-route:src/server/routes/apiKeysRoutes.ts:app.delete \"/api/v1/keys/revoke/:keyId\"#1",
-      "fingerprint": "69b0e9d91f9bb04f0ecc365d8322880c4aa759b3072c41d226071c4e6014f66d",
+      "fingerprint": "4494b2ad3f6976f28689e5e9e3869e47ba9591ffb8d44ca51c9f3404c41646ff",
       "policy": "route-unreviewed",
       "details": {
         "method": "DELETE",
@@ -21534,7 +21534,7 @@
     },
     {
       "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/audit\"#1",
-      "fingerprint": "b1422a40f26f95294dcd902f4dc93ccf48cbfefc48f9810c4325c2097b56ecad",
+      "fingerprint": "32b4cd54013c5db83fab3dccf7bcca03954b4febce74a9614537e334d8c9994c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21544,7 +21544,8 @@
           "authAuditRateLimiter"
         ],
         "guardCallCandidates": [
-          "String(req.headers[\"user-agent\"] || \"unknown\").slice"
+          "String(req.headers[\"user-agent\"] || \"unknown\").slice",
+          "[\"login\", \"session_resumed\", \"workspace_opened\"].includes"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -21555,7 +21556,7 @@
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
       "reviewedAtRevision": "40261b39548154fb9a2e73003f855db1149b1a91",
-      "reviewedFingerprint": "12f634e50ee18d3293e1c186670ddf697837aea077364c933df88cd12256b129",
+      "reviewedFingerprint": "32b4cd54013c5db83fab3dccf7bcca03954b4febce74a9614537e334d8c9994c",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -22990,7 +22991,7 @@
     },
     {
       "id": "express-route:src/server/routes/emailRoutes.ts:emailWebhookRouter.post '/'#1",
-      "fingerprint": "4492854ca1924c66542ae714c94a24f08e4d86b2ed11e231dd776ea683bf56b7",
+      "fingerprint": "4a055b85ec62ade09346d1de31325d44bce09def34f1d5678aa9a28573950449",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -23832,7 +23833,7 @@
     },
     {
       "id": "express-route:src/server/routes/logsUploadRoutes.ts:app.get \"/api/v1/logs\"#1",
-      "fingerprint": "955d75fb525f8730bd5dd6861bd3521ee54a6857d7eb4f0f7ab8ec4ecbf7ce14",
+      "fingerprint": "07529b3c5624af3e33bbc84dd489427ce0424cdcac0e8edc1fb2cc1ec7482a20",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -23841,6 +23842,7 @@
           "apiAuthenticate"
         ],
         "guardCallCandidates": [
+          "/^(?:Unauthorized: (?:You are not a member of this workspace|API key is scoped strictly to workspace)|Workspace not found\\.?$)/i.test",
           "authorizeWorkspace"
         ],
         "pathResolution": "literal-local-path",
@@ -27327,7 +27329,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.get '/'#1",
-      "fingerprint": "d6510d7eb1f21f4167fc52beba8423b66c8b059c2796a3672015f0eddc3275cc",
+      "fingerprint": "df0e2c58c0b9bfc3648e2b013be54136a6beee2b58019598baa2d62bdbb765ed",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -29136,7 +29138,7 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.setSession#1",
-      "fingerprint": "8a049bb99a2b1677c7fc2bad41dbed17c1f381233ed28f598bbb27f8a5180dcb",
+      "fingerprint": "68b9da37057b3aa5e8344e80bc9975d6dabadd36d255346179c927cc5bb70ba4",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ access_token: payload.access_token, refresh_token: payload.refresh_token, }",
@@ -29152,7 +29154,7 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.signInWithOAuth#1",
-      "fingerprint": "9e61c1e611f402abc2c09cedcac8a04437b351403fb06b8baf776a01ad26e9d8",
+      "fingerprint": "1db5f6caa6cd52a9efbba65645992b9791dc5954fdc1990fb1600b0d7ec78ba6",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ provider: 'google', options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: provider.scopeString || undefined, }, }",
@@ -29168,7 +29170,7 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.signInWithOAuth#2",
-      "fingerprint": "43cf18311838ce676cf1d5c1a3717c91511effb0f0e93660cff6ba92b081b562",
+      "fingerprint": "423fd4aec201cbebb473af85a2fec7bab6bd62395e6aafb53c2069975f9dfdbd",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ provider: 'azure', options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: 'email' }, }",

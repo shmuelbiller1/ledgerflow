@@ -3544,5 +3544,9 @@
   "inputValueChecks.receivableNeedsCustomer": "Una cuenta por cobrar necesita un cliente; elige uno de la lista de clientes",
   "inputValueChecks.partyCustomer": "Ese cliente no existe en estos libros ({id}); elige uno de la lista de clientes",
   "inputValueChecks.partySupplier": "Ese proveedor no existe en estos libros ({id}); elige uno de la lista de proveedores",
-  "inputValueChecks.partyAccount": "Esa cuenta no existe en estos libros ({id}); elige una del plan de cuentas"
+  "inputValueChecks.partyAccount": "Esa cuenta no existe en estos libros ({id}); elige una del plan de cuentas",
+  "invoiceInputRefusal.quantityMustBeAboveZero": "Cada línea de la factura necesita una cantidad mayor que cero, porque una línea con cantidad 0 añade 0.00 a la factura",
+  "invoiceInputRefusal.negativeQuantityUseCredit": "Una línea de factura no puede tener una cantidad negativa. Una cantidad negativa va a una nota de crédito; escribe una cantidad mayor que cero en esta factura.",
+  "invoiceInputRefusal.addLineBeforePosting": "Añade al menos una línea con una descripción o un importe antes de emitir esta factura, o guárdala como borrador.",
+  "crudRoutes.invalidCursor": "Cursor no válido"
 }

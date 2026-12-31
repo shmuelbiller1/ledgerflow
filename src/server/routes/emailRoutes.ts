@@ -102,7 +102,9 @@ export function parseProviderReports(payload: unknown): Report[] {
   };
   if (Array.isArray(payload)) {
     // SendGrid: [{ event: 'bounce' | 'dropped' | 'spamreport' | 'delivered', email, sg_message_id }]
-    for (const e of payload as Array<Record<string, unknown>>) {
+    for (const raw of payload as unknown[]) {
+      if (!raw || typeof raw !== 'object') continue;
+      const e = raw as Record<string, unknown>;
       const kind = e.event === 'bounce' || e.event === 'dropped' ? 'bounced' : e.event === 'spamreport' ? 'complaint' : e.event === 'delivered' ? 'delivered' : null;
       add(kind, e.email, String(e.sg_message_id || '').split('.')[0] || undefined);
     }
@@ -137,40 +139,48 @@ emailWebhookRouter.post('/', async (req, res) => {
   if (!tokenOk(req.get('x-email-webhook-secret'))) return res.status(401).json({ status: 'error', message: 'Unauthorized' });
   const db = getDb();
   const reports = parseProviderReports(req.body);
+  let recorded = 0;
   for (const r of reports) {
-    // DEF-089 (SEC-9 replay): providers retry delivery reports. A (messageId,event,recipient)
-    // triple is recorded once — a retried report answers success without writing a duplicate
-    // row. The recipient is part of the key because one provider report can carry several
-    // addresses for the same message (Resend `data.to`), and every address must keep its own
-    // log row so bounce/complaint suppression stays per-address. Reports without a message id
-    // cannot be deduped and are always recorded. The bounced/complaint notification below
-    // keeps its own eventKey idempotency on top of this.
-    if (r.messageId) {
-      const alreadyLogged = await db.collection('emailEvents')
-        .where('messageId', '==', r.messageId).where('event', '==', r.event)
-        .where('recipient', '==', r.recipient).limit(1).get();
+    try {
+      // DEF-089 (SEC-9 replay): providers retry delivery reports. A (messageId,event,recipient)
+      // triple is recorded once — a retried report answers success without writing a duplicate
+      // row. The recipient is part of the key because one provider report can carry several
+      // addresses for the same message (Resend `data.to`), and every address must keep its own
+      // log row so bounce/complaint suppression stays per-address. Reports without a message id
+      // still dedupe on (event,recipient) with a null messageId. The bounced/complaint
+      // notification below keeps its own eventKey idempotency on top of this.
+      const alreadyLogged = r.messageId
+        ? await db.collection('emailEvents')
+          .where('messageId', '==', r.messageId).where('event', '==', r.event)
+          .where('recipient', '==', r.recipient).limit(1).get()
+        : await db.collection('emailEvents')
+          .where('messageId', '==', null).where('event', '==', r.event)
+          .where('recipient', '==', r.recipient).limit(1).get();
       if (!alreadyLogged.empty) continue;
-    }
-    // Tie the report to the workspace and document of the email it is about (our send log)
-    const sent = r.messageId
-      ? (await db.collection('emailEvents').where('messageId', '==', r.messageId).where('event', '==', 'sent').limit(1).get()).docs[0]?.data()
-      : undefined;
-    await logEmailEvent(db, {
-      event: r.event, recipient: r.recipient, messageId: r.messageId || null,
-      workspaceId: sent?.workspaceId || null, documentType: sent?.documentType || null, documentId: sent?.documentId || null,
-    });
-    if (sent?.workspaceId && sent?.documentType === 'invoice' && sent?.documentId) {
-      const state = r.event === 'delivered' ? 'arrived' : 'bounced';
-      await recordInvoiceEmailState(db, String(sent.workspaceId), String(sent.documentId), state, new Date().toISOString(), r.messageId || null);
-    }
-    if (sent?.workspaceId && (r.event === 'bounced' || r.event === 'complaint')) {
-      await notify(db, {
-        workspaceId: String(sent.workspaceId), kind: 'email.bounced',
-        title: r.event === 'bounced' ? `Email to ${r.recipient} bounced` : `${r.recipient} marked an email as spam`,
-        message: `${String(sent.subject || 'An email')}. That address won't be emailed again until the customer's email is changed.`,
-        eventKey: `email.${r.event}:${r.messageId || r.recipient}`, recordId: sent.documentId ? String(sent.documentId) : undefined,
+      // Tie the report to the workspace and document of the email it is about (our send log)
+      const sent = r.messageId
+        ? (await db.collection('emailEvents').where('messageId', '==', r.messageId).where('event', '==', 'sent').limit(1).get()).docs[0]?.data()
+        : undefined;
+      await logEmailEvent(db, {
+        event: r.event, recipient: r.recipient, messageId: r.messageId || null,
+        workspaceId: sent?.workspaceId || null, documentType: sent?.documentType || null, documentId: sent?.documentId || null,
       });
+      recorded += 1;
+      if (sent?.workspaceId && sent?.documentType === 'invoice' && sent?.documentId) {
+        const state = r.event === 'delivered' ? 'arrived' : 'bounced';
+        await recordInvoiceEmailState(db, String(sent.workspaceId), String(sent.documentId), state, new Date().toISOString(), r.messageId || null);
+      }
+      if (sent?.workspaceId && (r.event === 'bounced' || r.event === 'complaint')) {
+        await notify(db, {
+          workspaceId: String(sent.workspaceId), kind: 'email.bounced',
+          title: r.event === 'bounced' ? `Email to ${r.recipient} bounced` : `${r.recipient} marked an email as spam`,
+          message: `${String(sent.subject || 'An email')}. That address won't be emailed again until the customer's email is changed.`,
+          eventKey: `email.${r.event}:${r.messageId || r.recipient}`, recordId: sent.documentId ? String(sent.documentId) : undefined,
+        });
+      }
+    } catch (err) {
+      console.error('[The email delivery report could not be recorded]', redactForLogs(err instanceof Error ? err.message : String(err)));
     }
   }
-  res.json({ status: 'success', recorded: reports.length });
+  res.json({ status: 'success', recorded });
 });

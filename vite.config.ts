@@ -157,7 +157,7 @@ export default defineConfig({
           'assets/*.{js,css}'
         ],
         manifestTransforms: [
-          /** Filters precache entries to the exact static ESM import closure of the app shell and global overlays. */
+          /** Filters precache entries to the exact static ESM import closure of the app shell. Lazy overlays are fetched on demand. */
           async (manifestEntries) => {
             const distDir = path.resolve('dist');
             const shellFiles = new Set<string>();
@@ -175,7 +175,7 @@ export default defineConfig({
               const clean = entry.url.replace(/^\//, '');
               if (
                 !clean.startsWith('assets/') ||
-                /^assets\/(?:app|RootLayout|FeedbackWidget|LedgerAutoAuditor|CommandPalette|ShortcutOverlay|DiagnosticConsole|NotificationDrawer|LegalModal)-[^/]+\.js$/.test(clean) ||
+                /^assets\/(?:app|RootLayout)-[^/]+\.js$/.test(clean) ||
                 /^assets\/index-[^/]+\.css$/.test(clean)
               ) {
                 enqueue(clean);
