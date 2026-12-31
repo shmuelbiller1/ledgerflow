@@ -39,17 +39,20 @@ export const CRON_SCHEDULES: readonly CronSchedule[] = [
   { id: 'round', path: '/api/cron/round', schedule: '0 11 * * *' },
 ];
 
+/**
+ * One hung daily job must not hold every later daily job for the rest of the day. An hour is
+ * longer than a normal daily job needs. This only stops the queue waiting; the job's work already
+ * started keeps running and is not cancelled.
+ */
+export const JOB_TIME_LIMIT_MS = 60 * 60_000;
+
 export interface BackgroundJob {
   id: string;
   cron: string;
   run: () => Promise<unknown>;
   standaloneBootReason?: string;
-  /** Earlier jobs that must settle before this job starts, when this job reads what they write. */
-  after?: readonly string[];
 }
 
-// `after` is only for an order that the job's data needs: the earlier job's result (or its
-// failure) settles first, then this job runs. Jobs with no edge between them start together.
 export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   { id: 'maintenance', cron: 'daily', run: runDailyMaintenance },
   {
@@ -59,81 +62,38 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   { id: 'errorDigest', cron: 'daily', run: processErrorDigest },
   { id: 'notifications', cron: 'daily', run: runNotificationJobs },
   { id: 'reminders', cron: 'daily', run: runDailyReminders },
-  // Reminders update invoice status/reminder fields, and recurring creates invoices; statements read invoices.
-  { id: 'statements', cron: 'daily', run: runDailyStatements, after: ['recurring', 'reminders'] },
-  // Recurring writes invoices/transactions, reminders updates invoices, and scheduledReports reads both.
-  // Maintenance prunes old jobRuns before scheduledReports reads them for retry state.
-  { id: 'scheduledReports', cron: 'daily', run: runDailyScheduledReports, after: ['maintenance', 'recurring', 'reminders'] },
-  // Ledger health reads the books recurring and reminders have just changed.
-  { id: 'ledgerHealth', cron: 'daily', run: runDailyLedgerHealth, after: ['recurring', 'reminders'] },
-  // Book alerts read transactions that recurring posts.
-  { id: 'bookAlerts', cron: 'daily', run: runDailyBookAlerts, after: ['recurring'] },
+  { id: 'statements', cron: 'daily', run: runDailyStatements },
+  { id: 'scheduledReports', cron: 'daily', run: runDailyScheduledReports },
+  { id: 'ledgerHealth', cron: 'daily', run: runDailyLedgerHealth },
+  { id: 'bookAlerts', cron: 'daily', run: runDailyBookAlerts },
   { id: 'assetReminders', cron: 'daily', run: runDailyAssetReminders },
   { id: 'watches', cron: 'daily', run: runDailyWatches },
-  // The digest reads notifications: every earlier producer must finish first, and later writers must wait for it.
-  {
-    id: 'notificationDigest', cron: 'daily', run: runDailyNotificationDigest,
-    after: ['recurring', 'notifications', 'reminders', 'ledgerHealth', 'bookAlerts', 'assetReminders', 'watches'],
-  },
+  { id: 'notificationDigest', cron: 'daily', run: runDailyNotificationDigest },
   {
     id: 'outboxSweep', cron: 'daily', run: runDailyOutboxSweep,
     standaloneBootReason: 'queued updates and connected-tool deliveries that were waiting while the server was stopped are retried at once instead of the next morning; each delivery is keyed by event id, so an extra pass cannot duplicate',
   },
-  // Payout voids reopen invoices/bills and update payments after the earlier readers have seen the books.
-  {
-    id: 'payoutSettlement', cron: 'daily', run: runDailyPayoutSettlement,
-    after: ['notifications', 'reminders', 'statements', 'scheduledReports', 'ledgerHealth', 'bookAlerts'],
-  },
-  // Integration sync imports invoices/bills/transactions after earlier readers and payout, and after the outbox sweep.
-  {
-    id: 'integrationSync', cron: 'daily', run: runDailyIntegrationSync,
-    after: ['notifications', 'reminders', 'statements', 'scheduledReports', 'ledgerHealth', 'bookAlerts', 'outboxSweep', 'payoutSettlement'],
-  },
-  // Retention deletes old errorLogs after errorDigest read them, and deletes documents/evidence before later jobs read them.
-  { id: 'retention', cron: 'daily', run: runDailyRetention, after: ['maintenance', 'errorDigest'] },
-  // Maintenance refills yearly plan fields before grant expiry recomputes workspace plan mirrors.
-  { id: 'platformGrantExpiry', cron: 'daily', run: runDailyPlatformGrantExpiry, after: ['maintenance'] },
+  { id: 'payoutSettlement', cron: 'daily', run: runDailyPayoutSettlement },
+  { id: 'integrationSync', cron: 'daily', run: runDailyIntegrationSync },
+  { id: 'retention', cron: 'daily', run: runDailyRetention },
+  { id: 'platformGrantExpiry', cron: 'daily', run: runDailyPlatformGrantExpiry },
   { id: 'onboardingEmails', cron: 'daily', run: runDailyOnboardingEmails },
   { id: 'floQualityRetention', cron: 'daily', run: runDailyFloRetention },
   { id: 'sellerMetering', cron: 'daily', run: runDailySellerMetering },
-  // Utility bills read bills after recurring/payout/integration writes, and write notifications after the digest.
-  {
-    id: 'utilityBills', cron: 'daily', run: runDailyUtilityBillsWorkflow,
-    after: ['recurring', 'payoutSettlement', 'integrationSync', 'notificationDigest'],
-  },
-  // Record matches read invoices/bills/payments/transactions after every earlier reader and accounting writer,
-  // writes notifications after the digest, and uses commands after the outbox sweep. Bank matching then reads its result.
-  {
-    id: 'recordMatches', cron: 'daily', run: runDailyMatchRecording,
-    after: ['notifications', 'reminders', 'statements', 'scheduledReports', 'ledgerHealth', 'bookAlerts', 'notificationDigest', 'outboxSweep', 'payoutSettlement', 'integrationSync', 'utilityBills'],
-  },
+  { id: 'utilityBills', cron: 'daily', run: runDailyUtilityBillsWorkflow },
   // after new bank lines arrived and before the list of what is left to match
-  {
-    id: 'bankMatching', cron: 'daily', run: runDailyBankMatchingWorkflow,
-    after: ['notificationDigest', 'recordMatches'],
-  },
-  // Receipt processing reads unlinked documents after retention deletes expired ones, after integration sync, and writes notifications after the digest.
-  {
-    id: 'receiptProcessing', cron: 'daily', run: runDailyReceiptWorkflow,
-    after: ['notificationDigest', 'integrationSync', 'retention'],
-  },
-  // Month-end reads the books after recurring, payout, integration sync and record matches have written them.
-  {
-    id: 'monthEndChecklist', cron: 'daily', run: runDailyMonthEndWorkflow,
-    after: ['recurring', 'reminders', 'notificationDigest', 'payoutSettlement', 'integrationSync', 'recordMatches'],
-  },
-  // Partner schedules read evidence after retention and run proposals after sandbox cleanup, digest, and outbox sweep.
+  { id: 'recordMatches', cron: 'daily', run: runDailyMatchRecording },
+  { id: 'bankMatching', cron: 'daily', run: runDailyBankMatchingWorkflow },
+  { id: 'receiptProcessing', cron: 'daily', run: runDailyReceiptWorkflow },
+  { id: 'monthEndChecklist', cron: 'daily', run: runDailyMonthEndWorkflow },
   {
     id: 'partnerWorkSchedules', cron: 'daily', run: runDailyPartnerWorkRequests,
     standaloneBootReason: 'outside-assistant work schedules that fell due while the server was stopped are run once at boot; each schedule records its last run slot so an extra pass cannot duplicate',
-    after: ['maintenance', 'notificationDigest', 'outboxSweep', 'retention'],
   },
   { id: 'dailyRound', cron: 'round', run: runDailyRoundJob },
-  // Evidence runs read bills/documents/evidence/outbox and can create bills, so they run after the jobs that read those rows.
   {
     id: 'backgroundJobs', cron: 'daily', run: runDailyAgentRuns,
     standaloneBootReason: 'evidence runs queued before a restart, or left with a stopped worker lease, are recovered at once instead of waiting for the next daily pass; completed steps are checkpointed and command keys make replay safe',
-    after: ['maintenance', 'recurring', 'statements', 'scheduledReports', 'ledgerHealth', 'watches', 'notificationDigest', 'outboxSweep', 'payoutSettlement', 'integrationSync', 'retention', 'platformGrantExpiry', 'utilityBills', 'recordMatches', 'bankMatching', 'receiptProcessing', 'monthEndChecklist', 'partnerWorkSchedules'],
   },
 ];
 
@@ -147,28 +107,31 @@ export interface CronRunResult {
 export async function runCron(cronId: string, options: { db?: Firestore; jobs?: readonly BackgroundJob[] } = {}): Promise<CronRunResult> {
   const startedAt = new Date().toISOString();
   const results: Record<string, string> = {};
-  // B-24: each job has its own failure boundary, so one failing job never stops the rest.
-  // Jobs with no dependency edge start together; a job with `after` waits for those edges to settle
-  // (success or failure), then starts. The result order still follows the registry.
-  const settledById = new Map<string, Promise<unknown>>();
-  const settled = await Promise.all((options.jobs || jobsFor(cronId)).map(job => {
-    const predecessors = (job.after || [])
-      .map(id => settledById.get(id))
-      .filter((work): work is Promise<unknown> => Boolean(work));
+  // Keep the registry order. Each job has its own failure boundary and its own time limit, so one
+  // failing or hanging job does not stop the jobs after it.
+  for (const job of options.jobs || jobsFor(cronId)) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const work = (async () => {
-      if (predecessors.length) await Promise.all(predecessors);
-      try {
-        await withEntryOrigin({ via: 'system', command: `daily:${job.id}` }, () => job.run());
-        return [job.id, 'ok'] as const;
-      } catch (err) {
-        console.error(`[Cron] ${job.id} failed:`, err);
-        return [job.id, `failed: ${err instanceof Error ? err.message : String(err)}`] as const;
-      }
+      await withEntryOrigin({ via: 'system', command: `daily:${job.id}` }, () => job.run());
     })();
-    settledById.set(job.id, work.then(() => undefined, () => undefined));
-    return work;
-  }));
-  for (const [id, status] of settled) results[id] = status;
+    const limit = new Promise<'timed out'>(resolve => {
+      timer = setTimeout(() => resolve('timed out'), JOB_TIME_LIMIT_MS);
+    });
+    try {
+      const outcome = await Promise.race([work.then(() => 'ok' as const), limit]);
+      if (outcome === 'timed out') {
+        console.error(`[Cron] ${job.id} timed out:`);
+        results[job.id] = `timed out: ${job.id}`;
+      } else {
+        results[job.id] = 'ok';
+      }
+    } catch (err) {
+      console.error(`[Cron] ${job.id} failed:`, err);
+      results[job.id] = `failed: ${err instanceof Error ? err.message : String(err)}`;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
   const failed = Object.values(results).some(r => r !== 'ok');
   if (cronId === 'daily') {
     await recordDailyJobRun(options.db || getDb(), startedAt, results).catch(err => console.error('[Cron] could not record the run:', err));

@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-31 (Daily job time limit question added; Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 31 Dec — Daily job time limit (#2146)
+
+- [ ] **Confirm the per-job time limit for the daily cron jobs, and any job that must never be cut.** In `src/server/jobs/jobRegistry.ts`, `runCron` stops waiting for one job after `JOB_TIME_LIMIT_MS` and starts the next job. It does not cancel the job's work already started; a timed-out job can still be changing books while the next job runs. **Safe default used now:** one hour (`60 * 60_000` ms) for every daily job. Tell me if the value should change, or if a job must never be cut.
 
 ## 31 Dec — database updates for #2092, #2127, #2128: applied
 

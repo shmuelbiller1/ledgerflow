@@ -1,114 +1,60 @@
 /**
- * B-24: background loop isolation. A slow scheduled job does not hold up the other jobs, and each
- * failing job is logged with its own name while the others still run.
+ * B-24: background loop isolation. A hanging scheduled job stops waiting at the time limit and
+ * the next job runs; a failing job does not stop the next; the registry keeps the main order.
  */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { Firestore } from '../server/db/firestore';
-import { jobsFor, runCron, type BackgroundJob } from '../server/jobs/jobRegistry';
+import { BACKGROUND_JOBS, JOB_TIME_LIMIT_MS, jobsFor, runCron } from '../server/jobs/jobRegistry';
 import { MemoryDb } from './helpers/commandTestUtils';
 
 describe('B-24 background job isolation', () => {
-  test('a slow scheduled job does not hold up the other scheduled jobs', async () => {
+  test('a hanging job times out and the next job still runs', async () => {
     const db = new MemoryDb() as unknown as Firestore;
-    let releaseSlow!: () => void;
-    const slowGate = new Promise<void>(resolve => { releaseSlow = resolve; });
-    const finished: string[] = [];
-    const jobs: BackgroundJob[] = [
-      { id: 'scheduledReports', cron: 'daily', run: async () => { await slowGate; finished.push('scheduledReports'); } },
-      { id: 'reminders', cron: 'daily', run: async () => { finished.push('reminders'); } },
-      { id: 'retention', cron: 'daily', run: async () => { finished.push('retention'); } },
-      { id: 'ledgerHealth', cron: 'daily', run: async () => { finished.push('ledgerHealth'); } },
-    ];
-    const running = runCron('daily', { db, jobs });
-    try {
-      for (let i = 0; i < 30 && finished.length < 3; i++) await new Promise(resolve => setImmediate(resolve));
-      assert.deepEqual([...finished].sort(), ['ledgerHealth', 'reminders', 'retention'], 'the other jobs finish while scheduledReports waits');
-    } finally {
-      releaseSlow();
-    }
-    const outcome = await running;
-    assert.equal(outcome.failed, false);
-    assert.deepEqual(outcome.results, { scheduledReports: 'ok', reminders: 'ok', retention: 'ok', ledgerHealth: 'ok' });
-    assert.equal(finished.includes('scheduledReports'), true);
-  });
-
-  test('recordMatches finishes before bankMatching, while unrelated jobs run, and a failure does not stop bankMatching', async () => {
-    const db = new MemoryDb() as unknown as Firestore;
-    let releaseRecord!: () => void;
-    const recordGate = new Promise<void>(resolve => { releaseRecord = resolve; });
-    const order: string[] = [];
-    const daily = jobsFor('daily');
-    const byId = new Map(daily.map(job => [job.id, job]));
-    assert.ok(byId.get('recordMatches')?.after?.includes('utilityBills'), 'recordMatches keeps its accounting prerequisites');
-    assert.ok(byId.get('bankMatching')?.after?.includes('recordMatches'), 'bankMatching is explicitly chained after recordMatches');
-
-    const orderedJobs: BackgroundJob[] = daily.map(job => ({
-      ...job,
-      run: async () => {
-        if (job.id === 'recordMatches') { await recordGate; order.push(job.id); return; }
-        order.push(job.id);
-      },
-    }));
-    const running = runCron('daily', { db, jobs: orderedJobs });
-    try {
-      for (let i = 0; i < 100 && !order.includes('retention'); i++) await new Promise(resolve => setImmediate(resolve));
-      assert.equal(order.includes('retention'), true, 'unrelated jobs run while recordMatches waits');
-      assert.equal(order.includes('recordMatches'), false, 'recordMatches has not finished yet');
-      assert.equal(order.includes('bankMatching'), false, 'bankMatching does not start before recordMatches finishes');
-    } finally {
-      releaseRecord();
-    }
-    const outcome = await running;
-    assert.equal(outcome.failed, false);
-    assert.ok(order.indexOf('recordMatches') >= 0 && order.indexOf('recordMatches') < order.indexOf('bankMatching'), 'recordMatches finishes before bankMatching');
-
-    const ran = new Set<string>();
     const logged: string[] = [];
-    const original = console.error;
+    const ran: string[] = [];
+    const originalError = console.error;
+    const originalSetTimeout = globalThis.setTimeout;
     console.error = (...args: unknown[]) => { logged.push(args.map(arg => String(arg)).join(' ')); };
+    // Fire only the job time limit at once so the test does not wait an hour.
+    globalThis.setTimeout = ((handler: (...args: unknown[]) => void, timeout?: number, ...args: unknown[]) =>
+      originalSetTimeout(handler, timeout === JOB_TIME_LIMIT_MS ? 0 : timeout, ...args)) as typeof setTimeout;
     try {
-      const failedOutcome = await runCron('daily', {
+      const outcome = await runCron('daily', {
         db,
-        jobs: daily.map(job => ({
-          ...job,
-          run: async () => {
-            ran.add(job.id);
-            if (job.id === 'recordMatches') throw new Error('bank feed refused');
-          },
-        })),
+        jobs: [
+          { id: 'hangingJob', cron: 'daily', run: () => new Promise<void>(() => {}) },
+          { id: 'nextJob', cron: 'daily', run: async () => { ran.push('nextJob'); } },
+        ],
       });
-      assert.equal(failedOutcome.failed, true);
-      assert.equal(failedOutcome.results.recordMatches, 'failed: bank feed refused');
-      assert.equal(failedOutcome.results.bankMatching, 'ok', 'bankMatching still runs after recordMatches fails');
-      assert.equal(ran.has('recordMatches'), true);
-      assert.equal(ran.has('bankMatching'), true);
-      assert.equal(ran.has('retention'), true);
-      assert.equal(ran.has('backgroundJobs'), true);
-      assert.equal(ran.size, daily.length, 'every job still runs after the failure');
-      assert.ok(logged.some(line => line.includes('[Cron] recordMatches failed:') && line.includes('bank feed refused')));
+      assert.deepEqual(ran, ['nextJob'], 'the next job runs after the timeout');
+      assert.equal(outcome.failed, true);
+      assert.equal(outcome.results.hangingJob, 'timed out: hangingJob');
+      assert.equal(outcome.results.nextJob, 'ok');
+      assert.ok(logged.some(line => line.includes('[Cron] hangingJob timed out:')));
     } finally {
-      console.error = original;
+      console.error = originalError;
+      globalThis.setTimeout = originalSetTimeout;
     }
   });
 
-  test('each failing job logs its own name and the other jobs still run', async () => {
+  test('each failing job logs its own name and the next jobs still run', async () => {
     const db = new MemoryDb() as unknown as Firestore;
     const logged: string[] = [];
     const original = console.error;
-    let retentionRan = false;
+    const ran: string[] = [];
     console.error = (...args: unknown[]) => { logged.push(args.map(arg => String(arg)).join(' ')); };
     try {
       const outcome = await runCron('daily', {
         db,
         jobs: [
-          { id: 'scheduledReports', cron: 'daily', run: async () => { throw new Error('reports provider down'); } },
-          { id: 'reminders', cron: 'daily', run: async () => { throw new Error('reminder mail refused'); } },
-          { id: 'retention', cron: 'daily', run: async () => { retentionRan = true; } },
-          { id: 'ledgerHealth', cron: 'daily', run: async () => { throw new Error('health check timed out'); } },
+          { id: 'scheduledReports', cron: 'daily', run: async () => { ran.push('scheduledReports'); throw new Error('reports provider down'); } },
+          { id: 'reminders', cron: 'daily', run: async () => { ran.push('reminders'); throw new Error('reminder mail refused'); } },
+          { id: 'retention', cron: 'daily', run: async () => { ran.push('retention'); } },
+          { id: 'ledgerHealth', cron: 'daily', run: async () => { ran.push('ledgerHealth'); throw new Error('health check timed out'); } },
         ],
       });
-      assert.equal(retentionRan, true, 'a job after the failures still runs');
+      assert.deepEqual(ran, ['scheduledReports', 'reminders', 'retention', 'ledgerHealth'], 'every job runs in order after failures');
       assert.equal(outcome.failed, true);
       assert.equal(outcome.results.scheduledReports, 'failed: reports provider down');
       assert.equal(outcome.results.reminders, 'failed: reminder mail refused');
@@ -120,6 +66,28 @@ describe('B-24 background job isolation', () => {
       assert.equal(logged.some(line => line.includes('[Cron] retention failed:')), false, 'a job that succeeds logs no failure');
     } finally {
       console.error = original;
+    }
+  });
+
+  test('the registered job order is unchanged from main and has no dependency graph', () => {
+    assert.deepEqual(BACKGROUND_JOBS.map(job => job.id), [
+      'maintenance', 'recurring', 'errorDigest', 'notifications', 'reminders', 'statements',
+      'scheduledReports', 'ledgerHealth', 'bookAlerts', 'assetReminders', 'watches',
+      'notificationDigest', 'outboxSweep', 'payoutSettlement', 'integrationSync', 'retention',
+      'platformGrantExpiry', 'onboardingEmails', 'floQualityRetention', 'sellerMetering',
+      'utilityBills', 'recordMatches', 'bankMatching', 'receiptProcessing', 'monthEndChecklist',
+      'partnerWorkSchedules', 'dailyRound', 'backgroundJobs',
+    ]);
+    assert.deepEqual(jobsFor('daily').map(job => job.id), [
+      'maintenance', 'recurring', 'errorDigest', 'notifications', 'reminders', 'statements',
+      'scheduledReports', 'ledgerHealth', 'bookAlerts', 'assetReminders', 'watches',
+      'notificationDigest', 'outboxSweep', 'payoutSettlement', 'integrationSync', 'retention',
+      'platformGrantExpiry', 'onboardingEmails', 'floQualityRetention', 'sellerMetering',
+      'utilityBills', 'recordMatches', 'bankMatching', 'receiptProcessing', 'monthEndChecklist',
+      'partnerWorkSchedules', 'backgroundJobs',
+    ]);
+    for (const job of BACKGROUND_JOBS) {
+      assert.equal('after' in job, false, `${job.id} has no dependency edge`);
     }
   });
 });
