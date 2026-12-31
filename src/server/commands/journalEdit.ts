@@ -19,6 +19,7 @@ import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
 import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { CommandDefinition } from './types';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan, type ContactBalanceOverlay } from '../services/contactBalanceRefresh';
 
 const id = id200;
 const editInput = z.object({
@@ -134,6 +135,30 @@ function besideTheLines(
  * after the whole entry (with the new lines) has passed the same checks: the chart, the books' currency, required
  * labels, the locks, and the guards on document entries.
  */
+async function journalBalancePlans(
+  ctx: { db: Firestore; workspaceId: string },
+  tx: Parameters<Parameters<Firestore['runTransaction']>[0]>[0],
+  ws: Record<string, unknown> | undefined,
+  current: Record<string, unknown>,
+  next: Record<string, unknown> | null,
+): Promise<ContactBalancePlan[]> {
+  const oldMeta = (current.metadata || {}) as Record<string, unknown>;
+  const nextMeta = (next?.metadata || {}) as Record<string, unknown>;
+  const oldId = typeof oldMeta.customerId === 'string' ? oldMeta.customerId : '';
+  const nextId = next ? (typeof nextMeta.customerId === 'string' ? nextMeta.customerId : '') : '';
+  const targets: Array<{ customerId: string; overlay?: ContactBalanceOverlay }> = [];
+  if (oldId) {
+    targets.push({
+      customerId: oldId,
+      overlay: { transactions: [{ id: String(current.id || ''), data: oldId === nextId ? next as Record<string, unknown> : null }] },
+    });
+  }
+  if (nextId && nextId !== oldId) {
+    targets.push({ customerId: nextId, overlay: { transactions: [{ id: String(current.id || ''), data: next as Record<string, unknown> }] } });
+  }
+  return targets.length ? prepareCustomerBalanceRefreshes(ctx.db, tx, ctx.workspaceId, targets, ws) : [];
+}
+
 async function correctLines(
   ctx: Parameters<NonNullable<CommandDefinition<typeof editInput, EditResult, EditPrepared>['handler']>>[0],
   tx: Parameters<Parameters<Firestore['runTransaction']>[0]>[0],
@@ -175,7 +200,9 @@ async function correctLines(
   const written = besideTheLines(current, partial, kept as Record<string, unknown>);
   const unposted = settlesUnpostedRefusal(transactionId, current, written);
   if (unposted) fail(unposted, 409);
+  const balancePlans = await journalBalancePlans(ctx, tx, ws, current, written as Record<string, unknown>);
   ledgerRewrite(tx, ref, { ...written, updatedAt: FieldValue.serverTimestamp() });
+  stageCustomerBalanceRefresh(tx, balancePlans);
   return { transactionId, before, after: auditSnapshot(written as Partial<Entry>), partial: true };
 }
 
@@ -261,7 +288,10 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       const unposted = settlesUnpostedRefusal(input.id, current, merged as Record<string, unknown>);
       if (unposted) fail(unposted, 409);
       const after = auditSnapshot({ ...current, ...safe } as Partial<Entry>);
+      const next = { ...current, ...safe } as Record<string, unknown>;
+      const balancePlans = await journalBalancePlans(ctx, tx, ws, current, next);
       ledgerUpdateFields(tx, ref, { ...safe, updatedAt: FieldValue.serverTimestamp() });
+      stageCustomerBalanceRefresh(tx, balancePlans);
       return { transactionId: input.id, before, after, partial: true };
     }
     const prepared = ctx.prepared as EditPrepared;
@@ -288,7 +318,9 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const unposted = settlesUnpostedRefusal(input.id, current, kept as unknown as Record<string, unknown>);
     if (unposted) fail(unposted, 409);
     const after = auditSnapshot(kept);
+    const balancePlans = await journalBalancePlans(ctx, tx, ws, current, kept as unknown as Record<string, unknown>);
     ledgerRewrite(tx, ref, { ...kept, updatedAt: FieldValue.serverTimestamp() });
+    stageCustomerBalanceRefresh(tx, balancePlans);
     return { transactionId: input.id, transaction: prepared.transaction, before, after, partial: false };
   },
   async preview(ctx, input) {
@@ -326,7 +358,9 @@ export const journalDeleteCommand: CommandDefinition<typeof deleteInput, DeleteR
     const meta = (data.metadata || {}) as Record<string, unknown>;
     if (meta.invoiceId || meta.billId || meta.paymentId || meta.creditNoteId || meta.vendorCreditId) fail('Cannot delete a ledger entry posted by a source document; void or reverse the document instead.', 409);
     if (isPostedEntry(data as Partial<Entry>) && !ctx.user.admin) fail('Posted ledger entries cannot be hard-deleted; post a reversing entry via POST /api/v1/transactions/:id/reverse.', 409);
+    const balancePlans = await journalBalancePlans(ctx, tx, ws, data, null);
     tx.delete(ref);
+    stageCustomerBalanceRefresh(tx, balancePlans);
     return { deletedId: input.id, deleted: data, ...(typeof ws?.currency === 'string' ? { bookCurrency: ws.currency } : {}) };
   },
   async preview(ctx, input) { const doc = await ctx.db.collection('transactions').doc(input.id).get(); if (!doc.exists || doc.data()?.workspaceId !== ctx.workspaceId) fail('Transaction not found', 404); return { title: `Delete draft transaction ${input.id}`, lines: ['Only an unprotected draft in an open period can be removed'] }; },
