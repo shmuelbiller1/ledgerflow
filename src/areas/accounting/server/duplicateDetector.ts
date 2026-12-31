@@ -31,6 +31,8 @@ export interface InvoiceDuplicateCandidate {
   id?: string;
   number?: unknown;
   status?: unknown;
+  /** The record this invoice was made from (for example a converted quote): a retry of that conversion is not a duplicate. */
+  sourceId?: string;
 }
 
 export interface BillDuplicateCandidate {
@@ -148,9 +150,14 @@ async function findInvoiceDuplicate(
   if (!number) return null;
   const wanted = comparable(number);
   const rows = await rowsOf(db, reader, 'invoices', workspaceId, [['numberNormalized', wanted]]);
+  const sourceOf = (row: Record<string, unknown>): string => {
+    const metadata = row.metadata && typeof row.metadata === 'object' ? row.metadata as Record<string, unknown> : undefined;
+    return clean(metadata?.convertedFromEstimateId);
+  };
   const isMatch = (row: Record<string, unknown> & { id: string }) => row.id !== candidate.id
     && !RETIRED_INVOICE.has(String(row.status || '').toLowerCase())
-    && comparable(row.number) === wanted;
+    && comparable(row.number) === wanted
+    && !(candidate.sourceId && sourceOf(row) === candidate.sourceId);
   let match = rows.find(isMatch);
   if (!match) {
     // Documents saved before the normalized field existed still need to clash, without loading the collection.

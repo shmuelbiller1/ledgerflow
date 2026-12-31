@@ -16345,7 +16345,7 @@
       "kind": "command",
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
-      "fingerprint": "d073e14100198d38a3154afe44153b73348ce4685a40afc831c2d6c3d5df2d43",
+      "fingerprint": "6c3925ad2c1e412be7c9f3ee90fa915d63d682966ee42d7a2d539f314456721d",
       "policy": "command-workspace",
       "details": {
         "roles": [

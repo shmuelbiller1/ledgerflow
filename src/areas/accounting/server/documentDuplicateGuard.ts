@@ -24,7 +24,11 @@ export function documentDuplicateCandidate(
   homeCurrency: unknown,
   today: string,
 ): DuplicateCandidate | null {
-  if (collection === 'invoices') return { kind: 'invoice', id: docId, number: document.number, status: document.status };
+  if (collection === 'invoices') {
+    const metadata = document.metadata && typeof document.metadata === 'object' ? document.metadata as Record<string, unknown> : undefined;
+    const sourceId = typeof metadata?.convertedFromEstimateId === 'string' ? metadata.convertedFromEstimateId.trim() : '';
+    return { kind: 'invoice', id: docId, number: document.number, status: document.status, ...(sourceId ? { sourceId } : {}) };
+  }
   if (collection === 'bills') {
     const date = effectiveBillDay(document, today);
     return {

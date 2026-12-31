@@ -68,7 +68,11 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   const missing = refusedLabels(validated, dimensions);
   if (missing.length > 0) throw new HttpError(refusedLabelsMessage(missing), 400);
   const planned = await budgetWarningsFor(db, validated.workspaceId, ctx.workspace, [validated]);
-  const duplicate = await findDuplicate(db, validated.workspaceId, journalDuplicateCandidate(validated, booksCurrency(ctx.workspace)));
+  // A draft in a sandbox checks only the saved books: staged draft rows are not saved entries, and reading
+  // them here would tie this step to another draft step (and mark it changed when that step moves).
+  const duplicate = !db.sandboxId
+    ? await findDuplicate(db, validated.workspaceId, journalDuplicateCandidate(validated, booksCurrency(ctx.workspace)))
+    : null;
   return { transaction: validated, planned, ...(duplicate ? { duplicateWarning: duplicateMessage(duplicate) } : {}) };
 }
 
