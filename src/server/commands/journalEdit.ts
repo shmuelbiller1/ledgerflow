@@ -17,6 +17,7 @@ import { keepManualJournalMarker } from '../journalEntryClass';
 import { isPostable } from '../../lib/txFilters';
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
 import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
+import { journalLineVendorRefusal, type JournalLineVendorProblem } from '../../areas/accounting/server/journalLineVendorRefusal';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { CommandDefinition } from './types';
 
@@ -65,11 +66,13 @@ export function withDottedMetadata(entry: Record<string, unknown>, update: Recor
 async function entryProblem(
   ctx: { db: Firestore; workspaceId: string },
   entry: Record<string, unknown> | Partial<Entry>,
-): Promise<string | null> {
+): Promise<JournalLineVendorProblem | null> {
   const chart = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
     .map(doc => ({ id: doc.id, ...doc.data() }));
   const roles = new Map(chart.map(account => [String(account.id), resolveAccountRole(account as never)]));
-  return entryInputProblem(entry as never, accountId => roles.get(accountId));
+  const problem = entryInputProblem(entry as never, accountId => roles.get(accountId));
+  if (problem) return { message: problem, status: 400, code: 'INVALID_INPUT' };
+  return journalLineVendorRefusal(ctx.db, ctx.workspaceId, entry as { lines?: unknown }, new Map(chart.map(account => [String(account.id), account])) as never);
 }
 function checkVersion(input: EditInput, current: Record<string, unknown>, id: string): void {
   const expected = input.expectedUpdatedAt || input.partialUpdate?.expectedUpdatedAt || input.transaction?.expectedUpdatedAt;
@@ -160,7 +163,7 @@ async function correctLines(
   // company whose month is closed and be written into it, while the same label on its own was refused.
   const merged = withoutEmptyLabels(withDottedMetadata(withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked), asked));
   const linesProblem = await entryProblem(ctx, merged);
-  if (linesProblem) fail(linesProblem);
+  if (linesProblem) fail(linesProblem.message, linesProblem.status);
   const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {
     db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ws,
   }, current as unknown as Entry, tx);
@@ -195,7 +198,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     if (docProblem) fail(docProblem, 409);
     // TB-14 (#2086): a whole rewrite asks what journal.create asks, in the same words
     const replacedProblem = await entryProblem(ctx, transaction);
-    if (replacedProblem) fail(replacedProblem);
+    if (replacedProblem) fail(replacedProblem.message, replacedProblem.status);
     const validated = await TransactionValidator.validateAndPrepare(transaction as unknown as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ctx.workspace }, existing);
     const missing = refusedLabels(validated, ctx.workspace.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });

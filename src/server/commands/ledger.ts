@@ -18,6 +18,7 @@ import { stripServerOwnedEntryFields } from '../services/ledgerEditGuards';
 import { refuseEntryFromBilledFile } from '../services/billSourceGuard';
 import { asManualJournal } from '../journalEntryClass';
 import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
+import { journalLineVendorRefusal } from '../../areas/accounting/server/journalLineVendorRefusal';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -53,6 +54,8 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   const roles = new Map(chart.map(account => [account.id, resolveAccountRole(account)]));
   const problem = entryInputProblem(parsed.data as never, accountId => roles.get(accountId));
   if (problem) throw new HttpError(problem, 400);
+  const vendorProblem = await journalLineVendorRefusal(db, ctx.workspaceId, parsed.data, new Map(chart.map(account => [account.id, account])));
+  if (vendorProblem) throw Object.assign(new HttpError(vendorProblem.message, vendorProblem.status), { code: vendorProblem.code });
   const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection('transactions').doc().id } as Transaction;
   const validated = await TransactionValidator.validateAndPrepare(transactionToSave, {
     db,

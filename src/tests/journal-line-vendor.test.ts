@@ -1,0 +1,187 @@
+/**
+ * F-7 (#2086): a journal expense line may name a vendor. The vendor is checked like a bill's
+ * (exists in these books, only on an expense line), the journal expense counts in expenses by
+ * vendor and in 1099 totals for its named vendor, and an unassigned journal expense stays unassigned.
+ */
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import type { AnyCommandDefinition } from '../server/commands/types';
+import { journalCreateCommand } from '../server/commands/ledger';
+import { ledgerBulkCommand } from '../server/commands/ledgerBulk';
+import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
+import { executeRegisteredReport } from '../server/services/registeredReportsService';
+import type { Firestore } from '../server/db/firestore';
+import { COMPLIANCE_1099_ALGO } from '../lib/algorithms/compliance-1099';
+import { buildAlgorithmContext } from '../lib/algorithms/types';
+import type { ChartAccount, Transaction } from '../types';
+
+const OWNER = 'owner-1';
+const WS = 'ws-jv';
+const id = (name: string) => `${WS}_${name}`;
+const COMMANDS: AnyCommandDefinition[] = [journalCreateCommand, ledgerBulkCommand];
+
+function seed(db: MemoryDb): void {
+  db.seed(`workspaces/${WS}`, { uid: OWNER, name: 'Vendor Journal Co', currency: 'USD', members: [OWNER], roles: { [OWNER]: 'owner' } });
+  for (const account of [
+    { id: id('bank'), name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' },
+    { id: id('rent'), name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
+    { id: id('sales'), name: 'Service Revenue', type: 'income', category: 'Revenue', code: '4000' },
+  ]) db.seed(`chartAccounts/${account.id}`, { workspaceId: WS, uid: OWNER, balanceCents: 0, ...account });
+  db.seed(`vendors/${id('v1')}`, { workspaceId: WS, uid: OWNER, name: 'Pipes Ltd' });
+  db.seed('vendors/foreign-vendor', { workspaceId: 'ws-other', uid: OWNER, name: 'Other Books Ltd' });
+}
+
+const harness = () => commandHarness({ commands: COMMANDS, workspaceId: WS, seed });
+
+const journal = (lines: Array<{ accountId: string; amountCents: number; vendorId?: string }>, extra: Record<string, unknown> = {}) => ({
+  transaction: {
+    workspaceId: WS, date: '2026-03-10', description: 'Journal entry', currency: 'USD',
+    totalAmountCents: Math.max(...lines.map(line => Math.abs(line.amountCents))), status: 'completed', type: 'journal', lines, ...extra,
+  },
+});
+
+const refusal = async (answer: Response) => {
+  const body = await answer.json() as { message?: string; code?: string };
+  return { status: answer.status, message: String(body.message || ''), code: String(body.code || '') };
+};
+
+describe('F-7 journal expense vendor', () => {
+  test('an expense line keeps its vendor on the saved entry', async () => {
+    const h = await harness();
+    const ok = await h.run(OWNER, 'journal.create', journal([
+      { accountId: id('rent'), amountCents: 25000, vendorId: id('v1') },
+      { accountId: id('bank'), amountCents: -25000 },
+    ]));
+    assert.equal(ok.status, 200, await ok.clone().text());
+    const saved = h.db.entries('transactions').find(entry => JSON.stringify(entry.data).includes(id('v1')));
+    assert.ok(saved, 'the saved journal names the vendor');
+    const lines = saved!.data.lines as Array<{ vendorId?: string }>;
+    assert.equal(lines[0].vendorId, id('v1'));
+  });
+
+  test('a missing vendor is refused with a clear reason', async () => {
+    const h = await harness();
+    const bad = await refusal(await h.run(OWNER, 'journal.create', journal([
+      { accountId: id('rent'), amountCents: 25000, vendorId: id('nope') },
+      { accountId: id('bank'), amountCents: -25000 },
+    ])));
+    assert.equal(bad.status, 400, bad.message);
+    assert.equal(bad.code, 'INVALID_INPUT');
+    assert.match(bad.message, /does not exist in these books/);
+  });
+
+  test('a foreign vendor is refused', async () => {
+    const h = await harness();
+    const bad = await refusal(await h.run(OWNER, 'journal.create', journal([
+      { accountId: id('rent'), amountCents: 25000, vendorId: 'foreign-vendor' },
+      { accountId: id('bank'), amountCents: -25000 },
+    ])));
+    assert.equal(bad.status, 403, bad.message);
+    assert.equal(bad.code, 'WRONG_WORKSPACE');
+    assert.match(bad.message, /does not exist in these books/);
+  });
+
+  test('a vendor on a line that is not an expense is refused', async () => {
+    const h = await harness();
+    const bad = await refusal(await h.run(OWNER, 'journal.create', journal([
+      { accountId: id('bank'), amountCents: 25000, vendorId: id('v1') },
+      { accountId: id('sales'), amountCents: -25000 },
+    ])));
+    assert.equal(bad.status, 400, bad.message);
+    assert.equal(bad.code, 'INVALID_INPUT');
+    assert.match(bad.message, /is not an expense account/);
+  });
+
+  test('journal.bulk refuses the same bad vendor per entry', async () => {
+    const h = await harness();
+    const { workspaceId: _workspaceId, ...entry } = journal([
+      { accountId: id('rent'), amountCents: 25000, vendorId: id('nope') },
+      { accountId: id('bank'), amountCents: -25000 },
+    ]).transaction;
+    const bad = await refusal(await h.run(OWNER, 'journal.bulk', { transactions: [entry] }));
+    assert.equal(bad.status, 400, bad.message);
+    assert.match(bad.message, /does not exist in these books/);
+  });
+});
+
+describe('F-7 journal expense in reports', () => {
+  const reportWs = 'ws-jv-report';
+  function reportBooks(): { db: MemoryDb; execute: (reportId: string, params?: Record<string, unknown>) => Promise<Awaited<ReturnType<typeof executeRegisteredReport>>> } {
+    const db = new MemoryDb();
+    db.seed(`workspaces/${reportWs}`, {
+      id: reportWs, uid: OWNER, currency: 'USD', timezone: 'UTC', fiscalYearStartMonth: 1, roles: { [OWNER]: 'owner' },
+    });
+    for (const account of [
+      { id: 'bank', name: 'Bank', type: 'asset', category: 'Cash', code: '1010' },
+      { id: 'rent', name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
+    ]) db.seed(`chartAccounts/${reportWs}:${account.id}`, { ...account, workspaceId: reportWs, uid: OWNER });
+    db.seed(`vendors/${reportWs}:v1`, { id: `${reportWs}:v1`, workspaceId: reportWs, uid: OWNER, name: 'Pipes Ltd' });
+    const tx = (id: string, date: string, lines: unknown[]) => db.seed(`transactions/${reportWs}:${id}`, {
+      id: `${reportWs}:${id}`, workspaceId: reportWs, uid: OWNER, date, status: 'completed', type: 'journal',
+      currency: 'USD', lines, metadata: { entryClass: 'manual' },
+    });
+    tx('j1', '2026-03-10', [
+      { accountId: 'rent', amountCents: 25000, vendorId: `${reportWs}:v1` },
+      { accountId: 'bank', amountCents: -25000 },
+    ]);
+    tx('j2', '2026-03-11', [
+      { accountId: 'rent', amountCents: 5000 },
+      { accountId: 'bank', amountCents: -5000 },
+    ]);
+    const readScope = {
+      db: db as unknown as Firestore,
+      authorize: async (workspace: string) => ({ wsDoc: null, data: db.read(`workspaces/${workspace}`) ?? {} }),
+    };
+    return {
+      db,
+      execute: (reportId, params = {}) => executeRegisteredReport(readScope as never, { uid: OWNER } as never, reportWs, reportId, params),
+    };
+  }
+
+  test('expenses by vendor counts a named journal expense and shows an unassigned one apart', async () => {
+    const { execute } = reportBooks();
+    const out = await execute('expenses-by-vendor', { startDate: '2026-01-01', endDate: '2026-12-31' });
+    const row = (id: string) => out.rows.find(r => r.id === id)?.cells;
+    const named = row(`vendor:${reportWs}:v1`);
+    assert.ok(named, 'the named vendor has a row');
+    assert.equal(named!.journalExpenseCount, 1);
+    assert.equal(named!.journalExpensesCents, 25000);
+    assert.equal(named!.netExpensesCents, 25000);
+    const unassigned = row('vendor:unassigned');
+    assert.ok(unassigned, 'the journal expense with no vendor shows as unassigned');
+    assert.equal(unassigned!.journalExpenseCount, 1);
+    assert.equal(unassigned!.journalExpensesCents, 5000);
+    assert.equal(out.totals!.journalExpensesCents, 30000);
+    assert.equal(out.totals!.netExpensesCents, 30000);
+  });
+
+  test('the 1099 total counts a journal expense only for the vendor named on its line', () => {
+    const vendors = [{ id: 'v1', name: 'Pipes Ltd', is1099: true }, { id: 'v2', name: 'Brick Co', is1099: true }];
+    const accounts = [
+      { id: 'rent', name: 'Rent', type: 'expense' },
+      { id: 'bank', name: 'Bank', type: 'asset', category: 'Cash' },
+    ] as unknown as ChartAccount[];
+    const journalTx = (id: string, amountCents: number, extra: Record<string, unknown> = {}): Transaction => ({
+      id, workspaceId: 'w', date: '2026-03-10', status: 'completed', type: 'journal', currency: 'USD',
+      lines: [
+        { id: 'l1', accountId: 'rent', amountCents, ...(extra.vendorId ? { vendorId: extra.vendorId } : {}) },
+        { id: 'l2', accountId: 'bank', amountCents: -amountCents },
+      ],
+      ...extra,
+    } as unknown as Transaction);
+    const transactions = [
+      journalTx('named', 300000, { vendorId: 'v1' }),
+      // no line vendor: even a payee and description naming the vendor is never guessed onto it
+      journalTx('guessed', 400000, { payee: 'Brick Co', description: 'Paid Pipes Ltd' }),
+    ];
+    const ctx = buildAlgorithmContext(transactions, accounts, '2026-12-31', { start: '2026-01-01', end: '2026-12-31' }, 'USD',
+      { vendors, bills: [], payments: [] } as never);
+    const out = COMPLIANCE_1099_ALGO.compute(ctx, { year: '2026', threshold: 600 });
+    const rows = out.rows as Array<{ id: string; amount: string }>;
+    assert.deepEqual(rows.map(r => r.id), ['v1']);
+    const total = out.metrics.find(m => /Total 1099/i.test(String(m.label)));
+    assert.ok(total, 'the total metric is present');
+    assert.match(String(total!.value), /3,000\.00/);
+    assert.doesNotMatch(String(total!.value), /7,000|4,000/);
+  });
+});

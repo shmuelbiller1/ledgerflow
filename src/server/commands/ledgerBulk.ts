@@ -4,6 +4,7 @@ import { BankLineImportSchema, TransactionSchema } from '../../schemas';
 import type { Transaction } from '../../types';
 import { BulkRefusal, prepareLedgerBulkCommit, type BulkResult, type PreparedLedgerBulkCommit } from '../services/ledgerBulkCommit';
 import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
+import { journalLineVendorRefusal } from '../../areas/accounting/server/journalLineVendorRefusal';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
@@ -49,9 +50,12 @@ async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey
     const chart = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
       .map(doc_ => ({ id: doc_.id, ...doc_.data() } as ChartAccount));
     const roles = new Map(chart.map(account => [account.id, resolveAccountRole(account)]));
+    const accounts = new Map(chart.map(account => [account.id, account]));
     for (const [index, entry] of input.transactions.entries()) {
       const problem = entryInputProblem(entry as never, accountId => roles.get(accountId));
       if (problem) throw new BulkRefusal(400, { error: `Entry ${index + 1} of ${input.transactions.length}: ${problem}` }, 'INVALID_INPUT');
+      const vendorProblem = await journalLineVendorRefusal(ctx.db, ctx.workspaceId, entry, accounts);
+      if (vendorProblem) throw new BulkRefusal(vendorProblem.status, { error: `Entry ${index + 1} of ${input.transactions.length}: ${vendorProblem.message}` }, vendorProblem.code);
     }
   }
   return prepareLedgerBulkCommit(ctx.db, ctx.user, {

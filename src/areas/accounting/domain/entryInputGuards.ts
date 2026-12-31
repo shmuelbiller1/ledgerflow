@@ -40,6 +40,34 @@ export function unknownCurrencyProblem(value: unknown): string | null {
 export interface EntryLineInput {
   accountId?: unknown;
   amountCents?: unknown;
+  vendorId?: unknown;
+}
+
+/** F-7: a vendor on a journal line belongs only on an expense line, and is named by its id. */
+export function journalLineVendorPlacementProblem(
+  lines: EntryLineInput[] | undefined,
+  isExpenseOf: (accountId: string) => boolean,
+): string | null {
+  if (!lines || lines.length === 0) return null;
+  for (const [index, line] of lines.entries()) {
+    const named = typeof line.vendorId === 'string' ? line.vendorId.trim() : '';
+    if (!named) continue;
+    const accountId = String(line.accountId || '');
+    if (!isExpenseOf(accountId)) {
+      return `Line ${index + 1} names a vendor, but ${accountId || 'that line'} is not an expense account; name a vendor only on an expense line`;
+    }
+  }
+  return null;
+}
+
+/** The distinct vendor ids named on an entry's lines, in the order they appear. */
+export function lineVendorIds(lines: EntryLineInput[] | undefined): string[] {
+  const ids: string[] = [];
+  for (const line of lines || []) {
+    const named = typeof line.vendorId === 'string' ? line.vendorId.trim() : '';
+    if (named && !ids.includes(named)) ids.push(named);
+  }
+  return ids;
 }
 
 /** An entry whose every line is zero: it moves nothing and cannot be a journal. */
