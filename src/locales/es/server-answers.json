@@ -3535,5 +3535,11 @@
   "invoiceInputRefusal.quantityMustBeAboveZero": "Cada línea de la factura necesita una cantidad mayor que cero, porque una línea con cantidad 0 añade 0.00 a la factura",
   "invoiceInputRefusal.negativeQuantityUseCredit": "Una línea de factura no puede tener una cantidad negativa. Una cantidad negativa va a una nota de crédito; escribe una cantidad mayor que cero en esta factura.",
   "invoiceInputRefusal.addLineBeforePosting": "Añade al menos una línea con una descripción o un importe antes de emitir esta factura, o guárdala como borrador.",
-  "crudRoutes.invalidCursor": "Cursor no válido"
+  "crudRoutes.invalidCursor": "Cursor no válido",
+  "paymentService.amountWholeNumber": "El importe del pago debe ser un número entero de centavos mayor que cero",
+  "paymentService.allocationAmountWholeNumber": "Cada asignación de pago debe ser un número entero de centavos mayor que cero",
+  "cogsRecognitionService.quantityWholeNumber": "La cantidad vendida debe ser un número entero mayor que cero",
+  "cogsRecognitionService.recordedCogs": "Se registró el costo de ventas de {quantitySold} unidades de {itemName} ({ws}) el {date}",
+  "correctCurrency.movedTo": "el negocio ya pasó a otra moneda principal",
+  "paymentRoutes.payoutNoExchangeRate": "El pago de este desembolso no tiene tipo de cambio para su moneda"
 }
