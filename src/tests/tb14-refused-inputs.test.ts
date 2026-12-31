@@ -88,26 +88,21 @@ describe('TB-14 the inputs that are refused', () => {
     assert.match(onInvoice.message, /"XYZ" is not a currency/);
   });
 
-  test('an invoice number already used by a live invoice is said out loud, and the save goes on', async () => {
+  test('an invoice number already used by a live invoice is refused, and names the existing invoice', async () => {
     const h = await harness();
     const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
     assert.equal(first.status, 200);
-    const again = await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-03-11' }) });
-    assert.equal(again.status, 200, 'the number is a warning, not a refusal');
-    const body = await again.json() as { data?: { numberRepeated?: { documentId: string; number: string }; documentCurrency?: string } };
-    assert.equal(body.data?.numberRepeated?.number, 'INV-1');
-    // the reviewer's preview draws the warning beside the amounts, and draws them only with a currency: a document
-    // whose only warning is a repeated number still carries it (codex review), even with matching totals and prices
-    assert.equal(body.data?.documentCurrency, TEST_CURRENCY);
-    assert.ok(body.data?.numberRepeated?.documentId, 'the warning names the invoice that already has it');
     const firstBody = await first.clone().json().catch(() => ({})) as { data?: { documentId?: string } };
-    assert.equal(body.data?.numberRepeated?.documentId, firstBody.data?.documentId);
-    // the invoice that already holds the number is not warned about itself when it is saved again
+    const again = await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-03-11' }) });
+    assert.equal(again.status, 409);
+    const body = await again.json() as { code?: string; message?: string; details?: { duplicateKind?: string; duplicateOf?: string } };
+    assert.equal(body.code, 'DUPLICATE_RECORD');
+    assert.match(String(body.message), /Invoice number "INV-1" is already used by invoice/);
+    assert.equal(body.details?.duplicateKind, 'invoice');
+    assert.equal(body.details?.duplicateOf, firstBody.data?.documentId);
+    // the invoice that already holds the number does not clash with itself when it is saved again
     const kept = await h.run(OWNER, 'invoice.update', { id: String(firstBody.data?.documentId), data: { notes: 'checked' } });
     assert.equal(kept.status, 200);
-    // the invoice being saved keeps its own number: the warning (if any) names another document, never itself
-    const keptBody = await kept.json() as { data?: { numberRepeated?: { documentId: string } } };
-    assert.notEqual(keptBody.data?.numberRepeated?.documentId, String(firstBody.data?.documentId));
   });
 
   test('an invoice due before it was issued', async () => {

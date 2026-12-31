@@ -1,0 +1,189 @@
+/**
+ * AI #3 / duplicate detection, items 1 and 2.
+ *
+ * Covered here:
+ * - a repeated invoice number inside one workspace is refused, with the existing invoice named;
+ * - a repeated bill (same vendor, number, amount and date) is refused before posting, with the existing bill named;
+ * - legitimate repeats stay allowed, and a record being edited does not clash with itself.
+ */
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import type { AnyCommandDefinition } from '../server/commands/types';
+import { invoiceCreateCommand, invoiceUpdateCommand, billCreateCommand, billUpdateCommand } from '../server/commands/documents';
+import { documentPostCommand } from '../server/commands/documentPost';
+import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
+import { TEST_CURRENCY } from './helpers/testCurrency';
+
+const OWNER = 'owner-1';
+const WS = 'ws-f30';
+const id = (name: string) => `${WS}_${name}`;
+const COMMANDS: AnyCommandDefinition[] = [
+  invoiceCreateCommand, invoiceUpdateCommand, billCreateCommand, billUpdateCommand, documentPostCommand,
+];
+
+function seed(db: MemoryDb): void {
+  db.seed(`workspaces/${WS}`, {
+    uid: OWNER, name: 'Duplicate Lane Co', currency: TEST_CURRENCY, members: [OWNER], roles: { [OWNER]: 'owner' },
+    defaultAccountMappings: { ar: id('ar'), ap: id('ap'), revenue: id('sales'), tax: id('tax') },
+  });
+  for (const account of [
+    { id: id('bank'), name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' },
+    { id: id('ar'), name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' },
+    { id: id('ap'), name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' },
+    { id: id('tax'), name: 'Sales Tax Payable', type: 'liability', category: 'Taxes', code: '2200' },
+    { id: id('sales'), name: 'Service Revenue', type: 'income', category: 'Revenue', code: '4000' },
+    { id: id('expense'), name: 'Office Supplies', type: 'expense', category: 'Expenses', code: '6000' },
+  ]) db.seed(`chartAccounts/${account.id}`, { workspaceId: WS, uid: OWNER, balanceCents: 0, ...account });
+  db.seed(`customers/${id('c1')}`, { workspaceId: WS, uid: OWNER, name: 'Acme', status: 'active' });
+  db.seed(`customers/${id('c2')}`, { workspaceId: WS, uid: OWNER, name: 'Bright Side', status: 'active' });
+  db.seed(`vendors/${id('v1')}`, { workspaceId: WS, uid: OWNER, name: 'Paper Co', status: 'active' });
+  db.seed(`vendors/${id('v2')}`, { workspaceId: WS, uid: OWNER, name: 'Ink Ltd', status: 'active' });
+}
+
+const harness = () => commandHarness({ commands: COMMANDS, workspaceId: WS, seed });
+
+const invoice = (extra: Record<string, unknown> = {}) => ({
+  customerId: id('c1'), number: 'INV-1', date: '2026-04-10', dueDate: '2026-05-10',
+  amountCents: 10000, currency: TEST_CURRENCY, status: 'draft',
+  lines: [{ description: 'Work', quantity: 1, unitPriceCents: 10000, amountCents: 10000, accountId: id('sales') }],
+  ...extra,
+});
+
+const bill = (extra: Record<string, unknown> = {}) => ({
+  vendorId: id('v1'), vendorName: 'Paper Co', number: 'BILL-1', date: '2026-04-10', dueDate: '2026-05-10',
+  status: 'pending', amountCents: 12000, taxAmountCents: 0, currency: TEST_CURRENCY,
+  splits: [{ description: 'Supplies', amountCents: 12000, accountId: id('expense') }],
+  ...extra,
+});
+
+const jsonOf = async <T>(answer: Response): Promise<T> => await answer.json() as T;
+
+describe('AI #3 duplicate detection (items 1 and 2)', () => {
+  test('1. the same invoice number twice is refused, and names the existing invoice', async () => {
+    const h = await harness();
+    const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
+    assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
+    const firstBody = await jsonOf<{ data?: { documentId?: string } }>(first);
+
+    const again = await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-04-11', customerId: id('c2') }) });
+    assert.equal(again.status, 409);
+    const refused = await jsonOf<{ code?: string; message?: string; details?: { duplicateKind?: string; duplicateOf?: string; allowOverride?: boolean } }>(again);
+    assert.equal(refused.code, 'DUPLICATE_RECORD');
+    assert.match(String(refused.message), /Invoice number "INV-1" is already used by invoice/);
+    assert.ok(String(refused.message).includes(String(firstBody.data?.documentId)), 'the message names the existing invoice');
+    assert.equal(refused.details?.duplicateKind, 'invoice');
+    assert.equal(refused.details?.duplicateOf, firstBody.data?.documentId);
+    assert.equal(refused.details?.allowOverride, false);
+    assert.equal(h.db.entries('invoices').length, 1, 'the refused duplicate did not save');
+
+    // case and spacing differences still clash
+    const variant = await h.run(OWNER, 'invoice.create', { invoice: invoice({ number: '  inv-1  ', date: '2026-04-12' }) });
+    assert.equal(variant.status, 409);
+  });
+
+  test('1. the same invoice number through the post route is refused too', async () => {
+    const h = await harness();
+    const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
+    assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
+    const firstBody = await jsonOf<{ data?: { documentId?: string } }>(first);
+
+    const again = await h.run(OWNER, 'document.post', {
+      collection: 'invoices', action: 'create', docId: id('posted-duplicate'),
+      data: invoice({ date: '2026-04-11', customerId: id('c2') }),
+    });
+    assert.equal(again.status, 409);
+    const refused = await jsonOf<{ code?: string; message?: string; details?: { duplicateOf?: string } }>(again);
+    assert.equal(refused.code, 'DUPLICATE_RECORD');
+    assert.ok(String(refused.message).includes(String(firstBody.data?.documentId)));
+    assert.equal(refused.details?.duplicateOf, firstBody.data?.documentId);
+    assert.equal(h.db.entries('invoices').length, 1);
+  });
+
+  test('1. an invoice does not clash with itself, a different number, or a void invoice', async () => {
+    const h = await harness();
+    const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
+    assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
+    const firstId = String((await jsonOf<{ data?: { documentId?: string } }>(first)).data?.documentId);
+
+    // saving the same invoice again keeps its own number
+    const kept = await h.run(OWNER, 'invoice.update', { id: firstId, data: { notes: 'checked' } });
+    assert.equal(kept.status, 200, JSON.stringify(await kept.clone().json()));
+
+    // a different number is allowed for the same customer
+    const different = await h.run(OWNER, 'invoice.create', { invoice: invoice({ id: id('inv-2'), number: 'INV-2' }) });
+    assert.equal(different.status, 200, JSON.stringify(await different.clone().json()));
+
+    // a void invoice frees its number
+    const voided = await h.run(OWNER, 'invoice.update', { id: firstId, data: { status: 'void' } });
+    assert.equal(voided.status, 200, JSON.stringify(await voided.clone().json()));
+    const reused = await h.run(OWNER, 'invoice.create', { invoice: invoice({ id: id('inv-3'), number: 'INV-1', customerId: id('c2') }) });
+    assert.equal(reused.status, 200, JSON.stringify(await reused.clone().json()));
+    assert.equal(h.db.entries('invoices').length, 3);
+  });
+
+  test('2. the same vendor bill is refused before posting, and the message names the existing bill', async () => {
+    const h = await harness();
+    const first = await h.run(OWNER, 'bill.create', { bill: bill() });
+    assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
+    const firstBody = await jsonOf<{ data?: { documentId?: string } }>(first);
+
+    const again = await h.run(OWNER, 'bill.create', { bill: bill({ id: id('bill-second') }) });
+    assert.equal(again.status, 409);
+    const refused = await jsonOf<{ code?: string; message?: string; details?: { duplicateKind?: string; duplicateOf?: string; allowOverride?: boolean } }>(again);
+    assert.equal(refused.code, 'DUPLICATE_RECORD');
+    assert.match(String(refused.message), /This bill matches existing bill/);
+    assert.ok(String(refused.message).includes(String(firstBody.data?.documentId)), 'the message names the existing bill');
+    assert.match(String(refused.message), /number "BILL-1"/);
+    assert.equal(refused.details?.duplicateKind, 'bill');
+    assert.equal(refused.details?.duplicateOf, firstBody.data?.documentId);
+    assert.equal(refused.details?.allowOverride, false);
+    assert.equal(h.db.entries('bills').length, 1, 'the refused duplicate did not save');
+  });
+
+  test('2. the same vendor bill through the post route is refused too', async () => {
+    const h = await harness();
+    const first = await h.run(OWNER, 'bill.create', { bill: bill() });
+    assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
+    const firstId = String((await jsonOf<{ data?: { documentId?: string } }>(first)).data?.documentId);
+
+    const again = await h.run(OWNER, 'document.post', {
+      collection: 'bills', action: 'create', docId: id('bill-posted-duplicate'), data: bill(),
+    });
+    assert.equal(again.status, 409);
+    const refused = await jsonOf<{ code?: string; message?: string; details?: { duplicateOf?: string } }>(again);
+    assert.equal(refused.code, 'DUPLICATE_RECORD');
+    assert.ok(String(refused.message).includes(firstId));
+    assert.equal(refused.details?.duplicateOf, firstId);
+    assert.equal(h.db.entries('bills').length, 1);
+  });
+
+  test('2. a bill does not clash with itself, or with a different vendor, number, amount or date', async () => {
+    const h = await harness();
+    const first = await h.run(OWNER, 'bill.create', { bill: bill() });
+    assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
+    const firstId = String((await jsonOf<{ data?: { documentId?: string } }>(first)).data?.documentId);
+
+    // saving the same bill again keeps its own match
+    const kept = await h.run(OWNER, 'bill.update', { id: firstId, data: { notes: 'checked' } });
+    assert.equal(kept.status, 200, JSON.stringify(await kept.clone().json()));
+
+    for (const [label, extra] of [
+      ['different number', { number: 'BILL-2' }],
+      ['different vendor', { vendorId: id('v2'), vendorName: 'Ink Ltd' }],
+      ['different amount', { amountCents: 13000, splits: [{ description: 'Supplies', amountCents: 13000, accountId: id('expense') }] }],
+      ['different date', { date: '2026-04-11' }],
+    ] as const) {
+      const billId = id(`bill-${label.replace(/\s+/g, '-')}`);
+      const saved = await h.run(OWNER, 'bill.create', { bill: bill({ id: billId, ...extra }) });
+      assert.equal(saved.status, 200, `${label}: ${JSON.stringify(await saved.clone().json())}`);
+    }
+    assert.equal(h.db.entries('bills').length, 5);
+
+    // a void bill frees the match
+    const voided = await h.run(OWNER, 'bill.update', { id: firstId, data: { status: 'void' } });
+    assert.equal(voided.status, 200, JSON.stringify(await voided.clone().json()));
+    const reused = await h.run(OWNER, 'bill.create', { bill: bill({ id: id('bill-reused') }) });
+    assert.equal(reused.status, 200, JSON.stringify(await reused.clone().json()));
+    assert.equal(h.db.entries('bills').length, 6);
+  });
+});

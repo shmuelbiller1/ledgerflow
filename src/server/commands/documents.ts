@@ -25,7 +25,6 @@ import type { CommandContext, CommandDefinition, CommandPreview } from './types'
 import type { InventoryItem, Transaction as LedgerTransaction } from '../../types';
 import type { PriceList } from '../../lib/priceLists';
 
-import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
 import { creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 
@@ -127,8 +126,6 @@ type PreparedDocumentCommand = {
   plan: PreparedDocumentPost;
   /** a new invoice only: its lines that are not at this customer's price */
   prices?: PriceDifference[];
-  /** TB-14: the number this document repeats from another live one (a warning, not a refusal) */
-  numberRepeated?: { documentId: string; number: string };
 };
 
 type DocumentCommandResult = {
@@ -143,8 +140,6 @@ type DocumentCommandResult = {
   totalDifference?: TotalDifference;
   priceDifferences?: PriceDifference[];
   cogsPendingReason?: string;
-  /** TB-14: the number this document repeats from another live one (a warning, not a refusal) */
-  numberRepeated?: { documentId: string; number: string };
   approvalNotice?: {
     invoiceId: string;
     event: 'requested' | 'approved' | 'rejected';
@@ -201,14 +196,6 @@ async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknow
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
 }
 
-/** TB-14: the number this invoice repeats from another live one, said out loud as a warning (the save goes on). */
-async function repeatedInvoiceNumber(ctx: PrepareContext, data: Record<string, unknown>, ownId: string) {
-  if (typeof data.number !== 'string' || !data.number.trim()) return undefined;
-  const others = (await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get()).docs
-    .map(doc => ({ id: doc.id, ...doc.data() } as Record<string, unknown>));
-  return repeatedNumberWarning(data.number, others.map(other => ({ id: String(other.id), number: other.number, status: other.status })), ownId) ?? undefined;
-}
-
 function preparePost(
   ctx: PrepareContext,
   collection: PostedDocumentType,
@@ -251,9 +238,7 @@ async function prepareCreate(
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
   if (collection === 'invoices') await refuseBadInvoice(ctx, document, undefined, options);
-  const prepared = await preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
-  const numberRepeated = collection === 'invoices' ? await repeatedInvoiceNumber(ctx, document, id) : undefined;
-  return numberRepeated ? { ...prepared, numberRepeated } : prepared;
+  return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
 }
 
 /** An invoice names few items; one with more is an import, and is not judged. */
@@ -299,7 +284,7 @@ function previewLines(prepared: PreparedDocumentCommand, workspace: { currency?:
     `${String(prepared.document.status || 'document')} — ${formatMoney(Number(prepared.document.amountCents) || 0, documentCurrency(prepared.document, workspace))}`,
     `${prepared.plan.transactions.length} ledger posting${prepared.plan.transactions.length === 1 ? '' : 's'} prepared`,
     `${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
-    ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices, numberRepeated: prepared.numberRepeated }, documentCurrency(prepared.document, workspace)),
+    ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices }, documentCurrency(prepared.document, workspace)),
   ];
 }
 
@@ -366,14 +351,11 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     documentNumber: String(prepared.document.number || prepared.documentId),
     body: result.body,
     transactions: result.transactions,
-    // a repeated number is a warning about the document, not about money: the reviewer's preview renders the amount
-    // lines only when a currency comes with them, so the currency goes out for that warning too (codex review)
-    ...(off || prepared.prices?.length || prepared.numberRepeated ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
+    ...(off || prepared.prices?.length ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
     ...(off ? { totalDifference: off } : {}),
     ...(prepared.prices?.length ? { priceDifferences: prepared.prices } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
-    ...(prepared.numberRepeated ? { numberRepeated: prepared.numberRepeated } : {}),
   };
 }
 
@@ -509,8 +491,7 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       const merged = { ...(prepared.document as Record<string, unknown>), ...data };
       await refuseBadInvoice(ctx, merged, touched);
     }
-    const numberRepeated = 'number' in data ? await repeatedInvoiceNumber(ctx, { ...(prepared.document as Record<string, unknown>), ...data }, id) : undefined;
-    return numberRepeated ? { ...prepared, numberRepeated } : prepared;
+    return prepared;
   };
   return {
     name: config.name,

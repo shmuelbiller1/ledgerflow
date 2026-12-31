@@ -29,6 +29,7 @@ import { enforceCreditLimit } from './creditLimitGuard';
 import { TimeOnAnotherInvoice, timeFollowsInvoice } from './timeBilling';
 import { refuseSecondLateFee } from '../../areas/sales/server/secondLateFee';
 import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
+import { duplicateMessage, duplicateRefusal, findDuplicate, type DuplicateCandidate } from '../../areas/accounting/server/duplicateDetector';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
@@ -105,6 +106,24 @@ export interface PreparedDocumentPost {
   readonly beforeWrite?: BeforeWrite;
   readonly preflight: LedgerBulkPreflight;
   readonly cogsPendingReason?: string;
+}
+
+/** A bill or invoice is checked for a duplicate before posting and again inside the write transaction. */
+function documentDuplicateCandidate(
+  collection: PostedDocumentType,
+  docId: string,
+  document: Record<string, unknown>,
+  homeCurrency: unknown,
+): DuplicateCandidate | null {
+  if (collection === 'invoices') return { kind: 'invoice', id: docId, number: document.number };
+  if (collection === 'bills') {
+    return {
+      kind: 'bill', id: docId, vendorId: document.vendorId, vendorName: document.vendorName,
+      number: document.number, amountCents: document.amountCents, date: document.date ?? document.issueDate,
+      currency: document.currency, homeCurrency,
+    };
+  }
+  return null;
 }
 
 function mutationOf(collection: PostedDocumentType, docId: string, action: DocumentPostInput['action'], data?: Record<string, unknown>): EntityMutation {
@@ -360,6 +379,15 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     const refusal = await invoiceInputRefusal(db, workspaceId, document, touched, { parties: false });
     if (refusal) throw new BulkRefusal(refusal.status, { error: refusal.message, ...(refusal.details ? { details: refusal.details } : {}) }, refusal.code);
   }
+  const duplicateCandidate = action === 'delete' ? null
+    : documentDuplicateCandidate(collection, docId, document, workspace?.currency);
+  if (duplicateCandidate) {
+    const duplicate = await findDuplicate(db, workspaceId, duplicateCandidate);
+    if (duplicate) {
+      const { code, details } = duplicateRefusal(duplicate);
+      throw new BulkRefusal(409, { error: duplicateMessage(duplicate), ...details }, code);
+    }
+  }
   if (collection === 'creditNotes' && action !== 'delete') {
     const linesProblem = creditLinesCountProblem(document);
     if (linesProblem) throw new BulkRefusal(400, { error: linesProblem }, 'INVALID_INPUT');
@@ -577,6 +605,16 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     assertPaymentStateMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData, documentCurrency(state.existingEntity ?? sanitizedData, workspace));
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
+    const liveDocument = { ...(state.existingEntity || {}), ...(action === 'delete' ? {} : sanitizedData), id: docId, workspaceId };
+    const liveDuplicateCandidate = action === 'delete' ? null
+      : documentDuplicateCandidate(collection, docId, liveDocument, state.workspace?.currency);
+    if (liveDuplicateCandidate) {
+      const duplicate = await findDuplicate(db, workspaceId, liveDuplicateCandidate, t);
+      if (duplicate) {
+        const { code, details } = duplicateRefusal(duplicate);
+        throw new BulkRefusal(409, { error: duplicateMessage(duplicate), ...details }, code);
+      }
+    }
     await checkConsignmentSettlement(t, state.existingEntity);
     const wasIssued = Boolean(state.existingEntity) && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity?.status));
     if (collection === 'bills' && action !== 'delete' && !wasIssued) {
