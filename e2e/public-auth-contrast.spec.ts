@@ -148,6 +148,11 @@ for (const width of [390, 1280, 1920] as const) {
     await page.getByRole('button', { name: 'Continue as Guest' }).click();
     await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('#auth-email-input')).toHaveCount(0);
+    // The welcome toast mounts just after the dashboard; wait for it to finish leaving before auditing, so a
+    // half-entered toast is not measured while it is transparent.
+    const guestToast = page.locator('[data-sonner-toast]').filter({ hasText: 'Entered Guest Mode' });
+    await expect(guestToast).toBeVisible({ timeout: 10_000 });
+    await expect(guestToast).toHaveCount(0, { timeout: 15_000 });
     await expectReadable(page, 'body', `guest sample dashboard after Guest ${width}px`);
     await testInfo.attach(`guest-workspace-${width}.png`, { body: await page.screenshot(), contentType: 'image/png' });
   });

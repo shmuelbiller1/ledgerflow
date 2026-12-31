@@ -374,6 +374,8 @@ describe('SEC-13(k) Part 1 — All express-mount surfaces & runtime guard inheri
     fs.mkdirSync(path.join(tmpDist, 'assets'), { recursive: true });
     fs.writeFileSync(path.join(tmpDist, 'index.html'), '<!doctype html><title>SPA</title>');
     fs.writeFileSync(path.join(tmpDist, 'assets', 'chunk.js'), 'export const ok = 1;');
+    fs.mkdirSync(path.join(tmpDist, '.well-known'), { recursive: true });
+    fs.writeFileSync(path.join(tmpDist, '.well-known', 'security.txt'), 'Contact: mailto:security@example.test\nExpires: 2027-12-31T00:00:00.000Z\n');
 
     const mini = express();
     applySecurityMiddleware(mini, (origin) => origin === 'https://allowed.example');
@@ -400,6 +402,12 @@ describe('SEC-13(k) Part 1 — All express-mount surfaces & runtime guard inheri
       const missingAsset = await fetch(`${miniUrl}/assets/deleted-lazy-chunk.js`);
       assert.equal(missingAsset.status, 404);
       assert.match(String(missingAsset.headers.get('content-type')), /text\/plain/);
+
+      // security.txt is served even though express.static skips dot folders, and is not swallowed by the SPA fallback.
+      const security = await fetch(`${miniUrl}/.well-known/security.txt`);
+      assert.equal(security.status, 200);
+      assert.match(String(security.headers.get('content-type')), /text\/plain/);
+      assert.match(await security.text(), /^Contact: mailto:security@example\.test/);
 
       // SPA route serves index.html
       const spaRoute = await fetch(`${miniUrl}/reports/profit-and-loss`);

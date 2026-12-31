@@ -48,8 +48,14 @@ async function settled(locator: Locator): Promise<void> {
 async function openSettingsSection(page: Page, id: string): Promise<void> {
   const workspace = page.locator('details[data-testid="settings-group-workspace"]');
   await expect(workspace).toBeVisible({ timeout: 30_000 });
-  if ((await workspace.getAttribute('open')) === null) await workspace.locator(':scope > summary').click();
-  await workspace.locator(`[data-setting-id="${id}"]`).click();
+  const target = workspace.locator(`[data-setting-id="${id}"]`);
+  // The section is controlled by React; after a language change the open attribute can lag the visible
+  // body. Open it until the chosen button is actually visible, then click it.
+  if (!(await target.isVisible().catch(() => false))) {
+    await workspace.locator(':scope > summary').click();
+  }
+  await expect(target).toBeVisible({ timeout: 20_000 });
+  await target.click();
 }
 
 test.describe.configure({ mode: 'parallel' });
