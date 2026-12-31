@@ -122,10 +122,10 @@ describe('Error Telemetry Digest Service (Task 3)', () => {
     assert.equal(result.delivered, false);
   });
 
-  test('global digest includes tenant logs while scoped delivery redacts raw telemetry', async () => {
+  test('the unscoped digest retains signed-in users’ errors and scopes them only when requested', async () => {
     const docs = [
-      { workspaceId: 'ws_alpha', message: 'Alpha private failure', stack: 'at alphaSecret (private.ts:1:1)', source: 'api', severity: 'error', createdAt: new Date().toISOString() },
-      { workspaceId: 'ws_bravo', message: 'Bravo private failure', stack: 'at bravoSecret (private.ts:2:2)', source: 'api', severity: 'fatal', createdAt: new Date().toISOString() },
+      { workspaceId: 'ws_alpha', userId: 'user_alpha', userEmail: 'alpha@example.test', message: 'Alpha private failure', stack: 'at alphaSecret (private.ts:1:1)', source: 'api', severity: 'error', createdAt: new Date().toISOString() },
+      { workspaceId: 'ws_bravo', userId: 'user_bravo', userEmail: 'bravo@example.test', message: 'Bravo private failure', stack: 'at bravoSecret (private.ts:2:2)', source: 'api', severity: 'fatal', createdAt: new Date().toISOString() },
     ];
     const mockDb = {
       collection: () => ({
@@ -144,6 +144,8 @@ describe('Error Telemetry Digest Service (Task 3)', () => {
       assert.equal(global.totalErrors, 2, 'the platform-owner digest includes signed-in workspace errors');
       assert.equal(global.uniqueErrors, 2);
       assert.equal(global.groups.length, 2);
+      assert.deepEqual(global.groups.map(group => group.severity).sort(), ['error', 'fatal'],
+        'both signed-in workspace failures remain in the platform-owner digest');
       assert.ok(global.groups.every(group => group.message === undefined && group.sampleStack === undefined && group.sampleUrl === undefined));
       assert.equal(mail.length, 1);
       assert.ok(!mail[0].html.includes('Alpha private failure'));
@@ -152,6 +154,8 @@ describe('Error Telemetry Digest Service (Task 3)', () => {
       assert.ok(!mail[0].html.includes('bravoSecret'));
       assert.ok(!mail[0].html.includes('ws_alpha'));
       assert.ok(!mail[0].html.includes('ws_bravo'));
+      assert.ok(!mail[0].html.includes('alpha@example.test'));
+      assert.ok(!mail[0].html.includes('bravo@example.test'));
       const scoped = await processErrorDigest({ dbOverride: mockDb, workspaceId: 'ws_alpha', recipientEmail: 'audit@example.test' });
       assert.equal(scoped.totalErrors, 1);
       assert.equal(scoped.groups[0].severity, 'error', 'the scoped result must come from Alpha, not Bravo');

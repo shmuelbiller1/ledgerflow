@@ -3,7 +3,7 @@
 **Branch:** `arena/0e6ec153-ledgerflow`  
 **Base:** `2783561aa40124c565256680e79c8f1e0f1cc061`  
 **HEAD at the start of this continuation:** `eb431ab59132b5f574a48ffd058dba3cc9daaa90`  
-**State:** open PR, changes still uncommitted. This is a review/work log, not a merge approval.
+**State:** open PR; remediation is being checkpointed on this branch. This is a review/work log, not a merge approval.
 
 ## How to use this log
 
@@ -28,15 +28,22 @@ Update the status after each verification or edit. “Focused pass” means only
 
 ## Additional audit items still open
 
-- SEC-1: manually classify the 142 stale reviewed records and the two new SQL function surfaces before regenerating or accepting pins. No pin acceptance has been performed.
-- Waiting grants: confirm that a recorded waiting grant may still be claimed after its original administrator is revoked; this is the intended new regression, not an accidental authorization bypass.
-- Emergency grants: trace route and direct service boundaries. `approveEmergencyGrant` itself does not call `assertPlatformAdminAuthority`; decide and test the required service-level policy rather than assuming the route is sufficient.
-- Suspension metadata: existing records may use a string actor while new records use `{ uid, email }`; verify readers/compatibility before closing the review finding.
-- Stock/cogs identity projection: run focused stock/cogs tests and check every changed service receives the refreshed authority.
-- Admin-directory fallback: inspect marker-less internal callers and the direct fail-closed test concern; also assess the reported repeated directory reads without weakening the transaction checks.
-- Transaction replay: verify the active transaction and refreshed identity are used for both replay authorization and the subsequent handler/preparation reads.
+- SEC-1: completed. All 142 stale reviewed associations, 12 additional inventory-only fingerprint drifts, and two new SQL definitions have individual dispositions in `docs/security/sec1-stale-record-review.json`. The named pin review/acceptance workflow regenerated the inventory; `src/tests/authz-inventory.test.ts` passes 13/13 (`/tmp/lf-sec1-final.log`).
+- Waiting grants: confirmed by the route regression and the complete PostgreSQL suite (16/16). A recorded waiting grant may still be claimed after its original administrator is revoked; this is intentional, while listing/cancellation requires the replacement administrator.
+- Emergency grants: confirmed at both route and direct service boundaries. `approveEmergencyGrant` calls `assertPlatformAdminAuthority` inside its transaction; the revoked-approver service regression passes 3/3 (`/tmp/lf-final-emergency.log`).
+- Suspension fixtures: the E3 and API-key fixtures now provision and clean up the current-directory administrator required by the existing authority check. Product authorization code is unchanged; final focused suspension run passes 6/6. The separate actor-metadata compatibility audit item remains open.
+- Membership responses: the canonical roster regression now expects the effective roster (including the implicit owner), while message envelopes and replay checks remain intact. The focused workspace run passes 20/20 (`/tmp/lf-final-workspace.log`).
+- Stock/cogs identity projection, admin-directory fallback, and the other review-queue items remain subject to their named follow-up checks; this log is not a merge approval.
 
 ## Verification already recorded
+
+Final continuation runs (in addition to the earlier evidence below):
+
+- SEC-1 inventory gate: 13/13 (`/tmp/lf-sec1-final.log`); TypeScript `npm run lint:types` passed (`/tmp/lf-types-final-precheck.log`).
+- Digest signed-in-user coverage: 8/8 (`/tmp/lf-final-digest.log`); revoked-approver emergency service: 3/3 (`/tmp/lf-final-emergency.log`).
+- Waiting-access PostgreSQL: 16/16 (`/tmp/lf-final-waiting.log`); suspension fixtures: 6/6 (`/tmp/lf-final-suspension.log`).
+- SQL surface/catalog checks: 8/8 (`/tmp/lf-final-sql.log`); workspace membership/commands: 20/20 (`/tmp/lf-final-workspace.log`).
+- Final guard-heavy SEC-1 run: 85/85 (`/tmp/lf-sec1-guard-final.log`); related follow-up: 406/406 and additional inventory-owner suites: 73/73 (`/tmp/lf-sec1-related-tests-remaining-final.log`, `/tmp/lf-sec1-additional-inventory-tests.log`).
 
 These results are evidence for the named run only, not a substitute for the final full checks:
 

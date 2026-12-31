@@ -64,6 +64,15 @@ describe('a suspended issuer cannot keep using a workspace API key', { skip: !ha
       uid: owner, email: `keysusp.${tag}@example.test`, role: 'client',
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     });
+    // The suspension service authorizes its actor against the current directory, not a JWT claim.
+    await db.collection('users').doc(admin).set({
+      uid: admin, email: `keysusp-admin.${tag}@example.test`, role: 'admin',
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    });
+    await db.collection('admins').doc(admin).set({
+      uid: admin, email: `keysusp-admin.${tag}@example.test`, isAdmin: true,
+      updatedAt: new Date().toISOString(),
+    });
     await db.collection('workspaces').doc(ws).set({
       uid: owner, name: 'Key Suspension', currency: 'USD', members: [owner],
       createdAt: new Date().toISOString(),
@@ -93,7 +102,8 @@ describe('a suspended issuer cannot keep using a workspace API key', { skip: !ha
     if (db) {
       await db.pool.query('delete from auth.sessions where user_id = $1::uuid', [owner]);
       await db.pool.query('delete from auth.users where id = any($1::uuid[])', [[owner, admin]]);
-      await db.pool.query('delete from public."users" where id = $1', [owner]);
+      await db.pool.query('delete from public."users" where id = any($1::text[])', [[owner, admin]]);
+      await db.pool.query('delete from public.admins where id = $1', [admin]);
       await db.pool.query('delete from public."workspaces" where id = $1', [ws]);
       await db.pool.query(`delete from public."apiKeys" where id = any($1)`, [[keyId, badKeyId].filter(Boolean)]);
       // only this file's rows: clearing the whole 'system' chain deleted other suites' audit rows while they ran

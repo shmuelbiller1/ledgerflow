@@ -64,4 +64,24 @@ describe('emergency approval and its log', { skip: !process.env.LF_TEST_DATABASE
       assert.deepEqual(rows, [{ access: 1, audit: 1 }], 'one line in each history');
     });
   }
+
+  test('the service itself refuses an approver whose directory grant was revoked', async () => {
+    const pending = await createEmergencyGrant(db, {
+      workspaceId, ticket: 'SUP-46', reason: 'bug_investigation', justification: 'The customer asked us to inspect this answer after a wrong total.',
+      minutes: 15, actorUid: `a_${tag}`, actorEmail: 'a@example.test', aal: 'aal2', authenticatedAt: new Date().toISOString(),
+    });
+    const approverUid = `b_${tag}`;
+    await db.collection('admins').doc(approverUid).update({ isAdmin: false });
+    await db.collection('users').doc(approverUid).update({ role: 'client' });
+    try {
+      await assert.rejects(
+        approveEmergencyGrant(db, { id: pending.id, approverUid, approverEmail: 'b@example.test' }),
+        /rights were removed/,
+      );
+      assert.equal((await db.collection(FLO_COLLECTIONS.emergencyAccess).doc(pending.id).get()).data()?.status, 'pending_approval');
+    } finally {
+      await db.collection('admins').doc(approverUid).update({ isAdmin: true });
+      await db.collection('users').doc(approverUid).update({ role: 'admin' });
+    }
+  });
 });

@@ -160,11 +160,12 @@ describe('P0 tenant creation boundaries against live PostgreSQL', { skip: !datab
     assert.equal(inserted.status, 201, JSON.stringify(inserted.data));
     assert.equal((await db.collection('chartAccounts').doc(newAccountId).get()).data().workspaceId, ownWorkspaceId);
   });
-  test('membership and restore routes keep their legacy answers and replay safely', async () => {
+  test('membership and restore routes keep their response envelopes and replay safely', async () => {
     const path = `/api/v1/workspaces/${ownWorkspaceId}`;
     const add = await post(owner, `${path}/members`, { memberUid: anotherOwner }, `add-${prefix}`);
     assert.equal(add.status, 200, JSON.stringify(add.data));
-    assert.deepEqual(add.data, { status: 'success', message: `Member ${anotherOwner} added to workspace.`, workspaceId: ownWorkspaceId, members: [anotherOwner] });
+    // A legacy row gains an explicit canonical roster, including its implicit owner.
+    assert.deepEqual(add.data, { status: 'success', message: `Member ${anotherOwner} added to workspace.`, workspaceId: ownWorkspaceId, members: [owner, anotherOwner] });
     const addReplay = await post(owner, `${path}/members`, { memberUid: anotherOwner }, `add-${prefix}`);
     assert.deepEqual(addReplay, add);
     const del = async (uid: string, target: string, key: string) => {
@@ -175,7 +176,7 @@ describe('P0 tenant creation boundaries against live PostgreSQL', { skip: !datab
     assert.equal(lastOwner.status, 400);
     assert.equal(lastOwner.data.message, 'Cannot demote or remove the last owner of the workspace.');
     const removed = await del(owner, anotherOwner, `remove-${prefix}`);
-    assert.deepEqual(removed, { status: 200, data: { status: 'success', message: `Member ${anotherOwner} removed from workspace.`, workspaceId: ownWorkspaceId, members: [] } });
+    assert.deepEqual(removed, { status: 200, data: { status: 'success', message: `Member ${anotherOwner} removed from workspace.`, workspaceId: ownWorkspaceId, members: [owner] } });
     assert.deepEqual(await del(owner, anotherOwner, `remove-${prefix}`), removed);
     const backup = { schemaVersion: 1, accounts: [{ id: `restored_${prefix}`, name: 'Restored', type: 'asset' }] };
     const restored = await post(owner, `${path}/restore`, backup, `restore-${prefix}`);

@@ -352,7 +352,7 @@ describe('SEC-13(l) Part 1 — All outbound-call-candidate surfaces & SSRF/egres
   });
 });
 
-describe('SEC-13(l) Part 2 — All 129 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
+describe('SEC-13(l) Part 2 — All 131 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
   /** Three helpers created in `public` in Sep 2026 and moved to `private` by 20261013030000_private_helpers.sql. */
   const MOVED_TO_PRIVATE = new Set(['public.lf_ws_role', 'public.lf_mfa_ok', 'public.lf_assert_table']);
 
@@ -440,9 +440,11 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
   return out;
 }
 
-  test('all 129 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
+  test('all 131 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
         const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
-        assert.equal(sqlSurfaces.length, 129, `Expected 129 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
+        // The 20261231000000 membership migration replaces two existing helpers, so the
+        // historical declaration count grows by two while distinct operations stay unchanged.
+        assert.equal(sqlSurfaces.length, 131, `Expected 131 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
 
     // Guard helper sanity: semicolon boundary prevents adjacent function bleed
     const syntheticAdjacent = [

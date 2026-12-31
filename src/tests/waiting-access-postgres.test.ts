@@ -30,18 +30,19 @@ describe('access that waits for an account', { skip: !process.env.LF_TEST_DATABA
     return { uid, token: await signTestJwt({ uid, email, aal: 'aal2', appMetadata: {} }) };
   };
   const run = (name: string, token: string, input: Row) => call('POST', `/api/v1/commands/${name}`, token, { input });
-  const give = async (email: string, more: Row = {}) => {
+  const give = async (email: string, more: Row = {}, token = adminToken) => {
     const body = { email, kind: 'tester', scope: 'all_owned_workspaces', ...more };
-    const preview = await call('POST', `${GRANTS}/preview`, adminToken, body);
+    const preview = await call('POST', `${GRANTS}/preview`, token, body);
     assert.equal(preview.status, 200, preview.message);
-    return { preview: preview.data, answer: await call('POST', GRANTS, adminToken, { ...body, reason: 'Asked to try the program', previewId: preview.data.previewId }) };
+    return { preview: preview.data, answer: await call('POST', GRANTS, token, { ...body, reason: 'Asked to try the program', previewId: preview.data.previewId }) };
   };
   const stored = async (email: string) => (await db.collection('platformGrants').where('email', '==', email).get()).docs.map(d => d.data() as Row);
 
   const shownId = async (email: string) => String(((await call('GET', GRANTS, adminToken)).data as unknown as Row[]).find(g => g.email === email)?.id);
 
   before(async () => {
-    env = useLiveApiEnv('waiting-access');
+    // This route suite deliberately exercises many refused operations; give its per-IP ceiling headroom.
+    env = useLiveApiEnv('waiting-access', { LF_IP_RATE_LIMIT_MAX: '1000' });
     const [{ getDb }, { createApp }] = await Promise.all([import('../server/db/firestore'), import('../../server')]);
     db = getDb();
     await db.pool.query(`insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values ($1::uuid, $2, now(), '{"admin":true,"role":"admin"}'::jsonb)`, [admin, at('admin')]);
@@ -226,6 +227,34 @@ describe('access that waits for an account', { skip: !process.env.LF_TEST_DATABA
   test('only an administrator gives it', async () => {
     const person = await newAccount(at('curious'));
     assert.equal((await call('POST', `${GRANTS}/preview`, person.token, { email: at('friend'), kind: 'tester', scope: 'all_owned_workspaces' })).status, 403);
+  });
+
+  test('a current administrator can list and cancel access left waiting by a removed administrator', async () => {
+    const removedAdmin = crypto.randomUUID(), currentAdmin = crypto.randomUUID();
+    people.push(removedAdmin, currentAdmin);
+    const removedEmail = at('removed-admin'), currentEmail = at('current-admin');
+    await db.pool.query(`insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values
+      ($1::uuid, $2, now(), '{"admin":true,"role":"admin"}'::jsonb),
+      ($3::uuid, $4, now(), '{"admin":true,"role":"admin"}'::jsonb)`, [removedAdmin, removedEmail, currentAdmin, currentEmail]);
+    await db.collection('admins').doc(removedAdmin).set({ uid: removedAdmin, email: removedEmail, isAdmin: true });
+    await db.collection('admins').doc(currentAdmin).set({ uid: currentAdmin, email: currentEmail, isAdmin: true });
+    const removedToken = await signTestJwt({ uid: removedAdmin, email: removedEmail, aal: 'aal2', authTimeOffsetSec: 0, appMetadata: { admin: true, role: 'admin' } });
+    const currentToken = await signTestJwt({ uid: currentAdmin, email: currentEmail, aal: 'aal2', authTimeOffsetSec: 0, appMetadata: { admin: true, role: 'admin' } });
+    const email = at('left-waiting');
+    assert.equal((await give(email, {}, removedToken)).answer.status, 200);
+    await db.collection('admins').doc(removedAdmin).update({ isAdmin: false });
+    try {
+      const list = await call('GET', GRANTS, currentToken);
+      assert.equal(list.status, 200, list.message);
+      const shown = (list.data as unknown as Row[]).find(grant => grant.email === email);
+      assert.ok(shown, 'the replacement administrator sees the waiting grant');
+      assert.equal(shown.status, 'waiting');
+      const cancelled = await call('POST', `${GRANTS}/${String(shown.id)}/revoke`, currentToken, { reason: 'The original administrator was removed' });
+      assert.equal(cancelled.status, 200, cancelled.message);
+      assert.deepEqual((await stored(email)).map(grant => [grant.status, (grant.revokedBy as Row).uid]), [['revoked', currentAdmin]]);
+    } finally {
+      await db.collection('admins').doc(removedAdmin).update({ isAdmin: true });
+    }
   });
 
   test('a waiting grant keeps its recorded authorization when the administrator is later revoked', async () => {
