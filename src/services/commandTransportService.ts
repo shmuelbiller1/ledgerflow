@@ -13,7 +13,6 @@ import { assertGuestSession, guestRows, guestSession, readGuestTable, SAMPLE_WOR
 import { localDelete, localGet, localSet, localUpdate } from '../lib/db/localStore';
 import { withSamplePosting } from '../lib/guestPosting';
 import { learnedPatternId } from '../lib/learnedPatterns';
-import { allocateGuestNumber } from '../lib/guestNumbering';
 import { mergeMetadataPatch } from '../lib/metadataPatch';
 import { savePlainRecord, setEstimateStatus } from '../lib/recordWrites';
 import {
@@ -170,12 +169,16 @@ function guestDocumentHandlers<T>(
     const data = action === 'update'
       ? { ...((await readSavedDocumentRecord<T>(collectionPath, id)) || {}), ...finalData }
       : finalData;
+    let allocatedNumber = '';
     if (collectionPath === 'invoices' && action === 'create') {
       const metadata = isRecord(data.metadata) ? data.metadata : undefined;
       const requested = typeof data.number === 'string' ? data.number.trim().toLowerCase() : '';
       const duplicate = Boolean(requested) && guestRows('invoices').some(row => row.id !== id && String(row.data.number || '').trim().toLowerCase() === requested);
       if (!requested || metadata?.provisionalNumber === true || duplicate) {
+        // Loaded on demand: the sample-company numbering helper stays out of the app shell's static closure.
+        const { allocateGuestNumber } = await import('../lib/guestNumbering');
         data.number = allocateGuestNumber(ctx.workspaceId, 'invoice');
+        allocatedNumber = String(data.number);
       }
       if (metadata && 'provisionalNumber' in metadata) {
         const { provisionalNumber: _provisional, ...cleanMetadata } = metadata;
@@ -188,8 +191,8 @@ function guestDocumentHandlers<T>(
         { collection: collectionPath, docId: id, action, data: finalData }, context),
     );
     const result = resultOf(id, posted);
-    return collectionPath === 'invoices'
-      ? { ...result, documentId: id, documentNumber: String(data.number || id) }
+    return allocatedNumber
+      ? { ...result, documentId: id, documentNumber: allocatedNumber }
       : result;
   };
 

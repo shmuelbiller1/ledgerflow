@@ -118,8 +118,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
 
   const [invoice, setInvoice] = useState<Partial<Invoice>>(() => createInvoiceFormState(initialInvoice));
   // The new invoice form shows a provisional number that is not reserved. The real number comes from the server on save.
-  const [provisionalNumber, setProvisionalNumber] = useState<string | undefined>(() =>
-    initialInvoice?.id ? undefined : (initialInvoice?.number ?? createInvoiceFormState().number));
+  const [provisionalNumber, setProvisionalNumber] = useState<string | undefined>(undefined);
   const invoiceCustomValues = ((invoice.metadata as Record<string, unknown> | undefined)?.customFields || {}) as Record<string, unknown>;
 
   const [items, setItems] = useState<InvoiceEditorLine[]>([
@@ -231,9 +230,10 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           setInvoice(prev => ({ ...prev, number }));
           setFieldErrors(({ 'inv-number': _stale, ...rest }) => rest);
         } catch (e) {
-          console.error('Failed to preview next invoice number', e);
           if (cancelled) return;
-          // OPEN-191: say so under the number instead of keeping a made-up one silently
+          setProvisionalNumber(undefined);
+          // OPEN-191: keep the draft saveable; its own number stays, and the note stays quiet.
+          console.warn('Could not preview next invoice number', e instanceof Error ? e.message : 'unavailable');
           setFieldErrors(prev => ({ ...prev, 'inv-number': salesWords.t('invoiceModal.nextNumberYourSeriesCould') }));
         }
       };

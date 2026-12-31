@@ -537,7 +537,7 @@
   "invoiceModal.reviewProvisional": "provisional",
   "invoiceModal.reviewProvisionalNote": "Este es el siguiente número libre. El número final se asigna al guardar.",
   "invoiceModal.reviewTotal": "Total de la factura",
-"salesColumns.dueInDays": "Vence en {days} días",
+  "salesColumns.dueInDays": "Vence en {days} días",
   "salesColumns.dueInOneDay": "Vence en 1 día",
   "salesColumns.dueToday": "Vence hoy",
   "salesColumns.overdueDays": "Vencida hace {days} días",
