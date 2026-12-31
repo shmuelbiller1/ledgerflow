@@ -16237,7 +16237,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "a88a8377e654c564c3dbf15ad9fd7a2858ee036f140fec5eade66320f407bc33",
+      "fingerprint": "086da6255016cd46b115ab96a187e871ad1ad5870db269a5dd2849bfd534e3f8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16264,7 +16264,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "a88a8377e654c564c3dbf15ad9fd7a2858ee036f140fec5eade66320f407bc33",
+      "fingerprint": "086da6255016cd46b115ab96a187e871ad1ad5870db269a5dd2849bfd534e3f8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16345,7 +16345,7 @@
       "kind": "command",
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
-      "fingerprint": "bf63b38f2ae8980bd1df7b4380bcae150024852879738e8314e8739eb5a50acb",
+      "fingerprint": "fb2e4e3d27550e1e1f08c067d6e0874dc6bbc21a5086b34697607ecb8ea0829b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16372,7 +16372,7 @@
       "kind": "command",
       "operation": "journal.bulk",
       "source": "src/server/commands/ledgerBulk.ts",
-      "fingerprint": "7cb38700c5467bf68695f03f6dcd80e6bf0a0217f2d327366c98faf9b60d7076",
+      "fingerprint": "99a5f165b4740e0ebcd2ce57db4692ad1c798f06b9c832a45c7b6df7af086b80",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -31358,7 +31358,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "9330a8d1f2a0353add0d5b07ad58014a2a9ade6aafaa018bce1a2e8ce119aaee",
+      "fingerprint": "75abff556cf7ff6fea83405bb2cbdbb6f342db223552e8ee03f6daf4a0b40fec",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31386,7 +31386,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/batch-create'",
-      "fingerprint": "f764dade220e503ee65b638fafefde926a62e01c18b0a8f3f488f35ef1b5b039",
+      "fingerprint": "2606ac5708b5a3c574890cbfe3c40f243411d09b257c8374497570f5341bfe44",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -36104,6 +36104,19 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261231030000_journal_line_vendor.sql:public.lf_transactions_ledger_integrity#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261231030000_journal_line_vendor.sql",
+      "operation": "public.lf_transactions_ledger_integrity",
+      "fingerprint": "92d0148e45b1d2005abb936c2c47de47562adff4520fc596af3fe68827f08600",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "evidence": "SOURCE_PATTERN"
