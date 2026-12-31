@@ -105,8 +105,11 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   useLedgerCollections('accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits');
   const dataHealth = useScreenDataHealth(CLOSE_INPUTS);
   const checkHealth = useDataCheckFindings();
-  // the browser's health check is only trusted once its collections finished loading without a failure
-  const healthReady = !checkHealth.loading && !checkHealth.failed;
+  const loaderActive = useDataNeedsStore(s => s.loaderActive);
+  // the browser's health check is only trusted once its collections finished loading without a failure.
+  // Without the app's data loader (a mounted screen on its own) missing on-demand lists can never arrive;
+  // the screen then trusts only the close inputs it already waited for and a failed health read still blocks.
+  const healthReady = !checkHealth.failed && (!checkHealth.loading || !loaderActive);
   const healthFindings = healthReady ? checkHealth.findings.length : 0;
   const loadedWorkspaceId = useDataNeedsStore(s => s.loadedWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);

@@ -13,11 +13,24 @@ const liveEntries = (transactions: import('../../../types').Transaction[]) => {
   return transactions.filter(tx => isPostable(tx) && !(tx.reversalEventId || tx.metadata?.isReversal || tx.metadata?.reversesTxId || reversed.has(tx.id)));
 };
 
+const stableDimensions = (dimensions: unknown): string => {
+  if (!dimensions || typeof dimensions !== 'object') return '';
+  return Object.entries(dimensions as Record<string, unknown>)
+    .filter(([, value]) => value !== undefined && value !== null && value !== '')
+    .map(([key, value]) => `${key}=${String(value)}`)
+    .sort((a, b) => a.localeCompare(b))
+    .join('&');
+};
+
 const entryKey = (tx: import('../../../types').Transaction, baseCurrency: string) => {
-  const lines = (tx.lines || []).map(l => `${l.accountId}:${l.amountCents || 0}`).sort().join(',');
+  const lines = (tx.lines || []).map(l => {
+    const dimensions = stableDimensions(l.dimensions);
+    return `${l.accountId}:${l.amountCents || 0}${dimensions ? `[${dimensions}]` : ''}`;
+  }).sort((a, b) => a.localeCompare(b)).join(',');
   if (!lines) return null;
   const description = String(tx.description || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  return `${String(tx.date || '').slice(0, 10)}|${description}|${String(tx.currency || baseCurrency).toUpperCase()}|${lines}`;
+  const dimensions = stableDimensions(tx.dimensions);
+  return `${String(tx.date || '').slice(0, 10)}|${description}|${String(tx.currency || baseCurrency).toUpperCase()}|${dimensions}|${lines}`;
 };
 
 export const bankDuplicateChecks: DataCheck[] = [
