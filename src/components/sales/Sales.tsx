@@ -120,7 +120,9 @@ export default function Sales() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isWriteOffOpen, setIsWriteOffOpen] = useState(false);
   const [selectedInvoiceForWriteOff, setSelectedInvoiceForWriteOff] = useState<Invoice | null>(null);
-  const [previewPdfInvoice, setPreviewPdfInvoice] = useState<Invoice | null>(null);
+  const [previewPdfInvoiceId, setPreviewPdfInvoiceId] = useKeptState<string | null>('sales.previewPdfInvoice', null);
+  const previewPdfInvoice = useMemo(() => previewPdfInvoiceId ? (invoices || []).find(inv => inv.id === previewPdfInvoiceId) || null : null, [previewPdfInvoiceId, invoices]);
+  const setPreviewPdfInvoice = useCallback((inv: Invoice | null) => setPreviewPdfInvoiceId(inv?.id ?? null), [setPreviewPdfInvoiceId]);
   const [emailInvoice, setEmailInvoice] = useState<Invoice | null>(null);
   const [searchTerm, setSearchTerm] = useKeptState('sales.search', '');
 
@@ -331,7 +333,7 @@ export default function Sales() {
     onVoidInvoice: voidInvoice,
   }), [
     salesText, canEditContacts, payments, currentWorkspaceId, approvalSettings, homeCurrency,
-    canDecideApproval, openRecord, invoiceOpenerId, updateEntity, openPaymentForInvoice, reverseWriteOff, decideApproval, voidInvoice, setNewInvoiceFor, setIsInvoiceModalOpen,
+    canDecideApproval, openRecord, invoiceOpenerId, updateEntity, openPaymentForInvoice, reverseWriteOff, decideApproval, voidInvoice, setNewInvoiceFor, setIsInvoiceModalOpen, setPreviewPdfInvoice,
   ]);
 
   // the owner's own fields are columns of the list, of its chooser and of its file

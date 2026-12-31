@@ -1,6 +1,7 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
+import { useKeptState } from '../../hooks/useKeptState';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -55,12 +56,21 @@ function CreditNotesView() {
   const toggleFiles = (key: string) => setFilesFor(current =>
     current?.workspaceId === filesWorkspaceId && current.key === key ? null : { workspaceId: filesWorkspaceId, key },
   );
-  const [previewCreditNote, setPreviewCreditNote] = useState<((CreditNote | VendorCredit) & { pdfKind?: 'vendorCredit' }) | null>(null);
-
   const customers = useLedgerStore(s => s.customers);
   const vendors = useLedgerStore(s => s.vendors);
   const creditNotes = useLedgerStore(s => s.creditNotes || []);
   const vendorCredits = useLedgerStore(s => s.vendorCredits || []);
+  const [previewCreditNoteKey, setPreviewCreditNoteKey] = useKeptState<string | null>('creditNotes.preview', null);
+  const previewCreditNote = useMemo<((CreditNote | VendorCredit) & { pdfKind?: 'vendorCredit' }) | null>(() => {
+    if (!previewCreditNoteKey) return null;
+    if (previewCreditNoteKey.startsWith('vendorCredit:')) {
+      const id = previewCreditNoteKey.slice('vendorCredit:'.length);
+      const vc = vendorCredits.find(item => item.id === id);
+      return vc ? { ...vc, pdfKind: 'vendorCredit' as const } : null;
+    }
+    const id = previewCreditNoteKey.slice('creditNote:'.length);
+    return creditNotes.find(item => item.id === id) || null;
+  }, [previewCreditNoteKey, creditNotes, vendorCredits]);
   const invoices = useLedgerStore(s => s.invoices || []);
   const bills = useLedgerStore(s => s.bills || []);
   const { loading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors');
@@ -375,7 +385,7 @@ columns={[
                             </>
                           )}
                           <button type="button" aria-label={t('creditNotesView.previewPdfCreditNote', { number: cn.number || '' }).trim()}
-                            onClick={() => setPreviewCreditNote(cn)}
+                            onClick={() => setPreviewCreditNoteKey(`creditNote:${cn.id}`)}
                             className="p-1.5 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
                             title={t('creditNotesView.previewPdf')}
                           >
@@ -445,7 +455,7 @@ columns={[
                             <button type="button" onClick={() => setCreditAction({ kind: 'vendor', mode: 'apply', id: vc.id, number: vc.number, partyId: vc.vendorId, partyName: vc.vendorName, remainingCents: vc.remainingCents, currency: vc.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.apply')}</button>
                             <button type="button" onClick={() => setCreditAction({ kind: 'vendor', mode: 'refund', id: vc.id, number: vc.number, partyId: vc.vendorId, partyName: vc.vendorName, remainingCents: vc.remainingCents, currency: vc.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.refund')}</button>
                           </>)}
-                          <button type="button" onClick={() => setPreviewCreditNote({ ...vc, pdfKind: 'vendorCredit' })} aria-label={t('creditNotesView.pdfVendorCredit', { number: vc.number || '' }).trim()} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.pdf')}</button>
+                          <button type="button" onClick={() => setPreviewCreditNoteKey(`vendorCredit:${vc.id}`)} aria-label={t('creditNotesView.pdfVendorCredit', { number: vc.number || '' }).trim()} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.pdf')}</button>
                         </div>}</div>) }
 ]}
 />
@@ -657,7 +667,7 @@ columns={[
       {previewCreditNote && (
         <PdfPreviewModal
           isOpen={!!previewCreditNote}
-          onClose={() => setPreviewCreditNote(null)}
+          onClose={() => setPreviewCreditNoteKey(null)}
           title={`${previewCreditNote.pdfKind === 'vendorCredit' ? 'Vendor Credit' : 'Credit Note'} ${previewCreditNote.number || previewCreditNote.id}`}
           documentType={previewCreditNote.pdfKind === 'vendorCredit' ? 'vendorCredit' : 'creditNote'}
           documentId={previewCreditNote.id}
