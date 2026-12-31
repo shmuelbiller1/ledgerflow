@@ -137,7 +137,7 @@ export function searchablePaths(collection: string, role: SearchRole): readonly 
   return [...new Set([...base, ...sensitive])];
 }
 
-const HIDDEN_ALWAYS = /(secret|token|hash|password|passcode|otp|apikey|signature|paymentlink|portallink|portalurl|signlink|accesscode|fileurl|fileurls|fileuri|receipturl|filedata|base64|storagepath|signedurl)/i;
+const HIDDEN_ALWAYS = /(secret|token|hash|password|passcode|otp|apikey|signature|paymentlink|portallink|portalurl|signlink|accesscode|fileurl|fileurls|fileuri|receipturl|filedata|base64|storagepath|signedurl|timeuid)/i;
 const BANK_AND_PAY = /^(bankdetails|bankrouting|bankaccount|bankaccountnumber|bankaccounttype|routingcode|routingnumber|accountnumber|accountholder|accountholdername|sortcode|iban|swift|swiftcode|bic|salarycents|hourlyratecents|pretaxdeductionscents|deductions|filingstatus|allowances|localtaxcode|ssn|socialsecuritynumber|sin|nationalid|nationalidnumber|idnumber|passport|passportnumber|dateofbirth|birthdate|dob)$/i;
 
 const normalizedKey = (key: string) => key.replace(/[^a-z0-9]/gi, '');
