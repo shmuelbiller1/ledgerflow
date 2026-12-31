@@ -284,7 +284,11 @@ export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly 
   // (Codex P2 on #1349: an unpaid invoice storing a shared name refused P1's cash flow)
   const withCash = transactions.filter(t => isPostable(t) && (t.lines || []).some(l => cashIds.has(l.accountId)));
   const companyLabel = expr.clauses.some(c => c.isWorld === true);
-  const scoped = scopeCashEntriesToExpression(withCash, expr, line => cashIds.has(line.accountId), { companyLabel });
+  const kept = scopeCashEntriesToExpression(withCash, expr, line => cashIds.has(line.accountId), { companyLabel });
+  // F-26 P1: a company filter must never carry cash on an unlabelled line. When a receipt's labelled lines
+  // belong to two companies, only the matching labelled lines are kept; if that leaves no cash line, the
+  // entry is out of every company's cash flow (it is not partly attributed by a guessed share).
+  const scoped = kept.filter(t => (t.lines || []).some(l => cashIds.has(l.accountId)));
   // Codex P1 on #1349: an entry whose kept lines are all cash and do not net to zero moves cash between the filter and
   // the rest — a transfer from one label's cash to another's, or a bank line labelled apart from what it paid for.
   // computeCashFlow classifies cash by its other lines and has none here, so it would drop the movement while the
@@ -428,9 +432,9 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     };
     if (!lines.some(isCash)) return;
     const lineDate = String(tx.date || '').slice(0, 10);
-    const record = (sectionKey: CashFlowSectionKey, amount: number, accounts: readonly ChartAccount[], disposal = false, unplacedReason?: CashFlowLine['unplacedReason']) => {
+    const record = (sectionKey: CashFlowSectionKey, amount: number, accounts: readonly ChartAccount[], disposal = false, unplacedReason?: CashFlowLine['unplacedReason'], forcedCategory?: CashFlowLineCategory) => {
       const section = cashFlow[sectionKey];
-      const category = cashFlowLineCategory(sectionKey, amount, accounts, disposal);
+      const category = forcedCategory ?? cashFlowLineCategory(sectionKey, amount, accounts, disposal);
       const names = accounts.map(accountLabel).filter(Boolean);
       const line: CashFlowLine = {
         transactionId: String(tx.id ?? ''), date: lineDate, description: String(tx.description || ''),
@@ -474,14 +478,14 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     const sectionLines = nonCashAccounts.filter((a): a is ChartAccount => Boolean(a));
     const sections = new Set(sectionLines.map(a => cashFlowSection(a)));
     type SectionKey = CashFlowSectionKey;
-    const assign = (sectionKey: SectionKey, amount: number, accounts: readonly ChartAccount[], unplacedReason?: CashFlowLine['unplacedReason']) => {
+    const assign = (sectionKey: SectionKey, amount: number, accounts: readonly ChartAccount[], unplacedReason?: CashFlowLine['unplacedReason'], category?: CashFlowLineCategory) => {
       if (amount === 0) return;
       const section = cashFlow[sectionKey];
       section.total += amount;
       if (amount > 0) section.inflow += amount;
       else section.outflow += -amount;
       if (section !== cashFlow.operating) section.items.push({ name: tx.description, amount });
-      record(sectionKey, amount, accounts, false, unplacedReason);
+      record(sectionKey, amount, accounts, false, unplacedReason, category);
     };
     if (sections.size === 0) {
       // F-26: a cash-only entry (for example a transfer between companies' bank lines under a company filter) still
@@ -490,7 +494,28 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
       return;
     }
     if (sections.size === 1) {
-      assign([...sections][0] as SectionKey, cashDelta, sectionLines);
+      const onlySection = [...sections][0] as SectionKey;
+      // F-26 P2: one entry can have counterparts in two financing categories (for example an owner contribution
+      // and a loan received). Split the cash by each counterpart's own amount so neither category absorbs the other.
+      if (onlySection === 'financing') {
+        const byCategory = new Map<CashFlowLineCategory, { amount: number; accounts: ChartAccount[] }>();
+        for (const l of nonCashLines) {
+          const a = byId.get(l.accountId);
+          if (!a || cashFlowSection(a) !== 'financing') continue;
+          const flow = -lineAmount(l, tx, homeCurrency);
+          if (flow === 0) continue;
+          const category = cashFlowLineCategory('financing', flow, [a]);
+          const part = byCategory.get(category);
+          if (part) { part.amount += flow; part.accounts.push(a); }
+          else byCategory.set(category, { amount: flow, accounts: [a] });
+        }
+        const total = [...byCategory.values()].reduce((sum, part) => sum + part.amount, 0);
+        if (byCategory.size > 1 && total === cashDelta) {
+          for (const [category, part] of byCategory) assign('financing', part.amount, part.accounts, undefined, category);
+          return;
+        }
+      }
+      assign(onlySection, cashDelta, sectionLines);
       return;
     }
     // counterparts in several sections: each section's cash flow is the signed opposite of its own

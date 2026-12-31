@@ -10,11 +10,11 @@ import { computeCashFlow, scopeCashFlowToLabels, type CashFlowLine, type CashFlo
 import { LabelExpressionError, resolveLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
 import { isTransactionInDateRange } from '../../lib/txFilters';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
-import { formatSignedAmount } from '../../lib/moneyFormat';
 import { printElementById } from '../../lib/printRoot';
 import { useDialog } from '../../hooks/useDialog';
 import { Calendar, FileSpreadsheet, Waves, SplitSquareHorizontal, Printer, X, ExternalLink } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
 import { useFinancialReporting, ServerCashFlowData } from '../../hooks/useFinancialReporting';
 import MonthNavigator from '../ui/MonthNavigator';
 import { ReportProvenanceNote } from '../reporting/ReportProvenanceNote';
@@ -59,7 +59,9 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const worldDimensionId = useMemo(() => labelDimensions.find(d => d.isWorld === true || d.id === 'world')?.id, [labelDimensions]);
   const companyNodes = useMemo(() => worldDimensionId ? dimensionNodes.filter(n => n.dimensionId === worldDimensionId && n.status !== 'archived') : [], [dimensionNodes, worldDimensionId]);
   const [companyId, setCompanyId] = useState('');
-  const selectedCompany = companyNodes.some(n => n.id === companyId) ? companyId : '';
+  const selectedCompany = capped ? '' : (companyNodes.some(n => n.id === companyId) ? companyId : '');
+  // F-26 P2: the company control is hidden when entries are capped, so its filter must not stay active unseen.
+  useEffect(() => { if (capped && companyId) setCompanyId(''); }, [capped, companyId]);
   const hasLabelFilter = Boolean(effectiveFilter) || Boolean(selectedCompany);
   const [drill, setDrill] = useState<{ title: string; section: CashFlowSectionKey; lines: CashFlowLine[] } | null>(null);
   const drillDialog = useDialog(() => setDrill(null), drill !== null);
@@ -102,8 +104,15 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const booksCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const labelScope = useMemo((): { transactions: typeof transactions; description?: string; refusal?: string } => {
     const labelExpr = singleLabelExpression(effectiveFilter);
+    const norm = (v: string) => String(v || '').normalize('NFC').toLowerCase().trim();
+    const selectedNode = companyNodes.find(n => n.id === selectedCompany);
+    const selectedNames = new Set([selectedCompany, selectedNode?.description, ...(selectedNode?.aliases || [])].filter(Boolean).map(v => norm(String(v))));
+    // F-26 P2: the company selector and the label filter can name the same company. They are one company,
+    // so they must make one clause; two positive clauses on the same label would refuse the whole statement.
+    const labelHasSelectedCompany = Boolean(selectedCompany && worldDimensionId && labelExpr?.clauses.some(c =>
+      !c.exclude && norm(c.dimensionId) === norm(worldDimensionId) && c.values.some(v => selectedNames.has(norm(v)))));
     const clauses = [
-      ...(selectedCompany && worldDimensionId ? [{ dimensionId: worldDimensionId, values: [selectedCompany] }] : []),
+      ...(selectedCompany && worldDimensionId && !labelHasSelectedCompany ? [{ dimensionId: worldDimensionId, values: [selectedCompany] }] : []),
       ...(labelExpr?.clauses ?? []),
     ];
     if (!clauses.length) return { transactions };
@@ -116,7 +125,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
       if (err instanceof LabelExpressionError) return { transactions: [], refusal: serverAnswer(err.message) };
       throw err;
     }
-  }, [transactions, effectiveFilter, selectedCompany, worldDimensionId, labelDimensions, nodes, accounts, isComparative, getPrevPeriod, dateRange.start, dateRange.end, booksCurrency]);
+  }, [transactions, effectiveFilter, selectedCompany, companyNodes, worldDimensionId, labelDimensions, nodes, accounts, isComparative, getPrevPeriod, dateRange.start, dateRange.end, booksCurrency]);
   const scopedTransactions = labelScope.transactions;
   const labelRefusal = labelScope.refusal;
 
@@ -270,7 +279,12 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     }
   }, [words]);
 
-  const signedLineAmount = (amount: number) => formatSignedAmount(amount, amount > 0 ? 'in' : amount < 0 ? 'out' : 'none', bookCurrency);
+  const openRecord = useUIStore(s => s.openRecord);
+  // F-26 P2: the new category amounts and detail rows are report money, so a reader's chosen reading currency applies.
+  const signedLineAmount = (amount: number) => {
+    const formatted = formatCurrency(Math.abs(amount), bookCurrency);
+    return amount > 0 ? `+${formatted}` : amount < 0 ? `\u2212${formatted}` : formatted;
+  };
 
   const exportCashFlow = async () => {
     const isComp = isComparative;
@@ -422,7 +436,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
             type="button"
             onClick={() => printElementById('cf-statement-print')}
             disabled={Boolean(labelRefusal)}
-            className="flex items-center justify-center gap-2 px-4 py-2 border border-[var(--line)] text-[var(--text)] rounded-lg font-bold uppercase text-xs tracking-wider hover:bg-[var(--ink)] transition-all shadow-sm active:scale-95 w-full lg:w-auto cursor-pointer"
+            className="btn-tonal w-full lg:w-auto"
           >
             <Printer aria-hidden="true" size={13} />
             <span>{reportText('r.print-statement', 'Print Statement')}</span>
@@ -473,22 +487,25 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                             {categories.map(category => {
                               const catLabel = categoryLabel(category.key);
                               return (
-                                <button
+                                <div
                                   key={category.key}
-                                  type="button"
                                   data-testid={`cf-category-${section.id}-${category.key}`}
                                   onClick={() => setDrill({ title: `${catLabel} — ${section.label}`, section: section.id, lines: category.lines })}
-                                  aria-label={`${catLabel} — ${words('cashFlowView.viewRecords')}`}
-                                  className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 rounded-lg border border-[var(--line)]/60 px-3 py-2 text-start hover:bg-[var(--ink)] transition-colors"
+                                  className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 rounded-lg border border-[var(--line)]/60 px-3 py-2 text-start hover:bg-[var(--ink)] transition-colors cursor-pointer"
                                 >
                                   <span className="text-sm font-medium text-[var(--text)] break-words"><bdi>{catLabel}</bdi></span>
                                   <span className="flex items-center gap-3 shrink-0">
                                     <span className={cn("font-mono tabular-nums text-sm", category.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>{signedLineAmount(category.amount)}</span>
-                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); setDrill({ title: `${catLabel} — ${section.label}`, section: section.id, lines: category.lines }); }}
+                                      aria-label={`${catLabel} — ${words('cashFlowView.viewRecords')}`}
+                                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline"
+                                    >
                                       <ExternalLink aria-hidden="true" size={12} />{words('cashFlowView.viewRecords')}
-                                    </span>
+                                    </button>
                                   </span>
-                                </button>
+                                </div>
                               );
                             })}
                           </div>
@@ -506,11 +523,9 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                            <span className="text-[var(--muted)] font-medium">{reportText('r.cash-outflows', 'Cash Outflows')}</span>
                            <span className="font-mono tabular-nums text-[var(--neg)]/80">({formatCurrency(section.data.outflow, bookCurrency)})</span>
                         </div>
-                        <button
-                          type="button"
+                        <div
+                          data-testid={`cf-section-total-${section.id}`}
                           onClick={() => setDrill({ title: `${reportText('r.entries', 'Entries')} — ${section.label}`, section: section.id, lines })}
-                          data-testid={`cf-section-drill-${section.id}`}
-                          aria-label={`${words('cashFlowView.viewRecords')} — ${labels.netSectionLabel(section.label)}`}
                           className="w-full flex justify-between items-center border-t border-[var(--line)] pt-2 font-bold hover:bg-[var(--ink)] p-1 -mx-1 px-1 rounded transition-colors group text-start cursor-pointer"
                         >
                            <span className="text-[var(--text)] text-sm">{labels.netSectionLabel(section.label)}</span>
@@ -521,8 +536,17 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                 </span>
                              )}
                              <span className="font-mono tabular-nums text-[var(--text)]">{formatCurrency(section.data.total, bookCurrency)}</span>
+                             <button
+                               type="button"
+                               data-testid={`cf-section-drill-${section.id}`}
+                               onClick={(e) => { e.stopPropagation(); setDrill({ title: `${reportText('r.entries', 'Entries')} — ${section.label}`, section: section.id, lines }); }}
+                               aria-label={`${words('cashFlowView.viewRecords')} — ${labels.netSectionLabel(section.label)}`}
+                               className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline"
+                             >
+                               <ExternalLink aria-hidden="true" size={12} />{words('cashFlowView.viewRecords')}
+                             </button>
                            </div>
-                        </button>
+                        </div>
                         {section.id === 'operating' && lines.length > 0 && (
                           <div className="space-y-1 pt-1">
                             {lines.some(line => line.unplaced) && (
@@ -531,12 +555,11 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                               </p>
                             )}
                             {lines.map((line, idx) => (
-                              <button
+                              <div
                                 key={`${line.transactionId}-${line.section}`}
-                                type="button"
                                 data-testid={`cf-line-operating-${idx}`}
                                 onClick={() => setDrill({ title: line.description || line.transactionId, section: 'operating', lines: [line] })}
-                                className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 rounded-lg border border-[var(--line)]/60 px-3 py-2 text-start hover:bg-[var(--ink)] transition-colors"
+                                className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 rounded-lg border border-[var(--line)]/60 px-3 py-2 text-start hover:bg-[var(--ink)] transition-colors cursor-pointer"
                               >
                                 <span className="min-w-0">
                                   <span className="block text-sm font-medium text-[var(--text)] break-words"><bdi>{line.description || line.transactionId}</bdi></span>
@@ -546,8 +569,18 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                     {line.accountName ? ` · ${line.accountName}` : ''}
                                   </span>
                                 </span>
-                                <span className={cn("font-mono tabular-nums text-sm shrink-0", line.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>{signedLineAmount(line.amount)}</span>
-                              </button>
+                                <span className="flex items-center gap-3 shrink-0">
+                                  <span className={cn("font-mono tabular-nums text-sm shrink-0", line.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>{signedLineAmount(line.amount)}</span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); setDrill({ title: line.description || line.transactionId, section: 'operating', lines: [line] }); }}
+                                    aria-label={`${words('cashFlowView.viewRecords')} — ${line.description || line.transactionId}`}
+                                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline"
+                                  >
+                                    <ExternalLink aria-hidden="true" size={12} />{words('cashFlowView.viewRecords')}
+                                  </button>
+                                </span>
+                              </div>
                             ))}
                           </div>
                         )}
@@ -593,7 +626,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                 type="button"
                 onClick={() => setDrill(null)}
                 aria-label={reportText('r.cash-flow-close', 'Close')}
-                className="p-2 rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] shrink-0"
+                className="btn-quiet btn-icon shrink-0"
               >
                 <X size={18} aria-hidden="true" />
               </button>
@@ -625,7 +658,16 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                         header: reportText('r.description', 'Description'),
                         headClassName: 'py-2 pe-3 text-start font-semibold',
                         className: 'py-2 pe-3 break-words',
-                        cell: line => <bdi>{line.description || line.transactionId}</bdi>,
+                        cell: line => line.transactionId ? (
+                          <button
+                            type="button"
+                            onClick={() => openRecord({ type: 'transaction', id: line.transactionId })}
+                            aria-label={`${reportText('r.open-entry', 'Open entry')}: ${line.description || line.transactionId}`}
+                            className="text-start underline text-[var(--brass-text)] dark:text-[var(--brass-text)] link-affordance"
+                          >
+                            <bdi>{line.description || line.transactionId}</bdi>
+                          </button>
+                        ) : <bdi>{line.description || line.transactionId}</bdi>,
                       },
                       {
                         header: reportText('r.cash-flow-section', 'Section'),

@@ -126,3 +126,72 @@ test('F-26: every new line and control has a non-empty label in en, es and he', 
     for (const key of keys) assert.ok(statements[key]?.trim(), `${locale} is missing ${key}`);
   }
 });
+
+
+test('F-26 P1: an unlabelled bank line serving two companies is not attributed to either company', () => {
+  const splitReceipt = entry([
+    ['bank', 10_000],
+    ['sales', -6_000, { world: 'A' }],
+    ['sales', -4_000, { world: 'B' }],
+  ], 'split receipt');
+  for (const id of ['A', 'B']) {
+    const scoped = scopeCashFlowToLabels(accounts, [splitReceipt], company(id), 'USD', { startDate: '2026-05-01', endDate: '2026-05-31' });
+    assert.equal(scoped.length, 0, `company ${id} must not take any part of the unlabelled cash`);
+    assert.ok(!scoped.flatMap(t => t.lines).some(l => l.accountId === 'bank'));
+    const cf = computeCashFlow(accounts, scoped, '2026-05-01', '2026-05-31', 'USD');
+    assert.equal(cf.netChange, 0);
+  }
+});
+
+test('F-26 P2: one entry with two financing categories splits its cash by counterpart amount', () => {
+  const mixed = entry([
+    ['bank', 8_000],
+    ['capital', -5_000],
+    ['loan', -3_000],
+  ], 'owner contribution and loan');
+  const cf = computeCashFlow(accounts, [mixed], '2026-05-01', '2026-05-31', 'USD');
+  assert.equal(cf.financing.total, 8_000);
+  assert.deepEqual(Object.fromEntries(cf.financing.categories.map(c => [c.key, c.amount])), {
+    'owner-contributions': 5_000,
+    'loan-received': 3_000,
+  });
+  assert.equal(cf.netChange, 8_000);
+  assert.equal(cf.financing.lines.reduce((sum, line) => sum + line.amount, 0), 8_000);
+});
+
+test('F-26 currency: KWD books keep hand-worked category amounts in fils', () => {
+  const kwd = (lines: Array<[string, number, Record<string, string>?]>, description: string) =>
+    makeTransaction({
+      id: `kwd-${++n}`, date: '2026-06-10', description, currency: 'KWD', exchangeRate: 1,
+      lines: lines.map(([accountId, amountCents, dimensions]) => ({ accountId, amountCents, ...(dimensions ? { dimensions } : {}) })),
+    } as never);
+  const ledger: Transaction[] = [
+    kwd([['equipment', 12_500, { world: 'A' }], ['bankA', -12_500, { world: 'A' }]], 'equipment 12.500 KWD'),
+    kwd([['bankA', 5_000, { world: 'A' }], ['capital', -5_000, { world: 'A' }]], 'owner 5.000 KWD'),
+    kwd([['bankB', 4_250, { world: 'B' }], ['equipment', -4_250, { world: 'B' }]], 'sale 4.250 KWD'),
+  ];
+  const cf = computeCashFlow(accounts, ledger, '2026-06-01', '2026-06-30', 'KWD');
+  assert.deepEqual([cf.operating.total, cf.investing.total, cf.financing.total], [0, -8_250, 5_000]);
+  assert.deepEqual(Object.fromEntries(cf.investing.categories.map(c => [c.key, c.amount])), {
+    'fixed-asset-purchases': -12_500,
+    'fixed-asset-sales': 4_250,
+  });
+  assert.deepEqual(Object.fromEntries(cf.financing.categories.map(c => [c.key, c.amount])), {
+    'owner-contributions': 5_000,
+  });
+  assert.ok(formatSignedAmount(-12_500, 'out', 'KWD').includes('12.500'));
+
+  const scopedA = scopeCashFlowToLabels(accounts, ledger, company('A'), 'KWD', { startDate: '2026-06-01', endDate: '2026-06-30' });
+  const cfA = computeCashFlow(accounts, scopedA, '2026-06-01', '2026-06-30', 'KWD');
+  assert.deepEqual([cfA.investing.total, cfA.financing.total, cfA.netChange], [-12_500, 5_000, -7_500]);
+  assert.deepEqual(Object.fromEntries(cfA.investing.categories.map(c => [c.key, c.amount])), {
+    'fixed-asset-purchases': -12_500,
+  });
+
+  const scopedB = scopeCashFlowToLabels(accounts, ledger, company('B'), 'KWD', { startDate: '2026-06-01', endDate: '2026-06-30' });
+  const cfB = computeCashFlow(accounts, scopedB, '2026-06-01', '2026-06-30', 'KWD');
+  assert.deepEqual([cfB.investing.total, cfB.financing.total, cfB.netChange], [4_250, 0, 4_250]);
+  assert.deepEqual(Object.fromEntries(cfB.investing.categories.map(c => [c.key, c.amount])), {
+    'fixed-asset-sales': 4_250,
+  });
+});
