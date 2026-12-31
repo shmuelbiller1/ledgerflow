@@ -96,6 +96,10 @@ Small changes, listed for review:
   with a close button.
 - `src/components/layout/WorkspaceSwitcher.tsx`: adds a `compact` prop for the
   slim header pill; list, search and keyboard behaviour stay the same.
+- `vite.config.ts`: puts the trial first-page flag files in the existing
+  `small-rules` chunk so the shell precache count stays at 114; no threshold
+  or baseline was changed. `npm run build` and `npm run test:bundle` pass with
+  114 precache entries.
 
 No money files were changed. `docs/OPEN.md` and
 `docs/open-registry-ids.json` were not touched, and
