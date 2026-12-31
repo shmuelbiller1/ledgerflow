@@ -202,7 +202,10 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       if (skipped > 0) {
         const named = skippedLines.length > 0 ? skippedLines : bankLineRecords.slice(0, skipped);
         const lines = named.slice(0, 5).map(line => [line.date, line.description].filter(Boolean).join(' · ')).join('; ');
-        if (lines) toast.warning(`${actionsWords.t('importActions.alreadyImported', { count: skipped })}: ${lines}${skipped > 5 ? ` (+${skipped - 5})` : ''}`);
+        if (lines) {
+          const warning = `${actionsWords.t('importActions.alreadyImported', { count: skipped })}: ${lines}${skipped > 5 ? ` (+${skipped - 5})` : ''}`;
+          toast.warning(warning);
+        }
       }
       return true;
     } catch (error) {
