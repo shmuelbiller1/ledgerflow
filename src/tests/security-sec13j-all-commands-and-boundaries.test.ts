@@ -40,7 +40,7 @@ import { draftableCommands } from '../server/services/assistantCatalog';
 import {
   ASSISTANT_READ_TOOL_NAMES, accountMergePreviewInput, commandToolSpec, findCommandInput, geminiReadTools,
   listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, reportSchedulePreviewInput, previewProposalInput,
-  proposedToolName, rememberedChoicesInput, offerPageInput,
+  proposedToolName, rememberedChoicesInput, offerPageInput, dashboardFilterInput,
 } from '../server/services/assistantToolDefinitions';
 import {
   askBooksInput, calculateInput, explainNumberInput, getRecordInput,
@@ -338,8 +338,8 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (47 entries + the as
   });
 
   test('verifies all 16 assistant-read-tool input schemas and declaration/admission/high-risk gates across all assistant-proposal-tools', () => {
-    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 16);
-    assert.equal(geminiReadTools.length, 16);
+    assert.equal(ASSISTANT_READ_TOOL_NAMES.length, 17);
+    assert.equal(geminiReadTools.length, 17);
 
     const readToolSchemaCases: ReadonlyArray<{
       name: (typeof ASSISTANT_READ_TOOL_NAMES)[number];
@@ -363,8 +363,13 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (47 entries + the as
       { name: 'account_mergepreview', schema: accountMergePreviewInput, valid: { fromId: 'acc_from', intoId: 'acc_into' }, invalid: { fromId: 'acc_from' } },
       { name: 'reportschedule_preview', schema: reportSchedulePreviewInput, valid: { report: 'profit-and-loss', frequency: 'monthly' }, invalid: { report: 'nope', frequency: 'monthly' } },
       { name: 'offer_page', schema: offerPageInput, valid: { name: 'My houses', bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year' }] }, invalid: { name: 'x', bricks: [{ id: 'b1', report: 'profit-and-loss' }], html: '<script>' } },
+      { name: 'dashboard_filter', schema: dashboardFilterInput, valid: { range: 'quarter', labels: 'property=H1' }, invalid: { range: 'quarter', startDate: '2026-01-01' } },
     ];
     assert.deepEqual(readToolSchemaCases.map((c) => c.name).sort(), [...ASSISTANT_READ_TOOL_NAMES].sort());
+    // FILTERS "back to normal": clear alone is valid, and clear mixed with a filter is not
+    assert.equal(dashboardFilterInput.safeParse({ clear: true }).success, true);
+    assert.equal(dashboardFilterInput.safeParse({ clear: true, labels: 'property=H1' }).success, false);
+    assert.equal(dashboardFilterInput.safeParse({ clear: false }).success, false);
     for (const tc of readToolSchemaCases) {
       assert.equal(tc.schema.safeParse(tc.valid).success, true, `${tc.name} valid payload must parse`);
       assert.equal(tc.schema.safeParse(tc.invalid).success, false, `${tc.name} invalid payload must fail`);
@@ -683,6 +688,7 @@ describe(
         account_mergepreview: { fromId: 'acc_from', intoId: 'acc_into' },
         reportschedule_preview: { report: 'profit-and-loss', frequency: 'monthly' },
         offer_page: { name: 'My houses', bricks: [{ id: 'b1', report: 'profit-and-loss', period: 'this-year' }] },
+        dashboard_filter: { range: 'quarter' },
       };
 
       for (const tool of ASSISTANT_READ_TOOL_NAMES) {

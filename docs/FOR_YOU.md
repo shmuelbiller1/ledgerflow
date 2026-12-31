@@ -15,6 +15,23 @@ removed from this list.
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
 
+## 2 Jan — BLOCK 3 (FILTERS, FLO-15, FLO-12, OPEN-498, OPEN-480): what needs you
+
+- [ ] **FLO-15: no more commands to admit without AI #1's review.** The registry has 290 commands, 163 admitted,
+  127 denied in 16 groups. Every remaining candidate is either unsafe to run as a step (8), already became a
+  read tool (2), or needs work on the draft/accept contract first (11, listed in
+  `docs/security/FLO-15-candidate-review.md`). Default: the 21 stay denied until AI #1 reviews them.
+- [ ] **FLO-12: the live-provider batch test needs a provider key.** `src/tests/flo12-live-provider-batch.test.ts`
+  runs the real `routedModelClient` and skips, naming the four env vars it needs, when no key is set. Run it on a
+  machine with a key (and `LF_TEST_DATABASE_URL`) before calling batch drafts tested against the real provider.
+- [ ] **FILTERS: Flo can offer a filter and offer to clear it, but cannot read the one in your browser.** Saved
+  views live in the person's browser, so `dashboard_filter` refuses a `viewId` (409 `VIEW_NOT_AVAILABLE_TO_FLO`)
+  and cannot say what is on the dashboard now — only offer a filter or "back to normal" (`clear: true`).
+  Default: that refusal stays; the card and the dashboard picker are the only place a view is chosen.
+- [ ] **The BLOCK 3 code has not been type-checked or tested here** (this checkout has no `.git` and no
+  `node_modules`). Run `npm run lint:types` and the touched tests on a real checkout; `npm run pins` must
+  regenerate `docs/security/authz-inventory.json` (the `dashboard_filter` fingerprint was recomputed by hand).
+
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
 
 - [ ] **Customer statement in the customer's own currency when some documents are in the books' currency.** The statement now uses the customer's (vendor's) currency when one is set, and each payment counts what it cleared at each document's rate plus the unapplied part at the payment day's rate. **Safe default used now:** a document already in the customer's currency shows its own amount; a home-currency document is converted at the rate of the document in the customer's currency whose date is closest to the statement date. If no document in the customer's currency carries a usable rate, no rate is assumed: the whole statement stays in the books' currency, with a note saying why. You can still choose a manual rate for this conversion instead. Tell me which rate should convert home-currency documents on a foreign-currency statement.

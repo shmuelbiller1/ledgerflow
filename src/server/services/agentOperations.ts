@@ -49,6 +49,7 @@ import { planFor, type PlanId } from '../../lib/plans';
 import { recordProblem } from '../../areas/assistant/domain/recordKinds';
 import { offerPageInput, offerPageFromInput } from '../../areas/reports/domain/personalPages/offer';
 import { newPageId } from '../../areas/reports/domain/personalPages/recipe';
+import { EMPTY_DASHBOARD_FILTER, filterPeriod, filterShape, figureAnswer, type DashboardFilter, type DashboardFigure } from '../../areas/dashboard/domain/dashboardFilter';
 import { partnerBookReportPath, PARTNER_BOOK_REPORTS, PARTNER_REPORTS, PARTNER_REPORT_NAMES as CONTRACT_PARTNER_REPORT_NAMES } from '../../lib/agentPartnerContract';
 
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
@@ -233,6 +234,18 @@ export const lookupUsSalesTaxInput = z.object({
 export const planMyDayInput = z.object({}).strict();
 export const findCommandInput = z.object({ words: trimmedNonempty.max(200), limit: integer.min(1).max(8).optional() }).strict();
 export const accountMergePreviewInput = z.object({ fromId: id200, intoId: id200 }).strict();
+export const dashboardFilterInput = z.object({
+  range: z.enum(['month', 'quarter', 'year', 'custom']).optional(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  viewId: nonempty.max(120).optional(),
+  /** "back to normal": clear the filter and show the whole books again. Nothing else may be given with it. */
+  clear: z.literal(true).optional(),
+  labels: trimmedText.min(1).max(300).optional(),
+  accountIds: z.array(nonempty.max(127)).min(1).max(30).optional(),
+}).strict().refine(q => (q.startDate === undefined) === (q.endDate === undefined), 'Give both startDate and endDate, or neither')
+  .refine(q => q.startDate === undefined || q.range === 'custom', 'A custom period needs range "custom"')
+  .refine(q => !q.clear || (q.range === undefined && q.startDate === undefined && q.endDate === undefined && q.viewId === undefined && q.labels === undefined && q.accountIds === undefined), 'clear cannot be given with dates, labels or accounts');
 export const reportSchedulePreviewInput = z.object({
   report: z.enum(['profit-and-loss', 'balance-sheet', 'receivables-aging', 'report-pack']),
   frequency: z.enum(['weekly', 'monthly']),
@@ -255,6 +268,7 @@ const reads = {
   account_mergepreview: [accountMergePreviewInput, 'Read-only: what merging two chart accounts would change, counted per table, without changing anything. Use before proposing account.merge; never apply a merge from a preview.'],
   reportschedule_preview: [reportSchedulePreviewInput, 'Read-only: the period, subject and attachments the email a scheduled report would send for its last finished period, without sending or saving it. Use before proposing a report schedule.'],
   offer_page: [offerPageInput, 'Read-only: offer the person a personal page built from our known reports (My pages), checked with the same rules as saving. Give a name, named choices (optional; sets label, period or compare), and bricks (report, period, compare, labels). The answer shows a preview with Keep this page and Not now; this saves nothing and reads no books. Never offers code, HTML or SQL.'],
+  dashboard_filter: [dashboardFilterInput, 'Read-only: offer the person a filter for the dashboard\'s four big numbers (FILTERS). Give dates (range month/quarter/year, or range "custom" with startDate and endDate), labels in the reports\' text form (property=H1), or chart account ids. It answers which of the four numbers follow the filter and which cannot be narrowed, and the chat shows a card with Show it on the dashboard: the filter is applied only when the person presses it. It changes only what the dashboard shows, never the books; it saves nothing on the server. A saved view cannot be named here (views live in the person\'s browser). To clear the filter and show the whole books again ("back to normal"), send clear: true and nothing else. Refuses labels or accounts that are not in these books instead of guessing.'],
 } as const;
 
 export const ASSISTANT_READ_TOOL_NAMES = Object.keys(reads) as Array<keyof typeof reads>;
@@ -386,7 +400,7 @@ export function assertAssistantWorldUnscoped(
   throw new CommandRefusal(message, 403, 'ASSISTANT_WORLD_SCOPE');
 }
 
-export const LIVE_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview', 'offer_page']);
+export const LIVE_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview', 'offer_page', 'dashboard_filter']);
 export const WORLD_SCOPED_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'offer_page']);
 export const LIVE_COLLECTIONS: ReadonlySet<string> = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'deals', 'dimensionNodes', 'documents', 'estimates', 'leads', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
 export const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
@@ -667,6 +681,79 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
           if (err instanceof ScheduledReportError) throw new CommandRefusal(err.message, err.status, 'REPORT_SCHEDULE_PREVIEW_REFUSED');
           throw err;
         }
+      }
+      case 'dashboard_filter': {
+        const asked = parse(dashboardFilterInput, input);
+        if (asked.clear) {
+          // FILTERS: "back to normal" — the chat card clears the filter the person has in their browser
+          return ok({
+            clear: true,
+            filter: { range: 'month', labels: null, accountIds: [], accounts: [] },
+            // the period the cleared dashboard shows: this month, in the workspace's timezone and fiscal year
+            period: filterPeriod(EMPTY_DASHBOARD_FILTER, formatTzDate(new Date(), typeof currentWorkspace.timezone === 'string' ? currentWorkspace.timezone : 'UTC'), typeof currentWorkspace.fiscalYearStartMonth === 'number' ? currentWorkspace.fiscalYearStartMonth : 1),
+            answers: { cash: 'follows', owedToYou: 'follows', youOwe: 'follows', profit: 'follows' },
+            follows: ['cash', 'owedToYou', 'youOwe', 'profit'],
+            cannotNarrow: [],
+            note: 'This clears the dashboard filter in this person\'s browser: every figure goes back to the whole books. The books are not touched.',
+          });
+        }
+        // FILTERS: the filter is checked against these books and handed back as an offer the person applies on the
+        // dashboard. Nothing is written here (a filter is per person and lives in their own browser), and a name
+        // that is not in these books is refused rather than guessed: a filter that quietly dropped a name would
+        // show the whole books as if it had narrowed.
+        const today = formatTzDate(new Date(), typeof currentWorkspace.timezone === 'string' ? currentWorkspace.timezone : 'UTC');
+        const fiscalStart = typeof currentWorkspace.fiscalYearStartMonth === 'number' ? currentWorkspace.fiscalYearStartMonth : 1;
+        const filter: DashboardFilter = {
+          range: asked.range ?? 'month',
+          ...(asked.startDate && asked.endDate ? { period: { startDate: asked.startDate, endDate: asked.endDate } } : {}),
+          ...(asked.labels ? { labels: asked.labels.trim() } : {}),
+          ...(asked.accountIds ? { accountIds: [...new Set(asked.accountIds)] } : {}),
+        };
+        const period = filterPeriod(filter, today, fiscalStart);
+        if (period.startDate > period.endDate) throw new CommandRefusal('The end date must be on or after the start date.', 400, 'INVALID_INPUT');
+        // The saved view the person picked is kept in their own browser, so Flo cannot read its settings: a view
+        // name is never guessed, and the filter offered here is made of dates, labels and accounts instead.
+        if (asked.viewId) throw new CommandRefusal('Saved views live in the person\'s own browser; ask them to pick the view on the dashboard. A filter can be set here by dates, labels or accounts instead.', 409, 'VIEW_NOT_AVAILABLE_TO_FLO');
+        const db = books && typeof books.collection === 'function' ? books : live;
+        const [{ loadLabelCatalog }, { FULL_LABEL_SUPPORT, parseLabelExpression, resolveLabelExpression }] = await Promise.all([
+          import('../reports/labelledReports'),
+          import('../../lib/labelExpression'),
+        ]);
+        const [catalog, accountsSnap] = await Promise.all([
+          loadLabelCatalog(db, workspaceId, currentWorkspace),
+          db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
+        ]);
+        const knownAccounts = new Map<string, string>();
+        for (const doc of accountsSnap.docs) {
+          const data = doc.data() as { id?: unknown; name?: unknown };
+          knownAccounts.set(typeof data.id === 'string' && data.id ? data.id : doc.id, typeof data.name === 'string' ? data.name : '');
+        }
+        if (filter.labels) {
+          try {
+            resolveLabelExpression(parseLabelExpression(filter.labels), catalog, FULL_LABEL_SUPPORT);
+          } catch {
+            throw new CommandRefusal('These labels do not exist in these books. Use a label name and value the books have (for example property=H1).', 400, 'INVALID_LABELS');
+          }
+        }
+        const unknownAccounts = (filter.accountIds || []).filter(id => !knownAccounts.has(id));
+        if (unknownAccounts.length) throw new CommandRefusal('These accounts do not exist in these books.', 400, 'UNKNOWN_ACCOUNTS', { accountIds: unknownAccounts });
+        const shape = filterShape(filter);
+        const answers = { cash: figureAnswer('cash', shape), owedToYou: figureAnswer('owedToYou', shape), youOwe: figureAnswer('youOwe', shape), profit: figureAnswer('profit', shape) };
+        const follows = (Object.keys(answers) as DashboardFigure[]).filter(figure => answers[figure] === 'follows');
+        const cannotNarrow = (Object.keys(answers) as DashboardFigure[]).filter(figure => answers[figure] === 'cannotNarrow');
+        return ok({
+          // the offer the chat card applies: the dashboard filter exactly as it will be kept in the person's browser
+          filter: {
+            range: filter.range,
+            ...(filter.period ? { period: filter.period } : {}),
+            labels: filter.labels ?? null,
+            accountIds: filter.accountIds ?? [],
+            accounts: (filter.accountIds || []).map(id => ({ id, name: knownAccounts.get(id) || id })),
+          },
+          period,
+          answers, follows, cannotNarrow,
+          note: 'This changes only what the dashboard shows for this person; the books are not touched and nothing is saved on the server. The person presses Show it on the dashboard to apply it.',
+        });
       }
       case 'offer_page': {
         const parsed = parse(offerPageInput, input);

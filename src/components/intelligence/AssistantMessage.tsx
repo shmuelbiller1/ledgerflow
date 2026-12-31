@@ -11,15 +11,16 @@ import { answerLinkHash, type AnswerLink } from '../../lib/assistantRecordLinks'
 import type { FigureScope } from '../../lib/figureScope';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { figureScopeText } from './figureScopeText';
-import { openNewTabsIn } from '../../stores/useAuthStore';
+import { openNewTabsIn, useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { FloFeedbackDialog } from './FloFeedbackDialog';
-import type { DailyRoundOffer, MemoryOffer } from '../../lib/floTurn';
+import type { DailyRoundOffer, DashboardFilterOffer, MemoryOffer } from '../../lib/floTurn';
 import type { PageRecipe } from '../../lib/ownPages';
 import { FloOwnPageOffer } from '../../areas/reports/ui/FloOwnPageOffer';
 import { FloDailyRoundOffer } from '../../areas/assistant/ui/FloDailyRoundOffer';
+import { FloDashboardFilterOffer } from '../../areas/dashboard/ui/FloDashboardFilterOffer';
 
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer; ownPage?: PageRecipe; dailyRoundOffer?: DailyRoundOffer; /** shown only on messages loaded from an old saved chat */ createdAt?: string }
+export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport; memoryOffer?: MemoryOffer; ownPage?: PageRecipe; dailyRoundOffer?: DailyRoundOffer; dashboardFilter?: DashboardFilterOffer; /** shown only on messages loaded from an old saved chat */ createdAt?: string }
 
 /**
  * A-287: the model's Markdown, rendered safely. Raw HTML in an answer is never rendered (react-markdown drops it
@@ -69,6 +70,7 @@ export function AnswerBadge({ source }: { source: AnswerSource }) {
 export function AssistantMessage({ message, question, previousMessages, workspaceId }: {
   message: ChatMessage; question?: string; previousMessages?: Array<{ role: 'person' | 'flo'; text: string }>; workspaceId?: string;
 }) {
+  const uid = useAuthStore(state => state.user?.uid);
   const [copied, setCopied] = useState(false);
   const [rating, setRating] = useState<'up' | 'down' | null>(null);
   const [feedback, setFeedback] = useState<'up' | 'down' | null>(null);
@@ -135,6 +137,7 @@ export function AssistantMessage({ message, question, previousMessages, workspac
       </div>
       {message.ownPage && workspaceId && <FloOwnPageOffer recipe={message.ownPage} workspaceId={workspaceId} />}
       {message.dailyRoundOffer && workspaceId && <FloDailyRoundOffer offer={message.dailyRoundOffer} workspaceId={workspaceId} />}
+      {message.dashboardFilter && workspaceId && <FloDashboardFilterOffer offer={message.dashboardFilter} workspaceId={workspaceId} uid={uid} />}
       {feedback && message.executionId && workspaceId && <FloFeedbackDialog
         workspaceId={workspaceId} executionId={message.executionId} rating={feedback}
         {...(question ? { question } : {})} {...(previousMessages?.length ? { previousMessages } : {})}

@@ -3,7 +3,7 @@ import { Info, Pencil } from 'lucide-react';
 import type { Workspace } from '../../types';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { collection, getDocs, limit, orderBy, query, where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import { isCollectionCapped, LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
@@ -17,6 +17,9 @@ import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { dashboardReportHref, dashboardComparison, withServerBalances, dashboardPeriod, dashboardAging, billsDueThisWeek, validDashboardPeriod, startingLayout, DASHBOARD_ROLES, DASHBOARD_WIDGETS } from '../../lib/dashboardOverview';
 import type { DashboardRange, DashboardRole, DashboardWidget, DashboardLayout } from '../../lib/dashboardOverview';
+import { EMPTY_DASHBOARD_FILTER, dashboardFilteredFigures, filterNarrows, filterPeriod, filterSummary, readDashboardFilter, writeDashboardFilter, type DashboardFilter } from '../../areas/dashboard/domain/dashboardFilter';
+import DashboardFilterSettings from '../../areas/dashboard/ui/DashboardFilterSettings';
+import { useSavedViewsStore } from '../../stores/useSavedViewsStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { AGING_BUCKETS, partyStats } from '../../lib/aging';
 import { reportVariance, reportPercent } from '../../lib/reportColumns';
@@ -153,10 +156,25 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
   const { loading: scenarioLoading } = useLedgerCollections('scenarios');
   const fiscalStart = workspace?.fiscalYearStartMonth || 1, currency = workspace?.currency || storeCurrency;
   const today = getLocalDateISO();
-  const [range, setRange] = useState<DashboardRange>('month');
-  const [custom, setCustom] = useState(() => dashboardPeriod('month', today, fiscalStart));
-  const period = useMemo(() => range === 'custom' ? custom : dashboardPeriod(range, today, fiscalStart), [range, custom, today, fiscalStart]);
+  // FILTERS: one filter for the page (dates, a saved view, accounts), kept per person per workspace
+  const savedViews = useSavedViewsStore(state => state.views);
+  const [filter, setFilter] = useState<DashboardFilter>(() => readDashboardFilter(uid, workspaceId));
+  const changeFilter = (next: DashboardFilter) => { setFilter(next); writeDashboardFilter(uid, workspaceId, next); };
+  // FILTERS: a filter Flo offered and the person applied in the chat is kept in this browser; the page follows it
+  useEffect(() => {
+    const follow = () => setFilter(readDashboardFilter(uid, workspaceId));
+    window.addEventListener('lf-dashboard-filter', follow);
+    return () => window.removeEventListener('lf-dashboard-filter', follow);
+  }, [uid, workspaceId]);
+  const resetFilter = () => changeFilter(EMPTY_DASHBOARD_FILTER);
+  const range = filter.range;
+  const custom = filter.period ?? dashboardPeriod('month', today, fiscalStart);
+  const setRange = (next: DashboardRange) => changeFilter({ ...filter, range: next, period: next === 'custom' ? custom : filter.period });
+  const setCustom = (next: { startDate: string; endDate: string }) => changeFilter({ ...filter, range: 'custom', period: next });
+  const period = useMemo(() => filterPeriod(filter, today, fiscalStart), [filter, today, fiscalStart]);
   const valid = validDashboardPeriod(period);
+  const activeView = filter.viewId ? savedViews.find(view => view.id === filter.viewId) : undefined;
+  const narrowed = filterNarrows(filter);
   const preferenceKey = `lf_dashboard_layout_v1:${uid || 'guest'}:${workspaceId || 'none'}`;
   const role = useCurrentRole();
   const [layout, setLayout] = useState(() => startingLayout(readOwn(preferenceKey), workspace?.roleDashboards, role));
@@ -302,8 +320,26 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
   const data = useMemo(() => {
     if (!valid) return null;
     const loadedOnly = dashboardComparison(scoped.accounts, scoped.transactions, period, currency);
-    return effectiveOpening ? withServerBalances(loadedOnly, dashboardComparison(scoped.accounts, foldServerOpening(scoped.transactions, effectiveOpening), period, currency), period, effectiveOpening.asOf) : loadedOnly;
-  }, [valid, scoped, period, effectiveOpening, currency]);
+    const withOpening = effectiveOpening ? withServerBalances(loadedOnly, dashboardComparison(scoped.accounts, foldServerOpening(scoped.transactions, effectiveOpening), period, currency), period, effectiveOpening.asOf) : loadedOnly;
+    if (!narrowed) return withOpening;
+    // FILTERS: only the figures that may honestly follow the filter are narrowed; the rest keep the whole books'
+    const filtered = dashboardFilteredFigures({ filter, accounts: scoped.accounts, transactions: scoped.transactions, invoices: scoped.invoices, bills: scoped.bills, customers: scoped.customers, vendors: scoped.vendors, view: activeView, period, currency });
+    const pick = (whole: typeof withOpening.current, figures: typeof filtered.current) => ({ ...whole, cash: figures.cash, profit: figures.profit, revenue: figures.revenue, expenses: figures.expenses });
+    return {
+      ...withOpening,
+      current: pick(withOpening.current, filtered.current),
+      // FILTERS: owed to you and you owe never narrow; the figures are the filter's own, taken from the same rows
+      owedToYou: filtered.owedToYou,
+      youOwe: filtered.youOwe,
+      previous: withOpening.previous,
+      months: withOpening.months.map(month => ({ ...month,
+        cash: filtered.answers.cash === 'follows' ? filtered.current.cash : month.cash,
+        profit: filtered.answers.profit === 'follows' ? filtered.current.profit : month.profit,
+        revenue: filtered.answers.profit === 'follows' ? filtered.current.revenue : month.revenue,
+        expenses: filtered.answers.profit === 'follows' ? filtered.current.expenses : month.expenses })),
+      filtered,
+    };
+  }, [valid, scoped, period, effectiveOpening, currency, narrowed, filter, activeView]);
   const ar = useMemo(() => valid ? dashboardAging(scoped.customers, scoped.invoices, 'customer', period.endDate, currency) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency]);
   const ap = useMemo(() => valid ? dashboardAging(scoped.vendors, scoped.bills, 'vendor', period.endDate, currency) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency]);
   const recent = useMemo(() => scoped.transactions.filter(tx => isPostable(tx) && isTransactionInDateRange(tx, period.startDate, period.endDate)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).slice(0, 5), [scoped, period.startDate, period.endDate]);
@@ -316,8 +352,10 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
     const capped = freshFromSnapshot(key) ? snapshotTruncated.has(key) : isCollectionCapped(truncated, key);
     return failedNow || (capped && !(key === 'transactions' && capCovered));
   });
-  const owedToYou = useMemo(() => valid ? partyStats(scoped.invoices.filter(doc => !doc.date || doc.date.slice(0, 10) <= period.endDate), [], 'customer', period.endDate, currency).outstandingCents : 0, [scoped.invoices, valid, period.endDate, currency]);
-  const youOwe = useMemo(() => valid ? partyStats(scoped.bills.filter(doc => !doc.date || doc.date.slice(0, 10) <= period.endDate), [], 'vendor', period.endDate, currency).outstandingCents : 0, [scoped.bills, valid, period.endDate, currency]);
+  // FILTERS: owed to you and you owe never narrow; the filter's own figures come from the same rows and are used when there is one
+  const filterFigures = (data as { filtered?: { owedToYou: number; youOwe: number } } | null)?.filtered;
+  const owedToYou = useMemo(() => filterFigures ? filterFigures.owedToYou : valid ? partyStats(scoped.invoices.filter(doc => !doc.date || doc.date.slice(0, 10) <= period.endDate), [], 'customer', period.endDate, currency).outstandingCents : 0, [filterFigures, scoped.invoices, valid, period.endDate, currency]);
+  const youOwe = useMemo(() => filterFigures ? filterFigures.youOwe : valid ? partyStats(scoped.bills.filter(doc => !doc.date || doc.date.slice(0, 10) <= period.endDate), [], 'vendor', period.endDate, currency).outstandingCents : 0, [filterFigures, scoped.bills, valid, period.endDate, currency]);
   const summaryReady = valid && data && !partial.length && (isGuest || PARTIAL_KEYS.every(key => loaded[key] || freshFromSnapshot(key)));
   const logicalRefreshFailure = refreshError?.workspaceId === workspaceId ? refreshError.message : '';
   const reportLink = (report: string) => dashboardReportHref(report, period.startDate, period.endDate, fiscalStart);
@@ -351,6 +389,14 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
   };
   const renderWidget = (id: DashboardWidget) => {
     if (!data) return null;
+    // FILTERS: a figure that cannot honestly narrow says so instead of showing a wrong number
+    const answers = narrowed ? (data as { filtered?: { answers: Record<'cash' | 'owedToYou' | 'youOwe' | 'profit', 'follows' | 'cannotNarrow'> } }).filtered?.answers : undefined;
+    if (answers) {
+      const cannot = (figure: keyof typeof answers) => answers[figure] === 'cannotNarrow';
+      if (id === 'cash' && cannot('cash')) return <p className="text-sm text-[var(--muted)]">{t('dashboardWidgets.filterCannotNarrowOne', { figure: LABELS.cash })}</p>;
+      if (id === 'receivables' && cannot('owedToYou')) return <p className="text-sm text-[var(--muted)]">{t('dashboardWidgets.filterCannotNarrowOne', { figure: LABELS.receivables })}</p>;
+      if (id === 'payables' && cannot('youOwe')) return <p className="text-sm text-[var(--muted)]">{t('dashboardWidgets.filterCannotNarrowOne', { figure: LABELS.payables })}</p>;
+    }
     if (KPIS.includes(id as typeof KPIS[number])) {
       const metric = id as typeof KPIS[number], delta = reportVariance(data.current[metric], data.previous[metric]);
       const targetReport = ['cash', 'networth'].includes(metric) ? 'balance-sheet' : 'pnl';
@@ -426,7 +472,9 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
       {range === 'custom' && <><label>{t('dashboardWidgets.from')}<input aria-label={t('dashboardWidgets.dashboardFrom')} type="date" value={custom.startDate} onChange={event => setCustom({ ...custom, startDate: event.target.value })} className="input-field block min-h-11 bg-[var(--panel)] border border-[var(--line)] rounded-lg px-2" /></label><label>{t('dashboardWidgets.to')}<input aria-label={t('dashboardWidgets.dashboard')} type="date" value={custom.endDate} onChange={event => setCustom({ ...custom, endDate: event.target.value })} className="input-field block min-h-11 bg-[var(--panel)] border border-[var(--line)] rounded-lg px-2" /></label></>}
       {valid && <span className="text-sm text-[var(--muted)]">{shortDate(period.startDate)} – {shortDate(period.endDate)}</span>}
       <button type="button" onClick={() => void refreshWidgets()} disabled={isGuest || refreshing} aria-busy={refreshing || undefined} className="btn-tonal" aria-label={t('dashboardWidgets.refreshDashboard')}>{refreshing ? t('dashboardWidgets.refreshing') : t('dashboardWidgets.refresh')}</button>
+      {narrowed && <span className="text-sm text-[var(--muted)]" data-testid="dashboard-filter-showing">{t('dashboardWidgets.showingPrefix')} {filterSummary(filter, { view: activeView?.name, accounts: filter.accountIds?.map(id => scoped.accounts.find(account => account.id === id)?.name || id) }, period)}</span>}
     </div>
+    <DashboardFilterSettings filter={filter} accounts={scoped.accounts} onChange={changeFilter} onReset={resetFilter} labels={filter.labels} />
     {logicalRefreshFailure && <p role="alert" data-testid="dashboard-refresh-error">{t('dashboardWidgets.refreshFailedShowingLastConsistent', { logicalRefreshFailure })}</p>}
     {!valid && <p role="alert">{t('dashboardWidgets.chooseValidDatesFromBefore')}</p>}
     {loading && <p role="status">{t('dashboardWidgets.loadingDashboardCollections')}</p>}
@@ -440,7 +488,12 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
           { label: t('dashboardWidgets.youOwe'), cents: youOwe, report: 'ap-aging' },
           { label: range === 'month' ? t('dashboardWidgets.profitMonth') : t('dashboardWidgets.profitPeriod'), cents: data?.current.profit, report: 'pnl' },
          ].map(item => {
-          const amount = summaryReady ? formatCurrency(item.cents ?? 0, currency) : !valid ? t('dashboardWidgets.chooseDates') : partial.length ? t('dashboardWidgets.unavailable') : t('dashboardWidgets.loading2');
+          // FILTERS: a figure a filter cannot honestly narrow says so instead of showing a number
+          const cannotNarrow = narrowed && data && (data as { filtered?: { answers: Record<string, 'follows' | 'cannotNarrow'> } }).filtered?.answers
+            && (item.report === 'balance-sheet' ? (data as { filtered: { answers: Record<string, string> } }).filtered.answers.cash === 'cannotNarrow'
+              : item.report === 'ar-aging' ? (data as { filtered: { answers: Record<string, string> } }).filtered.answers.owedToYou === 'cannotNarrow'
+              : item.report === 'ap-aging' ? (data as { filtered: { answers: Record<string, string> } }).filtered.answers.youOwe === 'cannotNarrow' : false);
+          const amount = cannotNarrow ? t('dashboardWidgets.filterCannotNarrowOne', { figure: item.label }) : summaryReady ? formatCurrency(item.cents ?? 0, currency) : !valid ? t('dashboardWidgets.chooseDates') : partial.length ? t('dashboardWidgets.unavailable') : t('dashboardWidgets.loading2');
           return <a key={item.report} role={valid ? undefined : 'link'} tabIndex={valid ? undefined : -1} href={valid ? reportLink(item.report) : undefined} onPointerEnter={valid ? () => preloadReportView(item.report) : undefined} onFocus={valid ? () => preloadReportView(item.report) : undefined} onClick={valid ? event => openReportInSpa(event, item.report) : undefined} aria-disabled={!valid} data-summary-report={item.report} className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-2 min-h-11 transition-colors hover:border-[var(--brass-line)]">
           {/* the name comes from what is shown (label + amount), so it always includes the visible text */}
           <span className="block text-sm text-[var(--muted)]">{item.label}</span>{' '}

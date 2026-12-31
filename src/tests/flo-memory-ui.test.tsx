@@ -18,7 +18,7 @@ test('memory is off, loads only when opened, and the switch saves for this works
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ path, method, body });
     if (path.endsWith('/assistant.setmemory') && method === 'POST') { settings = body.input; return Response.json({ status: 'success', data: { settings } }); }
-    if (path === `${base}/memory`) return Response.json({ settings, savedMessages: 0, extraTokensPerQuestion: { minTokens: 0, maxTokens: settings.budgetTokens / 2 }, retentionDays: 365 });
+    if (path === `${base}/memory`) return Response.json({ settings, savedMessages: 0, extraTokensPerQuestion: { minTokens: 0, maxTokens: settings.budgetTokens / 2 }, retentionDays: 365, usage: { turns: 0, tokens: 0, averageTokens: 0, lastUsedAt: null } });
     return Response.json({ message: 'missing' }, { status: 404 });
   }) as typeof fetch;
   const { container } = render(<FloMemorySettings base={base} workspaceId="component-workspace" />);
@@ -44,7 +44,7 @@ test('a quick second change keeps the first one, even before the settings reload
     const method = init?.method || 'GET';
     if (method === 'POST') { const body = JSON.parse(String(init?.body)).input; puts.push(body); return Response.json({ status: 'success', data: { settings: body } }); }
     // only the first load answers; the reloads after each save hang, as on a slow connection
-    if (gets++ === 0) return Response.json({ settings: { enabled: true, compressAfterDays: 1, budgetTokens: 16000 }, savedMessages: 0, extraTokensPerQuestion: { minTokens: 0, maxTokens: 8000 }, retentionDays: 365 });
+    if (gets++ === 0) return Response.json({ settings: { enabled: true, compressAfterDays: 1, budgetTokens: 16000 }, savedMessages: 0, extraTokensPerQuestion: { minTokens: 0, maxTokens: 8000 }, retentionDays: 365, usage: { turns: 2, tokens: 1000, averageTokens: 500, lastUsedAt: null } });
     return new Promise<Response>(() => {});
   }) as typeof fetch;
   const { container } = render(<FloMemorySettings base={base} workspaceId="component-workspace" />);
@@ -59,4 +59,37 @@ test('a quick second change keeps the first one, even before the settings reload
   fireEvent.change(budget, { target: { value: '8000' } });
   await waitFor(() => assert.equal(puts.length, 2));
   assert.deepEqual(puts[1], { enabled: true, compressAfterDays: 7, budgetTokens: 8000 });
+});
+
+test('OPEN-480: the panel shows what memory really sent beside the estimate', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async (input, init) => {
+    if (init?.method === 'POST') return Response.json({ status: 'success', data: { settings: { enabled: true, compressAfterDays: 1, budgetTokens: 16000 } } });
+    if (String(input) === `${base}/memory`) return Response.json({ settings: { enabled: true, compressAfterDays: 1, budgetTokens: 16000 }, savedMessages: 4,
+      extraTokensPerQuestion: { minTokens: 0, maxTokens: 8000 }, retentionDays: 365, usage: { turns: 3, tokens: 2400, averageTokens: 800, lastUsedAt: '2026-12-30T10:00:00.000Z' } });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  const { container } = render(<FloMemorySettings base={base} workspaceId="component-workspace" />);
+  const details = container.querySelector('details')!;
+  details.open = true;
+  fireEvent(details, new window.Event('toggle'));
+  await screen.findByRole('checkbox', { name: 'Remember conversations across sessions' });
+  const line = await screen.findByText(/remembered history went with 3 of your answers, about 800 extra tokens each/);
+  assert.ok(line);
+});
+
+test('OPEN-480: no history sent yet says so plainly', async () => {
+  setComponentWorkspace('owner');
+  globalThis.fetch = (async (input, init) => {
+    if (init?.method === 'POST') return Response.json({ status: 'success', data: { settings: { enabled: false, compressAfterDays: 1, budgetTokens: 16000 } } });
+    if (String(input) === `${base}/memory`) return Response.json({ settings: { enabled: false, compressAfterDays: 1, budgetTokens: 16000 }, savedMessages: 0,
+      extraTokensPerQuestion: { minTokens: 0, maxTokens: 8000 }, retentionDays: 365, usage: { turns: 0, tokens: 0, averageTokens: 0, lastUsedAt: null } });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  const { container } = render(<FloMemorySettings base={base} workspaceId="component-workspace" />);
+  const details = container.querySelector('details')!;
+  details.open = true;
+  fireEvent(details, new window.Event('toggle'));
+  await screen.findByRole('checkbox', { name: 'Remember conversations across sessions' });
+  assert.ok(await screen.findByText('So far, no answer has used remembered history.'));
 });

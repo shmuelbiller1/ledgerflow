@@ -518,5 +518,7 @@
   "The chat keeping setting could not be saved.": "לא ניתן לשמור את הגדרת שמירת השיחות.",
   "Delete all your saved Flo chats and messages in this workspace? This cannot be undone.": "למחוק את כל שיחות Flo וההודעות השמורות שלכם בסביבת העבודה הזו? אי אפשר לבטל זאת.",
   "Export chats and messages": "ייצוא שיחות והודעות",
-  "Delete all chats and messages": "מחיקת כל השיחות וההודעות"
+  "Delete all chats and messages": "מחיקת כל השיחות וההודעות",
+  "So far, no answer has used remembered history.": "עד כה אף תשובה לא השתמשה בהיסטוריה שנשמרה.",
+  "So far, remembered history went with {turns} of your answers, about {average} extra tokens each.": "עד כה ההיסטוריה שנשמרה נשלחה עם {turns} מהתשובות שלך, כ-{average} טוקנים נוספים בכל אחת."
 }
