@@ -4,7 +4,7 @@
  * or blocks the close (drafts dated in the month would be stuck once it closes; an unbalanced
  * trial balance means the books are wrong). The server refuses a close with drafts in it too.
  */
-import type { Bill, CreditNote, FixedAsset, Invoice, Transaction, VendorCredit } from '../types';
+import type { Bill, CreditNote, DimensionDefinition, DimensionNode, FixedAsset, Invoice, Transaction, VendorCredit } from '../types';
 import { formatMoney } from './moneyFormat';
 import { isOpenInvoice, isPostable, lineAmount } from './txFilters';
 import { addDaysYMD } from './fiscalCalendar';
@@ -15,6 +15,7 @@ import { openDueDay } from '../areas/sales/domain/heldBack';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
 import { booksShared } from '../locales/areas/books-shared';
+import { companyBalanceGaps } from '../areas/accounting/domain/companyBooks';
 
 export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'drafts', get title() { return booksShared.t('closeChecklist.draftsDatedMonth'); } },
@@ -76,6 +77,9 @@ export interface CloseChecklistInput {
   rates?: CloseRates;
   /** TB-3: findings of the same books health check the health screen and check_the_books run; blocks the close while any remain */
   health?: { findings: number };
+  /** the workspace's Company axis and other labels; without it the checklist cannot judge each Company */
+  dimensions?: DimensionDefinition[];
+  dimensionNodes?: DimensionNode[];
 }
 
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
@@ -128,8 +132,18 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
   const countedBankLines = closeBankLines(input.bankLines, month).length;
 
   let balance = 0;
+  let companyGap: ReturnType<typeof companyBalanceGaps>[number] | undefined;
+  const reversedBy = new Set(input.transactions.flatMap(reversal => {
+    if (!isPostable(reversal) || reversal.metadata?.isReversal !== true || (reversal.date && reversal.date.slice(0, 10) > end)) return [];
+    const original = typeof reversal.metadata?.reversesTxId === 'string' ? reversal.metadata.reversesTxId
+      : typeof reversal.metadata?.reversedTransactionId === 'string' ? reversal.metadata.reversedTransactionId : '';
+    return original ? [original] : [];
+  }));
   for (const t of input.transactions) {
     if (!isPostable(t) || !t.date || t.date.slice(0, 10) > end) continue;
+    if (!companyGap && !reversedBy.has(t.id) && !(t.reversalEventId || t.metadata?.isReversal || t.metadata?.reversesTxId || t.metadata?.reversedTransactionId)) {
+      companyGap = companyBalanceGaps(t, input.dimensions, input.dimensionNodes, input.baseCurrency)[0];
+    }
     for (const l of t.lines || []) balance += lineAmount(l, t, input.baseCurrency);
   }
 
@@ -143,9 +157,13 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     { id: 'reconcile', title: title('reconcile'), count: unmatched,
       status: unmatched ? 'attention' : 'done',
       detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? booksShared.t('closeChecklist.noBankLinesLeftMatch') : booksShared.t('closeChecklist.noBankLinesMonth')) : unmatched ? (unmatched === 1 ? booksShared.t('closeChecklist.1BankLineNotMatched') : booksShared.t('closeChecklist.bankLinesNotMatchedYet', { unmatched })) : (countedBankLines === 1 ? booksShared.t('closeChecklist.all1BankLineMatched') : booksShared.t('closeChecklist.allBankLinesMatched', { countedBankLines })) },
-    { id: 'trial-balance', title: title('trial-balance'), count: balance === 0 ? 0 : 1,
-      status: balance === 0 ? 'done' : 'blocker',
-      detail: balance === 0 ? booksShared.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksShared.t('closeChecklist.outBalanceCentsThroughEnd', { balance: formatMoney(balance, input.baseCurrency) }) },
+    { id: 'trial-balance', title: title('trial-balance'), count: balance === 0 && !companyGap ? 0 : 1,
+      status: balance === 0 && !companyGap ? 'done' : 'blocker',
+      detail: companyGap
+        ? (companyGap.kind === 'unbalanced'
+          ? booksShared.t('closeChecklist.companyOutOfBalance', { company: companyGap.company, end })
+          : booksShared.t('closeChecklist.companyLabelOneSide', { line: companyGap.line, end }))
+        : balance === 0 ? booksShared.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksShared.t('closeChecklist.outBalanceCentsThroughEnd', { balance: formatMoney(balance, input.baseCurrency) }) },
     { id: 'anomalies', title: title('anomalies'), count: flagged,
       status: flagged ? 'attention' : 'done',
       detail: flagged ? (flagged === 1 ? booksShared.t('closeChecklist.1FlaggedTransactionReview') : booksShared.t('closeChecklist.flaggedTransactionsReview', { flagged })) : booksShared.t('closeChecklist.noFlaggedTransactions') },

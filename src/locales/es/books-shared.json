@@ -272,5 +272,14 @@
   "closeChecklist.stockDiffer": "El {end} las existencias valen {records}; las cuentas de inventario tienen {books} (diferencia de {difference}). Inventario → Comprobación de existencias dice qué artículos.",
   "closeChecklist.ratesDone": "Los tipos de cambio de fin de mes están hechos",
   "closeChecklist.ratesPosted": "Las facturas abiertas en otras monedas están a los tipos del {end}.",
-  "closeChecklist.ratesMissing": "{count} abiertas en {currencies} el {end}: los libros aún las tienen al tipo con que se hicieron. Registra los tipos de ese día en Ajustes → Monedas. Si ya no se puede (una se pagó después o el día ya tiene sus tipos) o no cambiaría nada, da por revisado este paso."
+  "closeChecklist.ratesMissing": "{count} abiertas en {currencies} el {end}: los libros aún las tienen al tipo con que se hicieron. Registra los tipos de ese día en Ajustes → Monedas. Si ya no se puede (una se pagó después o el día ya tiene sus tipos) o no cambiaría nada, da por revisado este paso.",
+  "dataChecks.companyBalanceLabel": "Asientos desequilibrados por compañía",
+  "dataChecks.companyBalanceRemedy": "Ponga la misma compañía en cada línea y haga que cada compañía cuadre.",
+  "dataChecks.companyBalanceFinding": "{description} no cuadra para {company}: diferencia de {amount}",
+  "dataChecks.companyLabelOneSide": "{description}: etiqueta de compañía en un solo lado (la línea {line} no tiene compañía)",
+  "dataChecks.companyOtherCostLabel": "Una compañía paga el costo de otra",
+  "dataChecks.companyOtherCostRemedy": "Asigne el costo a la compañía que paga o registre un recargo entre las compañías.",
+  "dataChecks.companyOtherCostFinding": "{description}: {payer} pagó un costo etiquetado a {company}",
+  "closeChecklist.companyOutOfBalance": "La compañía {company} no cuadra hasta {end}",
+  "closeChecklist.companyLabelOneSide": "La línea {line} no tiene etiqueta de compañía hasta {end}"
 }

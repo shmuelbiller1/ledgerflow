@@ -221,6 +221,9 @@ test('W9 browser: an owner closes the clean month, sees it closed, and reopens i
   const closeButton = page.getByRole('button', { name: 'Close September 2026', exact: true });
   await expect(closeButton).toBeEnabled();
   await closeButton.click();
+  const confirmClose = page.getByRole('button', { name: 'Close September 2026 and lock', exact: true });
+  await expect(confirmClose).toBeVisible();
+  await confirmClose.click();
 
   // The real request body, then the screen's own closed state.
   const closeCall = requests.find(r => /\/periods\/2026-09\/close$/.test(r.url));

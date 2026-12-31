@@ -38,7 +38,6 @@
   "sales.status.refreshing": "Refreshing this screen…",
   "sales.freeDraft.notice": "You have an invoice from the free invoice maker. Open it in these books without typing it again.",
   "sales.freeDraft.open": "Open the free invoice in these books",
-  "sales.status.daysLeft": "T-Days Left",
   "sales.status.receipt": "Receipt",
   "sales.status.writtenOff": "written off",
   "sales.status.openedByCustomer": "Opened by the customer",

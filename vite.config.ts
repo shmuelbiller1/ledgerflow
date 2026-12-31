@@ -336,6 +336,11 @@ export default defineConfig({
             ) {
               return 'i18n-onboarding';
             }
+            // The credit-line source checks are shared by the reports and posting paths, which both load the
+            // document maths: keep them in that one chunk instead of adding a file to the shell precache.
+            if (/src[/\\]areas[/\\]accounting[/\\]domain[/\\]creditSource\.ts$|src[/\\]lib[/\\]documentMath\.ts$/.test(id)) {
+              return 'documentMath';
+            }
             // Small rules the first screens already load, a few hundred bytes each and with no other code behind them:
             // one file instead of one request for each. Only what is in the start-up set belongs here.
             if (/src[/\\]lib[/\\](?:bookCurrency|currencySign|currencyMinorUnits|businessKinds|standardCostSettings|singleChoice|draftToReview|entryOrigin|percentBar|focusOnMount)\.ts$/.test(id)) {

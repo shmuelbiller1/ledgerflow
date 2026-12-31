@@ -152,7 +152,13 @@ describe('a closed month of one company', { skip: !url && 'needs LF_TEST_DATABAS
   test('trade between two companies is not an entry inside one that is named two ways', async () => {
     const trade = (description: string, amount: number, seller: string, buyer: string) => c.run('journal.create', { transaction: {
       workspaceId: c.id, date: '2026-03-05', description, currency: 'JPY', status: 'completed', type: 'actual',
-      lines: [{ accountId: codes.get('4000'), amountCents: -amount, ...on(seller) }, { accountId: codes.get('5000'), amountCents: amount, ...on(buyer) }],
+      // Record the receivable and payable in their respective books as well as the trade.
+      lines: [
+        { accountId: codes.get('4000'), amountCents: -amount, ...on(seller) },
+        { accountId: codes.get('1100'), amountCents: amount, ...on(seller) },
+        { accountId: codes.get('5000'), amountCents: amount, ...on(buyer) },
+        { accountId: codes.get('2000'), amountCents: -amount, ...on(buyer) },
+      ],
     } });
     await trade('stock used for a sale, one company', 9_000, 'ALPHA', 'Alpha Group');
     await trade('sold by one to the other', 4_000, 'alpha group', 'BETA');

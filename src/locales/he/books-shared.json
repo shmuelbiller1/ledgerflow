@@ -272,5 +272,14 @@
   "closeChecklist.stockDiffer": "ב־{end} המלאי שווה {records}; בחשבונות המלאי יש {books} (הפרש {difference}). מלאי ← בדיקת מלאי מראה באילו פריטים.",
   "closeChecklist.ratesDone": "שערי סוף החודש נרשמו",
   "closeChecklist.ratesPosted": "החשבוניות הפתוחות במטבעות אחרים רשומות לפי השערים של {end}.",
-  "closeChecklist.ratesMissing": "{count} פתוחות ב־{currencies} ב־{end}: בספרים הן עדיין לפי השער שבו נוצרו. רשמו את שערי אותו יום בהגדרות ← מטבעות. אם זה כבר לא אפשרי (אחת מהן שולמה מאז, או שליום כבר יש שערים) או ששום דבר לא ישתנה, אשרו את השלב."
+  "closeChecklist.ratesMissing": "{count} פתוחות ב־{currencies} ב־{end}: בספרים הן עדיין לפי השער שבו נוצרו. רשמו את שערי אותו יום בהגדרות ← מטבעות. אם זה כבר לא אפשרי (אחת מהן שולמה מאז, או שליום כבר יש שערים) או ששום דבר לא ישתנה, אשרו את השלב.",
+  "dataChecks.companyBalanceLabel": "רישומים שאינם מאוזנים לפי חברה",
+  "dataChecks.companyBalanceRemedy": "תנו לכל שורה את אותה חברה ודאגו שכל חברה תאוזן.",
+  "dataChecks.companyBalanceFinding": "{description} אינו מאוזן עבור {company}: פער של {amount}",
+  "dataChecks.companyLabelOneSide": "{description}: תווית חברה בצד אחד בלבד (לשורה {line} אין חברה)",
+  "dataChecks.companyOtherCostLabel": "חברה אחת משלמת הוצאה של חברה אחרת",
+  "dataChecks.companyOtherCostRemedy": "תייגו את ההוצאה לחברה שמשלמת, או רשמו חיוב בין החברות.",
+  "dataChecks.companyOtherCostFinding": "{description}: {payer} שילמה הוצאה שתויגה ל־{company}",
+  "closeChecklist.companyOutOfBalance": "החברה {company} אינה מאוזנת עד {end}",
+  "closeChecklist.companyLabelOneSide": "לשורה {line} אין תווית חברה עד {end}"
 }

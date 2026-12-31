@@ -106,6 +106,8 @@
   "creditNotesView.chooseVendor": "-- בחרו ספק --",
   "creditNotesView.costAccountOptional": "חשבון ההוצאה שהזיכוי מקטין (לא חובה)",
   "creditNotesView.creditedBillOptional": "חשבון הספק שזוכה (לא חובה)",
+  "creditNotesView.creditedLine": "שורת החשבונית לזיכוי",
+  "creditNotesView.chooseCreditedLine": "יש לבחור שורה כאשר החשבונות או התוויות שונים",
   "creditNotesView.creditNote": "הודעת זיכוי",
   "creditNotesView.creditNote2": "הודעת זיכוי {number}",
   "creditNotesView.creditNoteIssued": "הודעת הזיכוי {number} הונפקה",

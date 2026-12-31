@@ -9,7 +9,9 @@ import express from 'express';
 import JSZip from 'jszip';
 import ExcelJS from 'exceljs';
 import type { AddressInfo } from 'node:net';
-import { MemoryDb } from './helpers/commandTestUtils';
+import { MemoryDb, fakeRequest, owner, runnerDependencies } from './helpers/commandTestUtils';
+import { runRegisteredCommand } from '../server/utils/commandExecutor';
+import { billCreateCommand } from '../server/commands/documents';
 import type { Firestore } from '../server/db/firestore';
 import type { AgentGrantContext, AgentGrantRecord } from '../server/auth/agentGrant';
 import { runPartnerOperation } from '../server/services/agentPartner';
@@ -480,6 +482,39 @@ describe('connected AI file hand-in', () => {
       assert.match((error as { message?: string }).message ?? '', /same bill/i);
       return true;
     });
+  });
+
+  test('a bill that names a handed-in file links that file to the bill', async () => {
+    const { memory, context } = setup();
+    memory.seed(`chartAccounts/acct_exp_${ws}`, {
+      id: `acct_exp_${ws}`, workspaceId: ws, uid: personId, name: 'Supplies', type: 'expense', category: 'Expense', code: '5000',
+    });
+    memory.seed(`chartAccounts/acct_ap_${ws}`, {
+      id: `acct_ap_${ws}`, workspaceId: ws, uid: personId, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000',
+    });
+    memory.seed(`chartAccounts/acct_cash_${ws}`, {
+      id: `acct_cash_${ws}`, workspaceId: ws, uid: personId, name: 'Cash & Cash Equivalents', type: 'asset', category: 'Cash', code: '1000',
+    });
+    const place = await requestPartnerFileUpload(memory, context, { name: 'supplier-bill.csv' }, now);
+    const uploaded = await uploadPartnerFile(memory, context, place.uploadId, csv, { name: 'supplier-bill.csv', now });
+    const billId = `bill_${ws}`;
+    const billInput = {
+      bill: {
+        id: billId, vendorId: 'vendor_northfield', vendorName: 'Northfield Flour Mill', number: 'BIL-2026-0001',
+        date: '2026-12-01', dueDate: '2026-12-31', status: 'draft', amountCents: 12500, currency: 'USD',
+        splits: [{ accountId: `acct_exp_${ws}`, amountCents: 12500, description: 'Flour' }],
+        metadata: { evidenceFileNumber: uploaded.fileNumber },
+      },
+    };
+    const outcome = await runRegisteredCommand(
+      fakeRequest({ ...owner, uid: personId }, billInput, 'bill-link-file-0001'),
+      { definition: billCreateCommand, workspaceId: ws, input: billInput },
+      runnerDependencies(memory),
+    );
+    assert.equal(outcome.ok, true, outcome.ok ? '' : outcome.message);
+    const linked = await findPartnerFile(memory, context, uploaded.fileNumber);
+    assert.equal(linked.linkedCollection, 'bills');
+    assert.equal(linked.linkedId, billId, 'the bill names the handed-in file, so the file is linked to it');
   });
 
   test('a handed-in bank statement goes through journal.bulk and its duplicate-line check', async () => {

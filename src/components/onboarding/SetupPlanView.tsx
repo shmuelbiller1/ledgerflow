@@ -1,5 +1,7 @@
 import React, { useId } from 'react';
-import { setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
+import { businessPresetName, setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
+import { presetForBusiness } from '../../lib/businessPresets';
+import { missingCommonAccounts } from '../../areas/setup/domain/chartGaps';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 import { setupPlanTry, setupReportByLabel, usableSetupPlan, type SetupLabel, type SetupPlan } from '../../lib/setupPlan';
 import ExpandableSection from '../ui/ExpandableSection';
@@ -52,6 +54,7 @@ export default function SetupPlanView({ plan: proposed, language, currency, repa
   const count = (key: Parameters<typeof setupText>[0], n: number) => setupTextWith(key, language, { count: n });
   const { plan, left } = usableSetupPlan(proposed);
   const tryLines = setupPlanTry(plan);
+  const chartGaps = missingCommonAccounts(plan.accounts);
   const report = setupReportByLabel(plan);
   const moneyCurrency = plan.business.currency || currency;
   const accountName = (code: string) => plan.accounts.find(a => a.code === code)?.name ?? code;
@@ -79,7 +82,12 @@ export default function SetupPlanView({ plan: proposed, language, currency, repa
   addDetail(t('setup.field.timezone'), b.timezone);
   addDetail(t('setup.field.fiscal'), b.fiscalYearStartMonth ? String(b.fiscalYearStartMonth) : null);
   const businessTypes = b.businessTypes?.length ? b.businessTypes : b.businessType ? [b.businessType] : [];
-  addDetail(t('setup.ai.businessTypes'), businessTypes.join(', '));
+  // Name known kinds in words; a plan that still carries an unknown kind id shows its ids as saved.
+  const knownBusinessTypes = businessTypes.every(id => Boolean(presetForBusiness(id)));
+  const businessTypeNames = knownBusinessTypes
+    ? businessTypes.map(id => businessPresetName(id, presetForBusiness(id)?.name ?? id, language)).join(', ')
+    : businessTypes.join(', ');
+  addDetail(t('setup.ai.businessTypes'), businessTypeNames || null);
   const termDays = b.paymentTermDays?.length ? b.paymentTermDays : b.invoiceSettings?.paymentTermDays;
   addDetail(t('setup.ai.paymentTerms'), termDays?.length ? termDays.join(', ') : null);
   addDetail(t('setup.ai.modules'), plan.modules?.length ? plan.modules.join(', ') : null);
@@ -222,6 +230,11 @@ export default function SetupPlanView({ plan: proposed, language, currency, repa
         ))}
       </section>
 
+      {chartGaps.length > 0 && (
+        <p className="text-xs text-[var(--muted)]">
+          {setupTextWith('setup.ai.chartGaps', language, { accounts: chartGaps.map(gap => t(`setup.chart.gap.${gap}`)).join(', ') })}
+        </p>
+      )}
       <ExpandableSection title={count('setup.ai.accounts', plan.accounts.length)}>
         {TYPES.map(type => {
           const own = plan.accounts.filter(a => a.type === type);

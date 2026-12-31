@@ -244,10 +244,28 @@ export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInpu
     return applyCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, operationId: ctx.operationId }, tx);
   },
   async preview(ctx, input) {
+    const creditCollection = input.kind === 'vendor' ? 'vendorCredits' : 'creditNotes';
+    const documentCollection = input.kind === 'vendor' ? 'bills' : 'invoices';
+    const [credit, document] = await Promise.all([
+      ctx.db.collection(creditCollection).doc(input.creditId).get(),
+      ctx.db.collection(documentCollection).doc(input.documentId).get(),
+    ]);
+    const own = (row: Record<string, unknown> | undefined) => row?.workspaceId === ctx.workspaceId ? row : undefined;
+    const creditRow = own(credit.data()), documentRow = own(document.data());
+    const partyField = input.kind === 'vendor' ? 'vendorName' : 'customerName';
+    const named = (row: Record<string, unknown> | undefined, id: string) => {
+      const number = typeof row?.number === 'string' && row.number.trim() ? row.number.trim() : '';
+      const party = typeof row?.[partyField] === 'string' && String(row[partyField]).trim() ? String(row[partyField]).trim() : '';
+      if (!number && !party) return id;
+      return [number, party ? `for ${party}` : ''].filter(Boolean).join(' ');
+    };
+    const kindLabel = input.kind === 'vendor' ? 'vendor credit' : 'credit note';
+    const documentLabel = input.kind === 'vendor' ? 'bill' : 'invoice';
+    const currency = documentCurrency(creditRow, ctx.workspace);
     return {
-      title: `Apply ${formatMoney(input.amountCents, await currencyOf(ctx, input.kind === 'vendor' ? 'vendorCredits' : 'creditNotes', input.creditId))} of a ${input.kind === 'vendor' ? 'vendor credit' : 'credit note'}`,
+      title: `Apply ${formatMoney(input.amountCents, currency)} of ${kindLabel} ${named(creditRow, input.creditId)} to ${documentLabel} ${named(documentRow, input.documentId)}`,
       lines: [
-        `To ${input.documentId} on ${input.date || todayInWorkspace(ctx)}`,
+        `To ${documentLabel} ${named(documentRow, input.documentId)} on ${input.date || todayInWorkspace(ctx)}`,
         'Settles the document without posting cash again',
       ],
     };

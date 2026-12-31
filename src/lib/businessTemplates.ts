@@ -4,6 +4,7 @@ import { EXTENDED_BUSINESS_TEMPLATES } from './businessTemplatesExtended';
 import { GENERAL_BUSINESS_TEMPLATES } from './businessTemplatesGeneral';
 import { ChartAccount, DashboardSchema } from '../types';
 import { isCustomersAccount, isSalesTaxAccount, isSuppliersAccount } from './accountUtils';
+import { hasBankFees, hasOwnerDraws } from '../areas/setup/domain/chartGaps';
 
 export interface BusinessTemplate {
   id: string;
@@ -72,6 +73,22 @@ function ensureTemplateAccounts(accounts: Partial<ChartAccount>[]): Partial<Char
   }
   if (!existingCodes.has('3200')) {
     enriched.push({ code: '3200', name: 'Opening Balance Equity', type: 'equity', category: 'Equity' });
+    existingCodes.add('3200');
+  }
+  // Step 4: common accounts every business needs; added once, under a free number, when the list lacks them
+  if (!enriched.some(hasBankFees)) {
+    const code = ['6800', '6900', '6950', '6700'].find(c => !existingCodes.has(c));
+    if (code) {
+      enriched.push({ code, name: 'Bank Fees', type: 'expense', category: 'Fees' });
+      existingCodes.add(code);
+    }
+  }
+  if (!enriched.some(hasOwnerDraws)) {
+    const code = ['3300', '3400', '3500', '3900'].find(c => !existingCodes.has(c));
+    if (code) {
+      enriched.push({ code, name: 'Owner Contributions/Draws', type: 'equity', category: 'Equity' });
+      existingCodes.add(code);
+    }
   }
   if (!existingCodes.has('8999') && !enriched.some(a => a.role === 'fx_rounding' || a.subtype === 'rounding')) {
     enriched.push(DEFAULT_ROUNDING_ACCOUNT);

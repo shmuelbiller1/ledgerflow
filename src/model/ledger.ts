@@ -487,6 +487,8 @@ export interface BankStatementLine {
   amountCents: number;
   exchangeRate?: number;
   matchedTransactionId?: string;
+  /** entries shown with the matched one (a posting and its reversal) that the same match reconciled */
+  matchedCompanionTransactionIds?: string[];
   /** the payment a line paid an invoice or bill with (server-written when the line made the payment) */
   matchedPaymentId?: string;
   status: 'pending' | 'matched' | 'ignored';

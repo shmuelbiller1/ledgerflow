@@ -556,7 +556,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
             amountCents: isReceipt ? -realizedFxCents : realizedFxCents,
             description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentNumber}`
           }] : [])
-        ], hasLabels(cleared.map(c => c.parts)) ? [...offsetLines, ...advanceLines] : [])
+        ], hasLabels(cleared.map(c => c.parts)) ? [...offsetLines, ...advanceLines] : [], fxAccount?.id)
       });
     };
     const planned = entryNamed('');

@@ -13,6 +13,7 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
+import { companyBalanceGaps, companyBalanceRefusal, companyAxisId, settleCompanyRounding } from '../../areas/accounting/domain/companyBooks';
 
 export interface ValidationAccount {
   workspaceId?: string;
@@ -91,13 +92,15 @@ export interface ValidationOptions {
   exactReversalOf?: Transaction;
   /** Set only by server services that build opening-balance entries; never read from the entry's own metadata. */
   openingBalance?: boolean;
+  /** Only the server-built, consolidation-only elimination command may set this. */
+  consolidationElimination?: boolean;
   /** Server-loaded original of a correction: the replacement is allowed when its cash movements are exactly the original's, in both currencies. */
   sameCashAs?: Transaction;
 }
 
 /** Narrow check for a server-built exact reversal of a pre-strict original (same labels and opposite amounts). */
 function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
-  if (tx.type !== 'reversal' || tx.metadata?.isReversal !== true) return false;
+  if ((tx.type !== 'reversal' && tx.type !== 'actual') || tx.metadata?.isReversal !== true) return false;
   if (String(tx.metadata?.reversesTxId || '') !== String(original.id || '')) return false;
   if (tx.workspaceId !== original.workspaceId) return false;
   const lines = tx.lines || [];
@@ -260,6 +263,27 @@ export class TransactionValidator {
     if (!legacyExactReversal) {
       const strictRefusal = strictPostingRefusal(validatedTx, dimensions);
       if (strictRefusal) throw new PostingInputError(strictRefusal);
+      // TB-7: books per Company must balance per Company; overall balance is not enough.
+      // Consolidation-only eliminations deliberately offset different companies in the group view.
+      // Never trust metadata supplied by a journal caller to grant this exception.
+      const elimination = options?.consolidationElimination === true
+        && validatedTx.metadata?.consolidationOnly === true && validatedTx.metadata?.isPathBElimination === true;
+      if (!elimination) {
+        settleCompanyRounding(validatedTx, dimensions, undefined, homeCurrency);
+        let companyNodes: import('../../types').DimensionNode[] | undefined;
+        let gaps = companyBalanceGaps(validatedTx, dimensions, companyNodes, homeCurrency);
+        if (gaps.length) {
+          const axis = companyAxisId(dimensions);
+          companyNodes = axis ? (await db.collection('dimensionNodes').where('workspaceId', '==', context.workspaceId)
+            .where('dimensionId', '==', axis).get()).docs.map(doc => doc.data() as unknown as import('../../types').DimensionNode) : [];
+          settleCompanyRounding(validatedTx, dimensions, companyNodes, homeCurrency);
+          gaps = companyBalanceGaps(validatedTx, dimensions, companyNodes, homeCurrency);
+        }
+        if (gaps.length) {
+          const companyRefusal = companyBalanceRefusal(validatedTx, dimensions, companyNodes, homeCurrency);
+          if (companyRefusal) throw new PostingInputError(companyRefusal);
+        }
+      }
     }
     // #654: settling can move a rounding cent onto a line; the total follows the settled home amounts
     if (Array.isArray(validatedTx.lines) && validatedTx.lines.length > 0) validatedTx.totalAmountCents = getAbsoluteTotal(validatedTx, homeCurrency);
