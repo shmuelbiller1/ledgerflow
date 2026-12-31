@@ -29,7 +29,7 @@ import { enforceCreditLimit } from './creditLimitGuard';
 import { TimeOnAnotherInvoice, timeFollowsInvoice } from './timeBilling';
 import { refuseSecondLateFee } from '../../areas/sales/server/secondLateFee';
 import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
-import { duplicateMessage, duplicateRefusal, normalizeDocumentNumber } from '../../areas/accounting/server/duplicateDetector';
+import { duplicateMessage, normalizeDocumentNumber } from '../../areas/accounting/server/duplicateDetector';
 import { documentTouchesDuplicateFields, effectiveBillDay, findDocumentDuplicate } from '../../areas/accounting/server/documentDuplicateGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
@@ -370,10 +370,6 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     && (action === 'create' || !existing || documentTouchesDuplicateFields(collection, sanitizedData));
   if (checkDuplicate) {
     const duplicate = await findDocumentDuplicate(db, workspaceId, collection, docId, document, workspace?.currency, currentDay);
-    if (duplicate && collection === 'invoices') {
-      const { code, details } = duplicateRefusal(duplicate);
-      throw new BulkRefusal(409, { error: duplicateMessage(duplicate), ...details }, code);
-    }
     if (duplicate) duplicateWarning = duplicateMessage(duplicate);
   }
   if (collection === 'creditNotes' && action !== 'delete') {
@@ -604,10 +600,6 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     if (action !== 'delete' && (collection === 'invoices' || collection === 'bills')) {
       liveToday = agreedPostingDay(todayIn(typeof state.workspace?.timezone === 'string' ? state.workspace.timezone : undefined), input.postingDay);
       const duplicate = await findDocumentDuplicate(db, workspaceId, collection, docId, liveDocument, state.workspace?.currency, liveToday, t);
-      if (duplicate && collection === 'invoices') {
-        const { code, details } = duplicateRefusal(duplicate);
-        throw new BulkRefusal(409, { error: duplicateMessage(duplicate), ...details }, code);
-      }
       if (duplicate) liveDuplicateWarning = duplicateMessage(duplicate);
     }
     // Indexed duplicate fields are saved only after the claim/body guards have judged the caller's fields.
@@ -683,7 +675,8 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const write = await timeFollowsInvoice(db, t, { workspaceId, invoiceId: docId, before: state.existingEntity, after: action === 'delete' ? undefined : { ...state.existingEntity, ...sanitizedData } })
         .catch(err => { throw err instanceof TimeOnAnotherInvoice ? new BulkRefusal(409, { error: err.message }) : err; });
       const credit = await enforceCreditLimit(db, t, { user, workspaceId, workspace: state.workspace, docId, action, data: sanitizedData, existing: state.existingEntity, override: input.creditLimitOverride });
-      const body = { ...(invoiceWarnings.length > 0 ? { warnings: invoiceWarnings } : {}), ...(credit.body || {}) };
+      const documentWarnings = [...(liveDuplicateWarning ? [liveDuplicateWarning] : []), ...invoiceWarnings];
+      const body = { ...(documentWarnings.length > 0 ? { warnings: documentWarnings } : {}), ...(credit.body || {}) };
       const merged = Object.keys(body).length > 0 ? { ...credit, body } : credit;
       return write ? { ...merged, write } : merged;
     }
