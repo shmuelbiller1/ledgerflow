@@ -14,6 +14,10 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+## 31 Dec — database updates for #2092, #2127, #2128: applied
+
+All are on the live database (the owner applied five of #2127 and #2128; the draft allowance table of #2092 was checked to exist). Do not run them again; the live history records them under newer version numbers. Nothing for you to do.
+
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 
 - [ ] **Choose how often the daily round can run.** Vercel's Hobby plan allows one cron run a day. The current safe default changes `/api/cron/round` to one run a day at 11:00 UTC (6am New York time); a workspace's daily round runs at the next daily check, so a time chosen later in the day waits for the next day's check.
