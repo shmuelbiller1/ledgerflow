@@ -46,7 +46,6 @@ import {
 import { assertClaimDecision } from '../../areas/accounting/server/documentClaimDecision';
 import { isLineTaxMarked, planLineTaxes } from '../../areas/tax/domain/lineTax';
 import { taxCodeFromRate } from '../../areas/tax/domain/taxCodes';
-
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
  * from the document and what the database holds (the chart, the workspace's mappings and closing date, the document's
@@ -60,7 +59,6 @@ import { taxCodeFromRate } from '../../areas/tax/domain/taxCodes';
 export type PostedDocumentType = 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits';
 
 const NAMES: Record<PostedDocumentType, string> = { invoices: 'invoice', bills: 'bill', creditNotes: 'credit note', vendorCredits: 'vendor credit' };
-
 export interface DocumentPostInput {
   collection: PostedDocumentType;
   docId: string;
@@ -783,16 +781,20 @@ function documentRequestFingerprint(input: DocumentPostInput) {
 
 export type PreparedDocumentRequest = { replay: DocumentPostResult } | { plan: PreparedDocumentPost };
 
-/** A legacy retry must be recognized before building, even if the document has since been edited or removed. */
-export async function prepareDocumentRequest(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentRequest> {
+/** A completed legacy request, read before any current-value refusal or document build. */
+export async function replayDocumentRequest(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<DocumentPostResult | null> {
   const { workspaceId, idempotencyKey } = input;
   assertWorkspaceScope(user, workspaceId);
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
   if (!isWorkspaceMemberData(workspace, user, workspaceId)) throw new BulkRefusal(403, { error: 'Not a member' });
-  if (idempotencyKey) {
-    const replay = await readLegacyBulkReplay(db, user, `${workspaceId}_${idempotencyKey}`, requestPayloadHash(documentRequestFingerprint(input)), 0);
-    if (replay) return { replay };
-  }
+  if (!idempotencyKey) return null;
+  return (await readLegacyBulkReplay(db, user, `${workspaceId}_${idempotencyKey}`, requestPayloadHash(documentRequestFingerprint(input)), 0)) ?? null;
+}
+
+/** A legacy retry must be recognized before building, even if the document has since been edited or removed. */
+export async function prepareDocumentRequest(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentRequest> {
+  const replay = await replayDocumentRequest(db, user, input);
+  if (replay) return { replay };
   return { plan: await prepareDocumentPost(db, user, input) };
 }
 

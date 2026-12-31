@@ -250,23 +250,24 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     }
     if (sections.size === 1) {
       const onlySection = [...sections][0] as SectionKey;
-      // F-26 P2: one entry can have counterparts in two financing categories (for example an owner contribution
-      // and a loan received). Split the cash by each counterpart's own amount so neither category absorbs the other.
-      if (onlySection === 'financing') {
+      // F-26 P2: one entry can have counterparts in two categories of the same flow section (an owner
+      // contribution and a loan, or equipment and shares). Split the cash by each counterpart's own amount and
+      // category so neither category absorbs the other.
+      if (onlySection === 'financing' || onlySection === 'investing') {
         const byCategory = new Map<CashFlowLineCategory, { amount: number; accounts: ChartAccount[] }>();
         for (const l of nonCashLines) {
           const a = byId.get(l.accountId);
-          if (!a || cashFlowSection(a) !== 'financing') continue;
+          if (!a || cashFlowSection(a) !== onlySection) continue;
           const flow = -lineAmount(l, tx, homeCurrency);
           if (flow === 0) continue;
-          const category = cashFlowLineCategory('financing', flow, [a]);
+          const category = cashFlowLineCategory(onlySection, flow, [a]);
           const part = byCategory.get(category);
           if (part) { part.amount += flow; part.accounts.push(a); }
           else byCategory.set(category, { amount: flow, accounts: [a] });
         }
         const total = [...byCategory.values()].reduce((sum, part) => sum + part.amount, 0);
         if (byCategory.size > 1 && total === cashDelta) {
-          for (const [category, part] of byCategory) assign('financing', part.amount, part.accounts, undefined, category);
+          for (const [category, part] of byCategory) assign(onlySection, part.amount, part.accounts, undefined, category);
           return;
         }
       }

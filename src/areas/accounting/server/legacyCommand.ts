@@ -98,8 +98,9 @@ export async function executeLegacyCommand<T>(
         }));
       }
       console.error('[CommandExecutor] Operation %s failed:', operationType, error);
+      const code = (error as { code?: unknown }).code;
       return res.status(status).json(withResponseRequestId(res,
-        { status: 'error', message: errorMessage(error), details: (error as { details?: unknown }).details }));
+        { status: 'error', message: errorMessage(error), ...(typeof code === 'string' ? { code } : {}), details: (error as { details?: unknown }).details }));
     }
   }
 
@@ -111,8 +112,9 @@ export async function executeLegacyCommand<T>(
     const result = await executeIdempotent(scopedKey, { ...ctx, payloadHash: requestPayloadHash(req.body), ...(implicit ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}) }, actionInTransaction);
     return res.json({ status: 'success', data: result, ...extra() });
   } catch (error) {
+    const failureCode = (error as { code?: unknown }).code;
     if ((error as { status?: number }).status === 409 || errorMessage(error).includes('already in progress')) {
-      return res.status(409).json(withResponseRequestId(res, { status: 'error', message: errorMessage(error) }));
+      return res.status(409).json(withResponseRequestId(res, { status: 'error', message: errorMessage(error), ...(typeof failureCode === 'string' ? { code: failureCode } : {}) }));
     }
     const quotaBody = quotaFailureBody(error);
     if (quotaBody) {
@@ -130,6 +132,6 @@ export async function executeLegacyCommand<T>(
     }
     console.error('[CommandExecutor] Idempotent operation %s failed:', logSafe(scopedKey), logSafeDetail(error));
     return res.status(status).json(withResponseRequestId(res,
-      { status: 'error', message: errorMessage(error), details: (error as { details?: unknown }).details }));
+      { status: 'error', message: errorMessage(error), ...(typeof failureCode === 'string' ? { code: failureCode } : {}), details: (error as { details?: unknown }).details }));
   }
 }

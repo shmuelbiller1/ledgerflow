@@ -195,6 +195,22 @@ test('F-26 P2: one entry with two financing categories splits its cash by counte
   assert.equal(cf.financing.lines.reduce((sum, line) => sum + line.amount, 0), 8_000);
 });
 
+test('F-26 P2: one entry with an asset purchase and an investment purchase splits its cash by counterpart amount', () => {
+  const mixed = entry([
+    ['equipment', 8_000],
+    ['shares', 3_000],
+    ['bank', -11_000],
+  ], 'equipment and shares');
+  const cf = computeCashFlow(accounts, [mixed], '2026-05-01', '2026-05-31', 'USD');
+  assert.equal(cf.investing.total, -11_000);
+  assert.deepEqual(Object.fromEntries(cf.investing.categories.map(c => [c.key, c.amount])), {
+    'fixed-asset-purchases': -8_000,
+    'other-investing': -3_000,
+  });
+  assert.equal(cf.netChange, -11_000);
+  assert.equal(cf.investing.lines.reduce((sum, line) => sum + line.amount, 0), -11_000);
+});
+
 test('F-26 currency: KWD books keep hand-worked category amounts in fils', () => {
   const kwd = (lines: Array<[string, number, Record<string, string>?]>, description: string) =>
     makeTransaction({

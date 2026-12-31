@@ -17,8 +17,8 @@ import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliatio
 import { stripServerOwnedEntryFields } from '../services/ledgerEditGuards';
 import { refuseEntryFromBilledFile } from '../services/billSourceGuard';
 import { asManualJournal } from '../journalEntryClass';
-import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { ledgerInputRefusal } from '../../areas/accounting/server/inputValueChecks';
+import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
 import { duplicateMessage, findDuplicate, journalDuplicateCandidate } from '../../areas/accounting/server/duplicateDetector';
 
@@ -46,14 +46,10 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   if (!parsed.success) throw Object.assign(new HttpError('Schema validation failed', 400), { details: parsed.error.issues });
   const docKey = documentPostedByServer({ transactions: [parsed.data] });
   if (docKey) throw new HttpError(`${docKey} are saved and posted by the server; use the document command instead of journal.create.`, 400);
-  // TB-14 (#2086): inputs that were saved without a word — no day on the calendar, no currency, an entry of nothing,
-  // and an entry that takes money off what customers owe with nobody named. Asked here, so every route and a preview
-  // get it, and by the same helper the entry's other doors use (journal.bulk, journal.edit).
-  const chart = (await db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
-    .map(doc => ({ id: doc.id, ...doc.data() } as ChartAccount));
-  const roles = new Map(chart.map(account => [account.id, resolveAccountRole(account)]));
-  const problem = entryInputProblem(parsed.data as never, accountId => roles.get(accountId));
-  if (problem) throw new HttpError(problem, 400);
+  // The shared value checks: no day on the calendar, no currency, an entry of nothing, an unnamed receivable, and
+  // references that do not exist in these books. Asked here, so every route and a preview get the same code.
+  const refusal = await ledgerInputRefusal(db, ctx.workspaceId, parsed.data as Record<string, unknown>);
+  if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
   const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection('transactions').doc().id } as Transaction;
   const validated = await TransactionValidator.validateAndPrepare(transactionToSave, {
     db,

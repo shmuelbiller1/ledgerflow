@@ -12,7 +12,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "properties": {
           "id": COMMAND_SCHEMA_PARTS.part27,
           "workspaceId": COMMAND_SCHEMA_PARTS.part27,
-          "date": COMMAND_SCHEMA_PARTS.part133,
+          "date": COMMAND_SCHEMA_PARTS.part27,
           "description": COMMAND_SCHEMA_PARTS.part107,
           "currency": COMMAND_SCHEMA_PARTS.part61,
           "originalCurrency": COMMAND_SCHEMA_PARTS.part27,
