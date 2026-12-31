@@ -346,6 +346,12 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
             </div>
           </div>
 
+          {statementData.currencyNote && (
+            <p data-testid="statement-currency-note" role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)] border border-[var(--line)] rounded-lg p-3">
+              {statementData.currencyNote}
+            </p>
+          )}
+
           {/* Statement Overview Cards */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
             <div className="p-4 rounded-xl bg-[var(--surface)]/50 border border-[var(--line)]">

@@ -7,6 +7,7 @@ import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccoun
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
 import { storedCustomFields } from "../../lib/customFields";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
+import { dayNumber } from "../../lib/calendarDate";
 import { isUnexplainedCashLine, markUnexplainedCashLine, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
 
 export { INVOICE_IS_ISSUED, BILL_IS_ISSUED };
@@ -559,26 +560,48 @@ export function computeStatement(
   homeCurrency: string | undefined,
 ) {
   const start = startDate || "1970-01-01";
+  const end = endDate || "2099-12-31";
   const home = homeCurrency ? homeCurrency.toUpperCase() : undefined;
   // TB-3: a statement is in the customer's (vendor's) own currency when one is set, else the books' currency
   const contactCurrency = typeof (contact as { currency?: unknown } | undefined)?.currency === 'string'
     ? String((contact as { currency?: string }).currency).trim().toUpperCase() : '';
-  const statementCurrency = contactCurrency || home;
+  let statementCurrency = contactCurrency || home;
   // a document in another currency counts at its own rate, by each currency's minor units (¥ has none, KWD three)
-  const positive = (value: unknown) => (typeof value === 'number' && value > 0 ? value : undefined);
-  // the rate between the statement currency and the books' currency, read from the documents themselves
-  const statementToBookRate = (() => {
-    if (!bookNeedsConversion()) return 1;
-    const sources = [...invoices, ...bills, ...payments, ...credits] as Array<{ currency?: string; exchangeRate?: number; paymentExchangeRate?: number }>;
-    for (const doc of sources) {
-      if (String(doc.currency || '').toUpperCase() !== statementCurrency) continue;
+  const positive = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined);
+  const dayOf = (ymd: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}/.test(ymd)) return undefined;
+    const day = dayNumber(ymd);
+    return Number.isFinite(day) ? day : undefined;
+  };
+  const docDate = (doc: { date?: string; issueDate?: string; paymentDate?: string }) => String(doc.date || doc.issueDate || doc.paymentDate || '').slice(0, 10);
+  const sources = [...invoices, ...bills, ...payments, ...credits] as Array<{ id?: string; date?: string; issueDate?: string; paymentDate?: string; currency?: string; exchangeRate?: number; paymentExchangeRate?: number }>;
+  // the rate of a currency from the account's documents, taken by date (closest to the statement date, never load order)
+  const statementDay = dayOf(end);
+  const rateFor = (currency: string) => {
+    const rated = sources.flatMap(doc => {
+      if (String(doc.currency || '').toUpperCase() !== currency) return [];
       const rate = positive(doc.paymentExchangeRate) ?? positive(doc.exchangeRate);
-      if (rate) return rate;
+      return rate ? [{ doc, rate }] : [];
+    });
+    if (rated.length === 0) return undefined;
+    const distance = (doc: { date?: string; issueDate?: string; paymentDate?: string }) => {
+      const day = dayOf(docDate(doc));
+      return statementDay !== undefined && day !== undefined ? Math.abs(statementDay - day) : Infinity;
+    };
+    rated.sort((a, b) => distance(a.doc) - distance(b.doc) || docDate(b.doc).localeCompare(docDate(a.doc)) || String(a.doc.id || '').localeCompare(String(b.doc.id || '')));
+    return rated[0].rate;
+  };
+  let currencyNote: string | undefined;
+  let statementToBookRate = 1;
+  if (home && statementCurrency && statementCurrency !== home) {
+    const rate = rateFor(statementCurrency);
+    if (rate) {
+      statementToBookRate = rate;
+    } else {
+      // Never assume a rate of 1: with no known rate keep the whole statement in the books' currency and say why.
+      currencyNote = `No exchange rate for ${statementCurrency} is known for this account, so the whole statement stays in ${home}, the books' currency.`;
+      statementCurrency = home;
     }
-    return 1;
-  })();
-  function bookNeedsConversion(): boolean {
-    return Boolean(home && statementCurrency && statementCurrency !== home);
   }
   const inHome = (doc: { currency?: string; exchangeRate?: number }, cents: number | undefined) => {
     const amount = cents || 0;
@@ -618,7 +641,6 @@ export function computeStatement(
     const inBook = !from || from === home ? amount : split(from);
     return convertMinorUnits(inBook, 1 / statementToBookRate, home, statementCurrency);
   };
-  const end = endDate || "2099-12-31";
 
   const contactId = contact?.id || '';
   const isCustomer = type === 'customer';
@@ -732,6 +754,7 @@ export function computeStatement(
     contactName: contact?.name || 'Contact',
     type,
     ...(statementCurrency ? { currency: statementCurrency } : {}),
+    ...(currencyNote ? { currencyNote } : {}),
     startDate: start,
     endDate: end,
     openingBalanceCents,

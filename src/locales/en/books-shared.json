@@ -264,6 +264,7 @@
   "closeChecklist.receivablesAgree": "What customers owe agrees with the books",
   "closeChecklist.healthCheck": "Books health check",
   "closeChecklist.healthCheckProblems": "The books health check found {count} problem(s). Clear them before closing.",
+  "closeChecklist.healthCheckNeedsSignOff": "The books health check found {count} problem(s). Review them and sign this step off with a note.",
   "closeChecklist.payablesAgree": "What you owe suppliers agrees with the books",
   "closeChecklist.stockAgrees": "The value of the stock agrees with the books",
   "closeChecklist.bothSay": "Both say {amount} on {end}.",

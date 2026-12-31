@@ -264,6 +264,7 @@
   "closeChecklist.receivablesAgree": "מה שהלקוחות חייבים תואם לספרים",
   "closeChecklist.healthCheck": "בדיקת בריאות הספרים",
   "closeChecklist.healthCheckProblems": "בדיקת בריאות הספרים מצאה {count} בעיות. יש לטפל בהן לפני הסגירה.",
+  "closeChecklist.healthCheckNeedsSignOff": "בדיקת בריאות הספרים מצאה {count} בעיות. יש לבדוק אותן ולאשר את השלב עם הערה.",
   "closeChecklist.payablesAgree": "מה שחייבים לספקים תואם לספרים",
   "closeChecklist.stockAgrees": "שווי המלאי תואם לספרים",
   "closeChecklist.bothSay": "בשניהם {amount} ב־{end}.",

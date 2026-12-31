@@ -12,6 +12,7 @@ import { monthCloseState, monthEnd, type MonthCloseState, type PeriodLockSetting
 import type { Firestore } from '../db/firestore';
 import { monthEndAgreements } from './monthEndAgreements';
 import { runWorkspaceDataChecks } from '../../areas/accounting/server/workspaceDataChecks';
+import { blocksMonthEndClose } from '../../lib/dataChecks';
 import { loadWorkspaceCollection } from './registeredReportCore';
 
 export interface MonthEndItem { id: string; title: string; status: CloseItemStatus; signedOff: boolean; count: number; detail: string; records: CloseRecord[] }
@@ -70,11 +71,12 @@ export async function monthEndChecklist(db: Firestore, workspaceId: string, work
   // books without a currency hold no amounts that can be compared
   const agreements = baseCurrency ? await monthEndAgreements({ db, workspaceId, workspace, baseCurrency, transactions, asOf: monthEnd(month) }) : [];
   const foreign = baseCurrency ? await monthEndRates({ db, workspaceId, workspace, baseCurrency, transactions, invoices, bills, asOf: monthEnd(month) }) : undefined;
-  // TB-3: the same health result check_the_books and the health screen read; any finding blocks the close.
+  // TB-3: the same health result check_the_books and the health screen read. Only findings that prove the books
+  // are wrong block the close; every other finding needs a person's review and sign-off.
   // The checks run over the books as of the month's last day, so entries dated after it are left out consistently.
   const end = monthEnd(month);
   const findings = baseCurrency ? await runWorkspaceDataChecks(db, workspaceId, workspace, end, baseCurrency, end) : [];
-  const input: CloseChecklistInput = { month, baseCurrency, agreements, rates: foreign?.rates, health: { findings: findings.length }, dimensionNodes, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, payments, journalEntries, assets, dimensions: Array.isArray(books.dimensions) ? books.dimensions : undefined, waitingDrafts };
+  const input: CloseChecklistInput = { month, baseCurrency, agreements, rates: foreign?.rates, health: { findings: findings.length, blocking: findings.filter(blocksMonthEndClose).length }, dimensionNodes, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, payments, journalEntries, assets, dimensions: Array.isArray(books.dimensions) ? books.dimensions : undefined, waitingDrafts };
   const own = closeChecklistRecords(input);
   const records: Partial<Record<string, CloseRecord[]>> = { ...own, rates: foreign?.documents };
   const signOffs = ((period.exists ? period.data() : undefined) as { signOffs?: Record<string, SignOff> } | undefined)?.signOffs || {};

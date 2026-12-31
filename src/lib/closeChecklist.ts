@@ -78,8 +78,8 @@ export interface CloseChecklistInput {
   agreements?: readonly CloseAgreement[];
   /** worked out by the server, as the agreements are; left out when nothing in another currency was open */
   rates?: CloseRates;
-  /** TB-3: findings of the same books health check the health screen and check_the_books run; blocks the close while any remain */
-  health?: { findings: number };
+  /** TB-3: findings of the same books health check the health screen and check_the_books run; only findings that prove the books are wrong block, the rest need sign-off */
+  health?: { findings: number; blocking?: number };
   /** the workspace's Company axis and other labels; without it the checklist cannot judge each Company */
   dimensions?: DimensionDefinition[];
   dimensionNodes?: DimensionNode[];
@@ -134,6 +134,8 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
   const drafts = records.drafts.length, uncategorized = records.categorize.length, unmatched = records.reconcile.length;
   const flagged = records.anomalies.length, old = records.aging.length, undepreciated = records.depreciation.length, mismatches = records.postings;
   const countedBankLines = closeBankLines(input.bankLines, month).length;
+  const healthFindings = input.health?.findings || 0;
+  const healthBlocking = Math.min(healthFindings, Math.max(0, input.health?.blocking || 0));
 
   let balance = 0;
   let companyGap: ReturnType<typeof companyBalanceGaps>[number] | undefined;
@@ -180,8 +182,8 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     { id: 'postings', title: title('postings'), count: mismatches.length,
       status: mismatches.length ? 'attention' : 'done',
       detail: mismatches.length ? (mismatches.length === 1 ? booksShared.t('closeChecklist.1DocumentWhoseLedgerEntry') : booksShared.t('closeChecklist.documentsWhoseLedgerEntryMissing', { count: mismatches.length })) : booksShared.t('closeChecklist.everyInvoiceBillCreditNote') },
-    ...(input.health && input.health.findings > 0 ? [{ id: 'health' as const, title: title('health'), count: input.health.findings, status: 'blocker' as const,
-      detail: booksShared.t('closeChecklist.healthCheckProblems', { count: input.health.findings }) }] : []),
+    ...(healthFindings > 0 ? [{ id: 'health' as const, title: title('health'), count: healthFindings, status: healthBlocking > 0 ? 'blocker' as const : 'attention' as const,
+      detail: healthBlocking > 0 ? booksShared.t('closeChecklist.healthCheckProblems', { count: healthFindings }) : booksShared.t('closeChecklist.healthCheckNeedsSignOff', { count: healthFindings }) }] : []),
     ...(input.agreements ?? []).map(({ id, recordsCents, booksCents }): CloseItem => {
       const agrees = recordsCents === booksCents, money = (cents: number) => formatMoney(cents, input.baseCurrency);
       return {

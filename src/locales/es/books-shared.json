@@ -264,6 +264,7 @@
   "closeChecklist.receivablesAgree": "Lo que deben los clientes coincide con los libros",
   "closeChecklist.healthCheck": "Comprobación de salud de los libros",
   "closeChecklist.healthCheckProblems": "La comprobación de salud de los libros encontró {count} problema(s). Resuélvelos antes de cerrar.",
+  "closeChecklist.healthCheckNeedsSignOff": "La comprobación de salud de los libros encontró {count} problema(s). Revísalos y firma este paso con una nota.",
   "closeChecklist.payablesAgree": "Lo que se debe a proveedores coincide con los libros",
   "closeChecklist.stockAgrees": "El valor de las existencias coincide con los libros",
   "closeChecklist.bothSay": "Ambos dicen {amount} el {end}.",

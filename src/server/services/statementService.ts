@@ -164,6 +164,7 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
       period: { startDate: scope.startDate, endDate: scope.endDate },
       customerName: stmt.contactName,
       ...(stmt.currency ? { currency: stmt.currency } : {}),
+      ...(stmt.currencyNote ? { currencyNote: stmt.currencyNote } : {}),
       amountCents: stmt.endingBalanceCents,
       // J-16: the row's date, kind and reference travel apart too, so a Hebrew statement prints the kind in Hebrew
       transactions: statementRows(stmt).map(row => ({

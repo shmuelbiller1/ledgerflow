@@ -41,6 +41,11 @@ export interface CheckFinding {
   record?: { type: RecordType; id: string };
 }
 
+/** Health findings that prove the books themselves are wrong: they block month-end close. Every other finding needs a person's review and sign-off. */
+export const CLOSE_BLOCKING_CHECKS: ReadonlySet<string> = new Set(['unbalanced', 'control-balance']);
+export const blocksMonthEndClose = (finding: Pick<CheckFinding, 'id' | 'checkId'>): boolean =>
+  CLOSE_BLOCKING_CHECKS.has(finding.checkId) && !finding.id.endsWith('-incomplete') && !finding.id.startsWith('check-error-');
+
 export interface CheckContext {
   transactions: Transaction[];
   accounts: ChartAccount[];
