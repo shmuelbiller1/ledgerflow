@@ -21,7 +21,7 @@ import InvoiceApprovalFlag from './InvoiceApprovalFlag';
 import { StageChip } from '../collaboration/StageChip';
 import { PartyDetailButton } from '../common/PartyDetailButton';
 import PartyRowActions, { ArchivedBadge } from '../common/PartyRowActions';
-import { InvoiceRowActions, type InvoiceMenuAction } from '../../areas/sales/ui/InvoiceRowActions';
+import { InvoiceRowActions, type InvoiceMenuAction, type InvoiceRowActionVariants } from '../../areas/sales/ui/InvoiceRowActions';
 import { salesWords } from '../../locales/areas/sales';
 import type { Language } from '../../locales/config';
 import { freshCopy } from '../../lib/freshCopy';
@@ -50,6 +50,14 @@ export interface InvoiceColumnDeps {
   onDecideApproval: (inv: Invoice, decision: 'approved' | 'rejected') => void;
   onVoidInvoice: (inv: Invoice) => Promise<void>;
 }
+
+const invoiceRowActionVariants: InvoiceRowActionVariants = {
+  icon: 'btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]',
+  primary: 'btn-primary btn-icon min-h-0 min-w-0 inline-block border-0 p-2.5 rounded-lg text-base font-normal shadow-sm',
+  danger: 'btn-danger btn-icon min-h-0 min-w-0 inline-block bg-[var(--neg)]/10 border-[var(--neg)]/30 p-2.5 rounded-lg text-base font-normal',
+  menuDanger: 'btn-danger border-0 bg-transparent text-[var(--neg)]',
+  menuTonal: 'btn-tonal border-0 bg-transparent font-normal text-[var(--text)] shadow-none',
+};
 
 function getStatusColor(status: Invoice['status']) {
   switch (status) {
@@ -327,7 +335,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             },
           });
         }
-        return <InvoiceRowActions moreLabel={salesWords.t('salesColumns.moreActionsInvoice', { number })} edit={edit} pay={pay} writeOff={writeOff} actions={actions} />;
+        return <InvoiceRowActions moreLabel={salesWords.t('salesColumns.moreActionsInvoice', { number })} edit={edit} pay={pay} writeOff={writeOff} actions={actions} variants={invoiceRowActionVariants} />;
       },
     },
   ];

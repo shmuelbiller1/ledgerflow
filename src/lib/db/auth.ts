@@ -397,13 +397,20 @@ export class GoogleAuthProvider {
  */
 export async function signInWithPopup(_auth: Auth, provider: GoogleAuthProvider): Promise<UserCredential> {
   markFreshSignIn();
-  const { error } = await getSupabase().auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
-      scopes: provider.scopeString || undefined,
-    },
-  }).catch(err => { clearFreshSignIn(); throw err; });
+  let result: Awaited<ReturnType<ReturnType<typeof getSupabase>['auth']['signInWithOAuth']>>;
+  try {
+    result = await getSupabase().auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined,
+        scopes: provider.scopeString || undefined,
+      },
+    });
+  } catch (err) {
+    clearFreshSignIn();
+    throw err;
+  }
+  const { error } = result;
   if (error) {
     clearFreshSignIn();
     fail(error, 'popup-closed-by-user');
@@ -432,10 +439,17 @@ export function microsoftSignInEnabled(): boolean {
  */
 export async function signInWithMicrosoft(): Promise<void> {
   markFreshSignIn();
-  const { error } = await getSupabase().auth.signInWithOAuth({
-    provider: 'azure',
-    options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: 'email' },
-  }).catch(err => { clearFreshSignIn(); throw err; });
+  let result: Awaited<ReturnType<ReturnType<typeof getSupabase>['auth']['signInWithOAuth']>>;
+  try {
+    result = await getSupabase().auth.signInWithOAuth({
+      provider: 'azure',
+      options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: 'email' },
+    });
+  } catch (err) {
+    clearFreshSignIn();
+    throw err;
+  }
+  const { error } = result;
   if (error) {
     clearFreshSignIn();
     fail(error, 'popup-closed-by-user');

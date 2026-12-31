@@ -117,6 +117,7 @@
     --pos: #A5F5D5; --neg: #E37C60;
     --on-pos: #0A1920; --on-neg: #0A1920; --on-warn: #0A1920;
     --warn: #FBBF24; --warn-soft: rgba(251, 191, 36, 0.14); --warn-line: rgba(251, 191, 36, 0.4);
+    --warn-plain: #FBBF24; --warn-plain-line: rgba(251, 191, 36, 0.4);
     --contrast-bg: #0E2229; --contrast-fg: #FFFFFF;
     --code-bg: #24283B; --code-bg-hover: #2F3549; --code-fg: #7AA2F7; --code-string: #9ECE6A;
     --tech-python: #3776AB; --tech-node: #339933; --tech-blue: #003380; --tech-teal: #018669;
@@ -140,6 +141,8 @@
     --pos: #146A42; --neg: #A9412C; /* ≥ 4.5:1 on surface and ink (were 4.06 / 4.41) */
     --on-pos: #FFFFFF; --on-neg: #FFFFFF; --on-warn: #FFFFFF;
     --warn: #5F2505; --warn-soft: rgba(95, 37, 5, 0.10); --warn-line: rgba(95, 37, 5, 0.35);
+    /* Warning text on a plain surface keeps the original warm brown; `--warn` is darker so it also stays ≥ 4.5:1 on its own 10% tint. */
+    --warn-plain: #92400E; --warn-plain-line: rgba(146, 64, 14, 0.35);
     --contrast-bg: #0E2229; --contrast-fg: #FFFFFF;
     --w-personal: #4E6E92; --w-charity: #3F7C5E; --w-book: #7E5DA0; --w-estate: #A5537A;
     --chart-1: #2F6DB3; --chart-2: #A86500; --chart-3: #1F7F52; --chart-4: #B8432B;

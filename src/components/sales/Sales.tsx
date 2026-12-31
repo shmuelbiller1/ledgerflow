@@ -518,10 +518,10 @@ export default function Sales() {
           transition={{ delay: 0.1 }}
           className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] shadow-sm relative overflow-hidden"
         >
-          <p className={cn('text-xs font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.dueSoon > 0 ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]')}>
+          <p className={cn('text-xs font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.dueSoon > 0 ? 'text-[var(--warn-plain)] dark:text-[var(--warn-plain)]' : 'text-[var(--muted)]')}>
             {salesText('summary.dueSoon', 'Due in the next 30 days')}
           </p>
-          <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.dueSoon > 0 ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]')}>
+          <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.dueSoon > 0 ? 'text-[var(--warn-plain)] dark:text-[var(--warn-plain)]' : 'text-[var(--muted)]')}>
             {formatCurrency(agingBuckets.dueSoon, homeCurrency)}
           </p>
           <div className="mt-3 flex items-center gap-2 text-xs font-mono text-[var(--muted)]">

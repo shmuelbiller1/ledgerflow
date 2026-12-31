@@ -9,5 +9,6 @@ export async function recordAuthSessionStart(uid: string): Promise<void> {
     await runCommand({ path: '/api/v1/auth/audit', method: 'POST', body: { event } });
   } catch (err) {
     console.error('Failed to write session audit:', err);
+    throw err;
   }
 }

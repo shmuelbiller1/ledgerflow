@@ -12,13 +12,30 @@ export interface InvoiceMenuAction {
   ariaLabel?: string;
 }
 
+export interface InvoiceRowActionVariants {
+  icon: string;
+  primary: string;
+  danger: string;
+  menuDanger: string;
+  menuTonal: string;
+}
+
+const defaultVariants: InvoiceRowActionVariants = {
+  icon: 'btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]',
+  primary: 'btn-primary btn-icon min-h-0 min-w-0 inline-block border-0 p-2.5 rounded-lg text-base font-normal shadow-sm',
+  danger: 'btn-danger btn-icon min-h-0 min-w-0 inline-block bg-[var(--neg)]/10 border-[var(--neg)]/30 p-2.5 rounded-lg text-base font-normal',
+  menuDanger: 'btn-danger border-0 bg-transparent text-[var(--neg)]',
+  menuTonal: 'btn-tonal border-0 bg-transparent font-normal text-[var(--text)] shadow-none',
+};
+
 /** Primary row buttons stay in the row; the rest live in a fixed menu so a long status never cuts them off. */
-export function InvoiceRowActions({ moreLabel, edit, pay, writeOff, actions }: {
+export function InvoiceRowActions({ moreLabel, edit, pay, writeOff, actions, variants = defaultVariants }: {
   moreLabel: string;
   edit?: { label: string; title: string; onSelect: () => void };
   pay?: { label: string; title: string; onSelect: () => void };
   writeOff?: { label: string; onSelect: () => void };
   actions: InvoiceMenuAction[];
+  variants?: InvoiceRowActionVariants;
 }) {
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState<{ left: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
@@ -90,25 +107,24 @@ export function InvoiceRowActions({ moreLabel, edit, pay, writeOff, actions }: {
     items[next].focus();
   };
   const run = (action: () => void) => { setOpen(false); triggerRef.current?.focus(); action(); };
-  const iconButton = 'btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]';
   return (
-    <div className="flex items-center justify-end gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
+    <div className="flex items-center justify-end gap-1.5 lg:min-h-12 lg:min-w-[351px] opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
       {edit && (
-        <button type="button" onClick={edit.onSelect} className={iconButton} title={edit.title} aria-label={edit.label}>
+        <button type="button" onClick={edit.onSelect} className={variants.icon} title={edit.title} aria-label={edit.label}>
           <Pencil aria-hidden="true" size={15} />
         </button>
       )}
       {pay && (
-        <button type="button" onClick={pay.onSelect} className="btn-primary btn-icon min-h-0 min-w-0 inline-block border-0 p-2.5 rounded-lg text-base font-normal shadow-sm" title={pay.title} aria-label={pay.label}>
+        <button type="button" onClick={pay.onSelect} className={variants.primary} title={pay.title} aria-label={pay.label}>
           <DollarSign aria-hidden="true" size={15} />
         </button>
       )}
       {writeOff && (
-        <button type="button" onClick={writeOff.onSelect} className="btn-danger btn-icon min-h-0 min-w-0 inline-block bg-[var(--neg)]/10 border-[var(--neg)]/30 p-2.5 rounded-lg text-base font-normal" title={writeOff.label} aria-label={writeOff.label}>
+        <button type="button" onClick={writeOff.onSelect} className={variants.danger} title={writeOff.label} aria-label={writeOff.label}>
           <Ban aria-hidden="true" size={15} />
         </button>
       )}
-      <button ref={triggerRef} type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} aria-label={moreLabel} title={moreLabel} className={iconButton}>
+      <button ref={triggerRef} type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} aria-label={moreLabel} title={moreLabel} className={variants.icon}>
         <MoreHorizontal aria-hidden="true" size={15} />
       </button>
       {open && place && createPortal(
@@ -117,7 +133,7 @@ export function InvoiceRowActions({ moreLabel, edit, pay, writeOff, actions }: {
           className="z-[150] overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1.5 shadow-xl">
           {actions.map(action => (
             <button key={action.key} type="button" role="menuitem" aria-label={action.ariaLabel} onClick={() => run(action.onSelect)}
-              className={cn('flex min-h-11 w-full items-center justify-start gap-2 rounded-lg px-3 py-2 text-start text-sm hover:bg-[var(--ink)]', action.danger ? 'btn-danger border-0 bg-transparent text-[var(--neg)]' : 'btn-tonal border-0 bg-transparent font-normal text-[var(--text)] shadow-none')}>
+              className={cn('flex min-h-11 w-full items-center justify-start gap-2 rounded-lg px-3 py-2 text-start text-sm hover:bg-[var(--ink)]', action.danger ? variants.menuDanger : variants.menuTonal)}>
               {action.icon}{action.label}
             </button>
           ))}

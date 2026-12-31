@@ -178,7 +178,7 @@ describe('F-29: layout reservations and responsive amount column', () => {
     const rootLayout = fs.readFileSync('src/core/layout/RootLayout.tsx', 'utf8');
     const flo = fs.readFileSync('src/components/intelligence/FloatingAssistant.tsx', 'utf8');
     assert.match(bottomNav, /bottom-0 md:bottom-8/, 'bottom nav sits above the 32px status bar at tablet size');
-    assert.match(rootLayout, /pb-\[calc\(128px\+env\(safe-area-inset-bottom\)\)\]/, 'main reserves the Flo launcher strip on phone');
+    assert.match(rootLayout, /pb-\[calc\(64px\+env\(safe-area-inset-bottom\)\)\] lg:pb-0/, 'main reserves the phone navigation bar and safe area without extra page height');
     assert.match(flo, /bottom-20 md:bottom-28 lg:bottom-20/, 'Flo moves up with the reservation at each breakpoint');
   });
 

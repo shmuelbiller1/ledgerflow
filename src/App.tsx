@@ -332,7 +332,7 @@ export default function App() {
     return onAuthStateChanged(auth, (authUser) => {
       setUser(authUser);
       setIsInitializing(false);
-      if (authUser) void recordAuthSessionStart(authUser.uid);
+      if (authUser) void recordAuthSessionStart(authUser.uid).catch((error: unknown) => console.warn('Session audit failed:', error));
     });
   }, [setUser]);
 
