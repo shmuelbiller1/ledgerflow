@@ -164,8 +164,8 @@ export function InvoiceRowActions({ inv, deps }: { inv: Invoice; deps: InvoiceCo
 
   return (
     <RowActionsMenu
-      triggerLabel={salesWords.t('salesColumns.actionsForInvoice', { number })}
-      menuLabel={salesWords.t('salesColumns.actionsForInvoice', { number })}
+      triggerLabel={salesWords.t('salesColumns.moreActionsInvoice', { number })}
+      menuLabel={salesWords.t('salesColumns.moreActionsInvoice', { number })}
       actions={actions}
     />
   );

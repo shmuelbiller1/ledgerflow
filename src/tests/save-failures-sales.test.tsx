@@ -76,7 +76,7 @@ describeSaveFailures({
   async open() {
     seedA();
     render(<Sales />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Actions for invoice INV-7' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for invoice INV-7' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit invoice INV-7' }));
     type('Item / Description', DRAFT_TEXT);
     type(/^Rate/, '75');

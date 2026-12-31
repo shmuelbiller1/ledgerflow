@@ -6,7 +6,9 @@ export function assertSpreadRowActions(
   kind: 'invoice' | 'bill',
   numbers: { spread: string; undo: string; draft: string },
 ): void {
-  const trigger = (number: string) => screen.getByRole('button', { name: `Actions for ${kind} ${number}` });
+  const trigger = (number: string) => screen.getByRole('button', {
+    name: kind === 'invoice' ? `More actions for invoice ${number}` : `Actions for bill ${number}`,
+  });
   const toggle = (number: string) => fireEvent.click(trigger(number));
   const item = (name: string) => screen.getByRole('menuitem', { name });
   const spreadLabel = (number: string) => `Spread ${kind} ${number} over months`;

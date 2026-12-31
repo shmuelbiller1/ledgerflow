@@ -86,7 +86,7 @@ describe('The invoice list', () => {
     stubFetchWithBodies(200, []);
     useLedgerStore.setState({ accounts, customers: [] as never, invoices: [invoice] });
     render(<Sales />);
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for invoice INV-9' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for invoice INV-9' }));
     assert.equal(screen.queryByRole('menuitem', { name: /Spread invoice/ }), null);
   });
 });

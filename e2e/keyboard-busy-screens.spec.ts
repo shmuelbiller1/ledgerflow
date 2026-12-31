@@ -46,7 +46,7 @@ test('A-259 Sales: invoice row → Edit invoice dialog → Escape → focus back
     mounts: [{ module: '/src/components/sales/Sales.tsx' }],
   });
   await expect(page.getByText('Acme Corp', { exact: true }).first()).toBeVisible();
-  await keyboardRoundTrip(page, page.getByRole('button', { name: 'Actions for invoice 1001', exact: true }), 'Edit invoice 1001', { menuAction: 'Edit invoice 1001' });
+  await keyboardRoundTrip(page, page.getByRole('button', { name: 'More actions for invoice 1001', exact: true }), 'Edit invoice 1001', { menuAction: 'Edit invoice 1001' });
   expect(errors).toEqual([]);
 });
 

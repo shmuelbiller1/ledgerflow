@@ -86,10 +86,10 @@ test('A-279 invoice list: Tab through two rows/actions, Enter opens, Escape rest
   await page.getByPlaceholder('Search invoices by customer or number...').focus();
   await visitTwoRows(page, [
     { opener: page.getByRole('button', { name: '1001', exact: true }), heading: 'Invoice 1001', back: 'Back to invoices',
-      trigger: page.getByRole('button', { name: 'Actions for invoice 1001', exact: true }),
+      trigger: page.getByRole('button', { name: 'More actions for invoice 1001', exact: true }),
       actionName: 'Edit invoice 1001', label: 'invoice 1001' },
     { opener: page.getByRole('button', { name: '1002', exact: true }), heading: 'Invoice 1002', back: 'Back to invoices',
-      trigger: page.getByRole('button', { name: 'Actions for invoice 1002', exact: true }),
+      trigger: page.getByRole('button', { name: 'More actions for invoice 1002', exact: true }),
       actionName: 'Edit invoice 1002', label: 'invoice 1002' },
   ]);
   expect(errors).toEqual([]);

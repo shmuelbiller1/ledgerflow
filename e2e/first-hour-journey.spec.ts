@@ -54,7 +54,7 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
       return reply;
     };
     const rowMenuAction = async (row: Locator, name: string) => {
-      const trigger = row.getByRole('button', { name: /^Actions for invoice / }).first();
+      const trigger = row.getByRole('button', { name: /^More actions for invoice / }).first();
       await press(trigger);
       const menu = page.getByRole('menu', { name: (await trigger.getAttribute('aria-label')) || '' });
       await expect(menu).toBeVisible();

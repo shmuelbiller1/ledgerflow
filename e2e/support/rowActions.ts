@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 /** Open one row's actions menu and return the open menu. */
 export async function openRowActions(page: Page, row: Locator): Promise<Locator> {
-  const trigger = row.getByRole('button', { name: /^Actions for (?:bill|invoice) / }).first();
+  const trigger = row.getByRole('button', { name: /^(?:Actions for bill|More actions for invoice) / }).first();
   await expect(trigger).toBeVisible();
   const label = await trigger.getAttribute('aria-label');
   expect(label, 'the row actions trigger has an aria-label').toBeTruthy();

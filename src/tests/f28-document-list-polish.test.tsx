@@ -57,11 +57,11 @@ test('F28: the invoice list shows a real status word and one responsive actions 
   render(<Sales />);
   assert.ok(screen.getByText('partially paid'));
   assert.doesNotMatch(document.body.textContent || '', /PARTIALLY_PAID|partially_paid/i);
-  const trigger = screen.getByRole('button', { name: 'Actions for invoice 1001' });
+  const trigger = screen.getByRole('button', { name: 'More actions for invoice 1001' });
   assert.equal(trigger.getAttribute('aria-haspopup'), 'menu');
   assert.equal(screen.queryByRole('menuitem'), null, 'the menu is closed until asked for');
   fireEvent.click(trigger);
-  assert.ok(screen.getByRole('menu', { name: 'Actions for invoice 1001' }));
+  assert.ok(screen.getByRole('menu', { name: 'More actions for invoice 1001' }));
   for (const name of [
     'Edit invoice 1001',
     'Receive payment for invoice 1001',

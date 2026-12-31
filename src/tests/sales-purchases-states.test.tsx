@@ -244,7 +244,7 @@ test('A-259 Sales: Escape returns focus to the invoice row button', async () => 
       number: '1001', amountCents: 118000, date: '2026-09-05', dueDate: '2026-10-05', status: 'sent',
     }],
   });
-  await escapeReturnsFocusToRow(() => render(<Sales />), 'Actions for invoice 1001', 'Edit invoice 1001');
+  await escapeReturnsFocusToRow(() => render(<Sales />), 'More actions for invoice 1001', 'Edit invoice 1001');
 });
 
 test('A-259 Purchases: Escape returns focus to the bill row button', async () => {

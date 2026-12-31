@@ -517,7 +517,7 @@ test.describe('Keyboard', () => {
     await expect(page.locator('#main-content')).toContainText('$250.00');
 
     // 3. Record payment on the invoice via keyboard and verify the payment write boundary
-    await runInvoiceRowActionWithKeyboard(page, /^Actions for invoice /, /^Receive payment for invoice /);
+    await runInvoiceRowActionWithKeyboard(page, /^More actions for invoice /, /^Receive payment for invoice /);
     await expect(page.getByRole('heading', { name: 'Record a payment' })).toBeVisible();
     const recordBtn = page.getByRole('button', { name: 'Record & Post Payment' });
     await recordBtn.focus();
