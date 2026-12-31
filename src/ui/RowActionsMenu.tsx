@@ -137,28 +137,6 @@ export function RowActionsMenu({ triggerLabel, menuLabel, actions }: RowActionsM
   return (
     <>
       {trigger}
-      {!open && (
-        <span data-row-actions-inline="" className="inline-flex flex-wrap items-center gap-1">
-          {actions.map(action => (
-            <button
-              key={action.key}
-              type="button"
-              aria-label={action.label}
-              title={action.label}
-              data-row-action={action.key}
-              onClick={event => {
-                event.stopPropagation();
-                action.onSelect();
-              }}
-              onMouseDown={event => event.stopPropagation()}
-              className={`min-h-11 whitespace-normal text-start px-2 py-1.5 text-sm rounded-lg ${TONE[action.tone || 'quiet']}`}
-            >
-              {action.icon && <span aria-hidden="true" className="shrink-0">{action.icon}</span>}
-              <span className="min-w-0">{action.text || action.label}</span>
-            </button>
-          ))}
-        </span>
-      )}
       {open && typeof document !== 'undefined' && createPortal(
         <>
           <div

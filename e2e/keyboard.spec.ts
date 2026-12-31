@@ -4,6 +4,34 @@ import { computeProfitAndLoss } from '../src/server/reports/computeReports';
 import { makeChartAccount, makeTransaction } from '../src/tests/fixtures';
 import type { ChartAccount, Customer, Invoice, Payment, Transaction } from '../src/types';
 
+async function runInvoiceRowActionWithKeyboard(page: Page, triggerLabel: string | RegExp, actionLabel: string | RegExp) {
+  const trigger = page.getByRole('button', { name: triggerLabel }).first();
+  await expect(trigger).toBeVisible();
+  await page.getByPlaceholder('Search invoices by customer or number...').focus();
+  for (let step = 0; step < 100 && !(await trigger.evaluate(el => el === document.activeElement)); step++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('Enter');
+  const menuName = (await trigger.getAttribute('aria-label')) || '';
+  const menu = page.getByRole('menu', { name: menuName });
+  await expect(menu).toBeVisible();
+  const action = menu.getByRole('menuitem', { name: actionLabel }).first();
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(action).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(action).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(menu).toHaveCount(0);
+}
+
 async function openPageByKeyboard(page: Page, name: string) {
   const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
   const input = nav.getByLabel('Find a tool');
@@ -489,10 +517,7 @@ test.describe('Keyboard', () => {
     await expect(page.locator('#main-content')).toContainText('$250.00');
 
     // 3. Record payment on the invoice via keyboard and verify the payment write boundary
-    const receiveBtn = page.getByRole('button', { name: 'Receive Payment' }).first();
-    await receiveBtn.focus();
-    await expect(receiveBtn).toBeFocused();
-    await page.keyboard.press('Enter');
+    await runInvoiceRowActionWithKeyboard(page, /^Actions for invoice /, /^Receive payment for invoice /);
     await expect(page.getByRole('heading', { name: 'Record a payment' })).toBeVisible();
     const recordBtn = page.getByRole('button', { name: 'Record & Post Payment' });
     await recordBtn.focus();

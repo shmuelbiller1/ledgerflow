@@ -1,4 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+async function chooseRowAction(page: Page, triggerLabel: string | RegExp, actionLabel: string | RegExp, clickAction = true) {
+  await page.getByRole('button', { name: triggerLabel, exact: typeof triggerLabel === 'string' }).first().click();
+  const action = page.getByRole('menuitem', { name: actionLabel, exact: typeof actionLabel === 'string' }).first();
+  if (clickAction) await action.click();
+  return action;
+}
 
 for (const width of [390, 1280]) test(`EU-A1 guest can save a local invoice and exit discards it ${width}px`, async ({ page }) => {
   test.setTimeout(90_000);
@@ -67,12 +74,12 @@ for (const width of [390, 1280]) test(`EU-A1 bill draft stays local across refre
   await dialog.getByLabel(/^Amount \(/).fill('45');
   await dialog.getByRole('button', { name: 'Save Draft', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  const edit = page.getByRole('button', { name: /^Edit bill SAMPLE-BILL-/ }).first();
+  const edit = await chooseRowAction(page, /^Actions for bill SAMPLE-BILL-/, /^Edit bill SAMPLE-BILL-/, false);
   await expect(edit).toBeVisible();
   const label = await edit.getAttribute('aria-label');
   const number = label!.replace('Edit bill ', '');
   await page.reload();
-  await page.getByRole('button', { name: `Edit bill ${number}`, exact: true }).click();
+  await chooseRowAction(page, `Actions for bill ${number}`, `Edit bill ${number}`);
   const saved = page.getByRole('dialog', { name: `Edit bill ${number}`, exact: true });
   await expect(saved.getByLabel('Description', { exact: true })).toHaveValue('Browser-only supplies');
   await expect(saved.getByLabel(/^Amount \(/)).toHaveValue('45');
