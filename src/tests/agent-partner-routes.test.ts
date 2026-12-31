@@ -713,7 +713,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     }
   });
 
-  test('one refresh token can rotate only once under concurrent requests', async () => {
+  test('a refresh token reused under concurrent requests revokes the grant', async () => {
     await restartServer();
     const { res, verifier } = await consent('refresh-race-app');
     assert.equal(res.status, 201, res.text);
@@ -724,16 +724,67 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     const results = await Promise.all(Array.from({ length: 6 }, () => tokenRequest({
       grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-race-app', refresh_token: initial.refresh_token,
     })));
-    assert.deepEqual(results.map(result => result.status).sort((a, b) => a - b), [200, 400, 400, 400, 400, 400], results.map(result => result.text).join(' | '));
+    const statuses = results.map(result => result.status);
+    assert.equal(statuses.filter(status => status === 200).length, 1, results.map(result => result.text).join(' | '));
+    assert.ok(statuses.filter(status => status !== 200).every(status => status === 400 || status === 401),
+      results.map(result => result.text).join(' | '));
     const winner = results.find(result => result.status === 200)!;
     const winnerBody = winner.json as { access_token: string; refresh_token: string };
+    const stored = (await db.collection('agentGrants').doc(body.grant.id).get()).data() as { status?: string; revokedAt?: string | null; refreshHash?: string | null };
+    assert.equal(stored.status, 'revoked', 'a reused token revokes the grant');
+    assert.ok(stored.revokedAt, 'revocation is recorded');
+    assert.equal(stored.refreshHash, null, 'the active refresh token is cleared');
     const caps = await api(base, 'GET', '/api/v1/agent/v1/capabilities', winnerBody.access_token);
-    assert.equal(caps.status, 200, caps.text);
+    assert.equal(caps.status, 401, caps.text);
+    assert.equal(errorCode(caps), 'AGENT_GRANT_REVOKED');
     const rotated = await tokenRequest({ grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-race-app', refresh_token: winnerBody.refresh_token });
-    assert.equal(rotated.status, 200, rotated.text);
+    assert.equal(rotated.status, 401, rotated.text);
+    assert.equal(errorCode(rotated), 'AGENT_GRANT_REVOKED');
     const oldAgain = await tokenRequest({ grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-race-app', refresh_token: initial.refresh_token });
-    assert.equal(oldAgain.status, 400, oldAgain.text);
-    assert.equal(errorCode(oldAgain), 'INVALID_GRANT');
+    assert.equal(oldAgain.status, 401, oldAgain.text);
+    assert.equal(errorCode(oldAgain), 'AGENT_GRANT_REVOKED');
+  });
+
+  test('reusing a rotated refresh token revokes the grant and its whole token family', async () => {
+    await restartServer();
+    const { res, verifier } = await consent('refresh-reuse-app');
+    assert.equal(res.status, 201, res.text);
+    const body = res.json as { grant: { id: string }; authorizationCode: string };
+    const exchanged = await exchange(body.grant.id, body.authorizationCode, verifier, 'refresh-reuse-app');
+    assert.equal(exchanged.status, 200, exchanged.text);
+    const first = exchanged.json as { access_token: string; refresh_token: string };
+    const refreshed = await tokenRequest({
+      grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-reuse-app', refresh_token: first.refresh_token,
+    });
+    assert.equal(refreshed.status, 200, refreshed.text);
+    const rotated = refreshed.json as { access_token: string; refresh_token: string };
+
+    const reused = await tokenRequest({
+      grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-reuse-app', refresh_token: first.refresh_token,
+    });
+    assert.equal(reused.status, 400, reused.text);
+    assert.equal(errorCode(reused), 'INVALID_GRANT');
+    const stored = (await db.collection('agentGrants').doc(body.grant.id).get()).data() as {
+      status?: string; revokedAt?: string | null; refreshHash?: string | null; tokenVersion?: number;
+    };
+    assert.equal(stored.status, 'revoked', 'reuse revokes the grant');
+    assert.ok(stored.revokedAt, 'revocation is recorded');
+    assert.equal(stored.refreshHash, null, 'the active refresh token is cleared');
+    assert.equal(stored.tokenVersion, 2, 'existing access tokens are invalidated');
+
+    const caps = await api(base, 'GET', '/api/v1/agent/v1/capabilities', rotated.access_token);
+    assert.equal(caps.status, 401, caps.text);
+    assert.equal(errorCode(caps), 'AGENT_GRANT_REVOKED');
+    const rotatedAgain = await tokenRequest({
+      grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-reuse-app', refresh_token: rotated.refresh_token,
+    });
+    assert.equal(rotatedAgain.status, 401, rotatedAgain.text);
+    assert.equal(errorCode(rotatedAgain), 'AGENT_GRANT_REVOKED');
+    const oldAgain = await tokenRequest({
+      grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-reuse-app', refresh_token: first.refresh_token,
+    });
+    assert.equal(oldAgain.status, 401, oldAgain.text);
+    assert.equal(errorCode(oldAgain), 'AGENT_GRANT_REVOKED');
   });
 
   test('old refresh tokens cannot outlive a new consent', async () => {

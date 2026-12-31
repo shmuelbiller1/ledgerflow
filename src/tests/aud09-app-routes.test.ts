@@ -62,10 +62,28 @@ describe('AUD-09 step 3: API keys (routes on the app)', { skip: !url && 'needs L
   it('only an owner revokes a workspace key', async () => {
     const key = `lf_id_${ws}_test`;
     await seedKey(key);
-    for (const uid of [stranger, viewer, book]) assert.equal(await call(uid, 'DELETE', `/api/v1/keys/revoke/${key}`), 403, `${uid} refused`);
+    for (const uid of [viewer, book]) assert.equal(await call(uid, 'DELETE', `/api/v1/keys/revoke/${key}`), 403, `${uid} refused`);
+    assert.equal(await call(stranger, 'DELETE', `/api/v1/keys/revoke/${key}`), 404, 'a non-member gets the missing-key answer');
     assert.equal((await db.collection('apiKeys').doc(key).get()).exists, true, 'the key is still there');
     assert.equal(await call(owner, 'DELETE', `/api/v1/keys/revoke/${key}`), 200);
     assert.equal((await db.collection('apiKeys').doc(key).get()).exists, false);
+  });
+
+  it('K1 revoke: an unknown id and a key of another workspace get the same 404', async () => {
+    const key = `lf_id_${ws}_revoke_probe`;
+    await seedKey(key);
+    const remove = async (uid: string, id: string) => {
+      const response = await fetch(`${base}/api/v1/keys/revoke/${id}`, {
+        method: 'DELETE', headers: { authorization: `Bearer ${await token(uid)}` },
+      });
+      return { status: response.status, text: await response.text() };
+    };
+    const missing = await remove(stranger, 'lf_id_nothing_revoke_0000');
+    const foreign = await remove(stranger, key);
+    assert.equal(missing.status, 404, 'an unknown id is not found');
+    assert.equal(foreign.status, 404, 'a key of another workspace is not found either');
+    assert.equal(foreign.text, missing.text, 'the two answers are indistinguishable');
+    assert.equal((await db.collection('apiKeys').doc(key).get()).exists, true, 'the key is untouched');
   });
 
   it('a platform admin who is not in the workspace can revoke its key', async () => {
