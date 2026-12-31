@@ -23,6 +23,8 @@ export interface ParsedTx {
   /** Physical start line reported by the browser for mapped CSV records. */
   importRow?: number;
   isDuplicate?: boolean;
+  /** A repeated reference inside one imported file: warn only, keep the row selected. */
+  referenceWarning?: boolean;
   selected: boolean;
   hasResolvedEntity?: boolean;
   resolutionScore?: number;

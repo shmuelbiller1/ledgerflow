@@ -14,6 +14,12 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+
+## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
+
+- [ ] **Customer statement in the customer's own currency when some documents are in the books' currency.** The statement now uses the customer's (vendor's) currency when one is set, and each payment counts what it cleared at each document's rate plus the unapplied part at the payment day's rate. **Safe default used now:** a document already in the customer's currency shows its own amount; a home-currency document is converted at the rate of the document in the customer's currency whose date is closest to the statement date. If no document in the customer's currency carries a usable rate, no rate is assumed: the whole statement stays in the books' currency, with a note saying why. You can still choose a manual rate for this conversion instead. Tell me which rate should convert home-currency documents on a foreign-currency statement.
+- [ ] **When an open customer credit note is money out in the 13-week cash forecast.** Open credit notes now appear as an outflow on their due date (or issue date when there is no due date), and open vendor credits mirror them as an inflow. **Safe default used now:** the date on the credit note, whole remaining amount, in the books' currency only (foreign-currency credits are still counted as skipped, not converted). Tell me if credit notes should be left out of the forecast or handled another way.
+
 ## 31 Dec — database updates for #2092, #2127, #2128: applied
 
 All are on the live database (the owner applied five of #2127 and #2128; the draft allowance table of #2092 was checked to exist). Do not run them again; the live history records them under newer version numbers. Nothing for you to do.
@@ -594,3 +600,7 @@ This change keeps the existing approval and limit settings. These decisions are 
 - [ ] **Past bills and posted entries.** Existing bills with one document-level tax code post exactly as before, and no past bill or entry is renumbered or re-posted. **Safe default used now:** leave past postings as they are; a bill saved again keeps its stored tax breakdown. Tell me if you want a one-time re-post of old bills.
 - [ ] **Purchase tax that is not claimable (United States sales tax).** The existing rule stays the safe default: where the books are in the United States and the bill is state/local sales tax, it remains part of the cost and is left out of input tax. Tell me if you want a different country rule.
 - [ ] **Lines plus tax that do not equal the bill total.** A total below its lines is refused by the shared input check; a higher or lower total than lines plus tax is reported by the shared total-difference warning. **Safe default used now:** refuse what cannot be explained and warn on the rest rather than silently adjusting the tax or lines. Tell me if you want every mismatch refused.
+
+## 31 Dec — A bill with a supplier name and an id in no books is accepted (AI #21, TB-14)
+
+- [ ] **Supplier id not saved yet, but a supplier name is beside it.** TB-14 refuses a bill whose supplier id is not saved in these books when the bill names no supplier. A bill that carries a non-empty `vendorName` still goes through, even when its `vendorId` is not a saved vendor. This keeps the existing paths that worked on main: Evidence Intake's `unmatched:` placeholders, an outside assistant's `unverified:` ids, sandbox corrections and label edits on draft bills. A vendor id saved in another set of books is still refused with 403. **Safe default used now:** accept a supplier id in no books when `vendorName` is present; refuse a bare made-up id with 400. Tell me if you want every unsaved supplier id refused, even when a name is given.

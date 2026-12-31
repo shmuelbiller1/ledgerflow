@@ -2,8 +2,8 @@
  * Duplicate detection for records that create money.
  *
  * Every door that creates or edits an invoice or bill asks this module:
- * - an invoice number that a live invoice in the same workspace already holds is a warning that names the
- *   existing invoice, and the save goes on;
+ * - an invoice number that a live invoice in the same workspace already holds is a warning on create and on an
+ *   unchanged number; a changed number that makes the clash is refused;
  * - a bill with the same vendor, bill number, amount and date as a live bill is a warning that names the
  *   existing bill, and the save goes on.
  * Retired records (void, cancelled, deleted and, for bills, rejected) do not clash with a live record.

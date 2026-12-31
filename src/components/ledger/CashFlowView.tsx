@@ -105,8 +105,8 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   }, [compareStartDate, compareEndDate]);
 
   // RCC-1: the server's rule (computeReports.ts scopeCashFlowToLabels), so the screen, the routes and Flo agree. A
-  // receipt whose unlabelled bank line serves lines inside and outside the label cannot be attributed: the screen says
-  // so, as the server refuses, instead of silently leaving that cash out. An unknown value is said, not shown as 0.
+  // receipt whose unlabelled bank line serves lines inside and outside the label cannot be split: the rest is shown
+  // and that cash goes on its own Unexplained cash line. An unknown value is still said, not shown as 0.
   // Codex P2 on #1349: only the entries of the periods on screen (and the comparison's) are checked — the screen shows
   // their activity and no opening cash, so an unattributable receipt in another month cannot make this one unanswerable
   // the books' currency, for the server's cash rule (foreign lines without stored home amounts round at its unit)
@@ -217,9 +217,10 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     // JPY/KWD line that carries no baseAmountCents would be converted into USD minor units.
     const homeCurrency = currentWorkspace?.currency;
     const calcPeriod = (start: string, end: string) => {
-      const { operating, investing, financing, netChange } = computeCashFlow(accounts, scopedTransactions, start, end, homeCurrency);
-      const section = (s: typeof operating) => ({ total: s.total, inflow: s.inflow, outflow: s.outflow, lines: s.lines, categories: s.categories });
-      return { operating: section(operating), investing: section(investing), financing: section(financing), netChange };
+      const { operating, investing, financing, unexplained, netChange } = computeCashFlow(accounts, scopedTransactions, start, end, homeCurrency);
+      const section = (s: { total: number; inflow: number; outflow: number; lines?: typeof operating.lines; categories?: typeof operating.categories }) => (
+        { total: s.total, inflow: s.inflow, outflow: s.outflow, lines: s.lines ?? [], categories: s.categories ?? [] });
+      return { operating: section(operating), investing: section(investing), financing: section(financing), unexplained: section(unexplained), netChange };
     };
 
     const currentData = calcPeriod(dateRange.start, dateRange.end);
@@ -227,6 +228,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         operating: { total: 0, inflow: 0, outflow: 0 },
         investing: { total: 0, inflow: 0, outflow: 0 },
         financing: { total: 0, inflow: 0, outflow: 0 },
+        unexplained: { total: 0, inflow: 0, outflow: 0 },
         netChange: 0,
     };
 
@@ -245,6 +247,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         operating: { total: serverData.operating.total, inflow: serverData.operating.inflow, outflow: serverData.operating.outflow, lines: serverData.operating.lines ?? [], categories: serverData.operating.categories ?? [] },
         investing: { total: serverData.investing.total, inflow: serverData.investing.inflow, outflow: serverData.investing.outflow, lines: serverData.investing.lines ?? [], categories: serverData.investing.categories ?? [] },
         financing: { total: serverData.financing.total, inflow: serverData.financing.inflow, outflow: serverData.financing.outflow, lines: serverData.financing.lines ?? [], categories: serverData.financing.categories ?? [] },
+        unexplained: { total: serverData.unexplained?.total ?? 0, inflow: serverData.unexplained?.inflow ?? 0, outflow: serverData.unexplained?.outflow ?? 0, lines: [], categories: [] },
         netChange: serverData.netChange,
       };
     }
@@ -259,7 +262,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const historyComplete = hasLabelFilter ? !serverFailed && browserFigures.completeness === 'complete'
     : isServerAuthoritative && Boolean(serverData) && !serverFailed
     && provenance?.completeness === 'complete';
-  const noCashMovement = !labelRefusal && !loadingStates.cf && [currentData.operating, currentData.investing, currentData.financing]
+  const noCashMovement = !labelRefusal && !loadingStates.cf && [currentData.operating, currentData.investing, currentData.financing, currentData.unexplained]
     .every(section => section.inflow === 0 && section.outflow === 0 && section.total === 0);
 
   const prevData = useMemo(() => {
@@ -268,6 +271,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
         operating: { total: serverPrevData.operating.total, inflow: serverPrevData.operating.inflow, outflow: serverPrevData.operating.outflow },
         investing: { total: serverPrevData.investing.total, inflow: serverPrevData.investing.inflow, outflow: serverPrevData.investing.outflow },
         financing: { total: serverPrevData.financing.total, inflow: serverPrevData.financing.inflow, outflow: serverPrevData.financing.outflow },
+        unexplained: { total: serverPrevData.unexplained?.total ?? 0, inflow: serverPrevData.unexplained?.inflow ?? 0, outflow: serverPrevData.unexplained?.outflow ?? 0 },
         netChange: serverPrevData.netChange,
       };
     }
@@ -331,6 +335,13 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
           prior: null,
         });
       }
+    }
+    if (currentData.unexplained.total !== 0 || currentData.unexplained.inflow !== 0 || currentData.unexplained.outflow !== 0) {
+      rows.push({
+        metric: 'UNEXPLAINED CASH',
+        amount: major(currentData.unexplained.total),
+        prior: isComp ? major(prevData.unexplained.total) : null,
+      });
     }
     rows.push([], {
       metric: labels.netChange.toUpperCase(),
@@ -477,7 +488,10 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
               {[
                   { id: 'operating' as const, label: labels.operating, desc: labels.operatingSub, data: currentData.operating, prev: prevData.operating },
                   { id: 'investing' as const, label: labels.investing, desc: labels.investingSub, data: currentData.investing, prev: prevData.investing },
-                  { id: 'financing' as const, label: labels.financing, desc: labels.financingSub, data: currentData.financing, prev: prevData.financing }
+                  { id: 'financing' as const, label: labels.financing, desc: labels.financingSub, data: currentData.financing, prev: prevData.financing },
+                  ...(currentData.unexplained.total !== 0 || currentData.unexplained.inflow !== 0 || currentData.unexplained.outflow !== 0
+                    ? [{ id: 'unexplained' as const, label: reportText('r.unexplained-cash', 'Unexplained cash'), desc: reportText('r.cash-that-cannot-be-attributed-to-this-label', 'Cash that cannot be attributed to this label'), data: currentData.unexplained, prev: prevData.unexplained }]
+                    : [])
               ].map(section => {
                   const lines = section.data.lines ?? [];
                   const categories = section.data.categories ?? [];
@@ -505,14 +519,9 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                   <span className="text-sm font-medium text-[var(--text)] break-words"><bdi>{catLabel}</bdi></span>
                                   <span className="flex items-center gap-3 shrink-0">
                                     <span className={cn("font-mono tabular-nums text-sm", category.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>{signedLineAmount(category.amount)}</span>
-                                    <button
-                                      type="button"
-                                      onClick={(e) => { e.stopPropagation(); setDrill({ title: `${catLabel} — ${section.label}`, section: section.id, lines: category.lines }); }}
-                                      aria-label={`${catLabel} — ${words('cashFlowView.viewRecords')}`}
-                                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline"
-                                    >
+                                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline">
                                       <ExternalLink aria-hidden="true" size={12} />{words('cashFlowView.viewRecords')}
-                                    </button>
+                                    </span>
                                   </span>
                                 </div>
                               );
@@ -534,7 +543,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                         </div>
                         <div
                           data-testid={`cf-section-total-${section.id}`}
-                          {...drillRow(`${reportText('r.entries', 'Entries')} — ${section.label}`, section.id, lines)}
+                          {...(section.id !== 'unexplained' ? drillRow(`${reportText('r.entries', 'Entries')} — ${section.label}`, section.id, lines) : {})}
                           className="w-full flex justify-between items-center border-t border-[var(--line)] pt-2 font-bold hover:bg-[var(--ink)] p-1 -mx-1 px-1 rounded transition-colors group text-start cursor-pointer"
                         >
                            <span className="text-[var(--text)] text-sm">{labels.netSectionLabel(section.label)}</span>
@@ -545,15 +554,11 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                 </span>
                              )}
                              <span className="font-mono tabular-nums text-[var(--text)]">{formatCurrency(section.data.total, bookCurrency)}</span>
-                             <button
-                               type="button"
-                               data-testid={`cf-section-drill-${section.id}`}
-                               onClick={(e) => { e.stopPropagation(); setDrill({ title: `${reportText('r.entries', 'Entries')} — ${section.label}`, section: section.id, lines }); }}
-                               aria-label={`${words('cashFlowView.viewRecords')} — ${labels.netSectionLabel(section.label)}`}
-                               className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline"
-                             >
-                               <ExternalLink aria-hidden="true" size={12} />{words('cashFlowView.viewRecords')}
-                             </button>
+                             {section.id !== 'unexplained' && (
+                               <span data-testid={`cf-section-drill-${section.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline">
+                                 <ExternalLink aria-hidden="true" size={12} />{words('cashFlowView.viewRecords')}
+                               </span>
+                             )}
                            </div>
                         </div>
                         {section.id === 'operating' && lines.length > 0 && (
@@ -580,14 +585,9 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                 </span>
                                 <span className="flex items-center gap-3 shrink-0">
                                   <span className={cn("font-mono tabular-nums text-sm shrink-0", line.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>{signedLineAmount(line.amount)}</span>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => { e.stopPropagation(); setDrill({ title: line.description || line.transactionId, section: 'operating', lines: [line] }); }}
-                                    aria-label={`${words('cashFlowView.viewRecords')} — ${line.description || line.transactionId}`}
-                                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline"
-                                  >
+                                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline">
                                     <ExternalLink aria-hidden="true" size={12} />{words('cashFlowView.viewRecords')}
-                                  </button>
+                                  </span>
                                 </span>
                               </div>
                             ))}

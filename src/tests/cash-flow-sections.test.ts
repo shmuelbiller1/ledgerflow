@@ -231,3 +231,84 @@ test('F-26 currency: KWD books keep hand-worked category amounts in fils', () =>
     'fixed-asset-sales': 4_250,
   });
 });
+
+test('F-26 currency: a JPY book gives the same sections and company shares in yen', () => {
+  const jpy = (lines: Array<[string, number, Record<string, string>?]>, description: string, id?: string) =>
+    makeTransaction({
+      ...(id ? { id } : { id: `jpy-${++n}` }), date: '2026-07-10', description, currency: 'JPY', exchangeRate: 1,
+      lines: lines.map(([accountId, amountCents, dimensions]) => ({ accountId, amountCents, ...(dimensions ? { dimensions } : {}) })),
+    } as never);
+  const ledger: Transaction[] = [
+    jpy([['bankA', 30_000], ['sales', -10_000, { world: 'A' }], ['sales', -20_000, { world: 'B' }]], 'split receipt in yen'),
+    jpy([['equipment', 125_000, { world: 'A' }], ['bankA', -125_000, { world: 'A' }]], 'equipment in yen'),
+    jpy([['bankA', 50_000, { world: 'A' }], ['capital', -50_000, { world: 'A' }]], 'owner contribution in yen'),
+  ];
+  const cf = computeCashFlow(accounts, ledger, '2026-07-01', '2026-07-31', 'JPY');
+  assert.deepEqual([cf.operating.total, cf.investing.total, cf.financing.total, cf.netChange], [30_000, -125_000, 50_000, -45_000]);
+  assert.deepEqual(Object.fromEntries(cf.investing.categories.map(c => [c.key, c.amount])), { 'fixed-asset-purchases': -125_000 });
+  assert.deepEqual(Object.fromEntries(cf.financing.categories.map(c => [c.key, c.amount])), { 'owner-contributions': 50_000 });
+  assert.ok(formatSignedAmount(-125_000, 'out', 'JPY').includes('125,000'));
+  assert.ok(!formatSignedAmount(-125_000, 'out', 'JPY').includes('.'), 'yen show no decimal places');
+
+  const scopedA = scopeCashFlowToLabels(accounts, ledger, company('A'), 'JPY', { startDate: '2026-07-01', endDate: '2026-07-31' });
+  const cfA = computeCashFlow(accounts, scopedA, '2026-07-01', '2026-07-31', 'JPY');
+  assert.deepEqual([cfA.operating.total, cfA.investing.total, cfA.financing.total, cfA.netChange], [10_000, -125_000, 50_000, -65_000]);
+  const scopedB = scopeCashFlowToLabels(accounts, ledger, company('B'), 'JPY', { startDate: '2026-07-01', endDate: '2026-07-31' });
+  const cfB = computeCashFlow(accounts, scopedB, '2026-07-01', '2026-07-31', 'JPY');
+  assert.deepEqual([cfB.operating.total, cfB.investing.total, cfB.financing.total, cfB.netChange], [20_000, 0, 0, 20_000]);
+  assert.equal(cfA.netChange + cfB.netChange, cf.netChange, 'the company shares add to the whole yen movement');
+});
+
+test('F-26: a split receipt keeps each company share through create, edit and undo, and on an old record too', () => {
+  const period = { startDate: '2026-08-01', endDate: '2026-08-31' };
+  const shares = (ledger: Transaction[]) => {
+    const overall = computeCashFlow(accounts, ledger, period.startDate, period.endDate, 'USD').netChange;
+    const parts = ['A', 'B'].map(id => {
+      const scoped = scopeCashFlowToLabels(accounts, ledger, company(id), 'USD', period);
+      return computeCashFlow(accounts, scoped, period.startDate, period.endDate, 'USD').netChange;
+    });
+    return { A: parts[0], B: parts[1], overall };
+  };
+  const receipt = (id: string, bank: number, a: number, b: number, extra: Record<string, unknown> = {}) => makeTransaction({
+    id, date: '2026-08-10', description: 'split receipt', status: 'completed', posted: true, ...extra,
+    lines: [
+      { accountId: 'bank', amountCents: bank },
+      { accountId: 'sales', amountCents: -a, dimensions: { world: 'A' } },
+      { accountId: 'sales', amountCents: -b, dimensions: { world: 'B' } },
+    ],
+  } as never);
+
+  // create
+  const created = receipt('f26-life', 30_000, 10_000, 20_000);
+  assert.deepEqual(shares([created]), { A: 10_000, B: 20_000, overall: 30_000 });
+
+  // edit: the same record now carries a different split
+  const edited = receipt('f26-life', 45_000, 15_000, 30_000);
+  assert.deepEqual(shares([edited]), { A: 15_000, B: 30_000, overall: 45_000 });
+
+  // undo: the reversal takes the whole receipt back, company shares included
+  const undone = makeTransaction({
+    id: 'f26-life-undo', date: '2026-08-11', description: 'Reversal of split receipt', status: 'completed', posted: true,
+    metadata: { isReversal: true, reversesTxId: edited.id },
+    lines: [
+      { accountId: 'bank', amountCents: -45_000 },
+      { accountId: 'sales', amountCents: 15_000, dimensions: { world: 'A' } },
+      { accountId: 'sales', amountCents: 30_000, dimensions: { world: 'B' } },
+    ],
+  } as never);
+  assert.deepEqual(shares([edited, undone]), { A: 0, B: 0, overall: 0 });
+
+  // an old record (stored before this release, with no created/updated timestamps) behaves the same
+  const old = receipt('f26-old-record', 30_000, 10_000, 20_000, { createdAt: undefined, updatedAt: undefined });
+  const oldUndo = makeTransaction({
+    id: 'f26-old-undo', date: '2026-08-12', description: 'Reversal of old split receipt', status: 'completed', posted: true,
+    metadata: { isReversal: true, reversesTxId: old.id },
+    lines: [
+      { accountId: 'bank', amountCents: -30_000 },
+      { accountId: 'sales', amountCents: 10_000, dimensions: { world: 'A' } },
+      { accountId: 'sales', amountCents: 20_000, dimensions: { world: 'B' } },
+    ],
+  } as never);
+  assert.deepEqual(shares([old]), { A: 10_000, B: 20_000, overall: 30_000 });
+  assert.deepEqual(shares([old, oldUndo]), { A: 0, B: 0, overall: 0 });
+});

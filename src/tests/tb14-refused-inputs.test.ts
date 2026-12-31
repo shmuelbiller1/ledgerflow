@@ -311,6 +311,53 @@ describe('TB-14 the inputs that are refused', () => {
     assert.equal(h.db.read(`invoices/${id('inv-new')}`), undefined, 'nothing was saved');
   });
 
+  test('a bill prepared or tried out for a vendor that does not exist in these books is refused', async () => {
+    const h = await harness();
+    h.db.seed(`vendors/${id('v1')}`, { workspaceId: WS, uid: OWNER, name: 'Paper Co' });
+    for (const account of [
+      { id: id('ap'), name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' },
+      { id: id('rent'), name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
+    ]) h.db.seed(`chartAccounts/${account.id}`, { workspaceId: WS, uid: OWNER, balanceCents: 0, ...account });
+    const bill = (vendorId: string) => ({
+      vendorId, number: 'B-1', date: '2026-03-10', dueDate: '2026-04-10',
+      amountCents: 10000, currency: TEST_CURRENCY, status: 'draft',
+      splits: [{ description: 'Rent', amountCents: 10000, accountId: id('rent') }],
+    });
+    const created = await refusal(await h.run(OWNER, 'bill.create', { bill: bill('nobody') }));
+    assert.equal(created.status, 400, created.message);
+    assert.match(created.message, /That supplier does not exist in these books \(nobody\)/);
+    const tried = await refusal(await h.preview(OWNER, 'bill.create', { bill: bill('nobody') }));
+    assert.equal(tried.status, 400, tried.message);
+    assert.match(tried.message, /That supplier does not exist in these books \(nobody\)/);
+    assert.equal(h.db.read(`bills/${id('posted-bad-vendor')}`), undefined, 'nothing was saved');
+    h.db.seed('vendors/someone-else-vendor', { workspaceId: 'someone-else', uid: OWNER, name: 'Elsewhere Ltd' });
+    const refusedForeign = await refusal(await h.run(OWNER, 'bill.create', { bill: bill('someone-else-vendor') }));
+    assert.equal(refusedForeign.status, 403, refusedForeign.message);
+    const good = await h.run(OWNER, 'bill.create', { bill: bill(id('v1')) });
+    assert.equal(good.status, 200, JSON.stringify(await good.clone().json()));
+  });
+
+  test('a bill that names a supplier not saved yet goes through with any placeholder id', async () => {
+    const h = await harness();
+    for (const account of [
+      { id: id('ap'), name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' },
+      { id: id('rent'), name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
+    ]) h.db.seed(`chartAccounts/${account.id}`, { workspaceId: WS, uid: OWNER, balanceCents: 0, ...account });
+    const bills = [
+      { vendorId: 'vendor_northfield', vendorName: 'Northfield Supplies' },
+      { vendorId: 'unverified:partner-1', vendorName: 'Partner One' },
+      { vendorId: 'sbx-correct-1', vendorName: 'Sandbox Supplier' },
+    ];
+    for (const [index, party] of bills.entries()) {
+      const answer = await h.run(OWNER, 'bill.create', { bill: {
+        ...party, number: `B-${index + 1}`, date: '2026-03-10', dueDate: '2026-04-10',
+        amountCents: 10000, currency: TEST_CURRENCY, status: 'draft',
+        splits: [{ description: 'Rent', amountCents: 10000, accountId: id('rent') }],
+      } });
+      assert.equal(answer.status, 200, `${party.vendorId}: ${JSON.stringify(await answer.clone().json())}`);
+    }
+  });
+
   test('a bill for a vendor that does not exist in these books', async () => {
     const h = await harness();
     const missing = await refusal(await h.run(OWNER, 'bill.create', { bill: bill({ vendorId: 'nobody' }) }));

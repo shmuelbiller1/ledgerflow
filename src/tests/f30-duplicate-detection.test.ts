@@ -328,4 +328,37 @@ describe('AI #3 duplicate detection (items 1, 2 and 3)', () => {
     assert.equal(reused.status, 200, JSON.stringify(await reused.clone().json()));
     assert.equal(h.db.entries('bills').length, 6);
   });
+
+  test('1. an old book with two live invoices sharing a number still saves unchanged edits, but a changed number clash is refused', async () => {
+    const h = await harness();
+    for (const docId of [id('old-a'), id('old-b')]) {
+      h.db.seed(`invoices/${docId}`, {
+        workspaceId: WS, customerId: id('c1'), number: 'INV-OLD', date: '2026-04-09', dueDate: '2026-05-09',
+        amountCents: 10000, currency: TEST_CURRENCY, status: 'sent',
+        lines: [{ description: 'Work', quantity: 1, unitPriceCents: 10000, amountCents: 10000, accountId: id('sales') }],
+      });
+    }
+    // A whole-invoice edit screen sends number and status back unchanged: it must not lock either old invoice.
+    const whole = invoice({ number: 'INV-OLD', status: 'sent', notes: 'checked' });
+    const saved = await h.run(OWNER, 'invoice.update', { id: id('old-a'), data: whole });
+    assert.equal(saved.status, 200, JSON.stringify(await saved.clone().json()));
+    const posted = await h.run(OWNER, 'document.post', {
+      collection: 'invoices', action: 'update', docId: id('old-b'), data: whole,
+    });
+    assert.equal(posted.status, 200, JSON.stringify(await posted.clone().json()));
+
+    const first = await h.run(OWNER, 'invoice.create', { invoice: invoice({ id: id('number-a'), number: 'INV-A' }) });
+    assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
+    const second = await h.run(OWNER, 'invoice.create', { invoice: invoice({ id: id('number-b'), number: 'INV-B' }) });
+    assert.equal(second.status, 200, JSON.stringify(await second.clone().json()));
+    const secondId = String((await jsonOf<{ data?: { documentId?: string } }>(second)).data?.documentId);
+
+    // Changing an existing invoice's number so that it clashes with another live invoice is refused.
+    const changed = await h.run(OWNER, 'invoice.update', { id: secondId, data: { number: 'INV-A' } });
+    assert.equal(changed.status, 409, JSON.stringify(await changed.clone().json()));
+    const refused = await jsonOf<{ code?: string; details?: { duplicateOf?: string } }>(changed);
+    assert.equal(refused.code, 'DUPLICATE_RECORD');
+    const firstId = String((await jsonOf<{ data?: { documentId?: string } }>(first)).data?.documentId);
+    assert.equal(refused.details?.duplicateOf, firstId);
+  });
 });

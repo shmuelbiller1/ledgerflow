@@ -10,7 +10,6 @@ import type { StockMove } from '../../lib/stockMoves';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import type { ChartAccount, Transaction } from '../../types';
 import type { Firestore } from '../db/firestore';
-import { agingSettlementEvents, type LedgerRow } from '../reports/agingSettlements';
 import { apAgingSummaryReport, arAgingSummaryReport } from './registeredOperationalReports';
 import { loadWorkspaceCollection } from './registeredReportCore';
 
@@ -46,29 +45,11 @@ export async function monthEndAgreements({ db, workspaceId, workspace, baseCurre
   };
   const accounts = { ar: control('ar'), ap: control('ap'), stock: chart.filter(account => resolveAccountRole(account) === 'inventory') };
 
-  const [payments, allocations, moves, items] = await Promise.all([
-    loadWorkspaceCollection<Row>(db, 'payments', workspaceId), loadWorkspaceCollection<Row>(db, 'paymentAllocations', workspaceId),
+  const [moves, items] = await Promise.all([
     accounts.stock.length ? loadWorkspaceCollection<StockMove>(db, 'stockMoves', workspaceId) : [],
     accounts.stock.length ? loadWorkspaceCollection<Row>(db, 'inventory', workspaceId) : [],
   ]);
 
-  /**
-   * Money received (paid) that no invoice (bill) was named for yet waits on the receivable (payable) account when the
-   * books have no account for deposits. The reports by age do not show it: it is what the payment put there less what
-   * it has cleared by that day.
-   */
-  const entriesOf = new Map<string, Transaction[]>();
-  for (const entry of posted) if (about(entry).paymentId) entriesOf.set(String(about(entry).paymentId), [...(entriesOf.get(String(about(entry).paymentId)) || []), entry]);
-  const rowsOf = new Map<string, Row[]>();
-  for (const row of allocations) if (row.sourceType === 'payment') rowsOf.set(String(row.sourceId), [...(rowsOf.get(String(row.sourceId)) || []), row]);
-  const waiting = (side: 'invoice' | 'bill', list: ChartAccount[]) => {
-    const ids = new Set(list.map(account => account.id)), sign = side === 'invoice' ? -1 : 1;
-    return payments.filter(payment => ids.has(String(payment.advanceAccountId || payment.offsetAccountId || ''))).reduce((sum, payment) => {
-      const put = sign * [...sumsOf(entriesOf.get(payment.id) || [])].reduce((total, [id, cents]) => total + (ids.has(id) ? cents : 0), 0);
-      const cleared = agingSettlementEvents((rowsOf.get(payment.id) || []) as LedgerRow[], [payment], side, baseCurrency).filter(event => event.date <= asOf).reduce((total, event) => total + event.amountCents, 0);
-      return sum + Math.max(0, put - cleared);
-    }, 0);
-  };
   const open = async (report: typeof arAgingSummaryReport) => {
     const scope = { workspaceId, baseCurrency, timezone: typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC' };
     const { totals } = await report.compute({ db, scope, workspaceData: workspace } as never, { asOfDate: asOf } as never);
@@ -79,8 +60,8 @@ export async function monthEndAgreements({ db, workspaceId, workspace, baseCurre
   const stockIsKnown = moves.length > 0 && [...historyStarts(moves).values()].every(start => start === 0)
     && items.every(item => item.itemType === 'service' || !Number(item.quantityAtHand) || moved.has(item.id));
   const found: CloseAgreement[] = [];
-  if (accounts.ar.length) found.push({ id: 'receivables', recordsCents: await open(arAgingSummaryReport) - waiting('invoice', accounts.ar), booksCents: held(accounts.ar) });
-  if (accounts.ap.length) found.push({ id: 'payables', recordsCents: await open(apAgingSummaryReport as typeof arAgingSummaryReport) - waiting('bill', accounts.ap), booksCents: 0 - held(accounts.ap) });
+  if (accounts.ar.length) found.push({ id: 'receivables', recordsCents: await open(arAgingSummaryReport), booksCents: held(accounts.ar) });
+  if (accounts.ap.length) found.push({ id: 'payables', recordsCents: await open(apAgingSummaryReport as typeof arAgingSummaryReport), booksCents: 0 - held(accounts.ap) });
   if (stockIsKnown) found.push({ id: 'stock', recordsCents: movesUpTo(moves, asOf).reduce((sum, move) => sum + (Number(move.valueCents) || 0), 0), booksCents: held(accounts.stock) });
   // books that use none of it have nothing to compare
   return found.filter(one => one.recordsCents !== 0 || one.booksCents !== 0);
