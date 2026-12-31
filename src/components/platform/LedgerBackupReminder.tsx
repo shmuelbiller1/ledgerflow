@@ -73,7 +73,7 @@ export const LedgerBackupReminder: React.FC = () => {
         <button
           onClick={handleGoToBackup}
           id="btn-backup-reminder-export"
-          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[var(--warn)]/20 hover:bg-[var(--warn)]/30 text-[var(--warn)] dark:text-[var(--warn)] border border-[var(--warn-line)]/30 rounded text-xs font-semibold transition"
+          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[var(--warn)]/20 hover:bg-[var(--warn)]/30 text-[var(--warn-text)] border border-[var(--warn-line)]/30 rounded text-xs font-semibold transition"
         >
           <Download className="w-3.5 h-3.5" />
           <span>{t('ledgerBackupReminder.exportBackup')}</span>

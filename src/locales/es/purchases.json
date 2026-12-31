@@ -490,6 +490,7 @@
   "withholdingField.reached": "{name}: {ratePercent}%, porque le paga {from} o más al año ({paid} con este pago).",
   "withholdingField.notReached": "{name}: {ratePercent}% se aplica desde {from} al año. Con este pago van {paid}, así que no se retiene nada.",
   "withholdingField.latestOnly": "Aquí solo se cuentan los pagos más recientes.",
+  "billColumns.actionsForBill": "Acciones para la factura de proveedor {number}",
   "billColumns.dateBill": "Fecha de la factura {number}",
   "billColumns.dueDateBill": "Fecha de vencimiento de la factura {number}",
   "billModal.editBill": "Editar factura {number}",

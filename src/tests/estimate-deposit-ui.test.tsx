@@ -120,8 +120,11 @@ describe('Estimates and the invoice made from one', () => {
     const invoice = { id: 'i1', uid: 'u', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Acme', number: 'INV-1', amountCents: 20000, status: 'sent', date: '2026-09-20', dueDate: '2026-10-20', currency: 'USD', metadata: { convertedFromEstimateId: 'e1' } } as Invoice;
     useLedgerStore.setState({ accounts, invoices: [invoice, { ...invoice, id: 'i2', number: 'INV-2', status: 'draft' }], payments: [deposit] as never, customers: [{ id: 'c1', name: 'Acme' }] as never });
     render(<Sales />);
-    assert.equal(screen.queryByRole('button', { name: "Apply the estimate's deposit to invoice INV-2" }), null);
-    const button = screen.getByRole('button', { name: "Apply the estimate's deposit to invoice INV-1" });
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for invoice INV-2' }));
+    assert.equal(screen.queryByRole('menuitem', { name: "Apply the estimate's deposit to invoice INV-2" }), null);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for invoice INV-2' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for invoice INV-1' }));
+    const button = screen.getByRole('menuitem', { name: "Apply the estimate's deposit to invoice INV-1" });
     assert.equal(button.textContent, 'Apply deposit $200.00', 'only what the invoice still owes');
     await act(async () => { fireEvent.click(button); });
     const applied = calls.filter(c => c.url.includes('/apply'));

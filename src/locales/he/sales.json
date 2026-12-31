@@ -374,6 +374,7 @@
   "salesColumns.reverseBadDebtWriteOff": "ביטול מחיקת החוב האבוד",
   "salesColumns.spreadUndone": "הפריסה בוטלה",
   "salesColumns.undoSpreadInvoiceItsMonthly": "לבטל את הפריסה של חשבונית {number}? הרישומים החודשיים שלה מתבטלים וכל ההכנסה חוזרת לחודש של החשבונית.",
+  "salesColumns.actionsForInvoice": "פעולות לחשבונית {number}",
   "salesColumns.voidInvoice": "ביטול חשבונית",
   "salesColumns.voidInvoiceStaysRecordAs": "לבטל את חשבונית {number} עבור {customerName} ({amount})? היא נשארת רשומה כמבוטלת והרישומים שלה מתהפכים.{spread}",
   "salesColumns.writeOffBadDebt": "מחיקת חוב אבוד",

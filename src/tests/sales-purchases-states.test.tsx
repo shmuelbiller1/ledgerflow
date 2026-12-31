@@ -214,21 +214,25 @@ test('a refused vendor.create command keeps the vendor form draft open', async (
  * type: the row's buttons were remounted (the action button a dialog had recorded was gone), so `useDialog`'s
  * restore found a disconnected node and focus fell to the body. These two legs keep the row node stable.
  */
-async function escapeReturnsFocusToRow(renderScreen: () => void, rowName: string) {
+async function escapeReturnsFocusToRow(renderScreen: () => void, triggerName: string, actionName: string) {
   renderScreen();
-  const opener = screen.getByRole('button', { name: rowName });
+  const opener = screen.getByRole('button', { name: triggerName });
   opener.focus();
-  assert.equal(document.activeElement, opener, 'the row button holds focus');
+  assert.equal(document.activeElement, opener, 'the row actions button holds focus');
   await act(async () => { opener.click(); await Promise.resolve(); });
+  const action = await screen.findByRole('menuitem', { name: actionName });
+  action.focus();
+  assert.equal(document.activeElement, action, 'the row action holds focus');
+  await act(async () => { action.click(); await Promise.resolve(); });
   const dialog = await screen.findByRole('dialog');
   assert.ok(dialog.contains(document.activeElement), 'focus moved into the dialog');
-  assert.ok(opener.isConnected, 'the row button is still the node the dialog must return to');
+  assert.ok(opener.isConnected, 'the row actions button is still the node the dialog must return to');
   await act(async () => {
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await Promise.resolve();
   });
   assert.equal(screen.queryByRole('dialog'), null, 'Escape closed the dialog');
-  assert.equal(document.activeElement, opener, 'focus returned to the row button that opened the dialog');
+  assert.equal(document.activeElement, opener, 'focus returned to the row actions button that opened the dialog');
 }
 
 test('A-259 Sales: Escape returns focus to the invoice row button', async () => {
@@ -240,7 +244,7 @@ test('A-259 Sales: Escape returns focus to the invoice row button', async () => 
       number: '1001', amountCents: 118000, date: '2026-09-05', dueDate: '2026-10-05', status: 'sent',
     }],
   });
-  await escapeReturnsFocusToRow(() => render(<Sales />), 'Edit invoice 1001');
+  await escapeReturnsFocusToRow(() => render(<Sales />), 'Actions for invoice 1001', 'Edit invoice 1001');
 });
 
 test('A-259 Purchases: Escape returns focus to the bill row button', async () => {
@@ -254,5 +258,5 @@ test('A-259 Purchases: Escape returns focus to the bill row button', async () =>
       splits: [{ amountCents: 42000, accountId: 'exp-5000', description: 'Widgets' }],
     }],
   });
-  await escapeReturnsFocusToRow(() => render(<Purchases />), 'Edit bill 2001');
+  await escapeReturnsFocusToRow(() => render(<Purchases />), 'Actions for bill 2001', 'Edit bill 2001');
 });

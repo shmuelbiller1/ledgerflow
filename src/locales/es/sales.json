@@ -374,6 +374,7 @@
   "salesColumns.reverseBadDebtWriteOff": "Revertir la baja por insolvencia",
   "salesColumns.spreadUndone": "Reparto deshecho",
   "salesColumns.undoSpreadInvoiceItsMonthly": "¿Deshacer el reparto de la factura {number}? Sus asientos mensuales se anulan y todos los ingresos vuelven al mes de la factura.",
+  "salesColumns.actionsForInvoice": "Acciones para la factura {number}",
   "salesColumns.voidInvoice": "Anular factura",
   "salesColumns.voidInvoiceStaysRecordAs": "¿Anular la factura {number} de {customerName} ({amount})? Queda registrada como anulada y sus asientos se revierten.{spread}",
   "salesColumns.writeOffBadDebt": "Dar de baja por insolvencia",
