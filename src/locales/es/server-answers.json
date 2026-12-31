@@ -3377,7 +3377,7 @@
   "bookTools.trace.note": "Los asientos, pagos y créditos del documento, exactamente como lo muestra la pantalla del documento; nada cambia",
   "bookTools.check.note": "Los mismos hallazgos que muestra el informe de salud, de la misma lectura sobre los mismos libros",
   "bookTools.cash.ledgerUnavailable": "No se puede leer el saldo de caja del libro mayor: {reason}",
-  "bookTools.cash.note": "Cada factura y cada factura de proveedor abiertas se esperan el día de su vencimiento, y cada regla recurrente en sus próximas ocurrencias; nada se registra",
+  "bookTools.cash.note": "Cada factura, factura de proveedor, nota de crédito de cliente y crédito de proveedor abiertos se esperan el día de su vencimiento, y cada regla recurrente en sus próximas ocurrencias; nada se registra",
   "bookTools.cash.overflow": "Desbordamiento monetario: el importe convertido {amount} supera los límites de entero seguro para la transacción {id}",
   "bookTools.bank.note": "Una sugerencia “clara” es la misma respuesta que da la página del banco; nada se registra",
   "bookTools.bank.severalDocuments": "Hay más de un documento abierto con el mismo importe y moneda",

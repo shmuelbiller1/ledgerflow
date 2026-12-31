@@ -33,9 +33,11 @@ test('owner P2: the labelled cash invariant rounds a foreign entry at the books�
   const transfer = (cents: number[], rate: number) =>
     tx('fx', cents.map((c, i) => line(i % 2 ? 'bankB' : 'bankA', c, { property: 'P1' })), { currency: 'EUR', exchangeRate: rate } as Partial<Transaction>);
   const answered = (books: string, cents: number[], rate: number) => scopeCashFlowToLabels(accounts, [transfer(cents, rate)], p1, books).length;
-  const refused = (books: string, cents: number[], rate: number) =>
-    assert.throws(() => scopeCashFlowToLabels(accounts, [transfer(cents, rate)], p1, books),
-      (e: unknown) => e instanceof LabelExpressionError && e.code === 'LABEL_UNSUPPORTED' && /do not net to zero/.test(e.message), `${books} ${cents}`);
+  const refused = (books: string, cents: number[], rate: number) => {
+    const scoped = scopeCashFlowToLabels(accounts, [transfer(cents, rate)], p1, books);
+    const marked = scoped.flatMap(t => t.lines || []).filter(l => (l as { __labelUnexplainedCash?: boolean }).__labelUnexplainedCash);
+    assert.equal(marked.length, 3, `${books} ${cents}: cash lines that do not net to zero are marked unexplained, never refused`);
+  };
 
   // JPY books, 161.37 yen per euro, 1 cent = 1.6137 yen:
   //   101, 101, −202 → 163 + 163 − 326 = 0 yen: nets to zero, answered (a dollar's cents, 16,298 + 16,298 − 32,597 = −1,

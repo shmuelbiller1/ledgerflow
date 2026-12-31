@@ -148,6 +148,7 @@
   "openDocuments.bill": "Factura de proveedor",
   "openDocuments.creditNote": "Factura rectificativa",
   "openDocuments.vendorCredit": "Abono de proveedor",
+  "openDocuments.unappliedPayment": "Pago sin aplicar",
   "salesByProduct.title": "Ventas por producto",
   "salesByProduct.product": "Producto",
   "salesByProduct.sku": "SKU",

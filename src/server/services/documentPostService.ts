@@ -29,7 +29,7 @@ import { enforceCreditLimit } from './creditLimitGuard';
 import { TimeOnAnotherInvoice, timeFollowsInvoice } from './timeBilling';
 import { refuseSecondLateFee } from '../../areas/sales/server/secondLateFee';
 import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
-import { duplicateMessage, normalizeDocumentNumber } from '../../areas/accounting/server/duplicateDetector';
+import { duplicateMessage, duplicateRefusal, normalizeDocumentNumber } from '../../areas/accounting/server/duplicateDetector';
 import { documentTouchesDuplicateFields, effectiveBillDay, findDocumentDuplicate } from '../../areas/accounting/server/documentDuplicateGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
@@ -46,7 +46,6 @@ import {
 import { assertClaimDecision } from '../../areas/accounting/server/documentClaimDecision';
 import { isLineTaxMarked, planLineTaxes } from '../../areas/tax/domain/lineTax';
 import { taxCodeFromRate } from '../../areas/tax/domain/taxCodes';
-
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
  * from the document and what the database holds (the chart, the workspace's mappings and closing date, the document's
@@ -60,7 +59,6 @@ import { taxCodeFromRate } from '../../areas/tax/domain/taxCodes';
 export type PostedDocumentType = 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits';
 
 const NAMES: Record<PostedDocumentType, string> = { invoices: 'invoice', bills: 'bill', creditNotes: 'credit note', vendorCredits: 'vendor credit' };
-
 export interface DocumentPostInput {
   collection: PostedDocumentType;
   docId: string;
@@ -366,11 +364,17 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     if (refusal) throw new BulkRefusal(refusal.status, { error: refusal.message, ...(refusal.details ? { details: refusal.details } : {}) }, refusal.code);
   }
   let duplicateWarning: string | undefined;
-  const checkDuplicate = action !== 'delete' && (collection === 'invoices' || collection === 'bills')
-    && (action === 'create' || !existing || documentTouchesDuplicateFields(collection, sanitizedData));
+  const checkDuplicate = action !== 'delete' && (collection === 'invoices' || collection === 'bills');
   if (checkDuplicate) {
     const duplicate = await findDocumentDuplicate(db, workspaceId, collection, docId, document, workspace?.currency, currentDay);
-    if (duplicate) duplicateWarning = duplicateMessage(duplicate);
+    if (duplicate) {
+      // A create or an unchanged number only warns (old books keep their numbers). A changed number that clashes is refused.
+      if (collection === 'invoices' && existing && documentTouchesDuplicateFields(collection, sanitizedData, existing)) {
+        const { code, details } = duplicateRefusal(duplicate);
+        throw new BulkRefusal(409, { error: duplicateMessage(duplicate), ...details }, code);
+      }
+      duplicateWarning = duplicateMessage(duplicate);
+    }
   }
   if (collection === 'creditNotes' && action !== 'delete') {
     const linesProblem = creditLinesCountProblem(document);
@@ -600,7 +604,13 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     if (action !== 'delete' && (collection === 'invoices' || collection === 'bills')) {
       liveToday = agreedPostingDay(todayIn(typeof state.workspace?.timezone === 'string' ? state.workspace.timezone : undefined), input.postingDay);
       const duplicate = await findDocumentDuplicate(db, workspaceId, collection, docId, liveDocument, state.workspace?.currency, liveToday, t);
-      if (duplicate) liveDuplicateWarning = duplicateMessage(duplicate);
+      if (duplicate) {
+        if (collection === 'invoices' && state.existingEntity && documentTouchesDuplicateFields(collection, sanitizedData, state.existingEntity)) {
+          const { code, details } = duplicateRefusal(duplicate);
+          throw new BulkRefusal(409, { error: duplicateMessage(duplicate), ...details }, code);
+        }
+        liveDuplicateWarning = duplicateMessage(duplicate);
+      }
     }
     // Indexed duplicate fields are saved only after the claim/body guards have judged the caller's fields.
     if (action !== 'delete' && mutation.data && (collection === 'invoices' || collection === 'bills')) {
