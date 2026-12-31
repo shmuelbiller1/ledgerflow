@@ -3862,5 +3862,10 @@
   "GitHub #2151:(Low) `security-reporting.test.ts` compares the expiry with a fixed date (#2117), so an expired file would still pass. Compare with today. — fixed in #2144": "OPEN-3861",
   "GitHub #2151:(Low) Six browser tests were flaky in the 31 Dec detector run (each passed on other runs): keyboard journey, passkey sign-in, phase9 inbox, guest contrast 390px, Hebrew selection contract, P4.2 estimate. — fixed in #2144": "OPEN-3862",
   "docs/FOR_YOU.md:31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)": "OPEN-3863",
-  "docs/FOR_YOU.md:31 Dec — A bill with a supplier name and an id in no books is accepted (AI #21, TB-14)": "OPEN-3864"
+  "docs/FOR_YOU.md:31 Dec — A bill with a supplier name and an id in no books is accepted (AI #21, TB-14)": "OPEN-3864",
+  "GitHub #2151:(Low) Dinar nightly check is red (`src/tests/bank-line-categorize.test.tsx`, added 30 Dec). Test only: `getByText` gets a string with a non-breaking space. Replace it with a normal space (tried: 2 of 2 pass on KWD). — in": "OPEN-3865",
+  "GitHub #2151:(Low) Credit note lines from the browser path have no size or shape check (#2129, migration `20261230020000`): the database allows the keys only; the 500 limit is checked in the API. — in #2144, not merged yet": "OPEN-3866",
+  "GitHub #2151:(Low) `security.txt` under `npm start` (#2117): `express.static` skips dot folders, so the standalone server answers with the app page. (Read from the code.) — in #2144, not merged yet": "OPEN-3867",
+  "GitHub #2151:(Low) `security-reporting.test.ts` compares the expiry with a fixed date (#2117), so an expired file would still pass. Compare with today. — in #2144, not merged yet": "OPEN-3868",
+  "GitHub #2151:(Low) Six browser tests were flaky in the 31 Dec detector run (each passed on other runs): keyboard journey, passkey sign-in, phase9 inbox, guest contrast 390px, Hebrew selection contract, P4.2 estimate. — in #2144, not ": "OPEN-3869"
 }
