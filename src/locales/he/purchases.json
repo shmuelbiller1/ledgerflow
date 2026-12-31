@@ -232,6 +232,7 @@
   "paymentRunDialog.payBillFrom": "תשלום חשבון {number} מ־{vendorName}",
   "paymentRunDialog.payDownloadBankFile": "תשלום והורדת קובץ בנק",
   "paymentRunDialog.paymentRun": "הרצת תשלומים",
+  "paymentRunDialog.paymentVoidRequired": "יש לבטל את התשלום הקיים לפני תשלום החשבונית שוב.",
   "paymentRunDialog.paymentRun2": "ריצת תשלומים",
   "paymentRunDialog.paymentsRecorded": "{count} תשלומים נרשמו ({amount})",
   "paymentRunDialog.paymentsVendors1Bill": "{count} תשלומים ל־{count} ספקים עבור חשבון אחד: {amount}",

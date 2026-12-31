@@ -4,6 +4,7 @@ import { getLocalDateISO } from '../../../lib/utils';
 import { worldAxisId } from '../domain/companyScope';
 import { stageLabel } from '../domain/rules';
 import { crmStagesOf, type CrmStage, type Deal, type Lead } from '../model';
+import { workspaceMemberIds } from '../../../lib/workspaceMembership';
 
 export type CrmT = (id: never, values?: Record<string, string | number>) => string;
 
@@ -24,9 +25,7 @@ export function personLabel(people: CrmPerson[] | undefined, uid: string): strin
 }
 
 export function memberIds(workspace: Record<string, unknown> | undefined): string[] {
-  const members = Array.isArray(workspace?.members) ? workspace.members.map(String) : [];
-  const roles = workspace?.roles && typeof workspace.roles === 'object' ? Object.keys(workspace.roles as Record<string, unknown>) : [];
-  return [...new Set([...members, ...roles])];
+  return workspaceMemberIds(workspace);
 }
 
 export function labelName(axisId: string, valueId: string | undefined, nodes: Array<{ id: string; dimensionId: string; description?: string; status?: string }>): string {

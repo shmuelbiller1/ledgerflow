@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
-import { errorMessage, HttpError, requestUser } from '../../../server/auth/requestUser';
+import { errorMessage, HttpError, requestUser, type RequestUser, type UserRequest } from '../../../server/auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../../../server/db/firestore';
 import { withResponseRequestId } from '../../../server/utils/commandExecutor';
 import {
@@ -8,7 +8,7 @@ import {
 } from '../../../server/utils/idempotency';
 import { logSafe, logSafeDetail } from '../../../server/utils/logSafe';
 import { pendingEntries, quotaFailureBody, withMonthlyQuota } from '../../../server/quotaMeter';
-import { refreshDirectoryAdminAuthority } from '../../../server/auth/platformAdminDirectory';
+import { refreshDirectoryAdminAuthority } from '../../platform/server/platformAdminDirectory';
 import { mayPostEntries } from '../../../server/http/ledgerWriter';
 
 interface CommandContext {
@@ -16,6 +16,8 @@ interface CommandContext {
   workspaceId: string;
   operationType: string;
   operationId?: string;
+  /** The complete effective identity for this transaction, not a partially refreshed shared object. */
+  user: RequestUser;
 }
 
 /**
@@ -58,29 +60,29 @@ export async function executeLegacyCommand<T>(
     actor: user?.uid || 'anonymous',
     workspaceId: workspaceId.trim(),
     operationType,
-    operationId
+    operationId,
+    user,
   };
 
   const db = options.getDb ? options.getDb() : getDb();
   const refreshUser = async (t?: FirestoreTransaction) => {
     const effective = await refreshDirectoryAdminAuthority(db, user, t);
-    if (effective !== user) Object.assign(user, {
-      admin: effective.admin,
-      role: effective.role,
-      platformAdminDirectoryChecked: effective.platformAdminDirectoryChecked,
-    });
+    // Replace the request's identity reference. The route callback receives this complete object
+    // through ctx; no security field is left behind by a partial Object.assign.
+    ctx.user = effective;
+    (req as UserRequest).user = effective;
     return effective;
   };
   // QT1 (#1337): a legacy route that the API quota gates takes its slot inside the same transaction that saves
   // the entry — the middleware before the route is only the friendly early refusal. A batch counts in full.
   const actionInTransaction = async (t: FirestoreTransaction) => {
-    await refreshUser(t);
+    const currentUser = await refreshUser(t);
     if (options.capacity !== 'transactions') return action(ctx, t);
     const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
     const latest = snap.data();
     // A workspace that is gone is refused as before (the route's own membership check: 403), never saved
     // unmetered; a present document whose policy cannot be read is refused inside withMonthlyQuota (D5BW1).
-    if (!snap.exists || !isWorkspaceMemberData(latest, user, ctx.workspaceId)) {
+    if (!snap.exists || !isWorkspaceMemberData(latest, currentUser, ctx.workspaceId)) {
       throw new HttpError('Not a member', 403);
     }
     return withMonthlyQuota(t as never, db, ctx.workspaceId, latest, pendingEntries(req.body), () => action(ctx, t));
@@ -126,9 +128,11 @@ export async function executeLegacyCommand<T>(
       payloadHash: requestPayloadHash(req.body),
       ...(implicit ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}),
       shouldReplay: async (t) => {
-        await refreshUser(t);
+        // A stored success is authorized here; a new write is authorized again by
+        // actionInTransaction below. These are not two checks on the same write.
+        const currentUser = await refreshUser(t);
         const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
-        if (!snap.exists || !isWorkspaceMemberData(snap.data(), user, ctx.workspaceId) || !mayPostEntries(snap.data(), user, ctx.workspaceId)) {
+        if (!snap.exists || !isWorkspaceMemberData(snap.data(), currentUser, ctx.workspaceId) || !mayPostEntries(snap.data(), currentUser, ctx.workspaceId)) {
           throw new HttpError('Not a member or no longer allowed to post entries', 403);
         }
         return true;

@@ -12,6 +12,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useArea } from '../locales/useArea';
 import { connectAppWords } from '../locales/areas/connect-app';
 import { bookCurrencyFrom } from '../lib/bookCurrency';
+import { workspaceRole } from '../lib/workspaceMembership';
 import { MoneyInput } from './ui/MoneyInput';
 import WorkKindChoices from './platform/settings/WorkKindChoices';
 import {
@@ -47,7 +48,7 @@ export default function OAuthAuthorizePage() {
   const uid = useAuthStore(s => s.user?.uid);
   const workspaces = useAuthStore(s => s.workspaces);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const owned = useMemo(() => workspaces.filter(w => Boolean(uid) && (w.uid === uid || w.roles?.[uid!] === 'owner')), [workspaces, uid]);
+  const owned = useMemo(() => workspaces.filter(w => Boolean(uid) && workspaceRole(w, uid!) === 'owner'), [workspaces, uid]);
   const clientId = query.get('client_id') || '';
   const redirectUri = query.get('redirect_uri') || '';
   const state = query.get('state') || undefined;

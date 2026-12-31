@@ -4,7 +4,7 @@ import type { RequestUser } from "../auth/requestUser";
 import { requireWorkspaceRole } from "./workspaceRoutes";
 import express from "express";
 import { getDb, isWorkspaceMemberData, type Firestore } from "../db/firestore";
-import { refreshDirectoryAdminAuthority } from '../auth/platformAdminDirectory';
+import { refreshDirectoryAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
 import { openApiDocument } from "../openapi";
 import { executeCommand } from "../utils/commandExecutor";
 import { apiKeyProvisionCommand, apiKeyRenameCommand, apiKeyRevokeCommand, apiKeyRevokePersonalCommand, userAiKeyRemoveCommand, userAiKeySetCommand } from "../commands/apiKeys";

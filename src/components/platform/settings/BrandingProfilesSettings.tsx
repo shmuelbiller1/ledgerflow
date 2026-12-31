@@ -17,6 +17,7 @@ import { runCommand } from '../../../lib/runCommand';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { workspaceRole } from '../../../lib/workspaceMembership';
 
 const PROFILE_WRITES_AVAILABLE = true; // AUP-01: PUT /branding-profiles (workspace.brandingprofiles) saves, and PDFs use it
 
@@ -123,7 +124,7 @@ function Scoped() {
       if (!fresh.exists()) throw new Error(t('brandingProfilesSettings.workspaceNoLongerAvailable'));
       const data = fresh.data() as { brandingProfiles?: BrandingProfiles; roles?: Record<string, string>; uid?: string };
       const latest = (data.brandingProfiles || {}) as BrandingProfiles;
-      const currentRole = data.uid === uid ? 'owner' : data.roles?.[uid];
+      const currentRole = workspaceRole(data, uid);
       if (currentRole !== 'owner' && currentRole !== 'accountant') throw new Error(t('brandingProfilesSettings.onlyOwnersAccountantsCanEdit'));
       if (brandingProfilesProblem(latest)) throw new Error(t('brandingProfilesSettings.currentBrandingProfilesNotReadable'));
       if (JSON.stringify(own(submitted.target, latest)) !== JSON.stringify(submitted.original)) {
@@ -150,7 +151,7 @@ function Scoped() {
       if (!token) throw new Error(t('brandingProfilesSettings.signAgainBeforeSaving'));
       const active = useAuthStore.getState();
       const activeWorkspace = active.getCurrentWorkspace();
-      const activeRole = activeWorkspace?.uid === uid ? 'owner' : activeWorkspace?.roles?.[uid];
+      const activeRole = activeWorkspace ? workspaceRole(activeWorkspace, uid) : undefined;
       if (active.isGuest || (activeRole !== 'owner' && activeRole !== 'accountant')) throw new Error(t('brandingProfilesSettings.yourPermissionsChangedDraftRetained'));
       let result: Record<string, unknown>;
       try {

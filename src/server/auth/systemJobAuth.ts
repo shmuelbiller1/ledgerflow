@@ -3,7 +3,7 @@ import type express from 'express';
 import { verifyIdToken, type DecodedIdToken } from './supabaseAuth';
 import { requireAdmin } from '../http/serverKit';
 import { requireAdminStepUp } from '../services/adminStepUpService';
-import { hasPlatformAdminOverride } from './platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 export function isSystemJobAuthorized(
   decodedToken?: Record<string, unknown> | null,

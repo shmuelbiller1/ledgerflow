@@ -18,7 +18,7 @@ import { getStripe, type Stripe } from '../services/stripeService';
 import { PayoutTransferError, sendPayoutTransfer } from '../services/payoutTransferService';
 import { PaymentRefusedError } from '../services/paymentOffsetLines';
 import { amountMoved } from '../../lib/openParts';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 import { executeCommand } from '../utils/commandExecutor';
 import {
   paymentApplyCommand, paymentCreditApplyCommand, paymentCreditRefundCommand, paymentCreditsAutoApplyCommand,
@@ -463,7 +463,8 @@ paymentRouter.get('/volume-summary', async (req, res) => {
   }
   try {
     const db = getDb();
-    const { data: wsData } = await validateWorkspaceMember(db, workspaceId, authReq.user);
+    const { data: wsData, user: currentUser } = await validateWorkspaceMember(db, workspaceId, authReq.user);
+    authReq.user = currentUser;
     const snap = await db.collection('payments').where('workspaceId', '==', workspaceId).get();
     const rows = snap.docs.map(d => d.data() as Record<string, unknown>);
     const byCurrency = new Map<string, Record<string, unknown>[]>();

@@ -1,6 +1,6 @@
 import { workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
-import { workspaceRole } from '../../lib/periodLock';
+import { workspaceMemberIds, workspaceRole } from '../../lib/workspaceMembership';
 import { MAX_OPEN_TASKS, TASK_KIND, taskProblem, type Task, type TaskInput } from '../../areas/work/domain/tasks';
 import { writeServerAuditLog } from './auditLogService';
 import { notify } from './notificationService';
@@ -28,7 +28,7 @@ async function workspaceOf(db: Firestore, workspaceId: string) {
   if (!ws) throw new TaskError(404, 'Workspace not found');
   return ws;
 }
-const peopleOf = (ws: Record<string, unknown>) => [...new Set([...(Array.isArray(ws.members) ? ws.members.map(String) : []), ...(ws.uid ? [String(ws.uid)] : [])])];
+const peopleOf = (ws: Record<string, unknown>) => workspaceMemberIds(ws);
 
 /** The workspace's tasks and the people who can be given one (with their email when known). */
 export async function listTasks(db: Firestore, input: Actor) {

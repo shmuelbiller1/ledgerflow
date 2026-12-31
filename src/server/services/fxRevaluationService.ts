@@ -23,6 +23,7 @@ import { documentOpen } from './openAmounts';
 import { calculateAmountDue } from '../../lib/documentMath';
 import type { OpenPart } from '../../lib/openParts';
 import type { RequestUser } from '../auth/requestUser';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 
 /**
  * Month-end currency revaluation (R-07): the open foreign-currency invoices and bills are worth a
@@ -180,7 +181,7 @@ async function postEntry(
         status: 'completed',
         ...tx,
       },
-      { workspaceId: input.workspaceId, user: input.user, wsData: workspace }, undefined, t,
+      { workspaceId: input.workspaceId, user: directoryAuthorityOf(input.user), wsData: workspace }, undefined, t,
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

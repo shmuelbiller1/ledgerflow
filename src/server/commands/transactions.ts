@@ -1,4 +1,5 @@
 import { id200, optionalText, optionalDict, optionalId200, optionalText200, z } from '../../lib/validation';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 import { viewerForbidden } from './sharedRefusals';
 /**
  * Writes that act on many journal entries at once, on `/api/v1/transactions`.
@@ -98,7 +99,7 @@ export const transactionsBatchCommand: CommandDefinition<typeof transactionsBatc
     if (problem) throw Object.assign(new Error(problem), { status: 400 });
     // read and checked one by one, then written in the caller's command transaction
     return batchWrites(ctx.db, {
-      ...ctx.user, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
+      ...directoryAuthorityOf(ctx.user), workspaceId: ctx.workspaceId, uid: ctx.actor,
     }, input.updates as BatchUpdate[], tx);
   },
   async preview(_ctx, input) {

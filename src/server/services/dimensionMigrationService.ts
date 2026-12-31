@@ -16,7 +16,7 @@ import type { DimensionDefinition, DimensionNode, Transaction } from '../../type
 import { migrateWorkspaceDimensionNodes } from '../../lib/dimensionUtils';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { ledgerWrite } from './ledgerDoor';
-import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 
 /** The sentence both halves refuse with; the address has always answered these words. */

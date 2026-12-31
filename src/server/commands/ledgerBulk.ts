@@ -10,6 +10,7 @@ import { documentPostedByServer } from '../services/serverPostedDocuments';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
 import type { CommandContext, CommandDefinition } from './types';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 
 const legacyInputSchema = z.object({
   workspaceId: optionalText,
@@ -73,7 +74,9 @@ async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey
   // asks — a day not on the calendar, an unknown currency, an entry of nothing, a credit to customers with nobody
   // named — and answers with the same words, naming which entry of the batch it was.
   if (input.transactions?.length) {
-    const chart = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
+    const chartQuery = ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId);
+    const chartSnapshot = ctx.transaction ? await ctx.transaction.get(chartQuery) : await chartQuery.get();
+    const chart = chartSnapshot.docs
       .map(doc_ => ({ id: doc_.id, ...doc_.data() } as ChartAccount));
     const roles = new Map(chart.map(account => [account.id, resolveAccountRole(account)]));
     for (const [index, entry] of input.transactions.entries()) {
@@ -86,7 +89,7 @@ async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey
     bankLines: input.bankLines,
     transactions: input.transactions as Transaction[] | undefined,
     entityMutation: input.entityMutation ?? undefined,
-  }, legacy);
+  }, { ...(legacy || {}), ...(ctx.transaction ? { transaction: ctx.transaction } : {}) });
 }
 
 export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, PreparedLedgerBulkCommit> = {
@@ -110,7 +113,7 @@ export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, Pr
   prepare: prepareBulk,
   async handler(ctx, tx) {
     const plan = ctx.prepared as PreparedLedgerBulkCommit;
-    const result = await plan.execute({ transaction: tx, afterCommit: ctx.afterCommit, user: ctx.user });
+    const result = await plan.execute({ transaction: tx, afterCommit: ctx.afterCommit, user: directoryAuthorityOf(ctx.user) });
     return { ...result, bankLineCount: result.committed ? plan.bankLineCount : 0 };
   },
   async preview(ctx, input) {

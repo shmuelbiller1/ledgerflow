@@ -31,7 +31,7 @@ import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE } from '../../lib/deliveries';
 import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 import { statementLinesHad, prepareBankRuleSuggestions } from '../../areas/banking/server/bankRuleService';
 import { linkRowRef } from './publicLinkCodes';
-import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../auth/platformAdminDirectory';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
 
 /**
  * The commit of POST /transactions/bulk, moved here unchanged (L94-STEP2) so that POST /documents/:type/:id/post, which
@@ -54,6 +54,18 @@ export interface BulkRequest {
   bankLines?: unknown;
 }
 
+const ALLOWED_ENTITY_COLLECTIONS = ['invoices', 'bills', 'orders', 'projects', 'creditNotes', 'vendorCredits'] as const;
+
+function assertAllowedEntityMutation(entityMutation: ReplayEntityMutation | undefined, refusal: (message: string) => Error): void {
+  if (!entityMutation) return;
+  if (!ALLOWED_ENTITY_COLLECTIONS.includes(entityMutation.collection as typeof ALLOWED_ENTITY_COLLECTIONS[number])) {
+    throw refusal(`Forbidden: entityMutation collection '${entityMutation.collection}' is not permitted.`);
+  }
+  if (!entityMutation.docId || typeof entityMutation.docId !== 'string') {
+    throw refusal('Invalid entityMutation: docId must be a string.');
+  }
+}
+
 export interface BulkResult {
   /** the JSON answer */
   body: Record<string, unknown>;
@@ -70,7 +82,7 @@ export interface BulkResult {
 }
 
 /** EG-5: a check made inside the commit's transaction (reads only); may add invoice metadata, answer fields, an audit entry and other rows, written with the save */
-export type BeforeWrite = (t: Parameters<Parameters<Firestore['runTransaction']>[0]>[0], state: { existingEntity?: Record<string, unknown>; workspace?: Record<string, unknown> }) =>
+export type BeforeWrite = (t: Parameters<Parameters<Firestore['runTransaction']>[0]>[0], state: { existingEntity?: Record<string, unknown>; workspace?: Record<string, unknown>; user: RequestUser }) =>
   Promise<{ metadata?: Record<string, unknown>; body?: Record<string, unknown>; audit?: AuditLogEntryInput; write?: () => void }>;
 
 export interface LedgerBulkPreflight {
@@ -95,6 +107,8 @@ interface LedgerBulkPrepareOptions {
   preflight?: LedgerBulkPreflight;
   /** The existing named document path performs its own retry check in the runner. */
   skipLegacyReplayRead?: boolean;
+  /** The active command transaction; authority reads must use its connection and snapshot. */
+  transaction?: FirestoreTransaction;
 }
 type LedgerBulkCommitOptions = LedgerBulkPrepareOptions & LedgerBulkExecution;
 
@@ -123,8 +137,12 @@ async function authorizeLegacyBulkReplayAccess(
   tx?: FirestoreTransaction,
   postingError = false,
 ): Promise<void> {
+  // Validate before any target read: an invalid collection must not become an existence oracle.
+  // Invalid mutation shape is a client input error, never a 403 derived from whether a target
+  // exists. Keep this refusal identical in the prepare and transaction replay paths.
+  assertAllowedEntityMutation(entityMutation, message => new BulkRefusal(400, { error: message }));
   const effectiveUser = await refreshDirectoryAdminAuthority(db, user, tx);
-  if (effectiveUser !== user) Object.assign(user, effectiveUser);
+  user = effectiveUser;
   const refusal = (message: string) => postingError
     ? new LedgerPostingError(403, message)
     : new BulkRefusal(403, { error: message });
@@ -160,9 +178,11 @@ export async function readLegacyBulkReplay(
   payloadHash: string | undefined,
   count: number,
   target?: { workspaceId: string; entityMutation?: ReplayEntityMutation; transactionIds?: readonly string[] },
+  tx?: FirestoreTransaction,
 ): Promise<BulkResult | undefined> {
-  if (target) await authorizeLegacyBulkReplayAccess(db, user, target.workspaceId, target.entityMutation, target.transactionIds || []);
-  const previous = await db.collection('idempotencyKeys').doc(scopedKey).get();
+  if (target) await authorizeLegacyBulkReplayAccess(db, user, target.workspaceId, target.entityMutation, target.transactionIds || [], tx);
+  const previousRef = db.collection('idempotencyKeys').doc(scopedKey);
+  const previous = tx ? await tx.get(previousRef) : await previousRef.get();
   if (!previous.exists) return undefined;
   const stored = previous.data();
   try { assertSameRequest(stored, user.uid, payloadHash); } catch (err) { throw new BulkRefusal(409, { error: errorMessage(err) }); }
@@ -189,12 +209,13 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   let transactions = request.transactions;
   // may be absent: every use below checks it first (the request body was untyped before the move)
   const entityMutation = request.entityMutation as NonNullable<BulkRequest['entityMutation']>;
+  assertAllowedEntityMutation(entityMutation, message => new BulkRefusal(400, { error: message }));
   // Imported bank statement lines (the browser may not write bankLines itself)
   let bankLines: ImportedLine[] = BankLineImportSchema.array().max(5000).parse(request.bankLines ?? []);
   const wsId = workspaceId || transactions?.[0]?.workspaceId;
   if (!wsId) throw new BulkRefusal(400, { error: 'Missing workspaceId' });
-  const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
-  if (effectiveUser !== user) Object.assign(user, effectiveUser);
+  const effectiveUser = await refreshDirectoryAdminAuthority(db, user, options.transaction);
+  user = effectiveUser;
 
   if (!apiKeyWorkspaceMatches(user, wsId)) {
     const scope = user.developerWorkspaceId
@@ -205,7 +226,8 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
 
   let wsData = options.preflight?.workspace;
   if (!wsData) {
-    const wsDoc = await db.collection('workspaces').doc(wsId).get();
+    const wsRef = db.collection('workspaces').doc(wsId);
+    const wsDoc = options.transaction ? await options.transaction.get(wsRef) : await wsRef.get();
     if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data(), user, wsId)) {
       throw new BulkRefusal(403, { error: 'Not a member' });
     }
@@ -220,7 +242,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   let skippedDuplicates = 0;
   const statement = bankLines;
   if (bankLines.length > 0) {
-    const had = await statementLinesHad(db, null, wsId, bankLines);
+    const had = await statementLinesHad(db, options.transaction ?? null, wsId, bankLines);
     const keep: typeof bankLines = [];
     const dropTx = new Set<string>();
     const sentTxIds = new Set((transactions || []).map(tx => tx.id));
@@ -250,19 +272,8 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       workspaceId: wsId,
       ...(entityMutation ? { entityMutation } : {}),
       transactionIds: (transactions || []).map(transaction => transaction.id).filter((id): id is string => typeof id === 'string' && Boolean(id)),
-    });
+    }, options.transaction);
     if (replay) return alreadyAnswered(replay);
-  }
-
-  // Allowlist entityMutation collections to close arbitrary Admin-SDK mutation primitive
-  const ALLOWED_ENTITY_COLLECTIONS = ['invoices', 'bills', 'orders', 'projects', 'creditNotes', 'vendorCredits'];
-  if (entityMutation) {
-    if (!ALLOWED_ENTITY_COLLECTIONS.includes(entityMutation.collection)) {
-      throw new BulkRefusal(400, { error: `Forbidden: entityMutation collection '${entityMutation.collection}' is not permitted.` });
-    }
-    if (!entityMutation.docId || typeof entityMutation.docId !== 'string') {
-      throw new BulkRefusal(400, { error: 'Invalid entityMutation: docId must be a string.' });
-    }
   }
 
   // Period lock, duplicate ID check, and account verification (TransactionValidator) for transactions
@@ -286,7 +297,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
           workspaceId: wsId,
           user,
           wsData,
-        });
+        }, undefined, options.transaction);
         validatedTransactions.push(validatedTx);
       } catch (error) {
         if (error instanceof PostingInputError) throw new BulkRefusal(400, { error: error.message }, error.reason);
@@ -343,7 +354,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     // Refresh even when there is no stored replay: a token captured before a revocation must not
     // authorize the write, and the marker must survive every downstream validation call.
     const effectiveUser = await refreshDirectoryAdminAuthority(db, user, t);
-    if (effectiveUser !== user) Object.assign(user, effectiveUser);
+    user = effectiveUser;
     // AUD-08: the closing date as it is at commit — a month closed after the checks above but
     // before this save refuses the save instead of posting into the closed month
     const wsNow = (await t.get(db.collection('workspaces').doc(wsId))).data();
@@ -386,7 +397,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       }
     }
     // EG-5: the credit limit (documentPostService), with what this transaction reads; fresh on each attempt
-    const extra = options.beforeWrite ? await options.beforeWrite(t, { existingEntity, workspace: wsNow }) : {};
+    const extra = options.beforeWrite ? await options.beforeWrite(t, { existingEntity, workspace: wsNow, user }) : {};
     // DEP-1: an invoice made from an estimate/order never takes the order past its total — the
     // invoices already made from it are read here, inside the save, so two people invoicing the
     // same order at once cannot both get through (a deposit is a payment, not an invoice)
@@ -651,7 +662,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     async execute({ transaction, user: currentUser } = {}) {
       // The prepared plan belongs to one request. Refresh its captured caller from the command's
       // commit context before any transaction-time authority or audit decision uses it.
-      if (currentUser && currentUser !== user) Object.assign(user, currentUser);
+      if (currentUser) user = currentUser;
       const { result } = transaction ? await commit(transaction) : await db.runTransaction(commit);
       return result;
     },

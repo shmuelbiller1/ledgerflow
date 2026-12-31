@@ -14,7 +14,7 @@ import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
 import { companyBalanceGaps, companyBalanceRefusal, companyAxisId, settleCompanyRounding } from '../../areas/accounting/domain/companyBooks';
-import { hasPlatformAdminOverride } from '../../server/auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 export interface ValidationAccount {
   workspaceId?: string;
@@ -28,7 +28,7 @@ export interface ValidationAccount {
 
 export interface ValidationContext {
   workspaceId: string;
-  user: import('../../server/auth/platformAdminDirectory').DirectoryAdminUser;
+  user: import('../../areas/platform/server/platformAdminDirectory').DirectoryAdminUser;
   wsData: import("../../lib/periodLock").PeriodLockSettings | undefined;
   db?: Firestore;
   accountsMap?: Map<string, ValidationAccount | undefined>;

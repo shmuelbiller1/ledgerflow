@@ -104,7 +104,7 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
       let uploadCurrency: string = UNNAMED_BOOKS_CURRENCY;
       if (uploadWorkspaceId) {
         const db = getDb();
-        await assertWorkspaceAccess(db, uploadWorkspaceId, authReq.user);
+        authReq.user = (await assertWorkspaceAccess(db, uploadWorkspaceId, authReq.user)).user;
         const workspace = await db.collection('workspaces').doc(uploadWorkspaceId).get();
         const storedCurrency = workspace.data()?.currency;
         if (typeof storedCurrency === 'string' && storedCurrency.trim()) uploadCurrency = storedCurrency.trim().toUpperCase();

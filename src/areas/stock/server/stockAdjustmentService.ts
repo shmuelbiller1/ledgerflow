@@ -16,7 +16,7 @@ import type { DimensionNode } from '../../../types';
 import { isStandardizing, validStandardCost } from '../../../lib/standardCostSettings';
 import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from '../../../server/services/budgetGuard';
 import type { Transaction as LedgerTransaction } from '../../../types';
-import type { DirectoryAdminUser } from '../../../server/auth/platformAdminDirectory';
+import { directoryAuthorityOf, type DirectoryAdminUser } from '../../platform/server/platformAdminDirectory';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string };
 
@@ -214,7 +214,7 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
         createdAt: new Date().toISOString(),
         metadata: { type: ENTRY_KIND[kind], reason: input.reason || null, items: moves.map(m => ({ itemId: m.itemId, before: m.before, after: m.after })) },
         lines,
-      }, { workspaceId, user: input.user, wsData: input.wsData }, undefined, t);
+      }, { workspaceId, user: directoryAuthorityOf(input.user), wsData: input.wsData }, undefined, t);
       transactionId = tx.id;
       await ledgerWrite(t, db.collection('transactions').doc(tx.id), { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     }

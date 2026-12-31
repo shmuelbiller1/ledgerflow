@@ -11,7 +11,7 @@ import type { AuthenticatedRequest } from '../http/serverKit';
 import { getDb } from '../db/firestore';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { SELLER_BILLING_RUNS } from '../services/sellerMeteringService';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 async function requireSellerReader(req: express.Request, res: express.Response, workspaceId: string): Promise<boolean> {
   const user = requestUser(req);

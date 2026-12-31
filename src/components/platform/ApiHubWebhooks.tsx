@@ -12,6 +12,7 @@ import { apiHubWords } from '../../locales/areas/api-hub';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { stateWord } from '../../lib/stateWord';
+import { workspaceRole } from '../../lib/workspaceMembership';
 
 async function invokeWebhookCommand<T>(
   command: string,
@@ -108,7 +109,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
   const canEditWebhook = Boolean(
     workspaceId && (
       !matchedWorkspace
-      || (authUserUid && (matchedWorkspace.uid === authUserUid || matchedWorkspace.roles?.[authUserUid] === 'owner'))
+      || (authUserUid && workspaceRole(matchedWorkspace, authUserUid) === 'owner')
     ),
   );
 

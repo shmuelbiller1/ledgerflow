@@ -4,7 +4,7 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
 import { getDb, isWorkspaceMemberData } from '../db/firestore';
-import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, isApiKeyIdentity, withoutRevokedDirectoryAdmin } from '../auth/platformAdminDirectory';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, isApiKeyIdentity, withoutRevokedDirectoryAdmin } from '../../areas/platform/server/platformAdminDirectory';
 import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
@@ -463,10 +463,22 @@ export async function runRegisteredCommand(
     }
   }
   let replayContext = initialContext;
+  // A replay can decline and then execute a new write in the same transaction. Both decisions
+  // must use the same authority snapshot; a transaction retry gets a fresh transaction object and
+  // therefore a fresh directory read.
+  const authorityByTransaction = new WeakMap<CommandTransaction, typeof user>();
+  const currentAuthority = async (tx?: CommandTransaction) => {
+    if (!tx) return withoutRevokedDirectoryAdmin(db, user);
+    const cached = authorityByTransaction.get(tx);
+    if (cached) return cached;
+    const current = await withoutRevokedDirectoryAdmin(db, user, tx);
+    authorityByTransaction.set(tx, current);
+    return current;
+  };
   const reauthorizeReplay = async (tx?: CommandTransaction) => {
     // Replay is not a new write: do not reapply capacity or period-lock gates. Refresh the
     // directory identity and repeat only the command's read-only input/target authorization.
-    const currentUser = await withoutRevokedDirectoryAdmin(db, user, tx);
+    const currentUser = await currentAuthority(tx);
     let currentWorkspace = initialContext.workspace;
     let currentRole = initialContext.role;
     if (!personScope) {
@@ -498,7 +510,8 @@ export async function runRegisteredCommand(
           await reauthorizeReplay();
           return { ok: true, status: 200, command: command.name, data: record.result, replayed: true };
         }
-        await reauthorizeReplay();
+        // The chain transaction reauthorizes before every replay decision. Doing it here as well
+        // would add a directory read and a target read without making the decision safer.
         const replay = await replayStoredIdempotencyChain(db, scopedKey, idempotencyActor, payloadHash, implicitKey ? IMPLICIT_REPLAY_WINDOW_MS : undefined,
           async (tx, result) => {
             await reauthorizeReplay(tx);
@@ -551,7 +564,7 @@ export async function runRegisteredCommand(
     didRunHandler = false;
     // Refresh even a person-scoped context: support replies and other person commands can
     // independently require the platform-admin author role.
-    const committedUser = await withoutRevokedDirectoryAdmin(db, user, tx);
+    const committedUser = await currentAuthority(tx);
     context.user = committedUser;
     if (!personScope) {
       const latest = await tx.get(db.collection('workspaces').doc(workspaceId));

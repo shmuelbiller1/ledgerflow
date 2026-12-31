@@ -11,7 +11,7 @@ import { ledgerCreate } from '../services/ledgerDoor';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { formatTzDate } from '../utils/formatTzDate';
 import type { CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const bookLabels = z.record(z.string().min(1).max(64), trimmedNonempty)
   .refine(labels => Object.keys(labels).length <= 50, 'At most 50 dimension labels are supported')

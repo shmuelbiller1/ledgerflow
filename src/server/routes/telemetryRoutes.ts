@@ -7,7 +7,6 @@ import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import { assertWorkspaceAccess, getDb } from "../db/firestore";
 import { SecurityService } from "../../services/securityService";
 import { ErrorTelemetrySchema } from "../../schemas";
-import { hasPlatformAdminOverride } from "../auth/platformAdminDirectory";
 
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
 export function registerTelemetryRoutes(app: express.Express, _ctx: ServerContext): void {
@@ -36,16 +35,12 @@ export function registerTelemetryRoutes(app: express.Express, _ctx: ServerContex
 
       if (authUser && rawData.workspaceId && rawData.workspaceId !== 'unassigned' && rawData.workspaceId !== 'unauthenticated') {
         try {
-          // Check workspace membership or admin role
-          if (hasPlatformAdminOverride(authUser)) {
-            validatedWorkspaceId = rawData.workspaceId;
-          } else {
-            // Throws when the user is not a member (caught below).
-            await assertWorkspaceAccess(db, rawData.workspaceId, authUser);
-            validatedWorkspaceId = rawData.workspaceId;
-          }
-          validatedUserId = authUser.uid;
-          validatedUserEmail = authUser.email;
+          // Use the same refreshed identity for membership, the admin override and the audit
+          // fields. A stale admin claim must not bypass the workspace check.
+          const access = await assertWorkspaceAccess(db, rawData.workspaceId, authUser);
+          validatedWorkspaceId = rawData.workspaceId;
+          validatedUserId = access.user.uid;
+          validatedUserEmail = access.user.email;
         } catch {
           validatedWorkspaceId = 'unauthenticated';
         }

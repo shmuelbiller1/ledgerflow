@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import type { ChatMessage } from './AssistantMessage';
+import { workspaceRole } from '../../lib/workspaceMembership';
 
 export interface FloSandbox { id: string; createdAt: string; expiresAt: string; pendingSteps: number; app?: string }
 export interface FloChatSummary { id: string; title: string; createdAt: string; updatedAt: string }
@@ -74,8 +75,8 @@ function canDraft(state: ReturnType<typeof useAuthStore.getState>): boolean {
   const workspace = state.workspaces.find(w => w.id === state.currentWorkspaceId);
   const user = state.user;
   if (!workspace || !user) return false;
-  if (workspace.uid === user.uid) return true;
-  return ['owner', 'accountant', 'bookkeeper'].includes(workspace.roles?.[user.uid] || '');
+  if (!workspaceRole(workspace, user.uid) || workspaceRole(workspace, user.uid) === 'viewer') return false;
+  return ['owner', 'accountant', 'bookkeeper'].includes(workspaceRole(workspace, user.uid));
 }
 // Drop sensitive chat immediately on sign-out, person, workspace or permission change, even when neither UI is mounted.
 useAuthStore.subscribe((state, previous) => {

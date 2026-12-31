@@ -42,6 +42,7 @@ import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
 import { REPOST_COGS_TYPE, REPOST_QUEUE, STOCK_COST_KIND, repostQueueReady, type RepostQueueRow } from './repostMarker';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 
 export { REPOST_COGS_TYPE };
 
@@ -388,7 +389,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
         itemId, itemName: result.name, ...keep,
       },
       lines: c.lines.map((l, i) => ({ id: `line-${i + 1}`, ...l, description: `${result.name}: cost of goods corrected` })),
-    }, { workspaceId, user, wsData: ws as never }, undefined, t);
+    }, { workspaceId, user: directoryAuthorityOf(user), wsData: ws as never }, undefined, t);
     prepared.push({ c, tx, meta });
   }
   // writes

@@ -2,7 +2,8 @@
 // Firestore-compatible layer in ./pgFirestore.ts, so routes keep their firebase-admin-style code.
 import { Firestore, FirestoreError, type DocumentData } from './pgFirestore';
 import { assertPostingOpen, type PostingWorlds } from '../../lib/periodLock';
-import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../auth/platformAdminDirectory';
+import { isWorkspaceMember as isStoredWorkspaceMember } from '../../lib/workspaceMembership';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 
 export {
   AggregateQuery, CollectionReference, DocumentReference, DocumentSnapshot, FieldPath, FieldValue,
@@ -49,11 +50,8 @@ export function isWorkspaceMemberData(
     return false;
   }
   return Boolean(
-    data.uid === user.uid
-      || (Array.isArray(data.members) && data.members.includes(user.uid))
-      || (!Array.isArray(data.members) && data.roles && typeof data.roles === 'object' && Boolean((data.roles as Record<string, unknown>)[user.uid]))
-      || (data.admins && typeof data.admins === 'object' && Boolean((data.admins as Record<string, unknown>)[user.uid]))
-      || hasPlatformAdminOverride(user)
+    isStoredWorkspaceMember(data, user.uid)
+    || hasPlatformAdminOverride(user)
   );
 }
 
@@ -64,13 +62,10 @@ export async function validateWorkspaceMember<T extends { uid: string; admin?: b
 ) {
   if (!workspaceId) throw new Error('Workspace ID is required.');
   const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
-  // Request identity is request-scoped. Keep downstream legacy checks on the same effective
-  // authority, while also returning it for callers that prefer an explicit value.
-  if (effectiveUser !== user) Object.assign(user, {
-    admin: effectiveUser.admin,
-    role: effectiveUser.role,
-    platformAdminDirectoryChecked: effectiveUser.platformAdminDirectoryChecked,
-  });
+  // Replace the local request projection rather than mutating the object captured by middleware.
+  // Every check below, and the returned value for callers that continue the request, uses this
+  // complete identity (including API-key and sandbox scope fields).
+  user = effectiveUser;
   if (!apiKeyWorkspaceMatches(user, workspaceId)) {
     const scope = user.developerWorkspaceId
       ? `scoped strictly to workspace ${user.developerWorkspaceId}`

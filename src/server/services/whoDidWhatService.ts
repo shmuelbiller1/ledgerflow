@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
 import { entryOriginOf } from '../../lib/entryOrigin';
-import { workspaceRole } from '../../lib/periodLock';
+import { workspaceMemberIds, workspaceRole } from '../../lib/workspaceMembership';
 import {
   AGENT_COLOURS, recordOf, undoOf, WHAT_KINDS, WHAT_TYPES, WHO_ROLES,
   type UndoTarget, type Who, type WhoDidWhat, type WhoKind, type WhoRow,
@@ -87,7 +87,7 @@ async function actors(db: Firestore, workspaceId: string, workspace: Record<stri
   for (const row of seen) {
     const kind = kindOf(row.who);
     const uid = kind === 'person' ? after(row.who) : '';
-    const inBooks = uid && (workspace.uid === uid || Object.hasOwn((workspace.roles ?? {}) as object, uid));
+    const inBooks = uid && workspaceMemberIds(workspace).includes(uid);
     const base: Who = list.get(row.who) ?? { key: row.who, kind, name: kind === 'person' ? row.email || uid.slice(0, 8) : row.app ?? '', count: 0, ...(kind === 'flo' ? { colour: 1 } : {}),
       ...(kind === 'app' ? { stopped: true as const } : {}) };
     list.set(row.who, { ...base, count: row.n, lastAt: row.last, ...(inBooks ? { role: workspaceRole(workspace as never, uid) } : {}) });
@@ -109,7 +109,7 @@ export async function whoDidWhat(db: Firestore, workspaceId: string, query: WhoD
   const where: string[] = [];
   const role = WHO_ROLES.find(name => query.who === `role:${name}`);
   if (role) {
-    const people = [...new Set([String(workspace.uid ?? ''), ...Object.keys((workspace.roles ?? {}) as object)])].filter(uid => uid && workspaceRole(workspace as never, uid) === role);
+    const people = workspaceMemberIds(workspace).filter(uid => workspaceRole(workspace as never, uid) === role);
     where.push(`who = any(${put(people.map(uid => `person:${uid}`))})`);
   } else if (query.who) where.push(`who = ${put(query.who)}`);
   if (query.what) {

@@ -2,7 +2,7 @@ import { WRITERS } from '../../../server/commands/types';
 import { deferEffects, type EffectIntent } from '../../../server/services/sandboxEffects';
 import { optionalAny, id200, z } from '../../../lib/validation';
 import { TASK_KIND, taskProblem, type Task, type TaskInput } from '../domain/tasks';
-import { workspaceRole } from '../../../lib/periodLock';
+import { workspaceMemberIds, workspaceRole } from '../../../lib/workspaceMembership';
 import { notify } from '../../../server/services/notificationService';
 import { notifyMentions } from '../../../server/services/mentionService';
 import {
@@ -77,10 +77,7 @@ export const taskCreateCommand: CommandDefinition<typeof taskCreateInput, TaskRe
     const problem = taskProblem(task);
     if (problem) throw new TaskError(400, problem);
     const assignee = String(task.assignee);
-    const people = [...new Set([
-      ...(Array.isArray(ctx.workspace.members) ? ctx.workspace.members.map(String) : []),
-      ...(ctx.workspace.uid ? [String(ctx.workspace.uid)] : []),
-    ])];
+    const people = workspaceMemberIds(ctx.workspace);
     if (!people.includes(assignee)) throw new TaskError(400, 'That person is not in this workspace');
     const person = await ctx.db.collection('users').doc(assignee).get();
     return {

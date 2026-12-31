@@ -1,5 +1,5 @@
 import type { DocumentData } from '../db/firestore';
-import { workspaceRole } from '../../lib/periodLock';
+import { workspaceMemberIds, workspaceRole } from '../../lib/workspaceMembership';
 import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { BILL_WAS_APPROVED as LIVE, billBookCents, billLimitFor, type BillApprovalRecord } from '../../lib/billApproval';
 import { ApprovalRefused } from './invoiceApprovalGuard';
@@ -62,7 +62,7 @@ export function serverBillApproval(existing: DocumentData | undefined, incoming:
   const meta = { ...((existing?.metadata as Record<string, unknown>) || {}), ...((incoming.metadata as Record<string, unknown>) || {}) };
   const prior = (existing?.metadata as { approval?: BillApprovalRecord } | undefined)?.approval;
   const approver = mayApproveBillFor(workspace, uid, now);
-  const people = new Set([...(Array.isArray(workspace.members) ? workspace.members.map(String) : []), ...(workspace.uid ? [String(workspace.uid)] : [])]);
+  const people = new Set(workspaceMemberIds(workspace));
   // delegates count: someone approving in an owner's place is a second person who can decide
   const soleApprover = [...people].filter(who => mayApproveBillFor(workspace, who, now)).length <= 1;
   // an expense claim waiting for a decision (kept as a draft, #908) is held too: its decision was

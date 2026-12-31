@@ -14,7 +14,7 @@ import type { Transaction } from '../../../types';
 import { cashMovementRefusal, settlesUnpostedRefusal, unpostedEntryRefusal } from './reconciliationAudit';
 import { recordEntryEditRefusal, stripServerOwnedEntryFields } from '../../../server/services/ledgerEditGuards';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../../lib/bookCurrency';
-import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../../server/auth/platformAdminDirectory';
+import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../platform/server/platformAdminDirectory';
 
 type ReconciliationActor = DirectoryAdminUser & { email?: string; developerWorkspaceId?: string };
 

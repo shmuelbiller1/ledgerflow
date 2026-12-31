@@ -9,7 +9,7 @@ import { HttpError } from '../auth/requestUser';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
 import { saveJobName } from '../../areas/work/server/saveJobName';
 import type { CommandContext, CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 /**
  * Deleting a project, and putting it back.

@@ -219,6 +219,28 @@ test('#841: only the owner changes invoice approval; an accountant still changes
   assert.equal((await run(workspaceSettingsInput.parse({ timezone: 'Asia/Jerusalem' }), db)).ok, true);
 });
 
+test('invoice approval is reauthorized with the directory identity at commit', async () => {
+  const db = new MemoryDb();
+  const uid = 'settings-admin-accountant';
+  seedWorkspace(db, workspaceId, {
+    uid: 'settings-owner', members: ['settings-owner', uid], roles: { [uid]: 'accountant' },
+    invoiceApproval: { enabled: true, thresholdCents: 100_000 },
+  });
+  db.seed(`admins/${uid}`, { uid, isAdmin: true });
+  db.seed(`users/${uid}`, { uid, role: 'admin' });
+  const admin = {
+    uid, email: 'settings-admin@example.test', aal: 'aal2', admin: true, role: 'admin', platformAdminDirectoryChecked: true,
+  };
+  db.beforeTransaction = () => {
+    db.seed(`admins/${uid}`, { uid, isAdmin: false });
+    db.seed(`users/${uid}`, { uid, role: 'client' });
+  };
+  const outcome = await run(workspaceSettingsInput.parse({ invoiceApproval: { enabled: false } }), db, admin);
+  assert.equal(outcome.ok, false);
+  assert.equal((outcome as unknown as { code?: string }).code, 'FORBIDDEN');
+  assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.invoiceApproval, { enabled: true, thresholdCents: 100_000 });
+});
+
 test('G-19 (#893): saving the invoice or PO rule keeps a custom bill limit the screen does not send', async () => {
   const db = new MemoryDb();
   seedWorkspace(db, workspaceId, { uid: owner.uid, invoiceApproval: { enabled: true, thresholdCents: 100_000, billThresholdCents: 50_000, raisedClaimsWait: false } });

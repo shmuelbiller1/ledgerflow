@@ -1,5 +1,5 @@
 import type { Firestore, Transaction } from '../db/firestore';
-import { assertPlatformAdminAuthority, type DirectoryAdminUser } from '../auth/platformAdminDirectory';
+import { assertPlatformAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 import { createHash } from 'crypto';
 import { writeAuditLogStrict } from '../http/serverKit';
 import { writeServerAuditLog } from './auditLogService';

@@ -5,6 +5,8 @@
  * workspace backup (Settings → Backup).
  */
 import type { Firestore } from '../db/firestore';
+import { workspaceRole } from '../../lib/workspaceMembership';
+import { workspacesForPerson } from './workspaceOwners';
 
 const AUDIT_LIMIT = 5000;
 
@@ -14,10 +16,9 @@ export async function collectPersonalData(db: Firestore, user: { uid: string; em
 
   const profile = await db.collection('users').doc(user.uid).get();
   const workspaces = new Map<string, Record<string, unknown>>();
-  for (const snap of [
-    await db.collection('workspaces').where('uid', '==', user.uid).get(),
-    await db.collection('workspaces').where('members', 'array-contains', user.uid).get(),
-  ]) snap.docs.forEach(d => workspaces.set(d.id, d.data() || {}));
+  for (const workspace of await workspacesForPerson(db, user.uid)) {
+    workspaces.set(workspace.id, workspace.data());
+  }
 
   const auditEntries = await rows('auditLogs', 'uid', AUDIT_LIMIT);
   return {
@@ -26,7 +27,7 @@ export async function collectPersonalData(db: Firestore, user: { uid: string; em
     workspaces: [...workspaces.entries()].map(([id, data]) => ({
       id,
       name: data.name || id,
-      role: data.uid === user.uid ? 'owner' : ((data.roles || {}) as Record<string, string>)[user.uid] || 'viewer',
+      role: workspaceRole(data, user.uid),
     })),
     groups: await rows('workspaceGroups', 'ownerUid'),
     notifications: await rows('notifications', 'uid'),

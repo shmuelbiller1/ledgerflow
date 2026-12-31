@@ -16,7 +16,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { JWTPayload, JWTVerifyGetKey } from 'jose';
 import { SUPABASE_PROJECT as supabaseConfig } from '../../config/supabaseProject';
 import { getDb, type Transaction } from '../db/firestore';
-import { isDirectoryPlatformAdmin } from './platformAdminDirectory';
+import { isDirectoryPlatformAdmin } from '../../areas/platform/server/platformAdminDirectory';
 import { trimEndChar } from '../../lib/textShape';
 
 // Same as firebase-admin's DecodedIdToken: routes read extra claims directly.
@@ -209,8 +209,16 @@ export async function workspacesRequiringTwoStep(uid: string): Promise<Array<{ i
   const { rows } = await db.pool.query<{ id: string; name: string }>(
     `select id, coalesce(data->>'name', '') as name from ${db.tableSource('workspaces')}
       where (data->>'requireTwoStep') = 'true'
-        and (data->>'uid' = $1 or jsonb_typeof(data->'roles'->$1) = 'string' or (data->'admins'->$1) = 'true'::jsonb
-             or coalesce(data->'members', '[]'::jsonb) ? $1)
+        and (
+          data->>'uid' = $1
+          or (data->'admins'->$1) = 'true'::jsonb
+          or case
+            when jsonb_typeof(data->'members') = 'array' then data->'members' ? $1
+            when jsonb_typeof(data->'roles'->$1) = 'string'
+              then coalesce(data->'roles'->>$1, '') <> ''
+            else false
+          end
+        )
       order by 2`, [uid]);
   if (twoStepCache.size > 10_000) twoStepCache.clear();
   twoStepCache.set(uid, { workspaces: rows, until: Date.now() + TWO_STEP_CACHE_TTL_MS });

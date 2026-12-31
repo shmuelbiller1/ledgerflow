@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 import { optionalNonempty, nonempty, positiveNumber, z } from '../../lib/validation';
 import type { Transaction, Workspace } from '../../types';
 import { buildSelfProvingEliminations, computeMultiEntityCloseStatus, type SelfProvingEliminationReport } from '../../lib/selfBalancingDimensions';
@@ -10,7 +11,7 @@ import { postingLock, lockMessage, worldValuesOfEntry } from '../../lib/periodLo
 import { lookupFreeFxRate } from '../services/freeFxRates';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 function isRealIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -594,7 +595,7 @@ async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user'
       const validated = await TransactionValidator.validateAndPrepare(entry, {
         db: ctx.db,
         workspaceId: line.workspaceId,
-        user: { ...ctx.user, uid: ctx.actor },
+        user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
         wsData: workspace as unknown as Record<string, unknown>,
         accountsMap,
       });

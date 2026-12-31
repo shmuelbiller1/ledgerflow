@@ -10,6 +10,7 @@ import { AuthError, authAdmin } from '../auth/supabaseAuth';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import { countWorkspaceOwners } from '../services/workspaceOwners';
+import { workspaceMemberIds } from '../../lib/workspaceMembership';
 import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 import { restoreWorkspaceBackup, type RestoreResult } from '../services/workspaceRestoreService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
@@ -36,7 +37,9 @@ export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput,
     const data = (await tx.get(ref)).data();
     if (!data) throw new HttpError('Workspace not found', 404);
     const uid = ctx.prepared as string;
-    const memberList: string[] = Array.isArray(data.members) ? [...data.members] : [];
+    // Materialize the current canonical roster before adding an explicit `members` array.
+    // Otherwise a legacy role-only workspace would lose every existing role-only member.
+    const memberList: string[] = workspaceMemberIds(data);
     const changed = !memberList.includes(uid);
     if (changed) {
       // CR5: the capacity gate is the friendly early answer; this commit-boundary check is the
@@ -93,10 +96,18 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
     if (data.uid === input.memberUid && !ownershipTransferredTo) {
       throw new HttpError('Cannot remove the workspace creator until another owner can receive ownership.', 400);
     }
-    const members: string[] = (Array.isArray(data.members) ? data.members as string[] : []).filter(m => m !== input.memberUid);
+    const hadMembers = Array.isArray(data.members);
     const roles = { ...(data.roles || {}) }; delete roles[input.memberUid];
     const admins = { ...((data.admins && typeof data.admins === 'object' && !Array.isArray(data.admins)) ? data.admins as Record<string, unknown> : {}) };
     delete admins[input.memberUid];
+    const nextData = {
+      ...data,
+      roles,
+      admins,
+      ...(hadMembers ? { members: (data.members as unknown[]).filter(member => member !== input.memberUid) } : {}),
+      ...(ownershipTransferredTo ? { uid: ownershipTransferredTo } : {}),
+    };
+    const members = workspaceMemberIds(nextData);
     const apiKeys = await tx.get(ctx.db.collection('apiKeys').where('workspaceId', '==', ctx.workspaceId).where('uid', '==', input.memberUid));
     for (const key of apiKeys.docs) tx.delete(key.ref);
     // PR-037: a delegation must not outlive its delegator or its delegate, so drop every grant that
@@ -104,7 +115,7 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
     const delegates = Array.isArray(data.approvalDelegates) ? data.approvalDelegates as Array<{ from: string; to: string; until: string }> : [];
     const keptDelegates = delegates.filter(d => d.from !== input.memberUid && d.to !== input.memberUid);
     tx.update(ref, {
-      members, roles, approvalDelegates: keptDelegates,
+      ...(hadMembers ? { members } : {}), roles, approvalDelegates: keptDelegates,
       ...(data.admins !== undefined ? { admins } : {}),
       ...(ownershipTransferredTo ? { uid: ownershipTransferredTo } : {}),
       updatedAt: new Date().toISOString(),

@@ -17,7 +17,7 @@ import { SecurityService } from "../../services/securityService";
 import { assertWorkspaceAccess, getDb } from "../db/firestore";
 import type { DocumentData, Transaction } from "../db/firestore";
 import { verifyIdToken } from "../auth/supabaseAuth";
-import { hasPlatformAdminOverride, isDirectoryPlatformAdmin, refreshDirectoryAdminAuthority } from "../auth/platformAdminDirectory";
+import { hasPlatformAdminOverride, isDirectoryPlatformAdmin, refreshDirectoryAdminAuthority } from "../../areas/platform/server/platformAdminDirectory";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
 import { ZodError } from "zod";
 import { logApiError, logSafe, logSafeFields, logSafeMessage } from '../utils/logSafe';
@@ -273,12 +273,14 @@ export async function authorizeWorkspace(req: AuthenticatedRequest, workspaceId:
   }
 
   try {
-    const { data } = await assertWorkspaceAccess(db, workspaceId, req.user);
+    const { data, user: currentUser } = await assertWorkspaceAccess(db, workspaceId, req.user);
+    // Continue with the identity that actually passed the directory and membership checks.
+    req.user = currentUser;
     
     // Administrative Policy Enforcement & Access Matrix Checks
   const url = req.originalUrl || req.url || "";
     const isBillingOrMetadataRoute = url.includes("/billing/status") || url.includes("/billing/record-compute");
-    const isSystemAdmin = req.user ? hasPlatformAdminOverride(req.user) : false;
+    const isSystemAdmin = hasPlatformAdminOverride(currentUser);
 
     if (!isSystemAdmin && !isBillingOrMetadataRoute) {
       // 1. Account Freeze enforcement (concurrentUserLimit = 0 denotes administratively frozen account)
@@ -288,7 +290,7 @@ export async function authorizeWorkspace(req: AuthenticatedRequest, workspaceId:
 
       const method = req.method || "GET";
       const isMutation = ["POST", "PUT", "DELETE", "PATCH"].includes(method);
-      if (isMutation && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(data, req.user.uid))) {
+      if (isMutation && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(data, currentUser.uid))) {
         throw new Error("FORBIDDEN: your role in this workspace is read-only.");
       }
       const isCreditSensitive = isMutation || url.includes("/brain/");

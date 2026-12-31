@@ -14,7 +14,7 @@ import type { ChartAccount, Transaction } from '../../../types';
 import { resolveAccountRole } from '../../../lib/accountUtils';
 import { statementBefore } from '../domain/bankAgreement';
 import { currencyRefusal, readMovementOwners, statementsInTransaction, takenMovementRefusal } from './bankLineOwners';
-import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../../server/auth/platformAdminDirectory';
+import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../platform/server/platformAdminDirectory';
 import {
   cashMovementRefusal,
   unpostedEntryRefusal,

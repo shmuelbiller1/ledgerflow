@@ -147,7 +147,8 @@ describe('Who gets which email (database)', { skip: !url && 'LF_TEST_DATABASE_UR
       assert.equal(toMe.length, 1, 'the digest is still sent for the healthy workspace');
       assert.match(toMe[0].text, /Healthy Co/);
       assert.doesNotMatch(toMe[0].text, /Capped Co/);
-      assert.equal((await db.collection('users').doc(digestOnly).get()).data()?.lastDigestAt, now.toISOString());
+      // The capped workspace retains the old global checkpoint; its cursor retries it later.
+      assert.equal((await db.collection('users').doc(digestOnly).get()).data()?.lastDigestAt, '2020-01-01T00:00:00.000Z');
       const logged = await db.pool.query<{ n: number }>(
         'select count(*)::int as n from public."emailEvents" where data->>\'workspaceId\' = $1 and data->>\'event\' = $2 and data->>\'kind\' = $3',
         [healthyWs, 'sent', 'digest'],
@@ -163,6 +164,238 @@ describe('Who gets which email (database)', { skip: !url && 'LF_TEST_DATABASE_UR
       await db.pool.query('delete from public."emailEvents" where workspace_id = $1', [cappedWs]);
       await db.pool.query('delete from public."workspaces" where id = any($1::text[])', [[healthyWs, cappedWs]]);
       await db.pool.query('delete from public.users where id = $1', [digestOnly]);
+    }
+  });
+
+  test('digest pagination and the 50-row email boundary preserve unsent notices without resending', async () => {
+    const pager = `${ws}_pager`;
+    const blockedWorkspace = `${ws}_blocked_page`;
+    const healthyWorkspace = `${ws}_healthy_page`;
+    const runAt = new Date(Date.now() + 6000);
+    const pagerMessages = () => outbox.filter(message => message.to === `${pager}@example.com`);
+    try {
+      await db.collection('users').doc(pager).set({
+        uid: pager, email: `${pager}@example.com`, notificationEmail: 'daily', lastDigestAt: '2020-01-01T00:00:00.000Z',
+      });
+      await db.collection('workspaces').doc(blockedWorkspace).set({
+        id: blockedWorkspace, uid: `${ws}_page_owner`, name: 'Revoked page books', currency: 'USD',
+        // The stale role must not make a person outside the explicit members array a recipient.
+        members: [`${ws}_page_owner`], roles: { [pager]: 'accountant' },
+      });
+      await db.collection('workspaces').doc(healthyWorkspace).set({
+        id: healthyWorkspace, uid: `${ws}_page_owner`, name: 'Healthy page books', currency: 'USD',
+        members: [pager], roles: { [pager]: 'accountant' },
+      });
+      const batch = db.batch();
+      for (let i = 0; i < 201; i++) {
+        const id = `${ws}_page_${i}`;
+        batch.set(db.collection('notifications').doc(id), {
+          id, workspaceId: blockedWorkspace, uid: pager, kind: 'invoice.overdue',
+          title: `Revoked backlog ${i}`, message: 'Do not disclose this notice', read: false,
+          createdAt: new Date(runAt.getTime() - 30_000 + i * 100).toISOString(),
+        });
+      }
+      for (let i = 0; i < 55; i++) {
+        const id = `${ws}_page_current_${i}`;
+        batch.set(db.collection('notifications').doc(id), {
+          id, workspaceId: healthyWorkspace, uid: pager, kind: 'invoice.overdue',
+          title: `Current healthy notice ${i}`, message: 'Current healthy body', read: false,
+          createdAt: new Date(runAt.getTime() - 9000 + i * 100).toISOString(),
+        });
+      }
+      await batch.commit();
+      outbox.length = 0;
+      assert.ok(await svc.runNotificationDigest(db, runAt) >= 1);
+      assert.equal(pagerMessages().length, 1);
+      assert.match(pagerMessages()[0].text, /Current healthy notice 0\b/);
+      assert.match(pagerMessages()[0].text, /Current healthy notice 49\b/);
+      assert.doesNotMatch(pagerMessages()[0].text, /Current healthy notice 50\b/);
+      assert.doesNotMatch(pagerMessages()[0].text, /Revoked backlog/);
+
+      await db.collection('notifications').doc(`${ws}_page_later`).set({
+        id: `${ws}_page_later`, workspaceId: healthyWorkspace, uid: pager, kind: 'invoice.overdue',
+        title: 'Later healthy notice', message: 'Later healthy body', read: false,
+        createdAt: new Date(runAt.getTime() + 1000).toISOString(),
+      });
+      outbox.length = 0;
+      assert.ok(await svc.runNotificationDigest(db, new Date(runAt.getTime() + 2000)) >= 1);
+      assert.equal(pagerMessages().length, 1);
+      assert.match(pagerMessages()[0].text, /Current healthy notice 50\b/);
+      assert.match(pagerMessages()[0].text, /Later healthy notice/);
+      assert.doesNotMatch(pagerMessages()[0].text, /Current healthy notice 0\b/);
+      assert.doesNotMatch(pagerMessages()[0].text, /Current healthy notice 49\b/);
+      assert.doesNotMatch(pagerMessages()[0].text, /Revoked backlog/);
+    } finally {
+      await db.pool.query('delete from public."notifications" where workspace_id = any($1::text[])', [[blockedWorkspace, healthyWorkspace]]);
+      await db.pool.query('delete from public."emailEvents" where workspace_id = any($1::text[])', [[blockedWorkspace, healthyWorkspace]]);
+      await db.pool.query('delete from public."workspaces" where id = any($1::text[])', [[blockedWorkspace, healthyWorkspace]]);
+      await db.pool.query('delete from public.users where id = $1', [pager]);
+    }
+  });
+
+  test('malformed PostgreSQL notice metadata does not block valid digest mail', async () => {
+    const malformedUser = `${ws}_malformed_metadata`;
+    const malformedWs = `${ws}_malformed_metadata_ws`;
+    const runAt = new Date(Date.now() + 8000);
+    try {
+      await db.collection('users').doc(malformedUser).set({
+        uid: malformedUser, email: `${malformedUser}@example.com`, notificationEmail: 'daily', lastDigestAt: '2020-01-01T00:00:00.000Z',
+      });
+      await db.collection('workspaces').doc(malformedWs).set({
+        id: malformedWs, uid: malformedUser, name: 'Malformed metadata books', currency: 'USD',
+        members: [malformedUser], roles: { [malformedUser]: 'owner' }, plan: 'pro', bypassBilling: true,
+      });
+      const batch = db.batch();
+      batch.set(db.collection('notifications').doc(`${malformedWs}_bad_read`), {
+        id: `${malformedWs}_bad_read`, workspaceId: malformedWs, uid: malformedUser, kind: 'invoice.overdue',
+        title: 'Malformed read', message: 'Do not send this row', read: 'not-a-boolean',
+        createdAt: new Date(runAt.getTime() - 3000).toISOString(),
+      });
+      batch.set(db.collection('notifications').doc(`${malformedWs}_bad_date`), {
+        id: `${malformedWs}_bad_date`, workspaceId: malformedWs, uid: malformedUser, kind: 'invoice.overdue',
+        title: 'Invalid timestamp', message: 'Do not send this row', read: false, createdAt: 'not-a-date',
+      });
+      batch.set(db.collection('notifications').doc(`${malformedWs}_good`), {
+        id: `${malformedWs}_good`, workspaceId: malformedWs, uid: malformedUser, kind: 'invoice.overdue',
+        title: 'Valid notice', message: 'Still deliver this notice', read: false,
+        createdAt: new Date(runAt.getTime() - 1000).toISOString(),
+      });
+      await batch.commit();
+      outbox.length = 0;
+      assert.ok(await svc.runNotificationDigest(db, runAt) >= 1);
+      const messages = outbox.filter(message => message.to === `${malformedUser}@example.com`);
+      assert.equal(messages.length, 1);
+      assert.match(messages[0].text, /Valid notice/);
+      assert.doesNotMatch(messages[0].text, /Malformed read|Invalid timestamp/,
+        'an unknown read value is skipped, not guessed to be unread');
+    } finally {
+      await db.pool.query('delete from public."notifications" where workspace_id = $1', [malformedWs]);
+      await db.pool.query('delete from public."emailEvents" where workspace_id = $1', [malformedWs]);
+      await db.pool.query('delete from public."workspaces" where id = $1', [malformedWs]);
+      await db.pool.query('delete from public.users where id = $1', [malformedUser]);
+    }
+  });
+
+  test('PostgreSQL digest keyset pages use chronological instants across mixed timestamp formats', async () => {
+    const chronoUser = `${ws}_chrono_user`;
+    const chronoWs = `${ws}_chrono_ws`;
+    const runAt = new Date(Date.now() + 10_000);
+    const messages = () => outbox.filter(message => message.to === `${chronoUser}@example.com`);
+    const chronoTitles = (message: { text?: string } | undefined) =>
+      [...String(message?.text || '').matchAll(/^- (.+):/gm)].map(match => match[1]);
+    const rows = Array.from({ length: 205 }, (_, i) => ({
+      id: `Chrono-${String(i).padStart(3, '0')}`,
+      // ISO rows are earlier in time but sort after the US-formatted rows as text. The odd
+      // rows share an instant, which also exercises the id tie-breaker at page boundaries.
+      createdAt: i % 2 === 0
+        ? new Date(Date.parse('2025-12-31T23:00:00.000Z') + i * 1000).toISOString()
+        : '01/01/2026 00:00:00 UTC',
+      title: `Chrono ${i}`,
+    }));
+    try {
+      await db.collection('users').doc(chronoUser).set({
+        uid: chronoUser, email: `${chronoUser}@example.com`, notificationEmail: 'daily', lastDigestAt: '2020-01-01T00:00:00.000Z',
+      });
+      await db.collection('workspaces').doc(chronoWs).set({
+        id: chronoWs, uid: chronoUser, name: 'Chronological books', currency: 'USD', plan: 'pro', bypassBilling: true,
+        members: [chronoUser], roles: { [chronoUser]: 'owner' },
+      });
+      const batch = db.batch();
+      for (const row of rows) {
+        batch.set(db.collection('notifications').doc(row.id), {
+          id: row.id, workspaceId: chronoWs, uid: chronoUser, kind: 'invoice.overdue', title: row.title,
+          message: `${row.title} body`, read: false, createdAt: row.createdAt,
+        });
+      }
+      await batch.commit();
+      outbox.length = 0;
+      const delivered: string[] = [];
+      for (let batchNumber = 0; batchNumber < 6; batchNumber++) {
+        const before = messages().length;
+        await svc.runNotificationDigest(db, new Date(runAt.getTime() + batchNumber * 1000));
+        const sent = messages().slice(before);
+        if (sent.length === 0) break;
+        delivered.push(...sent.flatMap(chronoTitles));
+      }
+      const expected = rows.slice().sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id))
+        .map(row => row.title);
+      assert.equal(delivered.length, 205);
+      assert.equal(new Set(delivered).size, 205, 'no mixed-format row is lost or sent twice');
+      assert.deepEqual(delivered, expected);
+    } finally {
+      await db.pool.query('delete from public."notifications" where workspace_id = $1', [chronoWs]);
+      await db.pool.query('delete from public."emailEvents" where workspace_id = $1 or data->>\'uid\' = $2', [chronoWs, chronoUser]);
+      await db.pool.query('delete from public."workspaces" where id = $1', [chronoWs]);
+      await db.pool.query('delete from public.users where id = $1', [chronoUser]);
+    }
+  });
+
+  test('a workspace read failure retries without resending the healthy workspace digest', async () => {
+    const retryUser = `${ws}_retry_user`;
+    const failingWorkspace = `${ws}_failing_read`;
+    const healthyWorkspace = `${ws}_retry_healthy`;
+    const runAt = new Date(Date.now() + 7000);
+    const retryMessages = () => outbox.filter(message => message.to === `${retryUser}@example.com`);
+    const mutableDb = db as unknown as { collection: Firestore['collection'] };
+    const originalCollection = db.collection.bind(db);
+    let failWorkspaceRead = true;
+    try {
+      await db.collection('users').doc(retryUser).set({
+        uid: retryUser, email: `${retryUser}@example.com`, notificationEmail: 'daily', lastDigestAt: '2020-01-01T00:00:00.000Z',
+      });
+      for (const [workspaceId, name] of [[failingWorkspace, 'Failing read books'], [healthyWorkspace, 'Retry healthy books']] as const) {
+        await db.collection('workspaces').doc(workspaceId).set({
+          id: workspaceId, uid: `${ws}_retry_owner`, name, currency: 'USD', members: [retryUser], roles: { [retryUser]: 'accountant' },
+        });
+      }
+      const batch = db.batch();
+      for (const [workspaceId, title] of [[failingWorkspace, 'Retry failed workspace notice'], [healthyWorkspace, 'Retry current healthy notice']] as const) {
+        const id = `${ws}_retry_${workspaceId === failingWorkspace ? 'failed' : 'current'}`;
+        batch.set(db.collection('notifications').doc(id), {
+          id, workspaceId, uid: retryUser, kind: 'invoice.overdue', title, message: `${title} body`, read: false,
+          createdAt: new Date(runAt.getTime() - 1000).toISOString(),
+        });
+      }
+      await batch.commit();
+
+      mutableDb.collection = ((name: string) => {
+        const collection = originalCollection(name);
+        if (name !== 'workspaces') return collection;
+        const doc = collection.doc.bind(collection);
+        collection.doc = (id?: string) => {
+          const ref = doc(id);
+          if (id === failingWorkspace && failWorkspaceRead) {
+            ref.get = async () => { throw new Error('injected workspace read failure'); };
+          }
+          return ref;
+        };
+        return collection;
+      }) as typeof db.collection;
+
+      outbox.length = 0;
+      assert.ok(await svc.runNotificationDigest(db, runAt) >= 1);
+      assert.equal(retryMessages().length, 1);
+      assert.match(retryMessages()[0].text, /Retry current healthy notice/);
+      assert.doesNotMatch(retryMessages()[0].text, /Retry failed workspace notice/);
+
+      failWorkspaceRead = false;
+      await db.collection('notifications').doc(`${ws}_retry_later`).set({
+        id: `${ws}_retry_later`, workspaceId: healthyWorkspace, uid: retryUser, kind: 'invoice.overdue',
+        title: 'Retry later healthy notice', message: 'Retry later healthy body', read: false,
+        createdAt: new Date(runAt.getTime() + 1000).toISOString(),
+      });
+      outbox.length = 0;
+      assert.ok(await svc.runNotificationDigest(db, new Date(runAt.getTime() + 2000)) >= 1);
+      assert.equal(retryMessages().length, 1);
+      assert.match(retryMessages()[0].text, /Retry failed workspace notice/);
+      assert.match(retryMessages()[0].text, /Retry later healthy notice/);
+      assert.doesNotMatch(retryMessages()[0].text, /Retry current healthy notice/);
+    } finally {
+      mutableDb.collection = originalCollection;
+      await db.pool.query('delete from public."notifications" where workspace_id = any($1::text[])', [[failingWorkspace, healthyWorkspace]]);
+      await db.pool.query('delete from public."emailEvents" where workspace_id = any($1::text[])', [[failingWorkspace, healthyWorkspace]]);
+      await db.pool.query('delete from public."workspaces" where id = any($1::text[])', [[failingWorkspace, healthyWorkspace]]);
+      await db.pool.query('delete from public.users where id = $1', [retryUser]);
     }
   });
 

@@ -5,7 +5,7 @@ import { accessPeople } from '../../lib/accessReview';
 import { HttpError, type RequestUser } from '../auth/requestUser';
 import { isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ACCESS_ROLES = new Set(['owner', 'accountant']);
@@ -75,8 +75,11 @@ export async function getWorkspaceMemberSecurity(
   }
   const uids = accessPeople({
     ownerUid: typeof wsData.uid === 'string' ? wsData.uid : '',
-    members: Array.isArray(wsData.members) ? wsData.members.filter((m): m is string => typeof m === 'string') : [],
+    members: Array.isArray(wsData.members) ? wsData.members.filter((m): m is string => typeof m === 'string') : undefined,
     roles,
+    admins: wsData.admins && typeof wsData.admins === 'object' && !Array.isArray(wsData.admins)
+      ? wsData.admins as Record<string, boolean>
+      : undefined,
   });
 
   const out: Record<string, MemberSecuritySnapshot> = {};

@@ -17,7 +17,7 @@ import { formatTzDate } from '../../../lib/calendarDate';
 import type { ChartAccount } from '../../../types';
 import { byCodeUnit } from '../../../lib/codeUnitOrder';
 import { orderedMoves, ownedStockMoves, type StockMove } from '../../../lib/stockMoves';
-import type { DirectoryAdminUser } from '../../../server/auth/platformAdminDirectory';
+import { directoryAuthorityOf, type DirectoryAdminUser } from '../../platform/server/platformAdminDirectory';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string; timezone?: string };
 
@@ -192,7 +192,7 @@ export async function revalueStockInTransaction(db: Firestore, t: DbTransaction,
         itemId: input.itemId, itemName: name, quantity, oldUnitCostCents, newUnitCostCents: input.newUnitCostCents, valueCents,
       },
       lines,
-    }, { workspaceId, user: input.user, wsData: input.wsData }, undefined, t);
+    }, { workspaceId, user: directoryAuthorityOf(input.user), wsData: input.wsData }, undefined, t);
     const transactionId = tx.id;
     await ledgerWrite(t, entryRef, { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     // INV-02: keep the micro-cent precision field in sync so unitCostMicroCentsOf() does not fall back to a stale value

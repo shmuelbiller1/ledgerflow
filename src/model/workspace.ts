@@ -215,7 +215,11 @@ export interface Workspace {
   dimensions?: DimensionDefinition[]; // Dynamic workspace dimensional coordinate schema
   allowedWorldPaths?: string[];       // Coordinate-scoped permissions for sub-ledgers
   numberingSeries?: Record<string, { prefix: string; nextNumber: number; padding: number }>;
+  /** Explicit current membership; when absent, `roles` is the legacy roster fallback. */
+  members?: string[];
   roles?: Record<string, 'owner' | 'accountant' | 'bookkeeper' | 'viewer'>;
+  /** Additional workspace owners; `true` grants owner access without requiring a roles entry. */
+  admins?: Record<string, boolean>;
 }
 
 export interface DashboardSchema {

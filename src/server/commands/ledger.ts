@@ -1,4 +1,5 @@
 import { formatMoney } from '../../lib/moneyFormat';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { WRITERS } from './types';
 import { writerRoleRequired } from './sharedRefusals';
@@ -57,7 +58,7 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   const validated = await TransactionValidator.validateAndPrepare(transactionToSave, {
     db,
     workspaceId: transactionToSave.workspaceId,
-    user: { ...ctx.user, uid: ctx.actor },
+    user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
     wsData: ctx.workspace,
   });
   // OPEN-148 (BL1b): a new entry that is not posted cannot arrive cleared or reconciled

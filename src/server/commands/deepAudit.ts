@@ -5,7 +5,7 @@ import { requireLiveDb } from '../db/firestore';
 import { processDeepAuditInBackground } from '../services/deepAuditWorker';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
 import type { CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const inputSchema = z.object({ payload: optionalDict }).strict();
 

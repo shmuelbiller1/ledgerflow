@@ -1,5 +1,5 @@
 import { workspaceRole } from '../../lib/periodLock';
-import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, type DirectoryAdminUser } from '../auth/platformAdminDirectory';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 
 /** Roles that may post an entry (AUD-09): a viewer is a member but may not. */
 export const LEDGER_WRITERS: readonly string[] = ['owner', 'accountant', 'bookkeeper'];

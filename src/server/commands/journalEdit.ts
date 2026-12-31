@@ -19,7 +19,7 @@ import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
 import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const id = id200;
 const editInput = z.object({
@@ -163,7 +163,7 @@ async function correctLines(
   const linesProblem = await entryProblem(ctx, merged);
   if (linesProblem) fail(linesProblem);
   const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {
-    db: ctx.db, workspaceId: ctx.workspaceId, user: ctx.user, wsData: ws,
+    db: ctx.db, workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, wsData: ws,
   }, current as unknown as Entry, tx);
   const missingLabels = refusedLabels(validated, ws?.dimensions as DimensionDefinition[] | undefined);
   if (missingLabels.length) throw Object.assign(new HttpError(refusedLabelsMessage(missingLabels), 400), { missingLabels });
@@ -197,7 +197,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     // TB-14 (#2086): a whole rewrite asks what journal.create asks, in the same words
     const replacedProblem = await entryProblem(ctx, transaction);
     if (replacedProblem) fail(replacedProblem);
-    const validated = await TransactionValidator.validateAndPrepare(transaction as unknown as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: ctx.user, wsData: ctx.workspace }, existing);
+    const validated = await TransactionValidator.validateAndPrepare(transaction as unknown as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, wsData: ctx.workspace }, existing);
     const missing = refusedLabels(validated, ctx.workspace.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
     return { transaction, validated };
@@ -268,7 +268,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const prepared = ctx.prepared as EditPrepared;
     // Preparation was outside the transaction. Revalidate using this transaction's account and
     // workspace snapshots so concurrent chart, currency or required-label changes cannot slip in.
-    const validated = await TransactionValidator.validateAndPrepare({ ...prepared.transaction } as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: ctx.user, wsData: ws }, current as Entry, tx);
+    const validated = await TransactionValidator.validateAndPrepare({ ...prepared.transaction } as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, wsData: ws }, current as Entry, tx);
     const missing = refusedLabels(validated, ws?.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
     const documentProblem = documentEntryRefusal(current, hasPlatformAdminOverride(ctx.user)) || recordEntryEditRefusal(current, hasPlatformAdminOverride(ctx.user)) || documentLinkEditRefusal(current, { metadata: validated.metadata });

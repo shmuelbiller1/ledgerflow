@@ -20,6 +20,7 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { TanStackDataGrid } from '../../ui/TanStackDataGrid';
 import type { ColumnDef } from '@tanstack/react-table';
 import { FACT_ATTRIBUTES } from '../../../lib/rules/factSourcesSave';
+import { workspaceRole } from '../../../lib/workspaceMembership';
 import type { Evidence, Fact, FactAttribute, FactSources } from '../../../lib/rules/facts';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
@@ -195,13 +196,13 @@ function ScopedFacts() {
     if (!current()) return false;
     if (!fresh.exists()) throw new Error(words('brandingProfilesSettings.workspaceNoLongerAvailable'));
     const data = fresh.data();
-    const freshRole = data.uid === uid ? 'owner' : data.roles?.[uid];
+    const freshRole = workspaceRole(data, uid);
     if (freshRole !== 'owner' && freshRole !== 'accountant') throw new Error(t.onlyWriters);
     const latest = storedSet(data.factSources as FactSources | undefined);
     if (JSON.stringify(targetFacts(latest, target)) !== JSON.stringify(originalList)) throw new Error(t.conflict);
     const merged = withTarget(latest, target, nextList);
     const active = useAuthStore.getState(), activeWorkspace = active.getCurrentWorkspace();
-    const activeRole = activeWorkspace?.uid === uid ? 'owner' : activeWorkspace?.roles?.[uid];
+    const activeRole = activeWorkspace ? workspaceRole(activeWorkspace, uid) : undefined;
     if (active.isGuest || (activeRole !== 'owner' && activeRole !== 'accountant')) throw new Error(t.onlyWriters);
     const result = await runCommand<{ status?: string; facts?: FactSources }>({
       path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/facts`,

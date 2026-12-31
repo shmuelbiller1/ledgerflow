@@ -133,9 +133,9 @@ async function customerAddressRate(req: express.Request, res: express.Response) 
   const date = one(req.query.date);
   if (!workspaceId || !customerId || customerId.length > 120 || customerId.includes('/')) return sendError(res, 'workspaceId and customerId are required', 400);
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return sendError(res, 'date must be YYYY-MM-DD', 400);
-  const user = requestUser(req);
+  let user = requestUser(req);
   try {
-    await validateWorkspaceMember(getDb(), workspaceId, user);
+    user = (await validateWorkspaceMember(getDb(), workspaceId, user)).user;
   } catch {
     // one wording: whether the workspace exists is not for a stranger to learn
     return sendError(res, 'Forbidden', 403);

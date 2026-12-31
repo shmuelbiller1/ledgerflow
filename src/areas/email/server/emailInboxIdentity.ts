@@ -1,5 +1,6 @@
 import type { Firestore } from '../../../server/db/firestore';
 import type { KnownIdentityClaims } from '../domain/emailThreading';
+import { workspaceMemberIds, type WorkspaceMembership } from '../../../lib/workspaceMembership';
 
 /**
  * Who a workspace knows as its own, for the impostor check. Split from the service so the ingest file
@@ -14,19 +15,15 @@ import type { KnownIdentityClaims } from '../domain/emailThreading';
 export async function knownIdentityClaims(
   db: Firestore,
   workspaceId: string,
-  workspace: { uid?: unknown; name?: unknown; members?: unknown } | undefined,
+  workspace: (WorkspaceMembership & { name?: unknown }) | undefined,
 ): Promise<KnownIdentityClaims> {
   const names: string[] = [];
   const addresses: string[] = [];
   const addName = (value: unknown) => { if (typeof value === 'string' && value.trim()) names.push(value.trim()); };
   const addAddress = (value: unknown) => { if (typeof value === 'string' && value.trim()) addresses.push(value.trim().toLowerCase()); };
   addName(workspace?.name);
-  const memberIds = new Set<string>();
-  if (typeof workspace?.uid === 'string' && workspace.uid) memberIds.add(workspace.uid);
-  if (Array.isArray(workspace?.members)) {
-    for (const member of workspace.members) if (typeof member === 'string' && member) memberIds.add(member);
-  }
-  for (const uid of [...memberIds].slice(0, 100)) {
+  const memberIds = workspaceMemberIds(workspace);
+  for (const uid of memberIds.slice(0, 100)) {
     try {
       const person = (await db.collection('users').doc(uid).get()).data() as Record<string, unknown> | undefined;
       addAddress(person?.email);

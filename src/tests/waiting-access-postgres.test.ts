@@ -227,4 +227,19 @@ describe('access that waits for an account', { skip: !process.env.LF_TEST_DATABA
     const person = await newAccount(at('curious'));
     assert.equal((await call('POST', `${GRANTS}/preview`, person.token, { email: at('friend'), kind: 'tester', scope: 'all_owned_workspaces' })).status, 403);
   });
+
+  test('a waiting grant keeps its recorded authorization when the administrator is later revoked', async () => {
+    const email = at('revoked-admin');
+    assert.equal((await give(email)).answer.status, 200);
+    const person = await newAccount(email);
+    await db.collection('admins').doc(admin).update({ isAdmin: false });
+    try {
+      assert.equal((await run('user.provision', person.token, {})).status, 200);
+      assert.deepEqual((await stored(email)).map(grant => [grant.status, grant.uid, (grant.grantedBy as Row).uid]), [
+        ['active', person.uid, admin],
+      ]);
+    } finally {
+      await db.collection('admins').doc(admin).update({ isAdmin: true });
+    }
+  });
 });

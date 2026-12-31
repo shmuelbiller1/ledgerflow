@@ -1,6 +1,6 @@
 import { workspaceIn } from '../db/oneSaving';
 import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
-import { workspaceRole } from '../../lib/periodLock';
+import { workspaceMemberIds, workspaceRole } from '../../lib/workspaceMembership';
 import { MAX_TIME_PER_INVOICE, RATES_KIND, ratesProblem, ratesUsedBy, TIME_KIND, timeProblem, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../areas/work/domain/timeEntries';
 import { activitiesOf } from '../../areas/work/domain/activities';
 import type { Project } from '../../types';
@@ -32,7 +32,7 @@ async function roleOf(db: Firestore, input: Actor) {
   const ws = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
   if (!ws) throw new TimeError(404, 'Workspace not found');
   if (!isWorkspaceMemberData(ws, { uid: input.uid }, input.workspaceId)) throw new TimeError(403, 'Only people in this workspace log time here');
-  const people = [...new Set([...(Array.isArray(ws.members) ? ws.members.map(String) : []), String(ws.uid)])];
+  const people = workspaceMemberIds(ws);
   return { role: workspaceRole(ws as never, input.uid), people };
 }
 
@@ -241,7 +241,7 @@ async function roleOfInTransaction(db: Firestore, tx: FirestoreTransaction, inpu
   if (!isWorkspaceMemberData(workspace, { uid: input.uid }, input.workspaceId)) {
     throw new TimeError(403, 'Only people in this workspace log time here');
   }
-  const people = [...new Set([...(Array.isArray(workspace.members) ? workspace.members.map(String) : []), String(workspace.uid)])];
+  const people = workspaceMemberIds(workspace);
   return { role: workspaceRole(workspace as never, input.uid), people };
 }
 

@@ -33,7 +33,7 @@ import { carriedLink, INTERCOMPANY_LINK_KEYS } from '../../areas/reports/domain/
 import { LOAN_INSTALLMENT_KEY } from '../../lib/loans';
 import type { CommandDefinition } from './types';
 import { OPENING_BALANCE_TYPE } from '../../lib/openingBalances';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 export const journalReverseInput = z.object({
   id: id200,

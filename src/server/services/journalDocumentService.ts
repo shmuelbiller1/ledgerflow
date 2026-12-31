@@ -29,7 +29,7 @@ import { mayPostEntries } from '../http/ledgerWriter';
 import { ledgerCreate } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
 import { runOptionalIdempotent } from '../utils/idempotency';
-import { refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../auth/platformAdminDirectory';
+import { refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 
 /** The refusal a caller who is a member but may not post entries is answered with. */
 export const POST_REFUSAL = 'Only owners, accountants and bookkeepers post entries'; // AUD-09

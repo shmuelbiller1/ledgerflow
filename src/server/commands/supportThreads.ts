@@ -8,7 +8,7 @@ import { personLanguage } from '../services/noticeWords';
 import { emailsWords } from '../../locales/both/emails';
 import { deferEffects } from '../services/sandboxEffects';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 import { COMMAND_ROLES, type CommandContext, type CommandDefinition } from './types';
 
 const ticketMissing = { code: 'NOT_FOUND', when: 'The ticket no longer exists.', next: 'Reload the support queue.' };

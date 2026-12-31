@@ -6,6 +6,7 @@
 import type { Firestore } from '../db/firestore';
 import { BRAND } from '../../config/brand';
 import type { Invoice } from '../../types';
+import { workspaceMemberIds } from '../../lib/workspaceMembership';
 import {
   buildSellerInvoiceDraft,
   computeSellerCharges,
@@ -77,13 +78,15 @@ export function sellerPlanProblem(plan: unknown): string | null {
 }
 
 function activeMembersOf(data: Record<string, unknown>): string[] {
-  const ids: string[] = [];
-  const add = (v: unknown) => { if (typeof v === 'string' && v && !ids.includes(v)) ids.push(v); };
-  add(data.uid);
+  // The shared rule supplies the creator, current roster, legacy roles and additional owners.
+  // Keep the billing domain's older object-shaped entries too, but never use a stale role key
+  // beside an explicit roster to add somebody who is not otherwise a member.
+  const ids = workspaceMemberIds(data);
   if (Array.isArray(data.members)) {
-    for (const m of data.members) {
-      if (typeof m === 'string') add(m);
-      else if (m && typeof m === 'object' && (m as { active?: unknown }).active !== false) add((m as { uid?: unknown }).uid);
+    for (const member of data.members) {
+      if (!member || typeof member !== 'object' || (member as { active?: unknown }).active === false) continue;
+      const uid = (member as { uid?: unknown }).uid;
+      if (typeof uid === 'string' && uid && !ids.includes(uid)) ids.push(uid);
     }
   }
   return ids;

@@ -7,6 +7,7 @@
  * transaction validation, commit-time source recheck and an audit row.
  */
 import { z, optionalNonempty } from '../../lib/validation';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 import type { ChartAccount, DimensionNode, Transaction } from '../../types';
 import { entriesByValueCode } from '../../lib/labelShares';
 import { FieldValue, type Query, type QuerySnapshot } from '../db/firestore';
@@ -83,7 +84,7 @@ async function prepareWorldPost(ctx: Pick<CommandContext, 'db' | 'workspaceId' |
     try {
       entry = await TransactionValidator.validateAndPrepare(planned.entry, {
         db: ctx.db, workspaceId: ctx.workspaceId,
-        user: { ...ctx.user, uid: ctx.actor }, wsData: workspace, accountsMap,
+        user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, wsData: workspace, accountsMap,
       }, undefined, undefined, { consolidationElimination: true }) as unknown as Record<string, unknown>;
     } catch (err) {
       if (err instanceof CommandRefusal) throw err;

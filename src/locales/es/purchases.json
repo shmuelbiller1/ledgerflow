@@ -232,6 +232,7 @@
   "paymentRunDialog.payBillFrom": "Pagar la factura {number} de {vendorName}",
   "paymentRunDialog.payDownloadBankFile": "Pagar y descargar archivo bancario",
   "paymentRunDialog.paymentRun": "lote de pagos",
+  "paymentRunDialog.paymentVoidRequired": "Anula el pago existente antes de pagar esta factura de nuevo.",
   "paymentRunDialog.paymentRun2": "Lote de pagos",
   "paymentRunDialog.paymentsRecorded": "{count} pagos registrados ({amount})",
   "paymentRunDialog.paymentsVendors1Bill": "{count} pagos a {count} proveedores por 1 factura: {amount}",

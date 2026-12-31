@@ -16,7 +16,9 @@ import {
 import { sortLongestFirst, mirrorForOutcome } from './platformGrantMirror';
 import { aiCreditsMirrorUpdate, validateGrantAiCredits } from './platformGrantCredits';
 import { grantFromDoc, readQuery, waitingRowOf } from './platformGrantRecords';
-import { assertPlatformAdminAuthority } from '../auth/platformAdminDirectory';
+import { assertPlatformAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
+import { workspaceOwnerIds, workspaceRole } from '../../lib/workspaceMembership';
+import { workspacesForPerson, type WorkspaceRecord } from './workspaceOwners';
 export { mirrorForOutcome } from './platformGrantMirror';
 
 /**
@@ -69,20 +71,13 @@ export async function activeGrantsForUser(db: Firestore, uid: string, now = new 
 }
 
 /**
- * THE ownership policy, defined once (review P1): a workspace belongs to its creator plus every
- * co-owner recorded in `roles`. Grant creation (`ownedWorkspaces`), grant enforcement
+ * THE ownership policy, defined once (review P1): the creator and explicit workspace owners.
+ * Grant creation (`ownedWorkspaces`), grant enforcement
  * (`workspaceBillingBypassed`) and every mirror write must all use this same definition, so a
  * grant to a co-owner is honoured by the capacity gates exactly as a grant to the creator.
  */
 export function workspaceOwnerUids(wsData: Record<string, unknown>): string[] {
-  const uids = new Set<string>();
-  const uid = typeof wsData.uid === 'string' ? wsData.uid : '';
-  if (uid) uids.add(uid);
-  const roles = wsData.roles as Record<string, unknown> | undefined;
-  if (roles && typeof roles === 'object') {
-    for (const [u, role] of Object.entries(roles)) if (role === 'owner' && u) uids.add(u);
-  }
-  return [...uids];
+  return workspaceOwnerIds(wsData);
 }
 
 /**
@@ -185,23 +180,15 @@ export async function workspaceBillingBypassed(
   return (await workspaceGrantState(db, wsData, workspaceId, now, t)).bypassed;
 }
 
-export type OwnedWorkspace = { id: string; ref: ReturnType<ReturnType<Firestore['collection']>['doc']>; data: () => Record<string, unknown> };
+export type OwnedWorkspace = WorkspaceRecord;
 
 /**
- * Workspaces a person owns: created by them, or co-owned through `roles` (same rule as ACC-1).
- * Reads go through `t` when called inside a transaction.
+ * Workspaces a person owns under the one canonical rule: creator, a current role owner, or an
+ * explicit additional owner. Reads go through `t` when called inside a transaction.
  */
 export async function ownedWorkspaces(db: Firestore, uid: string, t?: Transaction): Promise<OwnedWorkspace[]> {
-  const [created, joined] = await Promise.all([
-    readQuery(db, db.collection('workspaces').where('uid', '==', uid), t),
-    readQuery(db, db.collection('workspaces').where('members', 'array-contains', uid), t),
-  ]);
-  const byId = new Map(created.docs.map(d => [d.id, d as unknown as OwnedWorkspace]));
-  for (const d of joined.docs) {
-    const roles = (d.data() || {}).roles as Record<string, unknown> | undefined;
-    if (roles?.[uid] === 'owner') byId.set(d.id, d as unknown as OwnedWorkspace);
-  }
-  return [...byId.values()];
+  const workspaces = await workspacesForPerson(db, uid, t);
+  return workspaces.filter(workspace => workspaceRole(workspace.data(), uid) === 'owner');
 }
 
 export function coveredWorkspaces(
@@ -333,19 +320,21 @@ export async function createPlatformGrant(
 }
 
 /**
- * The transaction body of `createPlatformGrant`, exposed so a route can run it inside
- * `executeIdempotent` while the plain entry point wraps it directly — one reviewed write path
- * (C1), with or without a stable operation id.
+ * The transaction body shared by live grants and the already-authorized waiting-grant claim.
+ * `verifyAuthority` is true for a live administrator mutation. A waiting row is different: its
+ * creation was authorized in `waitingGrants.once`, and claiming it must not require the original
+ * administrator's current session or directory grant to still be present.
  */
-export async function stagePlatformGrant(
+async function stagePlatformGrantRecord(
   db: Firestore,
   t: Transaction,
   actor: PlatformGrantActor,
   input: CreateGrantInput,
   scope: PlatformGrantScope,
   reason: string,
+  verifyAuthority: boolean,
 ): Promise<CreateGrantResult> {
-  await assertPlatformGrantActorAuthority(db, actor, t);
+  if (verifyAuthority) await assertPlatformGrantActorAuthority(db, actor, t);
   const now = new Date();
   const nowIso = now.toISOString();
   const aiCredits = validateGrantAiCredits(input.aiCredits);
@@ -447,6 +436,33 @@ export async function stagePlatformGrant(
         workspaceIds: grant.workspaceIds ?? null, expiresAt: grant.expiresAt ?? null }, t);
   }
   return result;
+}
+
+/** The normal live-admin transaction body, including authority and replay checks. */
+export async function stagePlatformGrant(
+  db: Firestore,
+  t: Transaction,
+  actor: PlatformGrantActor,
+  input: CreateGrantInput,
+  scope: PlatformGrantScope,
+  reason: string,
+): Promise<CreateGrantResult> {
+  return stagePlatformGrantRecord(db, t, actor, input, scope, reason, true);
+}
+
+/**
+ * Claim a waiting row after its recorded administrator authorization, verified recipient and
+ * waiting status have been checked. This is deliberately not a general admin-write bypass.
+ */
+export async function stageRecordedWaitingGrant(
+  db: Firestore,
+  t: Transaction,
+  actor: PlatformGrantActor,
+  input: CreateGrantInput,
+  scope: PlatformGrantScope,
+  reason: string,
+): Promise<CreateGrantResult> {
+  return stagePlatformGrantRecord(db, t, actor, input, scope, reason, false);
 }
 
 export interface RevokeGrantResult {

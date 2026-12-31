@@ -10,12 +10,11 @@
  * import it.
  */
 import type { Firestore } from '../db/firestore';
+import { workspaceRole } from '../../lib/workspaceMembership';
 
 export async function getWorkspaceUserRole(db: Firestore, workspaceId: string, uid: string): Promise<string> {
   const wsDoc = await db.collection('workspaces').doc(workspaceId).get();
   if (!wsDoc.exists) throw new Error('NOT_FOUND');
   const data = wsDoc.data() || {};
-  if (data.uid === uid) return 'owner';
-  const role = data.roles?.[uid];
-  return role || 'viewer';
+  return workspaceRole(data, uid);
 }

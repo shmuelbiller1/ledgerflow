@@ -1,4 +1,4 @@
-import type { Firestore, Transaction } from '../db/firestore';
+import type { Firestore, Transaction } from '../../../server/db/firestore';
 
 /**
  * The platform-admin directory is the authority for both the admins index and the users profile.
@@ -40,12 +40,34 @@ export interface DirectoryAdminUser {
 }
 
 export function isApiKeyIdentity(user: Pick<DirectoryAdminUser, 'developerWorkspaceId' | 'usedApiKeyId'>): boolean {
-  return Boolean(user.developerWorkspaceId || user.usedApiKeyId);
+  // Empty markers are still caller-supplied credential state, not proof of a person identity.
+  // Treat them as an incomplete key and fail closed instead of silently dropping the restriction.
+  return user.developerWorkspaceId !== undefined || user.usedApiKeyId !== undefined;
+}
+
+/**
+ * The small authority projection used by command services. It deliberately excludes profile,
+ * session and token metadata; the fields retained here are exactly those consulted by the
+ * directory override and API-key/sandbox scope checks.
+ */
+export function directoryAuthorityOf<T extends DirectoryAdminUser & { email?: string }>(user: T): DirectoryAdminUser & { email?: string } {
+  const projected: DirectoryAdminUser & { email?: string } = { uid: user.uid };
+  for (const key of ['admin', 'role', 'platformAdminDirectoryChecked', 'developerWorkspaceId', 'usedApiKeyId', 'assistantSandboxId', 'agentGrantId'] as const) {
+    if (user[key] !== undefined) projected[key] = user[key] as never;
+  }
+  // Audit rows use the email when it is present; it is not an authority input.
+  if (user.email !== undefined) projected.email = user.email;
+  return projected;
 }
 
 /** A key may act only in its own workspace; an incomplete key identity fails closed. */
 export function apiKeyWorkspaceMatches(user: Pick<DirectoryAdminUser, 'developerWorkspaceId' | 'usedApiKeyId'>, workspaceId: string): boolean {
-  return !isApiKeyIdentity(user) || user.developerWorkspaceId === workspaceId;
+  if (!isApiKeyIdentity(user)) return true;
+  return Boolean(user.developerWorkspaceId) && user.developerWorkspaceId === workspaceId;
+}
+
+function isNonPersonIdentity(user: Pick<DirectoryAdminUser, 'developerWorkspaceId' | 'usedApiKeyId' | 'assistantSandboxId' | 'agentGrantId'>): boolean {
+  return isApiKeyIdentity(user) || user.assistantSandboxId !== undefined || user.agentGrantId !== undefined;
 }
 
 /**
@@ -53,7 +75,7 @@ export function apiKeyWorkspaceMatches(user: Pick<DirectoryAdminUser, 'developer
  * never an authority by itself. Marker-less users are explicitly internal synthetic/service contexts.
  */
 export function hasPlatformAdminOverride(user: Pick<DirectoryAdminUser, 'admin' | 'role' | 'platformAdminDirectoryChecked' | 'developerWorkspaceId' | 'usedApiKeyId' | 'assistantSandboxId' | 'agentGrantId'>): boolean {
-  if (isApiKeyIdentity(user) || user.assistantSandboxId || user.agentGrantId) return false;
+  if (isNonPersonIdentity(user)) return false;
   if (user.platformAdminDirectoryChecked !== undefined) {
     return user.platformAdminDirectoryChecked === true && user.admin === true;
   }
@@ -96,26 +118,28 @@ export async function refreshDirectoryAdminAuthority<T extends DirectoryAdminUse
 }
 
 /**
- * Require a current platform grant for a caller that carries request-directory state.
+ * Require a current platform grant before an administrative mutation or replay.
  *
- * Marker-less actors are internal synthetic/service contexts (including the compatibility
- * services' historical fixtures), so their established contract is unchanged. External bearer
- * and API-key identities always carry a marker; for those, an unavailable directory and a
- * revoked grant both fail closed. Callers must not persist this function's returned request
- * projection into durable grant metadata.
+ * This is a trust boundary, unlike the internal synthetic-context fallback in
+ * `hasPlatformAdminOverride`: a missing marker must never make an admin claim authoritative.
+ * Supplying the marker here only forces the directory read; it is not a claim of verification.
+ * External non-person credentials are rejected before that read, and an unavailable directory or
+ * a revoked grant fails closed. Callers must not persist this returned request projection into
+ * durable grant metadata.
  */
 export async function assertPlatformAdminAuthority<T extends DirectoryAdminUser>(
   db: Firestore,
   user: T,
   tx?: Pick<Transaction, 'get'>,
 ): Promise<T> {
-  // External non-person credentials never become platform administrators, including when a
-  // compatibility caller drops the directory marker while forwarding only uid/email.
-  if (isApiKeyIdentity(user) || user.assistantSandboxId || user.agentGrantId) {
+  if (isNonPersonIdentity(user)) {
     throw Object.assign(new Error('Platform admin rights require a signed-in person'), { status: 403 });
   }
-  if (user.platformAdminDirectoryChecked === undefined) return user;
-  const effective = await refreshDirectoryAdminAuthority(db, user, tx);
+  const effective = await refreshDirectoryAdminAuthority(
+    db,
+    user.platformAdminDirectoryChecked === undefined ? { ...user, platformAdminDirectoryChecked: true } : user,
+    tx,
+  );
   if (!hasPlatformAdminOverride(effective)) {
     const unavailable = effective.platformAdminDirectoryChecked === false;
     throw Object.assign(

@@ -5,14 +5,17 @@ import type { WorkspaceRole } from './useCurrentRole';
 import { runCommand } from '../lib/runCommand';
 import { actionsWords } from '../locales/areas/actions';
 import { serverAnswer } from '../locales/serverAnswer';
+import { workspaceRole } from '../lib/workspaceMembership';
 
 interface TeamResponse {
   status?: string;
   message?: string;
   error?: string;
   members?: string[];
+  membersPresent?: boolean;
   ownerUid?: string;
   roles?: Record<string, WorkspaceRole>;
+  admins?: Record<string, boolean>;
   invites?: WorkspaceInvite[];
   invite?: WorkspaceInvite;
   logs?: AuditLog[];
@@ -37,7 +40,7 @@ export function useTeamRequests(workspaceId: string) {
   }, [uid, workspaceId]);
   const ownerNow = useCallback(() => {
     const workspace = useAuthStore.getState().getCurrentWorkspace();
-    return workspace?.uid === uid || workspace?.roles?.[uid || ''] === 'owner';
+    return workspaceRole(workspace, uid || '') === 'owner';
   }, [uid]);
   const request = useCallback(async (path: string, options: RequestInit = {}, ownerOnly = false): Promise<TeamResponse> => {
     if (!user || !isCurrent()) throw new Error(actionsWords.t('useTeamRequests.openSignedWorkspaceManageIts'));

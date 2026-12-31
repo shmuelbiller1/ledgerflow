@@ -153,6 +153,120 @@ describe('The payment run dialog', () => {
     assert.notEqual(ink[0], ink[1], 'the refused payout was undone, so paying again is a new one');
   });
 
+  test('an all-unconfirmed refusal keeps Check again and the same payout operation', async () => {
+    const connected = vendors.map(v => ({ ...v, bankDetails: v.bankDetails ?? { accountNumber: '12345678' }, stripeConnectAccountId: `acct_${v.id}` })) as Vendor[];
+    const runBills = [bill('b-2', 'paper', 'Paper Co', '2026-02-10', 5000)];
+    const payoutBodies: Array<{ payouts: Array<{ vendorId: string; operationId: string }> }> = [];
+    let payoutCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/v1/payments/payout-run') {
+        payoutCalls++;
+        payoutBodies.push(JSON.parse(String(init?.body)));
+        return payoutCalls === 1
+          ? new Response(JSON.stringify({ status: 'error', completed: [], failed: [{ vendorId: 'paper', vendorName: 'Paper Co', message: 'not confirmed', code: 'PAYOUT_UNCONFIRMED' }] }), { status: 502, headers: { 'Content-Type': 'application/json' } })
+          : new Response(JSON.stringify({ status: 'success', completed: [{ vendorId: 'paper' }], failed: [], totalDisbursedCents: 5000 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({ status: 'success', data: { paymentId: 'p' } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    let closed = 0;
+    render(<PaymentRunDialog bills={runBills} vendors={connected} onClose={() => closed++} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send bank payouts' })); });
+    const retry = await screen.findByRole('button', { name: 'Check again: Paper Co' });
+    assert.equal(payoutBodies.length, 1);
+    await act(async () => { fireEvent.click(retry); });
+    assert.equal(payoutBodies.length, 2);
+    assert.equal(payoutBodies[1].payouts[0].operationId, payoutBodies[0].payouts[0].operationId);
+    assert.equal(closed, 1);
+  });
+
+  test('an all-refused refusal does not invent Check again and a new send gets a new operation', async () => {
+    const connected = vendors.map(v => ({ ...v, bankDetails: v.bankDetails ?? { accountNumber: '12345678' }, stripeConnectAccountId: `acct_${v.id}` })) as Vendor[];
+    const runBills = [bill('b-2', 'paper', 'Paper Co', '2026-02-10', 5000)];
+    const payoutBodies: Array<{ payouts: Array<{ vendorId: string; operationId: string }> }> = [];
+    let payoutCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/v1/payments/payout-run') {
+        payoutCalls++;
+        payoutBodies.push(JSON.parse(String(init?.body)));
+        return payoutCalls === 1
+          ? new Response(JSON.stringify({ status: 'error', completed: [], failed: [{ vendorId: 'paper', vendorName: 'Paper Co', message: 'refused', code: 'PAYOUT_REFUSED' }] }), { status: 422, headers: { 'Content-Type': 'application/json' } })
+          : new Response(JSON.stringify({ status: 'success', completed: [{ vendorId: 'paper' }], failed: [], totalDisbursedCents: 5000 }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({ status: 'success', data: { paymentId: 'p' } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    let closed = 0;
+    render(<PaymentRunDialog bills={runBills} vendors={connected} onClose={() => closed++} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send bank payouts' })); });
+    assert.equal(payoutBodies.length, 1);
+    assert.equal(screen.queryByRole('button', { name: /Check again/ }), null);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send bank payouts' })); });
+    assert.equal(payoutBodies.length, 2);
+    assert.notEqual(payoutBodies[1].payouts[0].operationId, payoutBodies[0].payouts[0].operationId);
+    assert.equal(closed, 1);
+  });
+
+  test('a voided 409 outcome starts a fresh operation instead of replaying the voided one', async () => {
+    const connected = vendors.map(v => ({ ...v, bankDetails: v.bankDetails ?? { accountNumber: '12345678' }, stripeConnectAccountId: `acct_${v.id}` })) as Vendor[];
+    const runBills = [bill('b-2', 'paper', 'Paper Co', '2026-02-10', 5000)];
+    const sent: Array<{ payouts: Array<{ operationId: string }> }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/v1/payments/payout-run') {
+        sent.push(JSON.parse(String(init?.body)));
+        return sent.length === 1
+          ? new Response(JSON.stringify({ status: 'error', completed: [], failed: [{ vendorId: 'paper', vendorName: 'Paper Co', message: 'voided', code: 'PAYOUT_VOIDED' }] }), { status: 409, headers: { 'Content-Type': 'application/json' } })
+          : new Response(JSON.stringify({ status: 'success', completed: [{ vendorId: 'paper' }], failed: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({ status: 'success', data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    render(<PaymentRunDialog bills={runBills} vendors={connected} onClose={() => {}} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send bank payouts' })); });
+    assert.equal(screen.queryByRole('button', { name: /Check again/ }), null);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send bank payouts' })); });
+    assert.equal(sent.length, 2);
+    assert.notEqual(sent[0].payouts[0].operationId, sent[1].payouts[0].operationId);
+  });
+
+  test('a malformed non-2xx body is not treated as payout recovery', async () => {
+    const connected = vendors.map(v => ({ ...v, bankDetails: v.bankDetails ?? { accountNumber: '12345678' }, stripeConnectAccountId: `acct_${v.id}` })) as Vendor[];
+    const runBills = [bill('b-2', 'paper', 'Paper Co', '2026-02-10', 5000)];
+    let payoutCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      if (String(input) === '/api/v1/payments/payout-run') {
+        payoutCalls++;
+        return new Response(JSON.stringify({ status: 'error', message: 'bad gateway' }), { status: 502, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({ status: 'success', data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    render(<PaymentRunDialog bills={runBills} vendors={connected} onClose={() => {}} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send bank payouts' })); });
+    assert.equal(screen.queryByRole('button', { name: /Check again/ }), null);
+    assert.equal((screen.getByRole('button', { name: 'Send bank payouts' }) as HTMLButtonElement).disabled, false);
+    assert.equal(payoutCalls, 1);
+  });
+
+  test('a payout that could not be undone waits for a manual void instead of retrying', async () => {
+    const connected = vendors.map(v => ({ ...v, bankDetails: v.bankDetails ?? { accountNumber: '12345678' }, stripeConnectAccountId: `acct_${v.id}` })) as Vendor[];
+    const runBills = [bill('b-2', 'paper', 'Paper Co', '2026-02-10', 5000)];
+    let payoutCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      if (String(input) === '/api/v1/payments/payout-run') {
+        payoutCalls++;
+        return new Response(JSON.stringify({
+          status: 'error', completed: [],
+          failed: [{ vendorId: 'paper', vendorName: 'Paper Co', message: 'The transfer was refused, but the payment could not be undone. Void it first.', code: 'PAYOUT_NOT_UNDONE' }],
+        }), { status: 422, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({ status: 'success', data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    render(<PaymentRunDialog bills={runBills} vendors={connected} onClose={() => {}} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send bank payouts' })); });
+    assert.match((await screen.findAllByRole('alert')).map(alert => alert.textContent).join(' '), /could not be undone.*Void it first/);
+    assert.equal(screen.queryByRole('button', { name: /Check again/ }), null);
+    assert.equal((screen.getByRole('button', { name: 'Send bank payouts' }) as HTMLButtonElement).disabled, true);
+    assert.equal((screen.getByLabelText('Pay bill B-2 from Paper Co') as HTMLInputElement).disabled, true);
+    assert.equal(payoutCalls, 1, 'no second payment or replacement operation is sent');
+  });
+
   test('nothing due says so', () => {
     stubFetchWithBodies(200, {});
     render(<PaymentRunDialog bills={bills.filter(b => b.id === 'later')} vendors={vendors} onClose={() => {}} />);

@@ -4,7 +4,7 @@ import { globalAdminConfig, sendError, handleApiError, authenticate, requireAdmi
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import express from "express";
 import type { DocumentData, Firestore } from "../db/firestore";
-import { hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from "../auth/platformAdminDirectory";
+import { assertPlatformAdminAuthority, type DirectoryAdminUser } from "../../areas/platform/server/platformAdminDirectory";
 import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema, AdminWorkspaceDefaultsApplySchema, AdminWorkspaceDefaultsPreviewSchema } from "../../schemas";
 import { platformGrantCoversWorkspace } from "../../lib/entitlements";
 import { buildWorkspaceTelemetry, workspaceAdminDetail, workspacePage } from "../services/adminTelemetryService";
@@ -34,14 +34,7 @@ const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** The admin middleware is only the request boundary; repeat the directory check in the write transaction. */
 async function assertCurrentAdmin(db: Firestore, user: DirectoryAdminUser, t?: Transaction): Promise<void> {
-  const effective = await refreshDirectoryAdminAuthority(db, user, t);
-  if (!hasPlatformAdminOverride(effective)) {
-    const unavailable = effective.platformAdminDirectoryChecked === false;
-    throw Object.assign(
-      new Error(unavailable ? 'Admin verification is unavailable right now; try again.' : 'Your platform admin rights were removed; reload and try again'),
-      { status: unavailable ? 503 : 403 },
-    );
-  }
+  await assertPlatformAdminAuthority(db, user, t);
 }
 
 /** A system job trigger called by an admin (not the cron secret) leaves an actor row (#826). */

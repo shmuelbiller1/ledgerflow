@@ -10,11 +10,21 @@ import { pruneReviewManifests } from '../db/pg/reviewManifestHousekeeping';
  * workspace purges. Runs every 24 hours in the long-running server, and from the Vercel
  * cron job (GET /api/cron/daily) when deployed on Vercel. Audit logs are never deleted.
  */
+export type DailyMaintenanceStage =
+  | 'job-retention'
+  | 'strategic-advice'
+  | 'workspace-purge'
+  | 'sandbox-housekeeping'
+  | 'review-manifests'
+  | 'yearly-plan-credits';
+
 export interface DailyMaintenanceOptions {
   /** An isolated database for tests; production uses the shared database. */
   db?: Firestore;
-  /** Tests may limit the destructive purge to their own workspaces; production passes no selector. */
+  /** Tests may limit destructive work to their own workspaces; production passes no selector. */
   workspaceIds?: string[];
+  /** Test-only stage selector. Production leaves this undefined and runs every stage. */
+  onlyStages?: readonly DailyMaintenanceStage[];
 }
 
 export async function runDailyMaintenance(options: DailyMaintenanceOptions = {}): Promise<void> {
@@ -34,8 +44,13 @@ export async function runDailyMaintenance(options: DailyMaintenanceOptions = {})
     }
   };
 
+  const enabled = (name: DailyMaintenanceStage): boolean => !options.onlyStages || options.onlyStages.includes(name);
+  const runStage = async (stageName: DailyMaintenanceStage, logName: string, work: () => Promise<void>) => {
+    if (enabled(stageName)) await stage(logName, work);
+  };
+
   // 2. Backup retention: Purge expired job run logs older than 90 days in chunks of 450
-  await stage('Job-run retention', async () => {
+  await runStage('job-retention', 'Job-run retention', async () => {
     let purgedJobRuns = 0;
     while (true) {
       const oldJobRuns = await db.collection('jobRuns').where('finishedAt', '<', cutoffStr).limit(450).get();
@@ -50,9 +65,11 @@ export async function runDailyMaintenance(options: DailyMaintenanceOptions = {})
   });
 
   // 3. Cap strategicAdvice array on all workspaces to maximum 15 items to prevent database bloat
-  await stage('Strategic-advice cleanup', async () => {
+  await runStage('strategic-advice', 'Strategic-advice cleanup', async () => {
     const workspacesSnap = await db.collection('workspaces').get();
     for (const doc of workspacesSnap.docs) {
+      // A test's workspace selector limits destructive work as well as its stage selection.
+      if (options.workspaceIds && !options.workspaceIds.includes(doc.id)) continue;
       try {
         const data = doc.data() || {};
         if (Array.isArray(data.strategicAdvice) && data.strategicAdvice.length > 15) {
@@ -69,7 +86,7 @@ export async function runDailyMaintenance(options: DailyMaintenanceOptions = {})
   });
 
   // 4. Workspace deletion purge job
-  await stage('Workspace purge', async () => {
+  await runStage('workspace-purge', 'Workspace purge', async () => {
     const purgeResult = await purgePendingWorkspaces(db, options.workspaceIds);
     if (purgeResult.purgedWorkspaces.length > 0) {
       logger.info("Purged pending workspaces", { count: purgeResult.purgedWorkspaces.length, purged: purgeResult.purgedWorkspaces });
@@ -81,19 +98,19 @@ export async function runDailyMaintenance(options: DailyMaintenanceOptions = {})
   });
 
   // 5. SBX-1: expired assistant sandboxes lose their overlay rows; old closed ones are purged
-  await stage('Sandbox housekeeping', async () => {
+  await runStage('sandbox-housekeeping', 'Sandbox housekeeping', async () => {
     const sandboxes = await cleanupSandboxes(db);
     if (sandboxes.expired || sandboxes.clearedOverlays || sandboxes.purged) logger.info("Sandbox housekeeping", { ...sandboxes });
   });
 
   // 6. Section F: expired frozen review manifests without an accepted receipt are cleared.
-  await stage('Review manifest cleanup', async () => {
+  await runStage('review-manifests', 'Review manifest cleanup', async () => {
     const prunedManifests = await pruneReviewManifests(db);
     if (prunedManifests > 0) logger.info("Purged expired review manifests", { count: prunedManifests });
   });
 
   // 7. #1423 CR9: a plan paid by the year gets each month the credits a plan paid by the month gets.
-  await stage('Monthly credits of yearly plans', async () => {
+  await runStage('yearly-plan-credits', 'Monthly credits of yearly plans', async () => {
     const refilled = await refillYearlyPlans(db);
     if (refilled > 0) logger.info("Monthly credits added to yearly plans", { count: refilled });
   });

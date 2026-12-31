@@ -134,29 +134,66 @@ export interface ErrorDigestEmailParams {
 /**
  * Sends a daily/periodic error digest email summarizing captured telemetry signatures.
  */
+const ERROR_SOURCES = new Set(['frontend', 'anonymous_frontend', 'backend', 'api', 'worker', 'network']);
+const ERROR_SEVERITIES = new Set(['error', 'warning', 'fatal']);
+
+function errorCount(value: unknown): number {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.trunc(number))) : 0;
+}
+
+function errorSource(value: unknown): string {
+  return typeof value === 'string' && ERROR_SOURCES.has(value) ? value : 'unknown';
+}
+
+function errorSeverity(value: unknown): string {
+  return typeof value === 'string' && ERROR_SEVERITIES.has(value) ? value : 'error';
+}
+
+function errorTimestamp(value: unknown): string {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
+  if (typeof value !== 'string' && typeof value !== 'number') return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString();
+}
+
 export async function sendErrorDigestEmail(params: ErrorDigestEmailParams): Promise<EmailDeliveryResult> {
   const fromEmail = process.env.EMAIL_FROM || `alerts@${BRAND.domain}`;
   const language = params.language && params.language !== 'en' ? params.language : BASE_LANGUAGE;
   const rtl = isRtl(language);
   const t: typeof emailsWords.t = (id, values) => emailsWords.t(id, values, language);
-  const safeSubject = escapeHtml(params.subject || `[${BRAND_NAME}] ${t('emailService.errorDigestTitle')}: ${params.totalErrors} in ${params.periodHours}h`);
+  const totalErrors = errorCount(params.totalErrors);
+  const uniqueErrors = errorCount(params.uniqueErrors);
+  const requestedHours = Number(params.periodHours);
+  const periodHours = Number.isFinite(requestedHours) && requestedHours > 0 ? requestedHours : 24;
+  // A digest subject is generated here, never copied from telemetry or a caller-supplied raw
+  // message. Escaping alone would not make a tenant id or URL safe to put in an email subject.
+  const safeSubject = escapeHtml(`[${BRAND_NAME}] ${t('emailService.errorDigestTitle')}: ${totalErrors} in ${periodHours}h`);
 
-  const groupRowsHtml = params.groups.map(g => {
-    // This is the outbound boundary, not just the digest producer: callers cannot accidentally email raw telemetry.
-    const safeSignature = g.fingerprint ? `Signature ${g.fingerprint.slice(0, 16)}` : 'Redacted error signature';
+  const groupRowsHtml = (Array.isArray(params.groups) ? params.groups : []).map(group => {
+    const g = group && typeof group === 'object' ? group : {} as ErrorGroupSummary;
+    // This is the outbound boundary, not just the digest producer: only a hexadecimal fingerprint
+    // and allowlisted metadata can cross it. Raw messages, stacks and URLs never have a render path.
+    const fingerprint = typeof g.fingerprint === 'string' && /^[a-f0-9]{64}$/i.test(g.fingerprint)
+      ? g.fingerprint.slice(0, 16).toLowerCase()
+      : '';
+    const safeSignature = fingerprint
+      ? t('emailService.errorDigestSignature', { fingerprint })
+      : t('emailService.errorDigestSignatureRedacted');
     const safeMsg = escapeHtml(safeSignature);
-    const safeSev = escapeHtml(g.severity || 'error').toUpperCase();
-    const safeSrc = escapeHtml(g.source || 'frontend');
-    const sevColor = g.severity === 'fatal' ? '#ef4444' : g.severity === 'warning' ? '#f59e0b' : '#dc2626';
+    const severity = errorSeverity(g.severity);
+    const safeSev = escapeHtml(severity).toUpperCase();
+    const safeSrc = escapeHtml(errorSource(g.source));
+    const sevColor = severity === 'fatal' ? '#ef4444' : severity === 'warning' ? '#f59e0b' : '#dc2626';
 
     return `
       <tr style="border-bottom: 1px solid #e2e8f0;">
-        <td style="padding: 10px; font-weight: bold; text-align: center; color: #0f172a; font-size: 13px;">${g.count}</td>
+        <td style="padding: 10px; font-weight: bold; text-align: center; color: #0f172a; font-size: 13px;">${errorCount(g.count)}</td>
         <td style="padding: 10px; text-align: center;"><span style="background-color: ${sevColor}18; color: ${sevColor}; padding: 2px 6px; border-radius: 6px; font-weight: 700; font-size: 10px; text-transform: uppercase;">${safeSev}</span></td>
         <td style="padding: 10px; font-size: 12px; color: #64748b;">${safeSrc}</td>
         <td style="padding: 10px; font-size: 12px; color: #1e293b;">
           <div style="font-weight: 600; margin-bottom: 2px;">${safeMsg}</div>
-          <div style="font-size: 10px; color: #94a3b8;">${escapeHtml(g.lastSeen)}</div>
+          <div style="font-size: 10px; color: #94a3b8;">${escapeHtml(errorTimestamp(g.lastSeen))}</div>
         </td>
       </tr>
     `;
@@ -165,10 +202,10 @@ export async function sendErrorDigestEmail(params: ErrorDigestEmailParams): Prom
   const htmlContent = emailFrame({
     language,
     bodyHtml: emailHeading(`🛡️ ${escapeHtml(t('emailService.errorDigestTitle'))}`, rtl)
-      + emailParagraph(escapeHtml(t('emailService.errorDigestSummary', { hours: params.periodHours })), rtl)
+      + emailParagraph(escapeHtml(t('emailService.errorDigestSummary', { hours: periodHours })), rtl)
       + `<div style="display:flex;gap:16px;margin:16px 0;flex-wrap:wrap">
-          <div style="background-color:#fef2f2;border:1px solid #fecaca;padding:12px 20px;border-radius:8px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#991b1b">${escapeHtml(t('emailService.totalOccurrences'))}</div><div style="font-size:24px;font-weight:800;color:#b91c1c">${params.totalErrors}</div></div>
-          <div style="background-color:#f8fafc;border:1px solid #e2e8f0;padding:12px 20px;border-radius:8px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#475569">${escapeHtml(t('emailService.uniqueSignatures'))}</div><div style="font-size:24px;font-weight:800;color:#0f172a">${params.uniqueErrors}</div></div>
+          <div style="background-color:#fef2f2;border:1px solid #fecaca;padding:12px 20px;border-radius:8px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#991b1b">${escapeHtml(t('emailService.totalOccurrences'))}</div><div style="font-size:24px;font-weight:800;color:#b91c1c">${totalErrors}</div></div>
+          <div style="background-color:#f8fafc;border:1px solid #e2e8f0;padding:12px 20px;border-radius:8px"><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#475569">${escapeHtml(t('emailService.uniqueSignatures'))}</div><div style="font-size:24px;font-weight:800;color:#0f172a">${uniqueErrors}</div></div>
         </div>
         <table style="width:100%;border-collapse:collapse;margin-top:20px;text-align:${rtl ? 'right' : 'left'}">
           <thead><tr style="background-color:#f8fafc;border-bottom:2px solid #e2e8f0;font-size:11px;text-transform:uppercase;color:#64748b">
@@ -182,6 +219,5 @@ export async function sendErrorDigestEmail(params: ErrorDigestEmailParams): Prom
     footerHtml: `<p style="font-size:11px;color:#94a3b8;margin:0">${escapeHtml(t('emailService.errorDigestFooter', { product: BRAND_NAME }))}</p>`,
   });
 
-  return sendMail({ from: fromEmail, to: params.toEmail, subject: safeSubject, html: htmlContent });
+  return sendMail({ from: fromEmail, to: typeof params.toEmail === 'string' ? params.toEmail : '', subject: safeSubject, html: htmlContent });
 }
-

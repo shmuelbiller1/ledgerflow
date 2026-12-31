@@ -7,7 +7,7 @@ import { itemsExceedTotal, strictTotalDifference } from '../../lib/documentItems
 import { creditLinesCountProblem, creditNoteMetadataWithSnapshot, creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 import { FieldValue, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
-import { refreshDirectoryAdminAuthority } from '../auth/platformAdminDirectory';
+import { directoryAuthorityOf, refreshDirectoryAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
 import { postInvoiceLedger } from '../../services/ledgerPost/invoicePosting';
 import { postBillLedger } from '../../services/ledgerPost/billPosting';
 import { postCreditNoteLedger, postVendorCreditLedger } from '../../services/ledgerPost/creditPosting';
@@ -265,23 +265,36 @@ export function totalMismatchMessage(document: Record<string, unknown>, moneyCur
  * Writes are still performed only by commitPreparedDocumentPost inside the caller's transaction.
  */
 /** A credit takes back its invoice's or bill's posting, so it may carry the rate that one was saved with. */
-async function creditedRate(db: Firestore, collection: PostedDocumentType, document: Record<string, unknown>): Promise<number | undefined> {
+async function creditedRate(
+  db: Firestore,
+  collection: PostedDocumentType,
+  document: Record<string, unknown>,
+  transaction?: FirestoreTransaction,
+): Promise<number | undefined> {
   const source = collection === 'creditNotes' ? { table: 'invoices', id: document.invoiceId }
     : collection === 'vendorCredits' ? { table: 'bills', id: document.billId } : undefined;
   if (!source || typeof source.id !== 'string' || !source.id) return undefined;
-  const credited = (await db.collection(source.table).doc(source.id).get()).data();
+  const ref = db.collection(source.table).doc(source.id);
+  const credited = (transaction ? await transaction.get(ref) : await ref.get()).data();
   return credited && credited.workspaceId === document.workspaceId ? Number(credited.exchangeRate) : undefined;
 }
 
-export async function prepareDocumentPost(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentPost> {
+export async function prepareDocumentPost(
+  db: Firestore,
+  user: RequestUser,
+  input: DocumentPostInput,
+  transaction?: FirestoreTransaction,
+): Promise<PreparedDocumentPost> {
   const { collection, docId, workspaceId, action } = input;
-  const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
-  if (effectiveUser !== user) Object.assign(user, effectiveUser);
+  const effectiveUser = await refreshDirectoryAdminAuthority(db, user, transaction);
+  user = effectiveUser;
   assertWorkspaceScope(user, workspaceId);
-  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
+  const workspaceRef = db.collection('workspaces').doc(workspaceId);
+  const workspace = (transaction ? await transaction.get(workspaceRef) : await workspaceRef.get()).data();
   if (!isWorkspaceMemberData(workspace, user, workspaceId)) throw new BulkRefusal(403, { error: 'Not a member' });
 
-  const existing = (await db.collection(collection).doc(docId).get()).data();
+  const documentRef = db.collection(collection).doc(docId);
+  const existing = (transaction ? await transaction.get(documentRef) : await documentRef.get()).data();
   if (existing && existing.workspaceId !== workspaceId) {
     throw new BulkRefusal(403, { error: `Forbidden: Entity ${docId} does not belong to authorized workspace.` });
   }
@@ -311,7 +324,8 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   if (collection === 'bills' && action !== 'delete' && Array.isArray(sanitizedData.splits)
       && sanitizedData.splits.some(isLineTaxMarked)) {
     const lines = (Array.isArray(document.splits) ? document.splits : []) as Array<Record<string, unknown>>;
-    const rates = await db.collection('taxRates').where('workspaceId', '==', workspaceId).get()
+    const ratesQuery = db.collection('taxRates').where('workspaceId', '==', workspaceId);
+    const rates = await (transaction ? transaction.get(ratesQuery) : ratesQuery.get())
       .then(snapshot => snapshot.docs.map(doc => doc.data())).catch(() => [] as Record<string, unknown>[]);
     const codes = rates.map(row => taxCodeFromRate(row as never));
     const plan = planLineTaxes(lines as never, {
@@ -360,14 +374,18 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     // an invoice already saved is judged on what this save changes (posting a draft changes nothing of it, and an
     // old imported invoice is not refused for its age); a new one is judged whole
     const touched = existing ? new Set(Object.keys(sanitizedData)) : undefined;
-    const refusal = await invoiceInputRefusal(db, workspaceId, document, touched, { parties: false });
+    const refusal = await invoiceInputRefusal(db, workspaceId, document, touched, {
+      parties: false,
+      ...(transaction ? { transaction } : {}),
+    });
     if (refusal) throw new BulkRefusal(refusal.status, { error: refusal.message, ...(refusal.details ? { details: refusal.details } : {}) }, refusal.code);
   }
   if (collection === 'creditNotes' && action !== 'delete') {
     const linesProblem = creditLinesCountProblem(document);
     if (linesProblem) throw new BulkRefusal(400, { error: linesProblem }, 'INVALID_INPUT');
     const invoiceId = typeof document.invoiceId === 'string' ? document.invoiceId : '';
-    const invoice = invoiceId ? (await db.collection('invoices').doc(invoiceId).get()).data() : undefined;
+    const invoiceRef = invoiceId ? db.collection('invoices').doc(invoiceId) : undefined;
+    const invoice = invoiceRef ? (transaction ? await transaction.get(invoiceRef) : await invoiceRef.get()).data() : undefined;
     const sourceInvoice = invoice && invoice.workspaceId === workspaceId
       ? invoice as { items?: Array<{ id?: string; accountId?: string; dimensions?: Record<string, string>; description?: string; amountCents?: number; quantity?: number }> }
       : undefined;
@@ -384,7 +402,10 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     }
   }
   const wsRecord = workspace || {};
-  const context: LedgerPostContext = await loadPostingContext(db, { workspaceId, uid: user.uid, collection, docId, document, workspace: wsRecord, lockChecked: true });
+  const context: LedgerPostContext = await loadPostingContext(db, {
+    workspaceId, uid: user.uid, collection, docId, document, workspace: wsRecord, lockChecked: true,
+    ...(transaction ? { transaction } : {}),
+  });
   // The invoice as already saved: invoice posting matches id-less update lines back to these
   // saved lines (by content, not by their new position) before it assigns stored line ids.
   if (collection === 'invoices' && existing) context.invoices = [{ ...existing, id: docId } as unknown as Invoice];
@@ -447,7 +468,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   const moneyOf = (d: { currency?: unknown }) => String(d.currency || books).toUpperCase();
   const rate = Number(sanitizedData.exchangeRate);
   if (action !== 'delete' && books && rate > 0 && rate !== 1 && rate !== Number(existing?.exchangeRate) && String(document.currency || books).toUpperCase() === books
-    && rate !== await creditedRate(db, collection, document)) {
+    && rate !== await creditedRate(db, collection, document, transaction)) {
     throw new BulkRefusal(400, { error: `This ${NAMES[collection]} is in ${books}, the currency the books are kept in, so it has no exchange rate. Set the rate to 1.` });
   }
 
@@ -458,7 +479,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   const settlementMeta = collection === 'bills' && action !== 'delete'
     ? (document.metadata as Record<string, unknown> | undefined)?.consignmentSettlement
     : undefined;
-  const checkConsignmentSettlement = async (reader?: FirestoreTransaction, currentExisting = existing) => {
+  const checkConsignmentSettlement = async (reader?: FirestoreTransaction, currentExisting = existing, initialPreparation = false) => {
     const getQuery = (q: ReturnType<ReturnType<Firestore['collection']>['where']>) =>
       reader ? reader.get(q) : q.get();
     if (collection === 'bills' && guardAction !== 'create') {
@@ -485,7 +506,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
         getQuery(db.collection('bills').where('workspaceId', '==', workspaceId)),
       ]);
       const txs = saleSnap.docs.map(d => ({ ...d.data(), id: d.id }) as Transaction);
-      if (!reader) {
+      if (initialPreparation || !reader) {
         const ids = ((settlementMeta as { saleTxIds?: string[] }).saleTxIds || []);
         context.transactions = [...(context.transactions || []), ...txs.filter(tx => ids.includes(tx.id) && !(context.transactions || []).some(t => t.id === tx.id))];
       }
@@ -520,7 +541,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       }
     }
   };
-  await checkConsignmentSettlement();
+  await checkConsignmentSettlement(transaction, existing, true);
 
   const initialAccountIds = new Set((context.accounts || []).map(a => a.id));
   let cogsPendingReason: string | undefined;
@@ -547,6 +568,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     ? new Map((context.accounts || []).map(a => [a.id, { workspaceId: a.workspaceId || workspaceId, name: a.name }]))
     : undefined;
   const validatedTransactions: Transaction[] = [];
+  const activeTransaction = transaction;
   for (const transaction of transactions) {
     transaction.uid = user.uid;
     transaction.workspaceId = workspaceId;
@@ -558,10 +580,10 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       user,
       wsData: wsRecord,
       ...(accountsMap ? { accountsMap } : {}),
-    }, undefined, undefined, reversalOf ? { exactReversalOf: reversalOf } : undefined));
+    }, undefined, activeTransaction, reversalOf ? { exactReversalOf: reversalOf } : undefined));
   }
   // EG-4: budget reads happen before the command runner opens its database transaction.
-  const plannedBudgetWarnings: BudgetWarning[] = await budgetWarningsFor(db, workspaceId, wsRecord, validatedTransactions);
+  const plannedBudgetWarnings: BudgetWarning[] = await budgetWarningsFor(db, workspaceId, wsRecord, validatedTransactions, transaction);
   const preflight: LedgerBulkPreflight = {
     workspace: wsRecord,
     transactions: validatedTransactions,
@@ -571,6 +593,9 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
   const beforeWrite: BeforeWrite = async (t, state) => {
+    // Preparation and commit can have different effective identities. In particular, a revoked
+    // platform grant must not leave an owner-only credit-limit override alive in this closure.
+    const currentUser = state.user;
     if (changedSinceOpened(input.opened, state.existingEntity, sanitizedData).length > 0) {
       throw new BulkRefusal(409, { error: `Somebody changed this ${NAMES[collection]} after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours.` });
     }
@@ -578,8 +603,8 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       throw new BulkRefusal(409, { error: `This ${NAMES[collection]} was changed or posted elsewhere (another tab or an earlier save). Reload it and save again.` });
     }
     assertPaymentStateMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
-    assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData, documentCurrency(state.existingEntity ?? sanitizedData, workspace));
-    assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
+    assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData, documentCurrency(state.existingEntity ?? sanitizedData, state.workspace));
+    assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, currentUser.uid);
     await checkConsignmentSettlement(t, state.existingEntity);
     const wasIssued = Boolean(state.existingEntity) && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity?.status));
     if (collection === 'bills' && action !== 'delete' && !wasIssued) {
@@ -637,9 +662,9 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
         ...(state.existingEntity ? [state.existingEntity] : []),
         ...(document ? [document] : []),
       ].flatMap(source => worldValuesOfEntry(source as never, state.workspace as never));
-      for (const date of datesToCheck) assertPostingOpen(date, state.workspace as never, user.uid, beforeWorlds);
+      for (const date of datesToCheck) assertPostingOpen(date, state.workspace as never, currentUser.uid, beforeWorlds);
       if (guardAction !== 'create' && state.existingEntity && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity.status || '')) && typeof state.existingEntity.date === 'string' && state.existingEntity.date) {
-        assertPostingOpen(state.existingEntity.date, state.workspace as never, user.uid, beforeWorlds);
+        assertPostingOpen(state.existingEntity.date, state.workspace as never, currentUser.uid, beforeWorlds);
       }
     } catch (err) {
       throw new BulkRefusal(409, { error: err instanceof Error ? err.message : String(err) });
@@ -647,7 +672,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     if (collection === 'invoices') {
       const write = await timeFollowsInvoice(db, t, { workspaceId, invoiceId: docId, before: state.existingEntity, after: action === 'delete' ? undefined : { ...state.existingEntity, ...sanitizedData } })
         .catch(err => { throw err instanceof TimeOnAnotherInvoice ? new BulkRefusal(409, { error: err.message }) : err; });
-      const credit = await enforceCreditLimit(db, t, { user, workspaceId, workspace: state.workspace, docId, action, data: sanitizedData, existing: state.existingEntity, override: input.creditLimitOverride });
+      const credit = await enforceCreditLimit(db, t, { user: directoryAuthorityOf(currentUser), workspaceId, workspace: state.workspace, docId, action, data: sanitizedData, existing: state.existingEntity, override: input.creditLimitOverride });
       return write ? { ...credit, write } : credit;
     }
     return {};
@@ -703,21 +728,27 @@ function documentRequestFingerprint(input: DocumentPostInput) {
 export type PreparedDocumentRequest = { replay: DocumentPostResult } | { plan: PreparedDocumentPost };
 
 /** A legacy retry must be recognized before building, even if the document has since been edited or removed. */
-export async function prepareDocumentRequest(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentRequest> {
+export async function prepareDocumentRequest(
+  db: Firestore,
+  user: RequestUser,
+  input: DocumentPostInput,
+  transaction?: FirestoreTransaction,
+): Promise<PreparedDocumentRequest> {
   const { workspaceId, idempotencyKey } = input;
-  const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
-  if (effectiveUser !== user) Object.assign(user, effectiveUser);
+  const effectiveUser = await refreshDirectoryAdminAuthority(db, user, transaction);
+  user = effectiveUser;
   assertWorkspaceScope(user, workspaceId);
-  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
+  const workspaceRef = db.collection('workspaces').doc(workspaceId);
+  const workspace = (transaction ? await transaction.get(workspaceRef) : await workspaceRef.get()).data();
   if (!isWorkspaceMemberData(workspace, user, workspaceId)) throw new BulkRefusal(403, { error: 'Not a member' });
   if (idempotencyKey) {
     const replay = await readLegacyBulkReplay(db, user, `${workspaceId}_${idempotencyKey}`, requestPayloadHash(documentRequestFingerprint(input)), 0, {
       workspaceId,
       entityMutation: mutationOf(input.collection, input.docId, input.action),
-    });
+    }, transaction);
     if (replay) return { replay };
   }
-  return { plan: await prepareDocumentPost(db, user, input) };
+  return { plan: await prepareDocumentPost(db, user, input, transaction) };
 }
 
 export async function postDocument(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<DocumentPostResult> {

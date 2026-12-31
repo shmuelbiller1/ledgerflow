@@ -19,6 +19,7 @@ import WithholdingRatesPanel from '../../../areas/purchases/ui/WithholdingRatesP
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { workspaceRole } from '../../../lib/workspaceMembership';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 const kinds: TaxRegistration['kind'][] = ['vat','sales_tax','employer','income_tax','withholding'];
@@ -86,14 +87,14 @@ function ScopedTaxProfiles() {
     if(!current())return false;
     if(!fresh.exists())throw new Error(t('brandingProfilesSettings.workspaceNoLongerAvailable'));
     const data=fresh.data(), latest=(data.taxProfiles||{}) as TaxProfiles;
-    const currentRole=data.uid===uid?'owner':data.roles?.[uid];
+    const currentRole=workspaceRole(data, uid);
     if(currentRole!=='owner'&&currentRole!=='accountant')throw new Error(t('taxProfilesSettings.onlyOwnersAccountantsCanEdit'));
     if(taxProfilesProblem(latest))throw new Error(t('taxProfilesSettings.currentTaxProfilesNotReadable'));
     if(JSON.stringify(own(submitted.target,latest))!==JSON.stringify(submitted.original))throw new Error(t('taxProfilesSettings.profileChangedWhileYouWere'));
     const next:TaxProfiles=submitted.target==='books'?{...latest,books:submitted.draft}:{...latest,labels:{...latest.labels,[submitted.target]:submitted.draft}};
     if(!current())return false;
     const active=useAuthStore.getState(), activeWorkspace=active.getCurrentWorkspace();
-    const activeRole=activeWorkspace?.uid===uid?'owner':activeWorkspace?.roles?.[uid];
+    const activeRole=activeWorkspace ? workspaceRole(activeWorkspace, uid) : undefined;
     if(active.isGuest||(activeRole!=='owner'&&activeRole!=='accountant'))throw new Error(t('brandingProfilesSettings.yourPermissionsChangedDraftRetained'));
     // The permission check above runs before the request. The token is fetched here, and the role is checked
     // again once it is in hand: that fetch can take a moment, and a role removed during it must still stop the
@@ -102,7 +103,7 @@ function ScopedTaxProfiles() {
     if (!current()) return false;
     if (!token) throw new Error(t('taxProfilesSettings.signAgainBeforeSavingProfile'));
     const again = useAuthStore.getState(), againWorkspace = again.getCurrentWorkspace();
-    const againRole = againWorkspace?.uid === uid ? 'owner' : againWorkspace?.roles?.[uid];
+    const againRole = againWorkspace ? workspaceRole(againWorkspace, uid) : undefined;
     if (again.isGuest || (againRole !== 'owner' && againRole !== 'accountant')) {
       throw new Error(t('brandingProfilesSettings.yourPermissionsChangedDraftRetained'));
     }

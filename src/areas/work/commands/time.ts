@@ -14,6 +14,7 @@ import {
 } from '../../../server/services/timeService';
 import { notify } from '../../../server/services/notificationService';
 import { changedByBoth } from '../../../server/commands/sharedRefusals';
+import { workspaceMemberIds } from '../../../lib/workspaceMembership';
 import type { CommandDefinition } from '../../../server/commands/types';
 
 const timeEntryMissing = { code: 'NOT_FOUND', when: 'The time entry is not in the selected workspace.', next: 'Reload the time list and select an existing entry.' };
@@ -76,7 +77,7 @@ export const timeLogCommand: CommandDefinition<typeof timeLogInput, TimeEntry> =
     if (problem) throw new TimeError(400, problem);
     const person = typeof entry.person === 'string' && entry.person ? entry.person : ctx.actor;
     if (person !== ctx.actor && !APPROVERS.includes(ctx.role)) throw new TimeError(403, 'Only owners and accountants log time for someone else');
-    const people = [...new Set([...(Array.isArray(ctx.workspace.members) ? ctx.workspace.members.map(String) : []), String(ctx.workspace.uid)])];
+    const people = workspaceMemberIds(ctx.workspace);
     if (!people.includes(person)) throw new TimeError(400, 'That person is not in this workspace');
     return {
       title: `Log ${entry.minutes} minutes of time`,

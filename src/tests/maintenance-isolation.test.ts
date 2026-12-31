@@ -44,7 +44,13 @@ test('a bad advice update does not starve the later purge, and the job still rep
 
   let failure: unknown;
   try {
-    await runDailyMaintenance({ db, workspaceIds: [pending] });
+    await runDailyMaintenance({
+      db,
+      // Keep this integration test away from sandbox housekeeping and every other shared-database
+      // cleanup stage. The other test database's sandboxes must remain untouched.
+      workspaceIds: [bad, pending],
+      onlyStages: ['strategic-advice', 'workspace-purge'],
+    });
   } catch (error) {
     failure = error;
   }

@@ -14,6 +14,7 @@
  *   reading of their account.
  */
 import { auditTime } from './auditTime';
+import { workspaceMemberIds, workspaceRole } from './workspaceMembership';
 import { BRAND } from '../config/brand';
 import type { ApprovalDelegate } from './approvalDelegation';
 import { peopleShared } from '../locales/areas/people-shared';
@@ -89,8 +90,11 @@ export interface MemberSecurityOverride {
 export interface AccessReviewInput {
   /** the workspace creator: always an owner, whether or not the roles map names them */
   ownerUid: string;
-  members: readonly string[];
+  /** Undefined only for a legacy workspace with no members array; roles are then the fallback. */
+  members?: readonly string[];
   roles: Readonly<Record<string, string>>;
+  /** Explicit additional workspace owners; distinct from the platform-admin directory. */
+  admins?: Readonly<Record<string, boolean>>;
   /** `workspace.requireTwoStep`: everyone in the workspace must use two-step login */
   requireTwoStep: boolean;
   auditLogs: readonly AccessAuditEntry[];
@@ -115,32 +119,23 @@ export interface AccessReviewRow {
   roleChangedFrom: AccessRole | null;
   roleChangedTo: AccessRole | null;
   roleChangedBy: string | null;
-  /**
-   * True when this uid holds a role but is not in the workspace's member list. That person still has
-   * access — the database's membership check accepts a stored role, and a role can be written
-   * without adding a member — so the review lists them instead of hiding them.
-   */
+  /** Retained in the row/CSV shape for compatibility; current active review rows are never role-only. */
   roleOnly: boolean;
   twoStep: TwoStepState;
 }
 
 /**
- * Everyone with access: the owner, then the member list in order, then anyone the roles map names
- * who is not in that list (role-only access), each once.
+ * Everyone with access under the current membership rule: the owner and the member list, each once.
+ * A roles map is a membership fallback only for legacy records with no members array. A stale role
+ * key beside an explicit members array is not access and must not reappear in this review.
  */
-export function accessPeople(input: Pick<AccessReviewInput, 'ownerUid' | 'members' | 'roles'>): string[] {
-  const seen = new Set<string>();
-  const people: string[] = [];
-  const add = (value: unknown) => {
-    const id = typeof value === 'string' ? value.trim() : '';
-    if (!id || seen.has(id)) return;
-    seen.add(id);
-    people.push(id);
-  };
-  add(input.ownerUid);
-  for (const uid of input.members) add(uid);
-  for (const uid of Object.keys(input.roles)) add(uid);
-  return people;
+export function accessPeople(input: Pick<AccessReviewInput, 'ownerUid' | 'members' | 'roles' | 'admins'>): string[] {
+  return workspaceMemberIds({
+    uid: input.ownerUid,
+    members: Array.isArray(input.members) ? input.members : undefined,
+    roles: input.roles,
+    admins: input.admins,
+  });
 }
 
 function newest(entries: readonly AccessAuditEntry[]): AccessAuditEntry | null {
@@ -211,7 +206,6 @@ function resolveMemberSignIn(auditSignIn: Date | null, serverIso: string | null 
 export function accessReviewRows(input: AccessReviewInput): AccessReviewRow[] {
   const ruleChangedAt = twoStepRuleChangedAt(input.auditLogs);
   return accessPeople(input).map(uid => {
-    const isOwner = uid === input.ownerUid;
     const change = lastRoleChange(input.auditLogs, uid);
     const serverEntry = input.memberSecurity?.[uid];
     const auditSignIn = lastSignIn(input.auditLogs, uid);
@@ -221,14 +215,14 @@ export function accessReviewRows(input: AccessReviewInput): AccessReviewRow[] {
     return {
       uid,
       email: input.emails?.[uid] || serverEmail || personEmail(input.auditLogs, uid),
-      role: isOwner ? 'owner' : accessRole(input.roles[uid]),
+      role: accessRole(workspaceRole({ ...input, uid: input.ownerUid }, uid)),
       isSelf: Boolean(input.selfUid) && input.selfUid === uid,
       lastSignInAt: signInAt,
       roleChangedAt: changeAt,
       roleChangedFrom: change ? accessRole(detail(change, 'beforeRole')) : null,
       roleChangedTo: change ? accessRole(detail(change, 'afterRole')) : null,
       roleChangedBy: change ? (change.userEmail || change.uid || null) : null,
-      roleOnly: uid !== input.ownerUid && !input.members.includes(uid),
+      roleOnly: false,
       twoStep: twoStepFor(input, uid, auditSignIn, ruleChangedAt),
     };
   });

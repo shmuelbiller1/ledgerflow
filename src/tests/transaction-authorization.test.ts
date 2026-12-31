@@ -4,7 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { authorizeTransactionMutation } from '../server/routes/transactions/crudRoutes';
 import { requireOpenPeriod } from '../server/middleware/periodLock';
 import type { RequestUser } from '../server/auth/requestUser';
-import { refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../server/auth/platformAdminDirectory';
+import { refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../areas/platform/server/platformAdminDirectory';
 import { TransactionValidator } from '../kernel/validation/TransactionValidator';
 import type { Transaction } from '../types';
 import type { Firestore } from '../server/db/firestore';
@@ -45,6 +45,25 @@ test('transaction authorization checks the stored target workspace before period
   assert.equal(result.state.status, 403);
 });
 
+test('an existing target with a missing requested workspace gets a refusal, not an unstatused throw', async () => {
+  const db = new MemoryDb();
+  db.seed('transactions/tx_deleted_ws', { workspaceId: 'ws_deleted', date: '2026-01-01', status: 'draft' });
+  const req = request({ uid: owner }, { workspaceId: 'ws_deleted', transaction: { workspaceId: 'ws_deleted' } }, 'tx_deleted_ws');
+  const result = await authorize(db, req);
+  assert.equal(result.nextCalled, false);
+  assert.equal(result.state.status, 403);
+  assert.deepEqual(result.state.body, { error: 'Forbidden workspace access' });
+});
+
+test('a missing target still reaches the downstream not-found handling', async () => {
+  const db = new MemoryDb();
+  const req = request({ uid: owner }, { workspaceId: 'ws_deleted', transaction: { workspaceId: 'ws_deleted' } }, 'tx_absent');
+  const result = await authorize(db, req);
+  assert.equal(result.nextCalled, true);
+  assert.equal(result.state.status, 200);
+  assert.equal(result.state.body, undefined);
+});
+
 test('a revoked directory admin cannot pass the transaction gate with a stale claim', async () => {
   const db = new MemoryDb();
   const uid = '11111111-1111-4111-8111-111111111111';
@@ -54,8 +73,9 @@ test('a revoked directory admin cannot pass the transaction gate with a stale cl
   db.seed(`admins/${uid}`, { uid, isAdmin: false });
   db.seed(`users/${uid}`, { uid, role: 'client' });
   const staleUser: DirectoryAdminUser = { uid, admin: true, role: 'admin', platformAdminDirectoryChecked: true };
-  const user = await refreshDirectoryAdminAuthority(db as unknown as Firestore, staleUser);
-  const req = request(user, { workspaceId: 'ws_stale' }, 'tx_stale');
+  // Pass the stale token identity itself. The route must refresh it; pre-refreshing here would
+  // turn this into an ordinary non-member test and could hide a missing request-time refresh.
+  const req = request(staleUser, { workspaceId: 'ws_stale' }, 'tx_stale');
   const result = await authorize(db, req);
   assert.equal(result.nextCalled, false);
   assert.equal(result.state.status, 403);

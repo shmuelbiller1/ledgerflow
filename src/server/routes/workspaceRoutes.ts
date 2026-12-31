@@ -86,6 +86,7 @@ function sendError(res: express.Response, message: string, status: number = 500,
  */
 export { getWorkspaceUserRole } from '../auth/workspaceRole';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { workspaceRoleMap } from '../../lib/workspaceMembership';
 import { commandFailureResponse } from '../utils/commandResponses';
 
 export function requireWorkspaceRole(allowedRoles: string[]) {
@@ -99,7 +100,7 @@ export function requireWorkspaceRole(allowedRoles: string[]) {
     try {
       const db = getDb();
       const { data, user: currentUser } = await validateWorkspaceMember(db, String(workspaceId), authReq.user);
-      Object.assign(authReq.user, currentUser);
+      authReq.user = currentUser;
       // Use the same workspace snapshot that proved membership. A second role read could observe
       // a different membership/role state and authorize a read from a stale or removed member.
       const userRole = roleInWorkspace(data, currentUser.uid);
@@ -382,14 +383,12 @@ workspaceRouter.get('/:workspaceId/roles', async (req, res) => {
 
   try {
     const db = getDb();
-    await validateWorkspaceMember(db, workspaceId, authReq.user);
-    const wsDoc = await db.collection('workspaces').doc(workspaceId).get();
-    if (!wsDoc.exists) return sendError(res, 'Workspace not found', 404);
-    const data = wsDoc.data() || {};
+    const { data, user: currentUser } = await validateWorkspaceMember(db, workspaceId, authReq.user);
+    authReq.user = currentUser;
     res.json({
       status: 'success',
       ownerUid: data.uid,
-      roles: data.roles || {}
+      roles: workspaceRoleMap(data)
     });
   } catch (err) {
     if (isForbidden(errorMessage(err))) return sendError(res, 'Forbidden', 403);

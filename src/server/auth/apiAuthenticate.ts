@@ -10,7 +10,7 @@ import type { AuthenticatedRequest, AuthUser } from "../http/serverKit";
 import { commandRegistry } from "../commands/defaultRegistry";
 import type { CommandRegistry } from "../commands/registry";
 import { workspaceBillingBypassed } from "../services/platformGrantService";
-import { refreshDirectoryAdminAuthority } from "./platformAdminDirectory";
+import { refreshDirectoryAdminAuthority } from "../../areas/platform/server/platformAdminDirectory";
 
 import { BRAND_NAME } from '../../config/brand';
 

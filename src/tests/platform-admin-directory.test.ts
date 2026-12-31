@@ -5,7 +5,7 @@ import {
   assertPlatformAdminAuthority,
   hasPlatformAdminOverride,
   withoutRevokedDirectoryAdmin,
-} from '../server/auth/platformAdminDirectory';
+} from '../areas/platform/server/platformAdminDirectory';
 import type { RequestUser } from '../server/auth/requestUser';
 import { COMMAND_ROLES, type CommandDefinition } from '../server/commands/types';
 import { CommandRefusal, runRegisteredCommand } from '../server/utils/commandExecutor';
@@ -131,6 +131,24 @@ test('non-person credentials cannot become admins when a caller drops the direct
   }
   const sandboxActor = { uid, admin: true, assistantSandboxId: 'sandbox' };
   assert.equal(hasPlatformAdminOverride(sandboxActor), false);
+  const emptyKeyActor = { uid, admin: true, usedApiKeyId: '' };
+  const emptySandboxActor = { uid, admin: true, assistantSandboxId: '' };
+  assert.equal(hasPlatformAdminOverride(emptyKeyActor), false);
+  assert.equal(hasPlatformAdminOverride(emptySandboxActor), false);
+});
+
+test('the admin assertion boundary verifies a marker-less caller instead of trusting its claim', async () => {
+  const db = new MemoryDb();
+  const actor: RequestUser = { uid, email: 'admin@example.test', admin: true, role: 'admin' };
+  await assert.rejects(
+    () => assertPlatformAdminAuthority(db as unknown as Firestore, actor),
+    (error: unknown) => (error as { status?: number }).status === 403,
+  );
+
+  grantDirectory(db, true);
+  const verified = await assertPlatformAdminAuthority(db as unknown as Firestore, actor);
+  assert.equal(verified.admin, true);
+  assert.equal(verified.platformAdminDirectoryChecked, true);
 });
 
 test('a verified admin is reauthorized before a person-scoped commit', async () => {
@@ -228,6 +246,47 @@ test('a stored result cannot replay after the target owner changes', async () =>
   const replay = await runRegisteredCommand(...args);
   assert.equal(replay.ok, false);
   if (!replay.ok) assert.equal(replay.status, 403);
+  assert.equal(counters.runs, 1, 'the replay did not execute the handler again');
+});
+
+test('a target changed while the replay record is read cannot return the stored result', async () => {
+  class ReplayTargetDb extends MemoryDb {
+    armed = false;
+    override read(path: string): Record<string, unknown> | undefined {
+      if (this.armed && path.startsWith('idempotencyKeys/')) {
+        this.armed = false;
+        this.seed(`commandTargets/${targetIdForReplay}`, { uid: 'another-person' });
+      }
+      return super.read(path);
+    }
+  }
+  const db = new ReplayTargetDb();
+  const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
+  db.seed(`commandTargets/${targetIdForReplay}`, { uid });
+  const definition = {
+    ...adminOnlyPersonCommand(counters),
+    async authorizeInput(ctx: { db: Firestore; actor: string }, input: { value: string }) {
+      const target = await ctx.db.collection('commandTargets').doc(input.value).get();
+      if (target.data()?.uid !== ctx.actor) throw new CommandRefusal('Target is no longer owned by this actor', 403, 'TARGET_CHANGED');
+    },
+  };
+  const input = { value: targetIdForReplay };
+  const operationId = 'target-replay-mid-read';
+  const args = [
+    fakeRequest(verifiedAdmin(), input, operationId),
+    { definition, workspaceId: '', input },
+    runnerDependencies(db),
+  ] as const;
+  const first = await runRegisteredCommand(...args);
+  assert.equal(first.ok, true, JSON.stringify(first));
+  db.armed = true;
+  const replay = await runRegisteredCommand(...args);
+  assert.equal(replay.ok, false, JSON.stringify(replay));
+  if (!replay.ok) {
+    assert.equal(replay.status, 403);
+    assert.equal(replay.code, 'TARGET_CHANGED');
+    assert.equal('data' in replay, false, 'the stored result was not returned');
+  }
   assert.equal(counters.runs, 1, 'the replay did not execute the handler again');
 });
 
@@ -351,4 +410,62 @@ test('a grant service cannot replay a role change after the actor is revoked', a
     (error: unknown) => (error as { status?: number }).status === 403,
   );
   assert.equal(db.read(`users/${target.uid}`)?.role, 'admin', 'the refused replay did not apply a new role outcome');
+});
+
+test('a replay fallback reuses one authority snapshot for its new write in the same transaction', async () => {
+  const db = new MemoryDb();
+  const ws = 'ws_replay_then_write';
+  seedWorkspace(db, ws, {
+    uid: 'workspace-owner', members: ['workspace-owner', uid], roles: { [uid]: 'viewer' },
+  });
+  grantDirectory(db, true);
+  let allowReplay = true;
+  const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
+  const definition = {
+    ...recordingCommand(counters),
+    allowPlatformAdmin: true,
+    async idempotencyReplay() { return allowReplay; },
+    idempotencyReplacementKey(scopedKey: string) { return scopedKey; },
+  };
+  const input = { workspaceId: ws, value: 'once', date: '2026-12-01' };
+  const user = verifiedAdmin();
+  const invoke = () => ({ definition, workspaceId: ws, input });
+  const operationId = 'replay-then-write';
+  const first = await runRegisteredCommand(
+    fakeRequest(user, input, operationId), invoke(), runnerDependencies(db),
+  );
+  assert.equal(first.ok, true, JSON.stringify(first));
+
+  // The old invoice/effect is no longer replayable. executeIdempotent must nevertheless run the
+  // new write in this transaction, without refreshing the same directory rows a second time.
+  allowReplay = false;
+  let inTransaction = false;
+  let currentTransactionDirectoryReads = 0;
+  const readsByTransaction: number[] = [];
+  const originalRead = db.read.bind(db);
+  db.read = (path: string) => {
+    if (inTransaction && (path === `admins/${uid}` || path === `users/${uid}`)) currentTransactionDirectoryReads++;
+    return originalRead(path);
+  };
+  const originalRunTransaction = db.runTransaction.bind(db);
+  db.runTransaction = (async (fn: Parameters<typeof originalRunTransaction>[0]) => {
+    inTransaction = true;
+    currentTransactionDirectoryReads = 0;
+    try {
+      const result = await originalRunTransaction(fn);
+      readsByTransaction.push(currentTransactionDirectoryReads);
+      return result;
+    } finally { inTransaction = false; }
+  }) as typeof db.runTransaction;
+  try {
+    const second = await runRegisteredCommand(
+      fakeRequest(user, input, operationId), invoke(), runnerDependencies(db),
+    );
+    assert.equal(second.ok, true, JSON.stringify(second));
+    assert.equal(counters.runs, 2, 'the declined replay executed one new write');
+    assert.deepEqual(readsByTransaction, [2, 2], 'each transaction reads admins and users once; the write does not repeat the replay read');
+  } finally {
+    db.read = originalRead;
+    db.runTransaction = originalRunTransaction;
+  }
 });

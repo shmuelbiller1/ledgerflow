@@ -1,7 +1,7 @@
 import { trimmedText, optionalDict, recordId, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 import type { CommandContext, CommandDefinition } from './types';
 
 const ticketNotInBook = { code: 'NOT_FOUND', when: 'The ticket is not in the selected workspace.', next: 'Reload support and choose a ticket in this workspace.' };

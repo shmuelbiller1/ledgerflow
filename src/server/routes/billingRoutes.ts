@@ -15,7 +15,7 @@ import { writeServerAuditLog } from "../services/auditLogService.ts";
 import { legacyBillingRecordComputeCommand } from '../commands/billingCompute';
 import { executeCommand } from '../utils/commandExecutor';
 import { BRAND_NAME } from '../../config/brand';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 export const billingRouter = express.Router();
 
 const errorStatus = (err: unknown) => (errorMessage(err).startsWith('FORBIDDEN') ? 403 : errorMessage(err).startsWith('NOT_FOUND') ? 404 : 500);
@@ -25,13 +25,15 @@ const refusePayments = (res: express.Response) =>
   res.status(503).json({ status: "error", code: "PAYMENTS_NOT_SET_UP", message: "Paid plans are not open yet. Nothing was charged and your books keep working as they are." });
 
 /** Member check; with `roles`, the user must also hold one of them (billing changes are owner-only). */
-async function authorizeWorkspace(user: RequestUser, workspaceId: string, roles?: string[]) {
+async function authorizeWorkspace(req: express.Request, workspaceId: string, roles?: string[]) {
+  const user = requestUser(req);
   const db = getDb();
   if (!workspaceId || typeof workspaceId !== 'string') {
     throw new Error("NOT_FOUND: Invalid workspace identifier provided.");
   }
   try {
     const { data, user: currentUser } = await validateWorkspaceMember(db, workspaceId, user);
+    (req as express.Request & { user: RequestUser }).user = currentUser;
     if (roles && !hasPlatformAdminOverride(currentUser) && !roles.includes(roleInWorkspace(data, currentUser.uid))) {
       throw new Error(`FORBIDDEN: requires the ${roles.join(' or ')} role.`);
     }
@@ -49,7 +51,7 @@ billingRouter.post("/checkout", async (req: express.Request, res: express.Respon
     const workspaceId = (req.body.workspaceId as string) || requestUser(req)?.developerWorkspaceId;
     if (!workspaceId) return res.status(400).json({ status: "error", message: "Missing workspaceId" });
 
-    const workspace = await authorizeWorkspace(requestUser(req), workspaceId, ['owner']);
+    const workspace = await authorizeWorkspace(req, workspaceId, ['owner']);
 
     if (!paymentsReady()) return refusePayments(res);
     const stripe = getStripe();
@@ -117,7 +119,7 @@ billingRouter.post("/portal", async (req: express.Request, res: express.Response
     const workspaceId = (req.body.workspaceId as string) || requestUser(req)?.developerWorkspaceId;
     if (!workspaceId) return res.status(400).json({ status: "error", message: "Missing workspaceId" });
 
-    await authorizeWorkspace(requestUser(req), workspaceId, ['owner']);
+    await authorizeWorkspace(req, workspaceId, ['owner']);
 
     const db = getDb();
     const wsDoc = await db.collection("workspaces").doc(workspaceId).get();
@@ -151,7 +153,7 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
       return res.status(400).json({ status: "error", message: "Missing required parameters" });
     }
 
-    await authorizeWorkspace(requestUser(req), workspaceId, ['owner']);
+    await authorizeWorkspace(req, workspaceId, ['owner']);
 
     if (!paymentsReady()) return refusePayments(res);
     const stripe = getStripe();
@@ -233,7 +235,7 @@ billingRouter.get("/status", async (req: express.Request, res: express.Response)
     const workspaceId = (req.query.workspaceId as string);
     if (!workspaceId) return res.status(400).json({ status: "error", message: "Missing workspaceId" });
 
-    const wsData: Record<string, number | string | boolean | undefined> = ((await authorizeWorkspace(requestUser(req), workspaceId)) || {}) as Record<string, number | string | boolean | undefined>;
+    const wsData: Record<string, number | string | boolean | undefined> = ((await authorizeWorkspace(req, workspaceId)) || {}) as Record<string, number | string | boolean | undefined>;
 
     const db = getDb();
     const baselineQueries = Number(wsData.totalQueriesThisMonth || 0);

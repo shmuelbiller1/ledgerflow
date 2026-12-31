@@ -21,6 +21,7 @@ import { prepareTransferStock, transferStockInTransaction } from '../server/stoc
 import { consignmentMoveInTransaction, prepareConsignmentMove } from '../server/consignmentMoveService';
 import type { CommandContext, CommandDefinition } from '../../../server/commands/types';
 import { money, STOCK_PERIOD_REFUSAL, STOCK_ROLES, todayIn } from './inventoryStock';
+import { directoryAuthorityOf } from '../../platform/server/platformAdminDirectory';
 
 /**
  * The stock settings and the goods that leave (W-06, BF-08, EG-6, EG-7, W-01): the negative-stock
@@ -395,7 +396,7 @@ type InventoryLandedCostUndoInput = z.output<typeof inventoryLandedCostUndoInput
 const landedCostFor = (ctx: Pick<CommandContext, 'workspaceId' | 'actor' | 'email' | 'user'>, input: InventoryLandedCostInput): LandedCostInput => ({
   ...input,
   workspaceId: ctx.workspaceId,
-  user: ctx.user,
+  user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
 } as LandedCostInput);
 
 export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLandedCostInput, Record<string, unknown>> = {
@@ -445,7 +446,7 @@ export const inventoryLandedCostUndoCommand: CommandDefinition<typeof inventoryL
   input: inventoryLandedCostUndoInput,
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input: InventoryLandedCostUndoInput) {
-    const undoInput: LandedCostUndoInput = { workspaceId: ctx.workspaceId, user: ctx.user, entryId: input.entryId };
+    const undoInput: LandedCostUndoInput = { workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, entryId: input.entryId };
     return { ...(await undoLandedCostInTransaction(ctx.db, tx, undoInput)) };
   },
   async preview(ctx, input: InventoryLandedCostUndoInput) {

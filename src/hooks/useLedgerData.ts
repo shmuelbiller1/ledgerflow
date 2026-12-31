@@ -26,6 +26,7 @@ import { useUIStore } from "../stores/useUIStore";
 import { LEDGER_COLLECTIONS, closedThroughFrom, entryListPartial, keysToStart } from "../lib/ledgerCollections";
 import type { LedgerCollectionSpec, LedgerKey } from "../lib/ledgerCollections";
 import { effectiveLockDate } from '../lib/periodLock';
+import { isWorkspaceMember as isStoredWorkspaceMember, type WorkspaceMembership } from '../lib/workspaceMembership';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';
@@ -38,9 +39,9 @@ type LedgerState = ReturnType<typeof useLedgerStore.getState>;
 type AnalyticalPattern = LedgerState['analyticalPatternCache'][string];
 
 /** Subscribes to workspace metadata, user profile, and on-demand ledger collections for the active session. */
-/** Owner, an assigned role, or an extra owner: the same test as the database's lf_ws_role. */
-export function isWorkspaceMember(w: Partial<Workspace> & { roles?: Record<string, unknown>; admins?: Record<string, unknown> }, uid: string): boolean {
-  return w.uid === uid || typeof w.roles?.[uid] === 'string' || w.admins?.[uid] === true;
+/** Owner, a listed member/legacy role, or an explicit additional owner. */
+export function isWorkspaceMember(w: WorkspaceMembership, uid: string): boolean {
+  return isStoredWorkspaceMember(w, uid);
 }
 
 export function useLedgerData() {

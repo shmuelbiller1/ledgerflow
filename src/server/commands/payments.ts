@@ -16,7 +16,7 @@ import { applyCredit, autoApplyCredits, refundCredit } from '../services/creditS
 import { createDeposit } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
 import type { CommandContext, CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const paymentAllocationSchema = z.object({
   documentId: nonempty,

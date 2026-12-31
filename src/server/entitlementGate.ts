@@ -30,6 +30,7 @@
  * implementations are present they give the same answer, and that this one keeps the four rules above.
  */
 import type { Firestore } from './db/firestore';
+import { workspaceOwnerIds } from '../lib/workspaceMembership';
 
 /**
  * Bumped when the rules above change. `../lib/entitlements.ts` (#1339) is the other half of the same contract;
@@ -70,14 +71,7 @@ export function grantCovers(grant: GrantLike, workspace: { uid?: unknown; id?: s
 
 /** The owners whose grants can cover a workspace: its creator and its co-owners. */
 export function ownerUids(workspace: WorkspaceLike): string[] {
-  const uids = new Set<string>();
-  const uid = str(workspace.uid);
-  if (uid) uids.add(uid);
-  const roles = workspace.roles as Record<string, unknown> | undefined;
-  if (roles && typeof roles === 'object') {
-    for (const [person, role] of Object.entries(roles)) if (role === 'owner' && person) uids.add(person);
-  }
-  return [...uids];
+  return workspaceOwnerIds(workspace);
 }
 
 /**

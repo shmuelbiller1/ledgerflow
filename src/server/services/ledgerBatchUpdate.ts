@@ -30,7 +30,7 @@ import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationS
 import { writeServerAuditLog } from './auditLogService';
 import { auditSnapshot, recordEntryEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
 import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliationAudit';
-import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../auth/platformAdminDirectory';
+import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 
 /** The entry's home-currency debits, read the way the reports read them (a line's own base amount or rate first). */
 function homeDebits(tx: Transaction, homeCurrency: string): number {

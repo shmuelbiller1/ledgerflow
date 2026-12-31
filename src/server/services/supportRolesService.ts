@@ -9,7 +9,7 @@ import type express from 'express';
 import type { Firestore, Transaction } from '../db/firestore';
 import { getDb } from '../db/firestore';
 import { authAdmin } from '../auth/supabaseAuth';
-import { isDirectoryPlatformAdmin } from '../auth/platformAdminDirectory';
+import { isDirectoryPlatformAdmin } from '../../areas/platform/server/platformAdminDirectory';
 import type { AuthenticatedRequest } from '../http/serverKit';
 import { writeServerAuditLog } from './auditLogService';
 import {
@@ -46,7 +46,7 @@ export interface StaffAccessRequest extends AuthenticatedRequest {
 }
 
 /** Directory admin authority (not the JWT claim alone). */
-export { isDirectoryPlatformAdmin } from '../auth/platformAdminDirectory';
+export { isDirectoryPlatformAdmin } from '../../areas/platform/server/platformAdminDirectory';
 
 /** Effective capabilities for one actor, read from the authoritative directory/staff records. */
 export async function loadActorAccess(db: Firestore, uid: string): Promise<StaffActorAccess> {

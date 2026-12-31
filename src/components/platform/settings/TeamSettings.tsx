@@ -24,6 +24,7 @@ import { fillNodes } from '../../../locales/fillNodes';
 import { screenLocale } from '../../../lib/monthTitle';
 import { serverAnswer } from '../../../locales/serverAnswer';
 import { stateWord } from '../../../lib/stateWord';
+import { workspaceMemberIds, workspaceRoleMap } from '../../../lib/workspaceMembership';
 
 export default function TeamSettings() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -73,6 +74,8 @@ function ScopedTeamSettings() {
   // only the newest read is shown: one that began before a change would bring back what the change took away
   const newestRead = useRef(0);
   const reading = useRef(false);
+  const currentWorkspaceRef = useRef(currentWorkspace);
+  currentWorkspaceRef.current = currentWorkspace;
   const fetchTeamData = useCallback(async () => {
     // nobody is signed in (a guest looking around): the page says so itself, a message over it would only be in the way
     if (!signedIn) { setLoading(false); return; }
@@ -92,11 +95,30 @@ function ScopedTeamSettings() {
       ]);
       if (mine !== newestRead.current) return;
       if (membersData.status === 'success') {
-        setMembers(membersData.members || []);
-        if (membersData.ownerUid) setOwnerUid(membersData.ownerUid);
-      }
-
-      if (rolesData.roles) {
+        const workspace = currentWorkspaceRef.current;
+        const owner = String(membersData.ownerUid || workspace?.uid || '');
+        // The members endpoint describes the stored shape as well as the effective roster. Keep
+        // that distinction so a legacy roles-only row keeps its fallback, while a stale role key
+        // beside an explicit roster cannot reappear in the browser.
+        const storedMembers = membersData.membersPresent === false
+          ? undefined
+          : Array.isArray(membersData.members) ? membersData.members : undefined;
+        const responseRoles = membersData.roles && typeof membersData.roles === 'object' && !Array.isArray(membersData.roles)
+          ? membersData.roles
+          : rolesData.roles;
+        const responseAdmins = membersData.admins && typeof membersData.admins === 'object' && !Array.isArray(membersData.admins)
+          ? membersData.admins
+          : workspace?.admins;
+        const membership = {
+          uid: owner,
+          members: storedMembers,
+          roles: responseRoles || workspace?.roles || {},
+          admins: responseAdmins || {},
+        };
+        setMembers(workspaceMemberIds(membership));
+        setRoles(workspaceRoleMap(membership) as Record<string, WorkspaceRole>);
+        setOwnerUid(owner);
+      } else if (rolesData.roles) {
         setRoles(rolesData.roles);
       }
 
@@ -129,7 +151,7 @@ function ScopedTeamSettings() {
     return () => clearTimeout(scheduled);
   }, [fetchTeamData]);
 
-  const activeSeatCount = new Set([...members, ownerUid || currentWorkspace?.uid || 'owner']).size; // unique people, owner counted once (ACC-1b)
+  const activeSeatCount = new Set([ownerUid || currentWorkspace?.uid || '', ...members].filter(Boolean)).size; // unique people, owner counted once (ACC-1b)
   // #1335 B7: the effective policy decides the seat cap and the bypass the same way enforcement does
   const effectiveSeatLimit = effectivePolicy?.seatLimit ?? maxSeats;
   const effectiveUnlimited = effectivePolicy?.bypassed ?? unlimitedSeats;

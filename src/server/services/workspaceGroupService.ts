@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import type { Firestore, Transaction } from '../db/firestore';
 import { lineMergesProblem } from '../reports/groupAccounts';
 import { GROUP_ID, groupProblem, keptRatesProblem, MAX_GROUP_SHARES, MAX_GROUPS, MAX_KEPT_RATES, ratesKey, structureProblem, type WorkspaceGroup } from '../../lib/workspaceGroups';
+import { workspacesForPerson } from './workspaceOwners';
 
 export class WorkspaceGroupError extends Error {
   constructor(readonly status: number, message: string) {
@@ -48,11 +49,8 @@ export interface GroupLineMergesInput { uid: string; groupId: string; merges: un
 
 export async function openable(db: Firestore, uid: string): Promise<Set<string>> {
   const ids = new Set<string>();
-  for (const snap of [
-    await db.collection('workspaces').where('uid', '==', uid).get(),
-    await db.collection('workspaces').where('members', 'array-contains', uid).get(),
-  ]) {
-    snap.docs.forEach(d => { if (!d.data()?.deletedAt) ids.add(d.id); });
+  for (const workspace of await workspacesForPerson(db, uid)) {
+    if (!workspace.data().deletedAt) ids.add(workspace.id);
   }
   return ids;
 }
