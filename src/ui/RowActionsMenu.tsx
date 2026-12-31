@@ -73,7 +73,8 @@ export function RowActionsMenu({ triggerLabel, menuLabel, actions }: RowActionsM
 
   useEffect(() => {
     if (!open) return;
-    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    previousFocus.current = active && active !== document.body ? active : triggerRef.current;
     const first = menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]');
     (first || menuRef.current)?.focus();
     const onDocumentKey = (event: KeyboardEvent) => {
@@ -104,27 +105,60 @@ export function RowActionsMenu({ triggerLabel, menuLabel, actions }: RowActionsM
     items[next].focus();
   };
 
+  const trigger = (
+    <button
+      ref={triggerRef}
+      type="button"
+      aria-label={triggerLabel}
+      title={triggerLabel}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-controls={open ? menuId : undefined}
+      data-row-actions-trigger=""
+      onClick={event => {
+        event.stopPropagation();
+        restoreFocus.current = true;
+        setOpen(value => !value);
+      }}
+      onKeyDown={event => {
+        if (event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        event.stopPropagation();
+        restoreFocus.current = true;
+        setOpen(true);
+      }}
+      onMouseDown={event => event.stopPropagation()}
+      className="btn-quiet btn-icon min-h-11 min-w-11 shrink-0 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)]"
+    >
+      <MoreHorizontal aria-hidden="true" size={18} />
+    </button>
+  );
+
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={triggerLabel}
-        title={triggerLabel}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        data-row-actions-trigger=""
-        onClick={event => {
-          event.stopPropagation();
-          restoreFocus.current = true;
-          setOpen(value => !value);
-        }}
-        onMouseDown={event => event.stopPropagation()}
-        className="btn-quiet btn-icon min-h-11 min-w-11 shrink-0 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)]"
-      >
-        <MoreHorizontal aria-hidden="true" size={18} />
-      </button>
+      {trigger}
+      {!open && (
+        <span data-row-actions-inline="" className="inline-flex flex-wrap items-center gap-1">
+          {actions.map(action => (
+            <button
+              key={action.key}
+              type="button"
+              aria-label={action.label}
+              title={action.label}
+              data-row-action={action.key}
+              onClick={event => {
+                event.stopPropagation();
+                action.onSelect();
+              }}
+              onMouseDown={event => event.stopPropagation()}
+              className={`min-h-11 whitespace-normal text-start px-2 py-1.5 text-sm rounded-lg ${TONE[action.tone || 'quiet']}`}
+            >
+              {action.icon && <span aria-hidden="true" className="shrink-0">{action.icon}</span>}
+              <span className="min-w-0">{action.text || action.label}</span>
+            </button>
+          ))}
+        </span>
+      )}
       {open && typeof document !== 'undefined' && createPortal(
         <>
           <div
