@@ -190,14 +190,17 @@ export async function documentInputRefusal(
 
   if (sales) {
     const customerId = typeof data.customerId === 'string' ? data.customerId.trim() : '';
+    const customerName = typeof data.customerName === 'string' ? data.customerName.trim() : '';
     if (customerId && !isDraftPlaceholderId(customerId)) {
       if (options.parties !== false && asked('customerId')) {
         const missing = await partyRefusal(db, workspaceId, 'customer', customerId);
         if (missing) return missing;
       }
-    } else if (!draft && asked('customerId', 'status')) {
-      // Issuing a draft with a placeholder or no customer must be refused even at the post door, which otherwise
-      // skips party-existence checks so a document kept after its customer was removed can still post.
+    } else if (!draft && asked('customerId', 'status') && !customerName) {
+      // Issuing a draft with a placeholder or no customer at all must be refused even at the post door, which
+      // otherwise skips party-existence checks so a document kept after its customer was removed can still post.
+      // Old books, imports and connected apps may name the customer without a saved customer record: the name is
+      // accepted, and those invoices stay editable, including a later status change.
       return { code: 'CUSTOMER_REQUIRED', message: 'A receivable needs a customer; choose one from the customer list', status: 400 };
     }
   } else if (options.parties !== false) {
