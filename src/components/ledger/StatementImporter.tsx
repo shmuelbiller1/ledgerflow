@@ -42,6 +42,7 @@ import { readIsraeliBankCsvWithLines, type IsraeliBankDateOrder } from '../../ar
 import StatementFormatControls from './StatementFormatControls';
 import StatementBankAccount from '../../areas/banking/ui/StatementBankAccount';
 import { openBankAccounts } from '../../lib/statementLines';
+import { suggestFromRules } from '../../areas/banking/domain/bankRules';
 
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
@@ -89,6 +90,7 @@ function StatementImporterContent({
   existingBankLines = [],
   businessContext,
   accounts,
+  autoRules,
   patternCache
 }: StatementImporterProps & { scopeVersion: React.RefObject<number> }) {
   const words = useArea(reconcileWords);
@@ -393,13 +395,18 @@ function StatementImporterContent({
       
       const isDuplicate = referenceDuplicate || occIndex < (inBooks.get(txKey) ?? 0);
 
-      // 1. Check Analytical Memory/Cache for learned patterns (Project + Account)
+      // 1. Check saved bank rules, then analytical memory/cache for learned patterns (Project + Account)
+      const ruleSuggestion = suggestFromRules(autoRules || [], {
+        description: tx.description,
+        amountCents: tx.amountCents,
+        date: tx.date,
+      }, { accounts, currency: statementCurrency });
       const learned = AnalyticalMatcher.predict(tx.description, patternCache as Parameters<typeof AnalyticalMatcher.predict>[1]);
       
-      const suggestedAccount = learned?.accountName || tx.categorySuggestion || learned?.accountId;
+      const suggestedAccount = ruleSuggestion?.accountName || learned?.accountName || tx.categorySuggestion || learned?.accountId;
       const suggestedProjectId = learned?.projectId;
       const suggestedProject = learned?.projectName;
-      const isLearned = !!learned;
+      const isLearned = !!learned || !!ruleSuggestion;
 
       // Pattern Recognition (Near Duplicate Detection for UI feedback)
       const currentSig = minHash.createSignature(tx.description);
@@ -421,7 +428,7 @@ function StatementImporterContent({
         suggestedAccount,
         suggestedProjectId,
         suggestedProject,
-        resolutionScore: isLearned ? (learned?.confidence || 1.0) : similarity,
+        resolutionScore: ruleSuggestion ? 1.0 : isLearned ? (learned?.confidence || 1.0) : similarity,
         selected: !isDuplicate
       };
     });

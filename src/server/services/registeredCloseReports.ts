@@ -52,6 +52,7 @@ export const monthEndChecklistReport = defineReport({
       metadata: {
         month, monthIs: list.state, readyToClose: list.ready, stepsLeft: left.map(item => item.id), agreements: list.agreements,
         ...(list.rates ? { rates: list.rates } : {}),
+        ...(list.waitingDrafts.length ? { waitingDrafts: list.waitingDrafts } : {}),
         recordsNotNamed: list.items.reduce((sum, item) => sum + Math.max(0, item.records.length - RECORDS_NAMED), 0),
       },
       scope: { period: { startDate: `${month}-01`, endDate: monthEnd(month) } },

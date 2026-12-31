@@ -314,7 +314,12 @@ export function scopeStatementDocuments<I, B, P, C>(
     }
     if (inScope.length === 0) continue;
     const allocatedCents = inScope.reduce((sum, a) => sum + a.amountCents, 0);
-    const copy = { ...(payment as AnyRecord), amountCents: allocatedCents, allocations: inScope } as unknown as P;
+    // drop the payment's saved unapplied amount: this copy only carries the part allocated to this entity,
+    // so the statement must not add unapplied money that belongs to no document here
+    const copyRecord: AnyRecord = { ...(payment as AnyRecord), amountCents: allocatedCents, allocations: inScope };
+    delete copyRecord.unappliedCents;
+    delete copyRecord.unappliedBaseCents;
+    const copy = copyRecord as unknown as P;
     scopedPayments.push(copy);
   }
 

@@ -184,7 +184,7 @@ describe('EU-E4: the label filter across report families', () => {
         lines: [line('rent', 5000, 'Tel Aviv'), { accountId: 'cash', amountCents: -5000, dimensions: { location: 'Tel Aviv' } },
           line('rent', 8000, 'Haifa'), { accountId: 'cash', amountCents: -8000, dimensions: { location: 'Haifa' } }] } as never),
       // two labelled category lines over ONE unlabelled cash line: the cash cannot be attributed to
-      // Tel Aviv alone, so it must not be counted rather than doubling as 50.00 of outflow
+      // Tel Aviv alone, so it is shown on its own Unexplained cash line rather than guessed or refused
       makeTransaction({ id: 't5', date: '2026-03-06', status: 'completed', posted: true, description: 'shared cash',
         lines: [line('rent', 3000, 'Tel Aviv'), line('rent', 2000, 'Haifa'), { accountId: 'cash', amountCents: -5000 }] } as never),
       // a fully unlabelled entry: it belongs to no label, so a label filter must drop it entirely —
@@ -204,14 +204,15 @@ describe('EU-E4: the label filter across report families', () => {
     await waitFor(() => assert.ok(view.getAllByText(shows(50000)).length > 0, 'inflows 500.00'));
     assert.ok(view.getAllByText(shows(35000)).length > 0, 'outflows 350.00 with the unlabelled rent');
     await labelValue(view, 'Tel Aviv');
-    // RCC-1 (Codex P1 on #1349): t5's one unlabelled cash line pays for Tel Aviv's 30.00 and Haifa's 20.00 rent. The
-    // books do not say how much of that cash is Tel Aviv's, so the screen refuses — as the cash-flow routes and Flo do
-    // (computeReports.ts scopeCashFlowToLabels) — instead of a Tel Aviv figure that silently leaves that cash out.
-    const refusal = await waitFor(() => view.getByTestId('cf-label-refusal'));
-    assert.match(refusal.textContent || '', /1 entry moves cash on an unlabelled line .*2026-03-06 t5/);
-    assert.equal(view.queryAllByText(shows(30000)).length, 0, 'no Tel Aviv figure beside the refusal');
-    assert.equal((view.getByRole('button', { name: 'Export to Excel' }) as HTMLButtonElement).disabled, true, 'and no file');
-    // once that entry is gone (its bank line labelled or split), the filter answers, with every earlier rule intact
+    // TB-9: t5's one unlabelled cash line pays for Tel Aviv's 30.00 and Haifa's 20.00 rent. The books do not say how
+    // much of that cash is Tel Aviv's, so the rest of the report is shown and the 50.00 sits on its own named line.
+    await waitFor(() => assert.ok(view.getByText('Unexplained cash'), 'the unexplained cash has its own named line'));
+    assert.equal(view.queryByTestId('cf-label-refusal'), null);
+    assert.ok(view.getAllByText(shows(30000)).length > 0, 'Tel Aviv inflows 300.00');
+    assert.ok(view.getAllByText(shows(15000)).length > 0, 'Tel Aviv outflows 150.00 without guessing t5\'s cash');
+    assert.ok(view.getAllByText(shows(5000)).length > 0, 't5\'s 50.00 unlabelled cash is on its own line');
+    assert.equal((view.getByRole('button', { name: 'Export to Excel' }) as HTMLButtonElement).disabled, false, 'the report can be exported');
+    // once that entry is gone (its bank line labelled or split), the filter answers as before
     act(() => useLedgerStore.setState({ transactions: ledger.filter(t => t.id !== 't5') }));
     await waitFor(() => assert.equal(view.queryAllByText(shows(50000)).length, 0, "Haifa's 200.00 is gone"));
     assert.equal(view.queryByTestId('cf-label-refusal'), null);
