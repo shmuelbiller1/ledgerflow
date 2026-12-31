@@ -267,7 +267,7 @@ export function computeTrialBalance(accounts: ChartAccount[], transactions: Tran
 export {
   computeCashFlow, cashFlowSection, isCashFlowCashAccount, scopeCashFlowToLabels,
   type CashFlowSectionKey, type CashFlowLineCategory, type CashFlowLine, type CashFlowCategoryLine, type CashFlowSectionResult,
-} from "./cashFlowReport";
+} from "../../areas/reports/server/cashFlowReport";
 
 /** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
 /** Entries of one day in the order they were entered, so an entry that takes another back never stands before it. */
