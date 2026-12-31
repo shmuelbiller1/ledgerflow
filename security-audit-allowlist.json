@@ -1,4 +1,11 @@
 {
   "$comment": "S-25 dependency audit allowlist. Only add reviewed, non-exploitable advisories with an explicit GHSA id, package name, owner reason, and ISO expiresOn date (expired entries automatically fail the gate).",
-  "allow": []
+  "allow": [
+    {
+      "package": "glob",
+      "ghsa": "GHSA-ph72-6qx5-m2gq",
+      "reason": "Moderate glob ignore-pattern advisory (DEP-02). Reachable only via archiver-utils file.expand with developer-supplied patterns; exceljs streams buffers and never passes user-supplied glob patterns, roots, or ignore options. The fix is in glob 15, but archiver-utils rides the owner-pinned glob 14 line (PR #1265); glob 14.0.9 is installed and clears the other two glob advisories. Revisit at expiry or when exceljs/archiver moves.",
+      "expiresOn": "2027-06-30"
+    }
+  ]
 }

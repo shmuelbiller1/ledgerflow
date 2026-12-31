@@ -1,4 +1,4 @@
-import { quoteIdent, type Runner } from './sql';
+import { COLLECTION_ID, quoteIdent, type Runner } from './sql';
 import { FirestoreError, invalid } from './values';
 
 export function validateSandboxId(id: string): string {
@@ -10,6 +10,7 @@ export function validateSandboxId(id: string): string {
 
 /** Table source for the shared query compiler and for code migrating off raw public table names. */
 export function tableSource(collectionId: string, sandboxId?: string): string {
+  if (!COLLECTION_ID.test(collectionId)) throw invalid(`Invalid collection "${collectionId}"`);
   return `${sandboxId ? 'sandbox_read' : 'public'}.${quoteIdent(collectionId)}`;
 }
 

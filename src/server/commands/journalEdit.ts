@@ -39,11 +39,15 @@ function fail(message: string, status = 400): never { throw new HttpError(messag
  * the customer a credit to receivables belongs to, among others — so it is folded into the entry *before* the input
  * checks read it. `besideTheLines` writes the same key later; this only makes the checks see what will be written.
  */
-function withDottedMetadata(entry: Record<string, unknown>, update: Record<string, unknown>): Record<string, unknown> {
+export function withDottedMetadata(entry: Record<string, unknown>, update: Record<string, unknown>): Record<string, unknown> {
   const merged = { ...entry };
   for (const [key, value] of Object.entries(update)) {
     if (!key.startsWith('metadata.') || key === 'metadata.') continue;
+    delete merged[key]; // folded into metadata below; the literal dotted key is never stored
     const path = key.slice('metadata.'.length).split('.');
+    // Defence in depth: never walk dotted keys into prototype machinery (APP-03). The copy-first
+    // merge already keeps Object.prototype untouched; this makes the refusal explicit.
+    if (path.some(step => step === '__proto__' || step === 'constructor' || step === 'prototype')) continue;
     const metadata = { ...(merged.metadata && typeof merged.metadata === 'object' && !Array.isArray(merged.metadata) ? merged.metadata as Record<string, unknown> : {}) };
     let cursor = metadata;
     for (const step of path.slice(0, -1)) {
@@ -102,7 +106,7 @@ function besideTheLines(
     if (['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'uid', 'id', 'expectedUpdatedAt'].includes(key)) continue;
     if (key.startsWith('metadata.')) {
       const sub = key.slice('metadata.'.length);
-      if (!sub || sub.includes('.')) continue;
+      if (!sub || sub.includes('.') || sub === '__proto__' || sub === 'constructor' || sub === 'prototype') continue; // APP-03
       dotted[sub] = value;
       continue;
     }

@@ -118,6 +118,8 @@ export function keepServerOwnedPartialUpdate(stored: Record<string, unknown>, pa
   const keepsEliminationMarker = hasConsolidationOnlyMarker(stored as Partial<Transaction>);
   for (const key of Object.keys(next)) {
     if (key === `metadata.${CONSOLIDATION_ONLY_METADATA_KEY}` || key.startsWith(`metadata.${CONSOLIDATION_ONLY_METADATA_KEY}.`)) delete next[key];
+    // APP-03: a dotted metadata key that walks into prototype machinery is refused, never written.
+    if (key.startsWith('metadata.') && key.slice('metadata.'.length).split('.').some(step => step === '__proto__' || step === 'constructor' || step === 'prototype')) delete next[key];
   }
   if ('metadata' in next) {
     const metadata = metadataObject(next.metadata);

@@ -15,6 +15,7 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import { summarizePaymentVolume } from '../../lib/paymentVolumeFee';
 import { getStripe, type Stripe } from '../services/stripeService';
 import { PayoutTransferError, sendPayoutTransfer } from '../services/payoutTransferService';
+import { PaymentRefusedError } from '../services/paymentOffsetLines';
 import { amountMoved } from '../../lib/openParts';
 import { executeCommand } from '../utils/commandExecutor';
 import {
@@ -201,6 +202,25 @@ const payoutRunSchema = z.object({
 }).strict();
 
 /** Strategy 4: Processor-backed vendor ACH/bank payouts initiated directly from a payment run. */
+/** The per-payout failure text the screen may show: a typed payout outcome maps to its stable wording (never the raw exception, which can carry processor/DB detail), a typed 4xx refusal keeps its crafted message, and anything else is one stable string. The detail is logged server-side by the caller. */
+function payoutItemMessage(itemErr: unknown): string {
+  if (itemErr instanceof PayoutTransferError) {
+    switch (itemErr.code) {
+      case 'PAYOUT_VOIDED': return 'This payout was voided, so nothing was sent. Start a new payout to pay the bill.';
+      case 'PAYOUT_VOIDED_UNKNOWN': return 'This payout was voided before the bank answered. Check the payment processor before paying this bill again.';
+      case 'PAYOUT_UNCONFIRMED': return 'The bank has not confirmed whether this payout went out. Check it again: it cannot be paid twice.';
+      case 'PAYOUT_REFUSED': return 'The bank transfer was refused. Nothing was sent, and the bill is open again.';
+      case 'PAYOUT_NOT_UNDONE': return 'The bank transfer was refused and nothing was sent, but the payment could not be undone. Void it so the bill opens again.';
+    }
+  }
+  // A crafted payment refusal (approval needed, wrong details) keeps its sentence: it is the caller-facing
+  // reason, written for this screen — unlike the raw processor/DB errors genericised below.
+  if (itemErr instanceof PaymentRefusedError) return itemErr.message;
+  const status = (itemErr as { status?: unknown } | null)?.status;
+  if (typeof status === 'number' && status >= 400 && status < 500 && itemErr instanceof Error) return itemErr.message;
+  return 'This payout could not be sent. Check the payout details and try again.';
+}
+
 export async function handlePayoutRun(
   req: express.Request,
   res: express.Response,
@@ -338,10 +358,11 @@ export async function handlePayoutRun(
         const ref = await sendTransfer(pid, dest);
         recordDone(pid, ref, amountMoved(created.ledgerTransaction || {}) || item.amountCents);
       } catch (itemErr) {
+        console.error('[Payout run] payout item failed:', { vendorId: item.vendorId, operationId: item.operationId }, itemErr);
         failed.push({
           vendorId: item.vendorId,
           vendorName: item.vendorName,
-          message: itemErr instanceof Error ? itemErr.message : String(itemErr),
+          message: payoutItemMessage(itemErr),
           // what the screen does next: check again, start a new payout, or neither
           ...(itemErr instanceof PayoutTransferError ? { code: itemErr.code } : {}),
         });
@@ -383,7 +404,12 @@ export async function handlePayoutRun(
     // "Forbidden Textiles" no longer turns a plain 400 into a 403)
     const refused = commandRefusalStatus({ code: serviceRefusalCode(err) });
     if (refused) return res.status(refused).json({ status: 'error', message });
-    res.status(400).json({ status: 'error', message });
+    const typedStatus = (err as { status?: unknown } | null)?.status;
+    if (typeof typedStatus === 'number' && typedStatus >= 400 && typedStatus < 500) {
+      return res.status(400).json({ status: 'error', message });
+    }
+    console.error('[Payout run] failed:', err);
+    res.status(500).json({ status: 'error', message: 'An internal server error occurred.' });
   }
 }
 
@@ -433,9 +459,9 @@ paymentRouter.get('/volume-summary', async (req, res) => {
       currencyAndDateCoverageComplete: unknownCurrencyCount === 0 && invalidAmountCount === 0 && unknownDateCount === 0,
       note: 'Card and bank categories describe recorded methods, not necessarily processed payments. Recorded fees and volumes are not reconciled processor settlement; refunds, disputes and incomplete records can change the outcome.' });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
     const refused = commandRefusalStatus({ code: serviceRefusalCode(err) });
-    if (refused) return res.status(refused).json({ status: 'error', message });
-    res.status(500).json({ status: 'error', message });
+    if (refused) return res.status(refused).json({ status: 'error', message: err instanceof Error ? err.message : String(err) });
+    console.error('[Payment volume] summary failed:', err);
+    res.status(500).json({ status: 'error', message: 'The payment summary could not be built' });
   }
 });

@@ -315,7 +315,7 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
       res.json({ success: true, message: "All active sessions revoked successfully. You will be signed out shortly." });
     } catch (error) {
       console.error("Failed to revoke sessions:", error);
-      res.status(500).json({ error: errorMessage(error) || "Failed to revoke sessions" });
+      res.status(500).json({ error: "Failed to revoke sessions" });
     }
   });
 
@@ -339,7 +339,7 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
     } catch (error) {
       if (error instanceof AccountDeletionBlocked) return res.status(409).json({ error: errorMessage(error), workspaces: error.workspaces });
       console.error("Failed to delete account:", error);
-      res.status(500).json({ error: errorMessage(error) || "Failed to delete account" });
+      res.status(500).json({ error: "Failed to delete account" });
     }
   });
 
@@ -371,7 +371,8 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
       });
       res.json({ success: true, id });
     } catch (error) {
-      res.status(500).json({ error: errorMessage(error) });
+      console.error("Failed to record audit event:", error);
+      res.status(500).json({ error: "Failed to record audit event" });
     }
   });
 
@@ -383,7 +384,8 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
       const snap = await getDb().collection("loginAudits").where("uid", "==", user.uid).orderBy("timestamp", "desc").limit(limit).get();
       res.json({ status: "success", loginAudits: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
     } catch (error) {
-      res.status(500).json({ error: errorMessage(error) });
+      console.error("Failed to list login audits:", error);
+      res.status(500).json({ error: "Failed to list login audits" });
     }
   });
 

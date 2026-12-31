@@ -102,9 +102,7 @@ export function closeMonthInvocation(workspaceId: string, month: string): Comman
       }
       const message = outcome.code === 'ROLE_REQUIRED' || outcome.code === 'NOT_A_MEMBER'
         ? 'Only owner or accountant can close a period'
-        : outcome.status >= 500
-          ? outcome.error instanceof Error ? outcome.error.message : outcome.error === undefined ? outcome.message : String(outcome.error)
-          : outcome.message;
+        : outcome.message;
       return {
         status: outcome.status,
         body: { error: message, ...(outcome.details !== undefined ? { details: outcome.details } : {}) },
@@ -180,8 +178,7 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
         if (outcome.code === 'INVALID_INPUT') {
           return { status: 400, body: { error: 'Missing required parameters: workspaceId and closingDate (YYYY-MM-DD).' } };
         }
-        const error = outcome.error;
-        return { status: outcome.status, body: { error: error instanceof Error ? error.message : outcome.message } };
+        return { status: outcome.status, body: { error: outcome.message } };
       },
     });
   });
@@ -199,7 +196,8 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
     try {
       res.json({ status: 'ok', closings: await listClosings(db, workspaceId) });
     } catch (e) {
-      res.status(500).json({ error: errorMessage(e) });
+      console.error('[Period closings] could not be read:', e);
+      res.status(500).json({ error: 'The period closings could not be read' });
     }
   });
 
@@ -223,7 +221,7 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
         }
         return {
           status: outcome.status,
-          body: { error: outcome.error instanceof Error ? outcome.error.message : outcome.message },
+          body: { error: outcome.message },
         };
       },
     });

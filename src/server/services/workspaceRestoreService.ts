@@ -25,7 +25,9 @@ const DERIVED_RESTORE_TABLES = [
 ] as const;
 
 export function backupHmacSecret(): string {
-  return process.env.SYSTEM_SALT || 'ledgerflow-backup-hmac';
+  const secret = process.env.SYSTEM_SALT;
+  if (!secret) throw new Error('SYSTEM_SALT is required to sign or verify backup signatures');
+  return secret;
 }
 
 function signBackupLockState(workspaceId: string, lockDate: string, softLockDate: string, checksum: string): string {

@@ -32,7 +32,8 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
     } catch (err) {
       if (errorMessage(err) === "NOT_FOUND" || errorMessage(err).includes("NOT_FOUND")) return res.json([]);
       if (isForbidden(errorMessage(err))) return sendError(res, "Forbidden workspace access", 403);
-      sendError(res, errorMessage(err), 500);
+      console.error("[Logs] could not be read:", err);
+      sendError(res, "Could not read the logs", 500);
     }
   });
 
