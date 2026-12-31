@@ -1,6 +1,6 @@
 /**
- * AI #3 duplicate detection against real PostgreSQL: two concurrent creates with the same invoice number race
- * through preparation and the commit-time re-check. Exactly one invoice and one live posting survive.
+ * AI #3 duplicate detection against real PostgreSQL: two concurrent creates with the same invoice number are
+ * both saved, because a repeated invoice number is an advisory warning, never a refusal.
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
@@ -20,7 +20,7 @@ describe('duplicate invoice number race (PostgreSQL)', { skip }, () => {
   });
   after(() => app?.stop());
 
-  test('two concurrent duplicate invoice creates leave one record and one posting', { timeout: 60_000 }, async () => {
+  test('two concurrent duplicate invoice creates both save with a warning', { timeout: 60_000 }, async () => {
     const invoice = (docId: string) => ({
       invoice: {
         id: docId,
@@ -40,18 +40,15 @@ describe('duplicate invoice number race (PostgreSQL)', { skip }, () => {
       c.refused('invoice.create', invoice(`${c.id}_race-one`)),
       c.refused('invoice.create', invoice(`${c.id}_race-two`)),
     ]);
-    const statuses = [first.status, second.status].sort((a, b) => a - b);
-    assert.deepEqual(statuses, [200, 409], JSON.stringify([first.body, second.body]));
-    const refused = first.status === 409 ? first : second;
-    assert.equal(refused.body.code, 'DUPLICATE_RECORD');
+    assert.deepEqual([first.status, second.status], [200, 200], JSON.stringify([first.body, second.body]));
 
     const invoices = (await c.rows('invoices')).filter(row => row.number === 'INV-RACE-1');
-    assert.equal(invoices.length, 1, 'exactly one invoice record was saved');
+    assert.equal(invoices.length, 2, 'both invoices are saved, with the repeat only warned about');
     const postings = (await c.rows('transactions')).filter(row =>
-      row.metadata?.invoiceId === invoices[0].id
+      invoices.some(inv => row.metadata?.invoiceId === inv.id)
       && row.metadata?.type === 'invoice-accrual'
       && row.metadata?.isReversal !== true
       && row.status !== 'void');
-    assert.equal(postings.length, 1, 'exactly one live invoice posting exists');
+    assert.equal(postings.length, 2, 'both postings exist');
   });
 });

@@ -2,7 +2,7 @@
  * AI #3 / duplicate detection, items 1, 2 and 3.
  *
  * Covered here:
- * - a repeated invoice number inside one workspace is refused between live invoices, with the existing invoice named;
+ * - a repeated invoice number inside one workspace is a warning between live invoices, with the existing invoice named, and still saves;
  * - a repeated bill (same vendor, number, amount and date) is a warning naming the existing bill, and still saves;
  * - legitimate repeats stay allowed, and a record being edited does not clash with itself;
  * - an identical journal entry gets a warning naming the existing entry, and still saves.
@@ -62,29 +62,28 @@ const bill = (extra: Record<string, unknown> = {}) => ({
 const jsonOf = async <T>(answer: Response): Promise<T> => await answer.json() as T;
 
 describe('AI #3 duplicate detection (items 1, 2 and 3)', () => {
-  test('1. the same invoice number twice is refused, and names the existing invoice', async () => {
+  test('1. the same invoice number twice is a warning, names the existing invoice, and both save', async () => {
     const h = await harness();
     const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
     assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
     const firstBody = await jsonOf<{ data?: { documentId?: string } }>(first);
 
     const again = await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-04-11', customerId: id('c2') }) });
-    assert.equal(again.status, 409);
-    const refused = await jsonOf<{ code?: string; message?: string; details?: { duplicateKind?: string; duplicateOf?: string; allowOverride?: boolean } }>(again);
-    assert.equal(refused.code, 'DUPLICATE_RECORD');
-    assert.match(String(refused.message), /Invoice number "INV-1" is already used by invoice/);
-    assert.ok(String(refused.message).includes(String(firstBody.data?.documentId)), 'the message names the existing invoice');
-    assert.equal(refused.details?.duplicateKind, 'invoice');
-    assert.equal(refused.details?.duplicateOf, firstBody.data?.documentId);
-    assert.equal(refused.details?.allowOverride, false);
-    assert.equal(h.db.entries('invoices').length, 1, 'the refused duplicate did not save');
+    assert.equal(again.status, 200, JSON.stringify(await again.clone().json()));
+    const saved = await jsonOf<{ data?: { warnings?: string[]; body?: { warnings?: string[] }; numberRepeated?: { number?: string; documentId?: string } } }>(again);
+    const warnings = saved.data?.warnings || [];
+    assert.ok(warnings.some(warning => warning.includes(String(firstBody.data?.documentId))), 'the warning names the existing invoice');
+    assert.equal(saved.data?.numberRepeated?.number, 'INV-1');
+    assert.equal(saved.data?.numberRepeated?.documentId, firstBody.data?.documentId);
+    assert.equal(h.db.entries('invoices').length, 2, 'the repeated number still saves as a warning');
 
-    // case and spacing differences still clash
+    // case and spacing differences still warn and save
     const variant = await h.run(OWNER, 'invoice.create', { invoice: invoice({ number: '  inv-1  ', date: '2026-04-12' }) });
-    assert.equal(variant.status, 409);
+    assert.equal(variant.status, 200, JSON.stringify(await variant.clone().json()));
+    assert.equal(h.db.entries('invoices').length, 3);
   });
 
-  test('1. the same invoice number through the post route is refused too', async () => {
+  test('1. the same invoice number through the post route warns too', async () => {
     const h = await harness();
     const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
     assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
@@ -94,12 +93,11 @@ describe('AI #3 duplicate detection (items 1, 2 and 3)', () => {
       collection: 'invoices', action: 'create', docId: id('posted-duplicate'),
       data: invoice({ date: '2026-04-11', customerId: id('c2') }),
     });
-    assert.equal(again.status, 409);
-    const refused = await jsonOf<{ code?: string; message?: string; details?: { duplicateOf?: string } }>(again);
-    assert.equal(refused.code, 'DUPLICATE_RECORD');
-    assert.ok(String(refused.message).includes(String(firstBody.data?.documentId)));
-    assert.equal(refused.details?.duplicateOf, firstBody.data?.documentId);
-    assert.equal(h.db.entries('invoices').length, 1);
+    assert.equal(again.status, 200, JSON.stringify(await again.clone().json()));
+    const saved = await jsonOf<{ data?: { warnings?: string[]; body?: { warnings?: string[] } } }>(again);
+    const warnings = saved.data?.warnings || saved.data?.body?.warnings || [];
+    assert.ok(warnings.some(warning => warning.includes(String(firstBody.data?.documentId))));
+    assert.equal(h.db.entries('invoices').length, 2);
   });
 
   test('1. an invoice does not clash with itself, a different number, or a void invoice', async () => {
@@ -170,10 +168,11 @@ describe('AI #3 duplicate detection (items 1, 2 and 3)', () => {
     });
     const voided = await h.run(OWNER, 'invoice.update', { id: firstId, data: { status: 'void' } });
     assert.equal(voided.status, 200, JSON.stringify(await voided.clone().json()));
-    // The other live duplicate still refuses a new live invoice.
+    // The other live duplicate still warns about a new live invoice.
     const again = await h.run(OWNER, 'invoice.create', { invoice: invoice({ id: id('inv-live-again') }) });
-    assert.equal(again.status, 409);
-    assert.ok(String((await jsonOf<{ message?: string }>(again)).message).includes(id('old-dup')));
+    assert.equal(again.status, 200, JSON.stringify(await again.clone().json()));
+    const againSaved = await jsonOf<{ data?: { warnings?: string[] } }>(again);
+    assert.ok((againSaved.data?.warnings || []).some(warning => warning.includes(id('old-dup'))));
     // A retired candidate does not refuse a new live invoice, and vice versa.
     h.db.seed(`invoices/${id('retired-dup')}`, { workspaceId: WS, customerId: id('c1'), number: 'INV-OLD', status: 'void', amountCents: 5000 });
     const reused = await h.run(OWNER, 'invoice.create', { invoice: invoice({ id: id('inv-reused'), number: 'INV-OLD' }) });
