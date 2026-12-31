@@ -184,10 +184,11 @@ describe('a group of companies, played', { skip: !process.env.LF_TEST_DATABASE_U
       // the shares give way to what was paid above the daughter's worth on the day it was bought
       if (end >= bought) expected.totalAssets += Math.max(0, paid - worthThen) - paid;
       expected.totalEquity = expected.totalAssets - expected.totalLiabilities;
+      expected.netIncome -= Number(total.eliminated?.profitDifference ?? 0);
       assert.deepEqual(Object.fromEntries(Object.keys(expected).map(k => [k, total[k]])), expected, `the total of ${said}\n${story()}`);
       for (const row of [...report.members.map((m: Row) => m.translated ?? m), total]) {
         assert.equal(row.grossProfit, row.income - row.cogs, `gross profit in ${said}\n${story()}`);
-        assert.equal(row.netIncome, row.grossProfit - row.expense + (row.eliminated?.profitDifference ?? 0), `the column adds up in ${said}\n${story()}`);
+        assert.equal(row.netIncome, row.grossProfit - row.expense, `the column adds up in ${said}\n${story()}`);
         assert.equal(row.totalAssets, row.totalLiabilities + row.totalEquity, `assets are what is owed and owned in ${said}\n${story()}`);
       }
       // the list of what the two companies recorded with each other: a half stands with its other half, or is named with why not
