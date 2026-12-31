@@ -47,6 +47,7 @@ async function openFreshApp(page: Page, workspaceId: string, { emptyBooks = true
   await remountJourney(page, [
     { module: '/src/core/layout/RootLayout.tsx', exportName: 'RootLayout' },
     { module: '/src/components/support/FeedbackWidget.tsx' },
+    { module: '/e2e/support/journeyRuntime.ts', exportName: 'Toaster', props: { position: 'top-right', richColors: true, closeButton: true } },
   ]);
   return server;
 }
@@ -436,4 +437,104 @@ journey('P3.7 feedback: a misspelt wish finds the tool, the words stay until the
   expect(String(tickets[0].subject)).toContain('Estimates & Quotes');
   const messages = await server.all('supportMessages' as never) as Array<Record<string, unknown>>;
   expect(JSON.stringify(messages)).not.toContain('estimtes');
+});
+
+journey('Appwalk APW-01: a new invoice is provisional, reserved once before a refused save, and retried with the same number', async ({ page, server, main }) => {
+  const nextNumberRequests: string[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (request.method() === 'POST' && url.pathname.endsWith('/next-number')) nextNumberRequests.push(url.pathname);
+  });
+  let createCalls = 0;
+  await page.route('**/api/v1/commands/invoice.create', async route => {
+    createCalls += 1;
+    if (createCalls === 1) {
+      await route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ status: 'error', message: 'Refused for this test: the credit check did not pass.' }) });
+      return;
+    }
+    await route.fallback();
+  });
+
+  await openTool(page, 'Sales');
+  await expect(button('Estimates', main)).toBeVisible({ timeout: 15_000 });
+  await button('Invoices', main).click();
+  await button('Add Invoice', main).click();
+  const dialog = page.getByRole('dialog', { name: 'New invoice', exact: true });
+  await expect(dialog).toBeVisible();
+  await dialog.locator('summary').filter({ hasText: 'More options' }).click();
+  const numberField = dialog.locator('#inv-number');
+  await expect(numberField).toHaveValue('INV-…');
+  expect(nextNumberRequests, 'opening the form reserves no number').toHaveLength(0);
+
+  await dialog.locator('#inv-customer').fill('Acme');
+  await dialog.locator('#inv-item-desc-0').fill('Fictional bookkeeping');
+  await dialog.locator('#inv-item-qty-0').fill('1');
+  await dialog.locator('#inv-item-rate-0').fill('125');
+  await dialog.locator('#inv-item-acc-0').fill('Sales');
+  await expect(dialog.getByText('$125.00').first()).toBeVisible();
+
+  const firstReply = page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/commands/invoice.create'));
+  await button('Save & Close', dialog).click();
+  expect((await firstReply).status()).toBe(409);
+  await expect(dialog).toBeVisible();
+  await expect(numberField).not.toHaveValue('INV-…');
+  const reservedNumber = (await numberField.inputValue()).trim();
+  expect(reservedNumber).not.toBe('');
+  expect(nextNumberRequests, 'the refused save reserved the number once').toHaveLength(1);
+
+  const retryReply = page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/commands/invoice.create'));
+  await button('Save & Close', dialog).click();
+  expect((await retryReply).status()).toBe(200);
+  await expect(dialog).toHaveCount(0);
+  expect(createCalls).toBe(2);
+  expect(nextNumberRequests, 'the retry reuses the reserved number').toHaveLength(1);
+  const invoices = await server.all('invoices');
+  expect(invoices).toHaveLength(1);
+  expect(invoices[0].number).toBe(reservedNumber);
+});
+
+journey('Appwalk APW-02: a payment and a void keep the stored customer balance equal to the invoice open amount', async ({ page, server }) => {
+  const invoice = await createSentInvoice(page, server);
+  await recordPartialPayment(page, server, invoice.id, '100');
+
+  const afterPayment = (await server.all('invoices'))[0];
+  expect(afterPayment).toMatchObject({ amountCents: 30000, amountPaidCents: 10000, status: 'partially_paid' });
+  const openAfterPayment = afterPayment.amountCents - (afterPayment.amountPaidCents || 0);
+  expect(openAfterPayment).toBe(20000);
+  await expect.poll(async () => (await server.all('customers')).find(c => c.name === 'Acme')?.balanceCents).toBe(openAfterPayment);
+
+  const payment = (await server.all('payments' as never))[0] as { id: string; status: string };
+  const toast = page.locator('[data-sonner-toast]').filter({ hasText: 'Payment of $100.00 recorded successfully!' }).first();
+  await expect(toast).toBeVisible();
+  await waitResponse(page, server, 'POST', `/api/v1/payments/${payment.id}/void`, () => toast.getByRole('button', { name: 'Undo', exact: true }).click());
+
+  const afterVoid = (await server.all('invoices'))[0];
+  expect(afterVoid.amountPaidCents).toBe(0);
+  const openAfterVoid = afterVoid.amountCents - (afterVoid.amountPaidCents || 0);
+  expect(openAfterVoid).toBe(30000);
+  await expect.poll(async () => (await server.all('customers')).find(c => c.name === 'Acme')?.balanceCents).toBe(openAfterVoid);
+  expect((await server.all('payments' as never)).find(p => p.id === payment.id)).toMatchObject({ status: 'void' });
+});
+
+journey('Appwalk APW-04: editing a partly paid invoice is refused with the real reason and the next step', async ({ page, server, main }) => {
+  const invoice = await createSentInvoice(page, server);
+  await recordPartialPayment(page, server, invoice.id, '100');
+
+  await button('Edit invoice', main).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.locator('#inv-item-rate-0').fill('160');
+  await expect(dialog.getByText('$320.00').first()).toBeVisible();
+
+  const [reply] = await Promise.all([
+    page.waitForResponse(res => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/commands/invoice.update')),
+    button('Save & Close', dialog).click(),
+  ]);
+  expect(reply.status()).toBe(409);
+  await expect(dialog).toBeVisible();
+  const refusal = page.locator('[data-sonner-toast]').filter({ hasText: /Cannot change the total of a paid or partially paid invoice/i });
+  await expect(refusal).toBeVisible();
+  await expect(refusal).toContainText(/Cannot change the total of a paid or partially paid invoice/i);
+  await expect(refusal).toContainText(/Void or unapply payments, credits, or write-offs first/i);
+  expect((await server.all('invoices'))[0]).toMatchObject({ amountCents: 30000, amountPaidCents: 10000, status: 'partially_paid' });
 });

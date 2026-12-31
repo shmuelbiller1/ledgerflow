@@ -15,7 +15,7 @@ import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateM
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { calculateDueDate, isFixedTerm, termsForCustomer } from '../../lib/paymentTerms';
 import { isArchivedParty } from '../../lib/contacts';
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { isIncomeAccount, isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { X } from 'lucide-react';
@@ -25,7 +25,7 @@ import { format } from 'date-fns/format';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { nextDocumentNumber } from '../../services/documentNumbers';
+import { isProvisionalInvoiceNumber, nextDocumentNumber, PROVISIONAL_INVOICE_NUMBER } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../areas/tax/domain/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
@@ -69,12 +69,14 @@ export interface ReceiptPayment { cashAccountId: string; method: string }
 
 function createInvoiceFormState(initialInvoice?: Partial<Invoice>): Partial<Invoice> {
   const today = format(new Date(), 'yyyy-MM-dd');
+  // An existing invoice keeps its number; a new form shows a provisional number and reserves the real one on save.
+  const keepsNumber = Boolean(initialInvoice?.id || initialInvoice?.metadata?.source === 'free-invoice-maker');
   return {
-    number: `INV-${Date.now().toString().slice(-6)}`,
     date: today,
     status: 'pending',
     amountCents: 0,
     ...initialInvoice,
+    number: keepsNumber && initialInvoice?.number ? initialInvoice.number : PROVISIONAL_INVOICE_NUMBER,
     // Older records may predate dueDate. Match aging's fallback instead of blocking an unrelated edit.
     dueDate: initialInvoice?.dueDate || initialInvoice?.date || today,
   };
@@ -214,25 +216,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   // EU-I3: an invoice written (and perhaps already printed) on the free maker keeps its number
   const keepsOwnNumber = Boolean(initialInvoice?.number && initialInvoice?.metadata?.source === 'free-invoice-maker');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  useEffect(() => {
-    // a new invoice gets the next number; an existing one keeps its own
-    if (isOpen && !editingExisting && !keepsOwnNumber) {
-      const fetchNextNumber = async () => {
-        try {
-          const wsId = useAuthStore.getState().currentWorkspaceId;
-          if (!wsId) return;
-          const number = await nextDocumentNumber(wsId, 'invoice');
-          setInvoice(prev => ({ ...prev, number }));
-          setFieldErrors(({ 'inv-number': _stale, ...rest }) => rest);
-        } catch (e) {
-          console.error('Failed to fetch next invoice number', e);
-          // OPEN-191: say so under the number instead of keeping a made-up one silently
-          setFieldErrors(prev => ({ ...prev, 'inv-number': salesWords.t('invoiceModal.nextNumberYourSeriesCould') }));
-        }
-      };
-      void fetchNextNumber();
-    }
-  }, [isOpen, editingExisting, keepsOwnNumber]);
 
   // an edited invoice keeps its memo, terms and email text (they were saved in metadata)
   const savedText = (key: string) => {
@@ -328,12 +311,32 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError('inv-customer', t('invoiceModal.pleaseSelectCustomer'));
       return;
     }
-    if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionStatus, saved: initialInvoice })) {
+    const zeroQuantityLine = items.findIndex(item => Number(item.quantity) === 0);
+    if (zeroQuantityLine >= 0) {
+      showFieldError(`inv-item-qty-${zeroQuantityLine}`, t('invoiceModal.quantityMustBeAboveZero'));
+      return;
+    }
+    const negativeQuantityLine = items.findIndex(item => Number(item.quantity) < 0);
+    if (negativeQuantityLine >= 0) {
+      showFieldError(`inv-item-qty-${negativeQuantityLine}`, t('invoiceModal.negativeQuantityUseCredit'));
+      return;
+    }
+    // APW-04: payment, credit, write-off and reversal records own the paid/partially paid status. An edit keeps it
+    // as it was saved so a correction to a part-paid invoice is not refused as a status change.
+    const paymentManaged = Boolean(initialInvoice && ['paid', 'partially_paid'].includes(String(initialInvoice.status)));
+    const actionToSave = paymentManaged ? initialInvoice!.status! : actionStatus;
+    if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionToSave, saved: initialInvoice })) {
       showFieldError('inv-exchange-rate', currencyText('rateNeeded', { currency, home: workspaceCurrency }));
       return;
     }
     if ((invoice.depositCents || 0) > totals.amountCents) {
       showFieldError('inv-deposit', t('invoiceModal.depositCantBeMoreThan'));
+      return;
+    }
+    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
+    const meaningfulLine = items.some(item => Boolean(item.description.trim() || item.itemId || Number(item.rateCents) !== 0 || Number(item.amountCents) !== 0));
+    if (postingStatus && !meaningfulLine) {
+      showFieldError('inv-item-desc-0', t('invoiceModal.addLineBeforePosting'));
       return;
     }
     if (receipt && !paidIntoId) {
@@ -342,11 +345,28 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     }
 
     submitLock.current = true;
-    setIsSubmitting(true); lastStatus.current = actionStatus; reportCreditLimitRefusal(null);
+    setIsSubmitting(true); lastStatus.current = actionToSave; reportCreditLimitRefusal(null);
     try {
+      // Reserve the real number only when the form is saved or issued; an abandoned form uses none.
+      let number = invoice.number;
+      if (!editingExisting && !keepsOwnNumber && isProvisionalInvoiceNumber(number)) {
+        try {
+          number = await nextDocumentNumber(currentWorkspaceId || 'default', 'invoice');
+          // Keep the reserved number in the form so a refused save or retry reuses it instead of reserving another.
+          setInvoice(prev => ({ ...prev, number }));
+          setFieldErrors(({ 'inv-number': _stale, ...rest }) => rest);
+        } catch (e) {
+          console.error('Failed to fetch next invoice number', e);
+          // OPEN-191: say so under the number instead of keeping a made-up one silently. A missing numbering route
+          // (404, an older server) must not block a draft; any other failure keeps the provisional number unsaved.
+          setFieldErrors(prev => ({ ...prev, 'inv-number': salesWords.t('invoiceModal.nextNumberYourSeriesCould') }));
+          if ((e as { status?: unknown }).status !== 404) return false;
+        }
+      }
       await onSave({
         ...invoice,
-        status: actionStatus, ...(creditLimitOverride ? { creditLimitOverride } : {}), // EG-5: sent beside the document (postingKit)
+        number,
+        status: actionToSave, ...(creditLimitOverride ? { creditLimitOverride } : {}), // EG-5: sent beside the document (postingKit)
         ...(receipt ? { paymentTerms: 'due_on_receipt', dueDate: invoice.date, receiptPayment: { cashAccountId: paidIntoId, method: receiptMethod } as ReceiptPayment } : {}),
         currency,
         // the total owed (after the discount, tax included) and the tax, explicitly (taxCodes.ts)
@@ -372,15 +392,15 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         metadata: {
           ...(invoice.metadata || {}),
           // a draft's catalogue lines still follow the catalogue when it is opened again (useCataloguePrices.ts)
-          catalogueLines: actionStatus === 'draft' ? catalogue.forDraft : undefined,
-          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, priceCode: invoice.metadata?.priceCode, catalogueLines: actionStatus === 'draft' && catalogue.forDraft }),
+          catalogueLines: actionToSave === 'draft' ? catalogue.forDraft : undefined,
+          ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, priceCode: invoice.metadata?.priceCode, catalogueLines: actionToSave === 'draft' && catalogue.forDraft }),
           customFields: invoiceCustomValues,
           ...(receipt ? { saleReceipt: true } : {}),
           memo,
           terms,
           emailSubject,
           emailBody,
-          ...saleDestinationSnapshot({ status: actionStatus, customerId: invoice.customerId, initial: initialInvoice, customers: safeCustomers }), // #255: where the sale went, kept
+          ...saleDestinationSnapshot({ status: actionToSave, customerId: invoice.customerId, initial: initialInvoice, customers: safeCustomers }), // #255: where the sale went, kept
         },
         // files picked for a new invoice are kept with it once it has an id (Sales.tsx)
         ...(attachments.length > 0 && !invoice.id ? { attachmentFiles: attachments } : {}),

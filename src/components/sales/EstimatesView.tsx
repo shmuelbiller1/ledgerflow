@@ -164,7 +164,8 @@ function EstimatesView() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saveError, setSaveError] = useState('');
   const clearFieldError = (id: string) => setFieldErrors(prev => (prev[id] ? { ...prev, [id]: '' } : prev));
-  const [previewEstimate, setPreviewEstimate] = useState<import("../../types").Estimate | null>(null);
+  const [previewEstimateId, setPreviewEstimateId] = useKeptState<string | null>('estimates.preview', null);
+  const previewEstimate = previewEstimateId ? (estimates || []).find(est => est.id === previewEstimateId) || null : null;
   const estimateDirty = Boolean(customerId || description.trim() || amountDollars.trim() || expiryDate || lines.length > 0 || coverLetter.trim() || extras.length > 0);
   const resetCreateEstimate = () => {
     setIsCreating(false);
@@ -631,7 +632,7 @@ columns={[
                         onClick={() => toggleFiles(attachmentKey)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title={t('estimatesView.files')}>
                         <Paperclip className="w-4 h-4" aria-hidden="true" />
                       </button>
-                      <button type="button" onClick={() => setPreviewEstimate(est)} aria-label={t('estimatesView.previewPdfEstimate', { number: est.number || est.id })}
+                      <button type="button" onClick={() => setPreviewEstimateId(est.id)} aria-label={t('estimatesView.previewPdfEstimate', { number: est.number || est.id })}
                         className="inline-flex min-h-11 items-center justify-center gap-1 px-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--elevated)] rounded-md transition-colors" title={t('estimatesView.previewPdf')}>
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                         {/* WCAG AA: slate-500 on the dark row's panel is 3.36:1; slate-300 reaches
@@ -724,7 +725,7 @@ columns={[
       {previewEstimate && (
         <PdfPreviewModal
           isOpen={!!previewEstimate}
-          onClose={() => setPreviewEstimate(null)}
+          onClose={() => setPreviewEstimateId(null)}
           title={t('estimatesView.estimate2', { number: previewEstimate.number || previewEstimate.id })}
           documentType="estimate"
           documentId={previewEstimate.id}

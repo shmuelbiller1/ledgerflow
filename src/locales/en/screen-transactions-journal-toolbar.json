@@ -30,5 +30,10 @@
   "journal.flag": "Flag",
   "journal.void": "Void",
   "journal.clearSelection": "Clear transaction selection",
-  "journal.exported": "Transactions exported to CSV."
+  "journal.exported": "Transactions exported to CSV.",
+  "journal.totalsView": "In/Out totals view",
+  "journal.totalsEffective": "Effective activity",
+  "journal.totalsEffectiveHint": "After corrections: reversed entries and their reversals are left out",
+  "journal.totalsAll": "All activity",
+  "journal.totalsAllHint": "Includes reversals and corrected entries"
 }

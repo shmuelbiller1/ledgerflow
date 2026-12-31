@@ -110,6 +110,22 @@ describe('useLedgerComputation', () => {
     assert.equal(balance.get('draft'), 0); // not part of the books
   });
 
+  test('effective totals net a reversed pair to zero; all-activity stats keep both sides', () => {
+    const original = makeTransaction({
+      id: 'rev-original', date: '2026-03-08', totalAmountCents: 10000, type: 'income',
+      lines: [{ accountId: 'ar', amountCents: 10000 }, { accountId: 'sales', amountCents: -10000 }],
+      metadata: { reversalEventId: 'rev-reversal' },
+    });
+    const reversal = makeTransaction({
+      id: 'rev-reversal', date: '2026-03-09', totalAmountCents: 10000, type: 'income',
+      lines: [{ accountId: 'ar', amountCents: -10000 }, { accountId: 'sales', amountCents: 10000 }],
+      metadata: { isReversal: true, reversesTxId: 'rev-original' },
+    });
+    const { result } = renderHook(() => useLedgerComputation([original, reversal], null, '', accounts));
+    assert.deepEqual([result.current.stats.inflowCents, result.current.stats.outflowCents], [10000, 10000]);
+    assert.deepEqual([result.current.effectiveStats.inflowCents, result.current.effectiveStats.outflowCents], [0, 0]);
+  });
+
   test('sorting by amount uses the base currency', () => {
     const usd = makeTransaction({ id: 'usd', totalAmountCents: 10000, lines: [{ accountId: 'rent', amountCents: 10000 }, { accountId: 'bank', amountCents: -10000 }] });
     const { result } = renderHook(() => useLedgerComputation([usd, rentEur], null, '', accounts, { key: 'amount', direction: 'desc' }));

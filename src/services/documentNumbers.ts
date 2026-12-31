@@ -6,6 +6,13 @@ import { isLanguage, type Language } from '../locales/config';
 
 export type NumberedDocument = 'invoice' | 'bill' | 'estimate' | 'creditNote' | 'vendorCredit' | 'payment';
 
+/** The number a new invoice form shows until it is saved; the real number is taken only on save or issue. */
+export const PROVISIONAL_INVOICE_NUMBER = 'INV-…';
+
+export function isProvisionalInvoiceNumber(value: unknown): boolean {
+  return typeof value === 'string' && value.trim() === PROVISIONAL_INVOICE_NUMBER;
+}
+
 export interface NumberingScopeOption {
   entityId?: string;
   language?: Language;

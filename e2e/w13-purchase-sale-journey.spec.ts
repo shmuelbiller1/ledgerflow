@@ -72,11 +72,8 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
       expect(postings).toHaveLength(2);
       expect(postings.map(post => post.status)).toEqual([200, 200]);
       await remountJourney(page, [{ module: '/src/components/sales/Sales.tsx' }]);
-      const invoiceNumbering = page.waitForResponse(response => response.url().endsWith('/next-number') && response.request().method() === 'POST', { timeout: 15000 });
       await page.getByRole('button', { name: 'Add Invoice', exact: true }).click();
-      const allocatedInvoice = await invoiceNumbering; expect(allocatedInvoice.status()).toBe(200);
       const invoice = page.getByRole('dialog');
-      await expect(invoice.locator('#inv-number')).toHaveValue((await allocatedInvoice.json()).number);
       await invoice.locator('#inv-customer').fill('Acme');
       await invoice.locator('summary').click();
       await invoice.locator('#inv-number').fill('INV-1');

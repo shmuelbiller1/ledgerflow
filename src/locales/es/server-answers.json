@@ -3535,5 +3535,9 @@
   "duplicateDetector.invoiceNumberAlreadyUsed": "El número de factura \"{number}\" ya lo usa la factura {id} en este espacio de trabajo; dos facturas activas no pueden tener el mismo número",
   "duplicateDetector.journalEntryMatches": "Este asiento contable coincide con el asiento existente {id} del {date} con la misma fecha, líneas e importes",
   "duplicateDetector.billMatchesWithNumber": "Esta factura de proveedor coincide con la factura existente {id} (número \"{number}\") con el mismo proveedor, importe y fecha {date}. Comprueba que no sea una segunda copia antes de pagarla",
-  "duplicateDetector.billMatches": "Esta factura de proveedor coincide con la factura existente {id} con el mismo proveedor, importe y fecha {date}. Comprueba que no sea una segunda copia antes de pagarla"
+  "duplicateDetector.billMatches": "Esta factura de proveedor coincide con la factura existente {id} con el mismo proveedor, importe y fecha {date}. Comprueba que no sea una segunda copia antes de pagarla",
+  "invoiceInputRefusal.quantityMustBeAboveZero": "Cada línea de la factura necesita una cantidad mayor que cero, porque una línea con cantidad 0 añade 0.00 a la factura",
+  "invoiceInputRefusal.negativeQuantityUseCredit": "Una línea de factura no puede tener una cantidad negativa. Una cantidad negativa va a una nota de crédito; escribe una cantidad mayor que cero en esta factura.",
+  "invoiceInputRefusal.addLineBeforePosting": "Añade al menos una línea con una descripción o un importe antes de emitir esta factura, o guárdala como borrador.",
+  "crudRoutes.invalidCursor": "Cursor no válido"
 }

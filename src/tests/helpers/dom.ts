@@ -87,10 +87,22 @@ GoTrueClient.prototype.dispose = async function dispose(this: { stopAutoRefresh?
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+/** A new invoice reserves its number at save, so the generic 404 stub still answers that one request. */
+function invoiceNumberStub(input: RequestInfo | URL, init?: RequestInit): Response | null {
+  if (!String(input).includes('/next-number') || typeof init?.body !== 'string') return null;
+  try {
+    return JSON.parse(init.body)?.type === 'invoice' ? Response.json({ number: 'INV-100' }) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** fetch that answers every call with `status` and records the URLs asked for. */
 export function stubFetch(status = 404, body: unknown = {}): string[] {
   const urls: string[] = [];
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const invoiceNumber = invoiceNumberStub(input, init);
+    if (invoiceNumber) return invoiceNumber;
     urls.push(String(input));
     return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
@@ -103,6 +115,8 @@ export interface FetchCall { url: string; method: string; body: unknown }
 export function stubFetchWithBodies(status = 404, body: unknown = {}): FetchCall[] {
   const calls: FetchCall[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const invoiceNumber = invoiceNumberStub(input, init);
+    if (invoiceNumber) return invoiceNumber;
     calls.push({ url: String(input), method: init?.method || 'GET', body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined });
     return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;

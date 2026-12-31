@@ -42,6 +42,7 @@ import { createRetryableLazy } from './lib/lazyWithRetry';
 import { LazyOverlayBoundary } from './components/ui/LazyOverlayBoundary';
 import { startupWords } from './locales/areas/startup';
 import { useArea } from './locales/useArea';
+import { recordAuthSessionStart } from './areas/platform/ui/recordAuthSession';
 
 const loadRootLayout = () => import('./core/layout/RootLayout').then(m => ({ default: m.RootLayout }));
 const RootLayout = lazy(loadRootLayout);
@@ -331,6 +332,7 @@ export default function App() {
     return onAuthStateChanged(auth, (authUser) => {
       setUser(authUser);
       setIsInitializing(false);
+      if (authUser) void recordAuthSessionStart(authUser.uid).catch((error: unknown) => console.warn('Session audit failed:', error));
     });
   }, [setUser]);
 

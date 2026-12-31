@@ -5,6 +5,8 @@
   "errorRemediesCopy.english.billApprovalSecondPerson.remedy": "מי שהזין את החשבונית אינו יכול לאשר אותה. בקשו מבעל עסק או רואה חשבון אחר להחליט — אם הם המאשרים היחידים, הם רשאים לאשר את שלהם והרשומה מציינת זאת.",
   "errorRemediesCopy.english.billApprovalBeforePayment.title": "אשרו את החשבונית לפני התשלום",
   "errorRemediesCopy.english.billApprovalBeforePayment.remedy": "חשבונית מעל סכום האישור חייבת להיות מאושרת קודם. בקשו מבעל עסק או רואה חשבון לאשר אותה, ואז רשמו את התשלום.",
+  "errorRemediesCopy.english.paymentStatus.title": "מצב התשלום משתנה רק כשנרשם תשלום",
+  "errorRemediesCopy.english.paymentStatus.remedy": "כדי לתקן את החשבונית, שמרו את השינויים בלי לשנות את מצב התשלום. כדי לשנות את מצב התשלום, רשמו קודם תשלום, זיכוי, מחיקת חוב או ביטול שלהם, ואז נסו שוב.",
   "errorRemediesCopy.english.fieldNotAllowed.title": "לא הצלחנו לשמור את השינוי",
   "errorRemediesCopy.english.fieldNotAllowed.remedy": "האפליקציה שלחה פרט שהמסד לא מקבל. אפשר לדווח על כך (עזרה ← תמיכה) ולציין מה ניסיתם לעשות.",
   "errorRemediesCopy.english.lockedPeriod.title": "התאריך נמצא בתקופה סגורה",
