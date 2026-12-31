@@ -125,10 +125,10 @@ export function CashForecast13WeekPanel({ report, currency = openBooksCurrency()
   return <section aria-label={reportText('r.13-week-cash-forecast', '13-week cash forecast')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.13-week-cash-forecast', '13-week cash forecast')}</h2>
     <p className="text-sm text-[var(--muted)]">
-      {reportText('r.open-invoices-on-their-own-due-dates-open-bills', 'Open invoices on their own due dates, open bills on theirs and the recurring rules you already recorded, added up week by week from the assessment day. This is arithmetic on what is recorded, not a prediction: it assumes every customer pays on the due date, no new work is won, no payment history or seasonality is modelled, and a document in another currency is counted instead of converted at an invented rate. Nothing here is posted and no bill or invoice is changed.')}
+      {reportText('r.open-invoices-on-their-own-due-dates-open-bills', 'Open invoices on their own due dates, open bills on theirs, open customer credit notes and vendor credits on theirs and the recurring rules you already recorded, added up week by week from the assessment day. This is arithmetic on what is recorded, not a prediction: it assumes every customer pays on the due date, no new work is won, no payment history or seasonality is modelled, and a document in another currency is counted instead of converted at an invented rate. Nothing here is posted and no bill or invoice is changed.')}
     </p>
 
-    {loading && <p role="status">{reportText('r.loading-invoices-bills-and-recurring-rules', 'Loading invoices, bills and recurring rules…')}</p>}
+    {loading && <p role="status">{reportText('r.loading-invoices-bills-and-recurring-rules', 'Loading invoices, bills, credit notes, vendor credits and recurring rules…')}</p>}
     {partial && <p role="alert">{reportText('r.a-loaded-list-is-capped-or-failed-the-weeks-and', 'A loaded list is capped or failed. The weeks and the export are provisional until every list is complete.')}</p>}
     {!validDay && <p role="alert">{reportText('r.choose-a-real-assessment-day-yyyy-mm-dd-to-see-t', 'Choose a real assessment day (YYYY-MM-DD) to see the forecast.')}</p>}
     {cashUnknown && <p role="alert">{t('moneyCalendar.cashUnknown')}</p>}

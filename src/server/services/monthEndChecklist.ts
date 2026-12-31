@@ -11,7 +11,7 @@ import { closeStepItems, type CloseStep } from '../../lib/closeSteps';
 import { monthCloseState, monthEnd, type MonthCloseState, type PeriodLockSettings } from '../../lib/periodLock';
 import type { Firestore } from '../db/firestore';
 import { monthEndAgreements } from './monthEndAgreements';
-import { runWorkspaceDataChecks } from './ledgerHealthService';
+import { runWorkspaceDataChecks } from '../../areas/accounting/server/workspaceDataChecks';
 import { loadWorkspaceCollection } from './registeredReportCore';
 
 export interface MonthEndItem { id: string; title: string; status: CloseItemStatus; signedOff: boolean; count: number; detail: string; records: CloseRecord[] }
@@ -34,8 +34,10 @@ export async function monthEndChecklist(db: Firestore, workspaceId: string, work
   // books without a currency hold no amounts that can be compared
   const agreements = baseCurrency ? await monthEndAgreements({ db, workspaceId, workspace, baseCurrency, transactions, asOf: monthEnd(month) }) : [];
   const foreign = baseCurrency ? await monthEndRates({ db, workspaceId, workspace, baseCurrency, transactions, invoices, bills, asOf: monthEnd(month) }) : undefined;
-  // TB-3: the same health result check_the_books and the health screen read; any finding blocks the close
-  const findings = baseCurrency ? await runWorkspaceDataChecks(db, workspaceId, workspace, monthEnd(month), baseCurrency) : [];
+  // TB-3: the same health result check_the_books and the health screen read; any finding blocks the close.
+  // The checks run over the books as of the month's last day, so entries dated after it are left out consistently.
+  const end = monthEnd(month);
+  const findings = baseCurrency ? await runWorkspaceDataChecks(db, workspaceId, workspace, end, baseCurrency, end) : [];
   const input: CloseChecklistInput = { dimensionNodes, month, baseCurrency, agreements, rates: foreign?.rates, health: { findings: findings.length }, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets, dimensions: Array.isArray(books.dimensions) ? books.dimensions : undefined };
   const own = closeChecklistRecords(input);
   const records: Partial<Record<string, CloseRecord[]>> = { ...own, rates: foreign?.documents };

@@ -105,8 +105,9 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   useLedgerCollections('accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits');
   const dataHealth = useScreenDataHealth(CLOSE_INPUTS);
   const checkHealth = useDataCheckFindings();
-  // the browser's health check is only trusted once its collections finished loading
-  const healthFindings = checkHealth.loading || checkHealth.failed ? 0 : checkHealth.findings.length;
+  // the browser's health check is only trusted once its collections finished loading without a failure
+  const healthReady = !checkHealth.loading && !checkHealth.failed;
+  const healthFindings = healthReady ? checkHealth.findings.length : 0;
   const loadedWorkspaceId = useDataNeedsStore(s => s.loadedWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   const currentData = isGuest || Boolean(workspaceId && loadedWorkspaceId === workspaceId);
@@ -160,7 +161,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const currentPeriod = periodRead?.month === month ? periodRead : undefined;
   const period = currentPeriod?.period ?? null;
   const periodReady = Boolean(currentPeriod && !currentPeriod.failed);
-  const checklistReady = dataReady && periodReady;
+  const checklistReady = dataReady && periodReady && healthReady;
   const updatePeriod = (fields: Partial<PeriodStatus>) => setPeriodRead(read => {
     if (!read || read.month !== month || read.failed) return read;
     const startDate = `${month}-01`;
@@ -474,6 +475,8 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <button type="button" className="underline min-h-11" onClick={() => { setPeriodRead(undefined); setPeriodRetry(attempt => attempt + 1); }}>{t('monthEndCloseView.retrySignOffs')}</button>
             </p>}
             {comparing && <p role="status">{t('monthEndCloseView.comparingAccounts')}</p>}
+            {dataReady && checkHealth.loading && <p role="status">{t('monthEndCloseView.healthChecking')}</p>}
+            {dataReady && checkHealth.failed && <p role="alert">{t('monthEndCloseView.healthCheckCouldNotFinish')}</p>}
             {dataReady && agreed?.source === agreementsSource && agreed.failed && <p role="status">{t('monthEndCloseView.couldntCompareAccounts')}{' '}
               <button type="button" className="underline min-h-11" onClick={() => setAgreementsRetry(attempt => attempt + 1)}>{t('monthEndCloseView.compareAgain')}</button>
             </p>}

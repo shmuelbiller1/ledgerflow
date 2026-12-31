@@ -150,6 +150,6 @@ export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, inp
       netCents: week.netCents,
       closingCents: week.closingCents,
     })),
-    note: textFor('Every open invoice and bill is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted.', input.locale ?? 'en'),
+    note: textFor('Every open invoice, bill, customer credit note and vendor credit is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted.', input.locale ?? 'en'),
   };
 }

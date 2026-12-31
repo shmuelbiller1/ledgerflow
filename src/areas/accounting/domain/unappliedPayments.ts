@@ -24,8 +24,8 @@ export interface UnappliedPaymentRecord {
 }
 
 export interface UnappliedAllocationRow {
-  sourceType?: unknown; sourceId?: unknown; documentType?: unknown; kind?: unknown; date?: unknown;
-  baseClearedCents?: unknown;
+  sourceType?: unknown; sourceId?: unknown; documentId?: unknown; documentType?: unknown; kind?: unknown; date?: unknown;
+  amountCents?: unknown; baseClearedCents?: unknown;
 }
 
 export interface UnappliedTransaction {
@@ -98,20 +98,36 @@ export function unappliedPaymentCredits(opts: {
         }
         const put = sign * controlSum;
         const rows = rowsOf.get(p.id) || [];
-        let cleared: number;
-        if (rows.length) {
-          cleared = rows.filter(row => row.documentType === docType && day(row.date) !== '' && day(row.date) <= asOf)
-            .reduce((sum, row) => sum + (Number(row.baseClearedCents) || 0), 0);
-        } else {
-          // a payment from before the payment ledger: its record still lists what it settled, at its booking rate
-          const booked = rateOf(p.exchangeRate) ?? 1;
-          const currency = typeof p.currency === 'string' && p.currency ? p.currency : baseCurrency;
-          const list = Array.isArray(p.allocations) ? p.allocations : [];
-          cleared = list.reduce((sum, raw) => {
-            const a = raw as { documentType?: unknown; amountCents?: unknown };
-            return a.documentType === docType && Number(a.amountCents) > 0 ? sum + convertMinorUnits(Number(a.amountCents), booked, currency, baseCurrency) : sum;
-          }, 0);
+        // ledger rows through the day clear the control account (reversal rows are negative)
+        let cleared = rows.filter(row => row.documentType === docType && day(row.date) !== '' && day(row.date) <= asOf)
+          .reduce((sum, row) => sum + (Number(row.baseClearedCents) || 0), 0);
+        // a payment from before the payment ledger still lists what it settled in its saved allocations.
+        // Match them to ledger rows per document, as agingSettlementEvents does, so a ledger row never
+        // hides an older saved allocation on another document or the uncovered part of the same one.
+        const booked = rateOf(p.exchangeRate) ?? 1;
+        const currency = typeof p.currency === 'string' && p.currency ? p.currency : baseCurrency;
+        const inLedger = new Map<string, number>();
+        for (const row of rows) {
+          const fromPayment = row.sourceType === undefined || row.sourceType === 'payment';
+          if (fromPayment && row.documentType === docType && row.kind !== 'reversal' && typeof row.documentId === 'string' && row.documentId) {
+            const amount = Number(row.amountCents) || 0;
+            if (amount > 0) inLedger.set(row.documentId, (inLedger.get(row.documentId) ?? 0) + amount);
+          }
         }
+        const saved = new Map<string, number>();
+        for (const raw of Array.isArray(p.allocations) ? p.allocations : []) {
+          const a = raw as { documentId?: unknown; documentType?: unknown; amountCents?: unknown };
+          const amount = Number(a.amountCents) || 0;
+          if (a.documentType !== docType || amount <= 0) continue;
+          const key = typeof a.documentId === 'string' && a.documentId ? a.documentId : '';
+          saved.set(key, (saved.get(key) ?? 0) + amount);
+        }
+        let legacy = 0;
+        for (const [documentId, allocated] of saved) {
+          const remaining = Math.max(0, allocated - (documentId ? (inLedger.get(documentId) ?? 0) : 0));
+          if (remaining > 0) legacy += convertMinorUnits(remaining, booked, currency, baseCurrency);
+        }
+        cleared += legacy;
         cents = Math.max(0, put - cleared);
       }
     } else {
