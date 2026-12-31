@@ -334,11 +334,24 @@ export async function createUserWithEmailAndPassword(_auth: Auth, email: string,
   };
   if (!res.ok || !body.user) fail({ message: body.error || startupWords.t('auth.signFailed'), code: body.code || 'signup-failed' }, 'signup-failed');
   if (body.session) {
-    const { data, error } = await getSupabase().auth.setSession({
-      access_token: body.session.accessToken,
-      refresh_token: body.session.refreshToken,
-    });
-    if (error) fail(error, 'signup-failed');
+    // Mark before setSession: Supabase notifies auth listeners while it resolves, and the listener
+    // must see this as a fresh sign-in (not a resumed session). Clear the mark if the session fails.
+    markFreshSignIn();
+    let data: Awaited<ReturnType<ReturnType<typeof getSupabase>['auth']['setSession']>>['data'];
+    let error: Awaited<ReturnType<ReturnType<typeof getSupabase>['auth']['setSession']>>['error'];
+    try {
+      ({ data, error } = await getSupabase().auth.setSession({
+        access_token: body.session.accessToken,
+        refresh_token: body.session.refreshToken,
+      }));
+    } catch (err) {
+      clearFreshSignIn();
+      throw err;
+    }
+    if (error) {
+      clearFreshSignIn();
+      fail(error, 'signup-failed');
+    }
     return { user: toUser(data.session?.user ?? body.user) };
   }
   return { user: toUser(body.user) };

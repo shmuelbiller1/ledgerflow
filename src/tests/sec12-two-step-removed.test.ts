@@ -112,4 +112,20 @@ describe('SEC-12 two-step removed alert', { skip: !url && 'LF_TEST_DATABASE_URL 
     }, db);
     assert.equal((await removed()).length, before + 2, 'a later resume with the code still off does not alert twice');
   });
+
+  test('a workspace open is a reading point too: a removed code alerts when a workspace opens', async () => {
+    const before = (await removed()).length;
+    await signIn('2027-01-02T09:00:00.000Z', true);
+    assert.equal((await removed()).length, before);
+    await recordAuthEvent({
+      uid, email: 'acct@example.com', event: 'workspace_opened', workspaceId, ip: '203.0.113.10',
+      timestamp: '2027-01-02T10:00:00.000Z', authenticator: false,
+    }, db);
+    assert.equal((await removed()).length, before + 2, 'the person and the owner are told when a workspace opens with no code');
+    await recordAuthEvent({
+      uid, email: 'acct@example.com', event: 'workspace_opened', workspaceId, ip: '203.0.113.10',
+      timestamp: '2027-01-02T11:00:00.000Z', authenticator: false,
+    }, db);
+    assert.equal((await removed()).length, before + 2, 'a later workspace open with the code still off does not alert twice');
+  });
 });
