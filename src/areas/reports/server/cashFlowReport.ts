@@ -1,9 +1,9 @@
-import { chosenCashFlowSection, chosenKind } from '../../areas/accounting/domain/accountKind';
-import { isPostable, lineAmount, isTransactionInDateRange } from "../../lib/txFilters";
-import { isUndepositedFundsAccount, resolveAccountRole } from "../../lib/accountUtils";
-import type { Transaction, ChartAccount, TransactionLine } from "../../types";
-import { isUnexplainedCashLine, markUnexplainedCashLine, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
-import { accountLabel, accountText, CATEGORY_LABEL, type CashFlowCategoryLine, type CashFlowLine, type CashFlowLineCategory, type CashFlowSectionKey, type CashFlowSectionResult } from '../../areas/reports/domain/cashFlow';
+import { chosenCashFlowSection, chosenKind } from '../../accounting/domain/accountKind';
+import { isPostable, lineAmount, isTransactionInDateRange } from "../../../lib/txFilters";
+import { isUndepositedFundsAccount, resolveAccountRole } from "../../../lib/accountUtils";
+import type { Transaction, ChartAccount, TransactionLine } from "../../../types";
+import { isUnexplainedCashLine, markUnexplainedCashLine, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../../lib/labelExpression";
+import { accountLabel, accountText, CATEGORY_LABEL, type CashFlowCategoryLine, type CashFlowLine, type CashFlowLineCategory, type CashFlowSectionKey, type CashFlowSectionResult } from '../domain/cashFlow';
 export type { CashFlowCategoryLine, CashFlowLine, CashFlowLineCategory, CashFlowSectionKey, CashFlowSectionResult };
 
 /** Bank and cash accounts for the cash flow statement, including money received but not yet deposited. */
