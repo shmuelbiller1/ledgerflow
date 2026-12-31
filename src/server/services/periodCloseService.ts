@@ -455,7 +455,8 @@ export async function signOff(db: Firestore, input: Actor & { month: string; ite
     // the client's own steps (BD-10): only one of this workspace's; a removed step's sign-off may still be taken back
     const steps = Array.isArray(ws.closeSteps) ? (ws.closeSteps as CloseStep[]) : [];
     if (isStep && !input.remove && !steps.some(s => `${STEP_PREFIX}${s.id}` === input.itemId)) throw new PeriodCloseError(400, 'Unknown checklist item');
-    if (monthCloseState(input.month, { ...ws, lockException: null }) === 'hard') throw new PeriodCloseError(409, `${input.month} is hard-closed; its sign-offs are final`);
+    const world = validateWorldInput(input.world);
+    if (monthCloseState(input.month, { ...ws, lockException: null }, world) === 'hard') throw new PeriodCloseError(409, `${input.month} is hard-closed; its sign-offs are final`);
     const ref = periodRef(db, input.workspaceId, input.month);
     const existing = (await t.get(ref)).data();
     const signOffs = { ...((existing?.signOffs as Record<string, unknown>) || {}) };

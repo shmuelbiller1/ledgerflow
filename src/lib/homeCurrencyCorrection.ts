@@ -7,7 +7,7 @@
 import { byCodeUnit } from './codeUnitOrder';
 import { currencyDigits } from './currencyMinorUnits';
 
-export type CorrectionBlocker = 'decimals' | 'closed' | 'taxReturn' | 'payroll' | 'otherCurrency' | 'rate' | 'bank' | 'online' | 'linkedBooks' | 'drafts' | 'tooMany';
+export type CorrectionBlocker = 'decimals' | 'closed' | 'taxReturn' | 'payroll' | 'otherCurrency' | 'rate' | 'bank' | 'online' | 'linkedBooks' | 'drafts' | 'tooMany' | 'moved';
 
 /** Contacts and label values may start new documents in any currency: that is a default, not an amount. */
 const HOLDS_A_DEFAULT = new Set(['customers', 'vendors', 'dimensionNodes']);
@@ -82,11 +82,14 @@ export function planCurrencyCorrection({ workspace, rows, openDrafts }: Correcti
   let already = 0;
   if (currencyDigits(from) !== currencyDigits(to)) blockers.add('decimals');
   if (isClosed(workspace)) blockers.add('closed');
+  if (workspace.movedTo) blockers.add('moved');
   if (openDrafts) blockers.add('drafts');
   for (const { collection, id, data } of rows) {
     if (collection === 'periodClosings') blockers.add('closed');
     if (collection === 'taxReturns') blockers.add('taxReturn');
     if (collection === 'payRuns') blockers.add('payroll');
+    if (collection === 'banks') blockers.add('bank');
+    if (collection === 'integrationConnections' && data.provider === 'stripe' && data.status !== 'disconnected') blockers.add('online');
     // the bank names the currency of its own lines: if it says the old one, or nothing, the pick was not wrong
     if (collection === 'bankLines' && data.source === 'plaid' && codeOf('currency', data.currency) !== to) blockers.add('bank');
     const metadata = data.metadata as Record<string, unknown> | undefined;
