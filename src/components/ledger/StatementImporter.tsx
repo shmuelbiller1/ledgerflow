@@ -20,7 +20,8 @@ import {
   Zap
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Transaction, ChartAccount, AutoRule } from '../../types';
+import { Transaction, ChartAccount, AutoRule, type BankStatementLine } from '../../types';
+import { createBankImportDuplicateMatcher } from '../../areas/banking/domain/bankImportDuplicateWarnings';
 import { aiService } from '../../services/aiService';
 import { IntentResolver } from '../../lib/intentResolver';
 import { cn, getLocalDateISO, formatDate, formatCurrency, getCurrencyDivisor } from '../../lib/utils';
@@ -57,6 +58,8 @@ interface StatementImporterProps {
   /** Resolves `false` when nothing was stored: the review then stays open with the selection kept. */
   onImport: (transactions: ParsedTx[]) => void | boolean | Promise<void | boolean>;
   existingTransactions: Transaction[];
+  /** Bank statement lines already saved in the workspace, used to mark likely duplicates. */
+  existingBankLines?: BankStatementLine[];
   businessContext: string;
   accounts: ChartAccount[];
   autoRules?: AutoRule[];
@@ -84,6 +87,7 @@ function StatementImporterContent({
   onClose, 
   onImport, 
   existingTransactions,
+  existingBankLines = [],
   businessContext,
   accounts,
   autoRules,
@@ -134,7 +138,7 @@ function StatementImporterContent({
   const [mappingError, setMappingError] = useState('');
   const csvHeaders = withOccurrenceKeys(csvData[0] || [], column => column);
   const csvPreview = withOccurrenceKeys(csvData.slice(1, 21), row => JSON.stringify(row));
-  const [mapping, setMapping] = useState({ date: -1, description: -1, amount: -1, debit: -1, credit: -1, payee: -1, memo: -1, skipRows: 1 });
+  const [mapping, setMapping] = useState({ date: -1, description: -1, amount: -1, debit: -1, credit: -1, payee: -1, memo: -1, reference: -1, skipRows: 1 });
   const [mappingConfident, setMappingConfident] = useState(false);
   const [mappingFromSaved, setMappingFromSaved] = useState(false);
   const [mappingOpen, setMappingOpen] = useState(false);
@@ -358,8 +362,7 @@ function StatementImporterContent({
     
     // Two payments that say the same are two payments: a line is in the books already only as often as they have it
     const keyOf = (date: string, cents: number, description: string) => `${date}-${Math.abs(cents)}-${description.toLowerCase().trim()}`;
-    const inBooks = new Map<string, number>();
-    existingTransactions.forEach(et => { const key = keyOf(et.date, et.totalAmountCents, et.description); inBooks.set(key, (inBooks.get(key) ?? 0) + 1); });
+    const matchDuplicate = createBankImportDuplicateMatcher(existingTransactions, existingBankLines, bankAccount?.id);
 
     const occurrences: Record<string, number> = {};
 
@@ -374,8 +377,8 @@ function StatementImporterContent({
         amountCents: tx.amountCents,
         description: tx.description,
       }, occIndex);
-      
-      const isDuplicate = occIndex < (inBooks.get(txKey) ?? 0);
+
+      const { isDuplicate, referenceWarning } = matchDuplicate(tx, occIndex);
 
       // 1. Check saved bank rules, then analytical memory/cache for learned patterns (Project + Account)
       const ruleSuggestion = suggestFromRules(autoRules || [], {
@@ -405,6 +408,7 @@ function StatementImporterContent({
         ...(importRows?.[index] && importRows[index] <= 1_000_000 ? { importRow: importRows[index] } : {}),
         importIdentity,
         isDuplicate,
+        ...(referenceWarning ? { referenceWarning } : {}),
         hasResolvedEntity: isLearned || similarity > 0.85,
         isLearned,
         suggestedAccount,
@@ -565,7 +569,7 @@ function StatementImporterContent({
                     </div>
                   ) : (
                     <>
-                      {(['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo'] as const).map(field => (
+                      {(['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo', 'reference'] as const).map(field => (
                         <div key={field} className="space-y-3">
                           <Labelled labelClassName="micro-label !text-[var(--text)] capitalize" label={<>{words('statementImporter.column', { field })}</>}>
                             <select 
@@ -636,7 +640,7 @@ function StatementImporterContent({
                   </div>
                   <div className="flex items-center gap-2 text-xs font-black text-[var(--neg)] uppercase tracking-widest">
                     <AlertCircle aria-hidden="true" size={12} />
-                    {words('statementImporter.potentialDuplicates', { count: parsedTxs.filter(t => t.isDuplicate).length })}
+                    {words('statementImporter.potentialDuplicates', { count: parsedTxs.filter(t => t.isDuplicate || t.referenceWarning).length })}
                   </div>
                 </div>
 
@@ -649,7 +653,8 @@ function StatementImporterContent({
                         tx.selected 
                           ? "border-[var(--brass-line)] shadow-sm" 
                           : "border-[var(--line)] opacity-60 grayscale bg-[var(--surface)]",
-                        tx.isDuplicate && tx.selected && "border-[var(--neg)]/30 bg-[var(--neg)]/10"
+                        tx.isDuplicate && tx.selected && "border-[var(--neg)]/30 bg-[var(--neg)]/10",
+                        tx.referenceWarning && tx.selected && "border-[var(--warn-line)]/60 bg-[var(--warn-soft)]"
                       )}
                     >
                       <div className="flex items-center justify-between">
@@ -692,8 +697,8 @@ function StatementImporterContent({
                           )}>
                             {tx.amountCents > 0 ? '+' : ''}{formatCurrency(tx.amountCents, statementCurrency)}
                           </p>
-                          {tx.isDuplicate && (
-                            <span className="text-xs font-black text-[var(--neg)] uppercase tracking-tighter">{words('statementImporter.duplicateDetected')}</span>
+                          {(tx.isDuplicate || tx.referenceWarning) && (
+                            <span className={cn("text-xs font-black uppercase tracking-tighter", tx.isDuplicate ? "text-[var(--neg)]" : "text-[var(--warn)]")}>{words('statementImporter.duplicateDetected')}</span>
                           )}
                         </div>
                       </div>

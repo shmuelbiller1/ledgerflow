@@ -22,6 +22,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "projectId": COMMAND_SCHEMA_PARTS.part27,
         "issueDate": COMMAND_SCHEMA_PARTS.part27,
         "date": COMMAND_SCHEMA_PARTS.part27,
+        "numberNormalized": COMMAND_SCHEMA_PARTS.part27,
+        "duplicateDate": COMMAND_SCHEMA_PARTS.part27,
         "dueDate": COMMAND_SCHEMA_PARTS.part27,
         "status": COMMAND_SCHEMA_PARTS.part230,
         "tags": COMMAND_SCHEMA_PARTS.part88,

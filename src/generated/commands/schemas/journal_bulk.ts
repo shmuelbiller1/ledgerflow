@@ -60,6 +60,7 @@ export const COMMAND_INPUT_SCHEMA = {
                 "maxLength": 1000
               },
               "amountCents": COMMAND_SCHEMA_PARTS.part166,
+              "reference": COMMAND_SCHEMA_PARTS.part64,
               "status": {
                 "default": "pending",
                 "type": "string",

@@ -8,7 +8,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { Transaction, TransactionLine } from '../../types';
 import { toast } from 'sonner';
 import { savedInOtherWorkspace, workspaceChangedSince } from '../../lib/saveWorkspace';
-import { showBudgetWarnings } from '../../lib/budgetWarnings';
+import { showPostingWarnings } from '../../lib/budgetWarnings';
 import { getLocalDateISO } from '../../lib/utils';
 import { useBillingStore } from '../../modules/billing/BillingService';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
@@ -167,7 +167,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       });
       // EG-4: a refusal over the budget comes as a 409 that `runCommand` throws with the server's own
       // words; an entry *posted* over it still succeeds and lists budgetWarnings here
-      showBudgetWarnings(answer);
+      showPostingWarnings(answer);
       err = null;
     } catch(e) {
       err = e;

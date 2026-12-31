@@ -2,6 +2,7 @@ import React from 'react';
 import { toast } from 'sonner';
 import { RecordDetailsLauncher } from '../common/RecordDetailsLauncher';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { isIncomeAccount } from '../../lib/accountUtils';
@@ -60,7 +61,9 @@ interface CommandPortalProps {
 /** Global modal portal mounting quick-entry, import, migration, template, and diagnostic overlays with isolated error boundaries. */
 export default function CommandPortal({ modals, handlers }: CommandPortalProps) {
   const words = useArea(layoutWords);
+  useLedgerCollections('bankLines');
   const transactions = useLedgerStore(state => state.transactions);
+  const bankLines = useLedgerStore(state => state.bankLines || []);
   const accounts = useLedgerStore(state => state.accounts);
   const projects = useLedgerStore(state => state.projects);
   const autoRules = useLedgerStore(state => state.autoRules || []);
@@ -123,6 +126,7 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
             onClose={handlers.closeImporter}
             onImport={handlers.handleImportTransactions}
             existingTransactions={transactions}
+            existingBankLines={bankLines}
             businessContext={businessContext}
             accounts={accounts}
             autoRules={autoRules}

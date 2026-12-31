@@ -2215,6 +2215,12 @@
               "date": {
                 "type": "string"
               },
+              "numberNormalized": {
+                "type": "string"
+              },
+              "duplicateDate": {
+                "type": "string"
+              },
               "dueDate": {
                 "type": "string"
               },
@@ -2621,6 +2627,12 @@
                 "type": "string"
               },
               "date": {
+                "type": "string"
+              },
+              "numberNormalized": {
+                "type": "string"
+              },
+              "duplicateDate": {
                 "type": "string"
               },
               "dueDate": {
@@ -5234,6 +5246,9 @@
               "paymentToken": {
                 "type": "string"
               },
+              "numberNormalized": {
+                "type": "string"
+              },
               "notes": {
                 "type": "string",
                 "maxLength": 2000
@@ -7341,6 +7356,9 @@
               "paymentToken": {
                 "type": "string"
               },
+              "numberNormalized": {
+                "type": "string"
+              },
               "notes": {
                 "type": "string",
                 "maxLength": 2000
@@ -7845,6 +7863,9 @@
                 "type": "string"
               },
               "paymentToken": {
+                "type": "string"
+              },
+              "numberNormalized": {
                 "type": "string"
               },
               "notes": {
@@ -8588,6 +8609,10 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "reference": {
+                      "type": "string",
+                      "maxLength": 200
                     },
                     "status": {
                       "default": "pending",

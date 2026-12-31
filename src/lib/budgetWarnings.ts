@@ -13,3 +13,15 @@ export function budgetWarningMessages(answer: unknown): string[] {
 export function showBudgetWarnings(answer: unknown): void {
   for (const message of budgetWarningMessages(answer)) toast.warning(message);
 }
+
+/** The other posting warnings a save returns beside `budgetWarnings` (for example a repeated journal entry). */
+export function postingWarningMessages(answer: unknown): string[] {
+  const list = (answer as { warnings?: unknown } | null)?.warnings;
+  if (!Array.isArray(list)) return [];
+  return list.filter((message): message is string => typeof message === 'string' && message.length > 0);
+}
+
+export function showPostingWarnings(answer: unknown): void {
+  showBudgetWarnings(answer);
+  for (const message of postingWarningMessages(answer)) toast.warning(message);
+}
