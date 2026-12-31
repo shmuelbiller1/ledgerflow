@@ -11,6 +11,7 @@
 import type { Firestore } from '../../../server/db/firestore';
 import { isManualJournal } from '../../../lib/manualJournalMarker';
 import { isPostable } from '../../../lib/txFilters';
+import { documentCurrency } from '../../../lib/bookCurrency';
 
 type Tx = Parameters<Parameters<Firestore['runTransaction']>[0]>[0];
 type Reader = Pick<Tx, 'get'>;
@@ -71,8 +72,9 @@ export interface DuplicateRefusal {
   details: Record<string, unknown> & { duplicateKind: DuplicateKind; duplicateOf: string };
 }
 
-const RETIRED_INVOICE = new Set(['void', 'cancelled', 'canceled', 'deleted']);
-const RETIRED_BILL = new Set(['void', 'cancelled', 'canceled', 'deleted', 'rejected']);
+const RETIRED_DOCUMENT = new Set(['void', 'cancelled', 'canceled', 'deleted', 'rejected']);
+const RETIRED_INVOICE = RETIRED_DOCUMENT;
+const RETIRED_BILL = RETIRED_DOCUMENT;
 const DOCUMENT_META_KEYS = [
   'invoiceId', 'billId', 'paymentId', 'creditNoteId', 'vendorCreditId', 'depositId', 'payRunId',
   'estimateId', 'expenseId', 'purchaseOrderId', 'assetId', 'reversalEventId', 'reversesTxId', 'reversedTransactionId',
@@ -86,11 +88,10 @@ const clean = (value: unknown): string => (typeof value === 'string' ? value.tri
 export const normalizeDocumentNumber = (value: unknown): string => clean(value).toLowerCase().replace(/\s+/g, ' ');
 const comparable = normalizeDocumentNumber;
 const dayOf = (value: unknown): string => clean(value).slice(0, 10);
-const moneyOf = (currency: unknown): string => clean(currency).toUpperCase();
-/** A document with no currency is in the workspace's home currency, on both sides of the comparison. */
+/** Both sides resolve through the shared book-currency policy (a missing currency is the books' currency). */
 const sameMoney = (a: unknown, b: unknown, homeCurrency: unknown): boolean => {
-  const home = moneyOf(homeCurrency);
-  return (moneyOf(a) || home) === (moneyOf(b) || home);
+  const workspace = { currency: homeCurrency };
+  return documentCurrency({ currency: a }, workspace) === documentCurrency({ currency: b }, workspace);
 };
 
 async function rowsOf(
@@ -201,7 +202,7 @@ async function findBillDuplicate(
     if (row.id === candidate.id || RETIRED_BILL.has(String(row.status || '').toLowerCase())) return false;
     if (vendorId ? clean(row.vendorId) !== vendorId : comparable(row.vendorName) !== vendorName) return false;
     if (comparable(row.number) !== wanted || Math.round(Number(row.amountCents)) !== amount) return false;
-    const rowDate = dayOf(row.date) || dayOf(row.issueDate) || dayOf(row.duplicateDate) || today;
+    const rowDate = dayOf(row.date) || dayOf(row.issueDate) || today;
     const rowIssueDate = dayOf(row.issueDate) || dayOf(row.date) || rowDate;
     if (rowDate !== date || rowIssueDate !== issueDate) return false;
     return sameMoney(row.currency, candidate.currency, candidate.homeCurrency);
@@ -213,7 +214,7 @@ async function findBillDuplicate(
     match = legacy.find(isMatch);
   }
   if (!match) return null;
-  const rowDate = dayOf(match.date) || dayOf(match.issueDate) || dayOf(match.duplicateDate) || today;
+  const rowDate = dayOf(match.date) || dayOf(match.issueDate) || today;
   return {
     kind: 'bill',
     id: match.id,

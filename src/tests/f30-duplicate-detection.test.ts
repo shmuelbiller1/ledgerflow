@@ -13,6 +13,7 @@ import type { AnyCommandDefinition } from '../server/commands/types';
 import { invoiceCreateCommand, invoiceUpdateCommand, billCreateCommand, billUpdateCommand } from '../server/commands/documents';
 import { documentPostCommand } from '../server/commands/documentPost';
 import { journalCreateCommand } from '../server/commands/ledger';
+import { findDuplicate } from '../areas/accounting/server/duplicateDetector';
 import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
 import { TEST_CURRENCY } from './helpers/testCurrency';
 
@@ -208,6 +209,62 @@ describe('AI #3 duplicate detection (items 1, 2 and 3)', () => {
     assert.equal((await jsonOf<{ data?: { warnings?: string[] } }>(sameIssue)).data?.warnings, undefined, 'different issueDate does not match');
   });
 
+
+  test('1. a rejected invoice can be retired, and a rejected invoice does not block a live one', async () => {
+    const h = await harness();
+    for (const docId of [id('rejected-a'), id('rejected-b')]) {
+      h.db.seed(`invoices/${docId}`, {
+        workspaceId: WS, customerId: id('c1'), number: 'INV-REJECTED', date: '2026-04-09', dueDate: '2026-05-09',
+        amountCents: 10000, currency: TEST_CURRENCY, status: 'sent', lines: [],
+      });
+    }
+    // Two old live invoices share a number: rejecting each one must be allowed.
+    for (const docId of [id('rejected-a'), id('rejected-b')]) {
+      const rejected = await h.run(OWNER, 'invoice.update', { id: docId, data: { status: 'rejected' } });
+      assert.equal(rejected.status, 200, JSON.stringify(await rejected.clone().json()));
+    }
+
+    // A rejected invoice frees the number for a new live invoice.
+    const reused = await h.run(OWNER, 'invoice.create', { invoice: invoice({ id: id('live-after-reject'), number: 'INV-REJECTED' }) });
+    assert.equal(reused.status, 200, JSON.stringify(await reused.clone().json()));
+    const match = await findDuplicate(h.db as never, WS, {
+      kind: 'invoice', id: id('candidate'), number: 'INV-REJECTED', status: 'rejected',
+    });
+    assert.equal(match, null, 'a retired candidate is not compared');
+  });
+
+  test('2. bill currency follows the shared book-currency policy and undated bills use the posting day', async () => {
+    const h = await harness();
+    // Stored bill with no currency is the books' currency, and does not match a different currency.
+    h.db.seed(`bills/${id('bill-missing-currency')}`, {
+      workspaceId: WS, vendorId: id('v1'), vendorName: 'Paper Co', number: 'BILL-MC', date: '2026-04-10',
+      amountCents: 12000, status: 'pending',
+    });
+    const foreign = await h.run(OWNER, 'bill.create', { bill: bill({ id: id('bill-foreign'), number: 'BILL-MC', currency: 'EUR', exchangeRate: 1.1 }) });
+    assert.equal(foreign.status, 200, JSON.stringify(await foreign.clone().json()));
+    assert.equal((await jsonOf<{ data?: { warnings?: string[] } }>(foreign)).data?.warnings, undefined, 'missing currency is the home currency, not every currency');
+
+    // A bill saved on an earlier day with no date: on today's posting day it is an undated bill too.
+    h.db.seed(`bills/${id('bill-old-undated')}`, {
+      workspaceId: WS, vendorId: id('v1'), vendorName: 'Paper Co', number: 'BILL-OLD-UNDATED',
+      amountCents: 12000, status: 'pending', duplicateDate: '2026-04-01',
+    });
+    const undated = await h.run(OWNER, 'bill.create', { bill: bill({ id: id('bill-undated-new'), number: 'BILL-OLD-UNDATED', date: undefined, issueDate: undefined }) });
+    assert.equal(undated.status, 200, JSON.stringify(await undated.clone().json()));
+    const warnings = (await jsonOf<{ data?: { warnings?: string[] } }>(undated)).data?.warnings || [];
+    assert.ok(warnings[0]?.includes(id('bill-old-undated')), 'both undated bills use the same effective posting day');
+
+    // With no workspace currency the shared policy uses the unnamed-books currency for both sides.
+    const db = new MemoryDb();
+    db.seed(`bills/${id('bill-no-books-currency')}`, {
+      workspaceId: WS, vendorId: id('v1'), number: 'BILL-NBC', date: '2026-04-10', amountCents: 12000, status: 'pending',
+    });
+    const match = await findDuplicate(db as never, WS, {
+      kind: 'bill', id: id('new-nbc'), vendorId: id('v1'), vendorName: 'Paper Co', number: 'BILL-NBC',
+      amountCents: 12000, date: '2026-04-10', currency: 'USD', homeCurrency: undefined, status: 'pending', today: '2026-04-10',
+    });
+    assert.equal(match?.id, id('bill-no-books-currency'), 'both sides resolve through bookCurrency');
+  });
 
   test('3. an identical journal entry gets a warning naming the existing entry, and still saves', async () => {
     const h = await harness();
