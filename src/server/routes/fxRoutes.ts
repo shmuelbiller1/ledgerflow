@@ -1,4 +1,3 @@
-import { errorMessage } from '../auth/requestUser';
 import express from 'express';
 import { FxService } from '../services/FxService';
 
@@ -12,7 +11,8 @@ fxRouter.get('/rate', async (req, res) => {
     const rate = await FxService.getRate(from, to);
     res.json({ from, to, rate, timestamp: new Date().toISOString() });
   } catch (error) {
-    res.status(503).json({ error: errorMessage(error) });
+    console.error('[FX] rate lookup failed:', error);
+    res.status(503).json({ error: 'Exchange rates are unavailable' });
   }
 });
 
@@ -23,6 +23,7 @@ fxRouter.get('/rates/:base', async (req, res) => {
     const rates = await FxService.getRatesForBase(base);
     res.json({ base, rates, timestamp: new Date().toISOString() });
   } catch (error) {
-    res.status(503).json({ error: errorMessage(error) });
+    console.error('[FX] rate lookup failed:', error);
+    res.status(503).json({ error: 'Exchange rates are unavailable' });
   }
 });

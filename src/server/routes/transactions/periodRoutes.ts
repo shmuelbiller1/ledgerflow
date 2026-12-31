@@ -102,9 +102,7 @@ export function closeMonthInvocation(workspaceId: string, month: string): Comman
       }
       const message = outcome.code === 'ROLE_REQUIRED' || outcome.code === 'NOT_A_MEMBER'
         ? 'Only owner or accountant can close a period'
-        : outcome.status >= 500
-          ? outcome.error instanceof Error ? outcome.error.message : outcome.error === undefined ? outcome.message : String(outcome.error)
-          : outcome.message;
+        : outcome.message;
       return {
         status: outcome.status,
         body: { error: message, ...(outcome.details !== undefined ? { details: outcome.details } : {}) },
@@ -199,7 +197,8 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
     try {
       res.json({ status: 'ok', closings: await listClosings(db, workspaceId) });
     } catch (e) {
-      res.status(500).json({ error: errorMessage(e) });
+      console.error('[Period closings] could not be read:', e);
+      res.status(500).json({ error: 'The period closings could not be read' });
     }
   });
 

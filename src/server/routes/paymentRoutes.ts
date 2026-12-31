@@ -383,7 +383,12 @@ export async function handlePayoutRun(
     // "Forbidden Textiles" no longer turns a plain 400 into a 403)
     const refused = commandRefusalStatus({ code: serviceRefusalCode(err) });
     if (refused) return res.status(refused).json({ status: 'error', message });
-    res.status(400).json({ status: 'error', message });
+    const typedStatus = (err as { status?: unknown } | null)?.status;
+    if (typeof typedStatus === 'number' && typedStatus >= 400 && typedStatus < 500) {
+      return res.status(400).json({ status: 'error', message });
+    }
+    console.error('[Payout run] failed:', err);
+    res.status(500).json({ status: 'error', message: 'An internal server error occurred.' });
   }
 }
 
@@ -433,9 +438,9 @@ paymentRouter.get('/volume-summary', async (req, res) => {
       currencyAndDateCoverageComplete: unknownCurrencyCount === 0 && invalidAmountCount === 0 && unknownDateCount === 0,
       note: 'Card and bank categories describe recorded methods, not necessarily processed payments. Recorded fees and volumes are not reconciled processor settlement; refunds, disputes and incomplete records can change the outcome.' });
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
     const refused = commandRefusalStatus({ code: serviceRefusalCode(err) });
-    if (refused) return res.status(refused).json({ status: 'error', message });
-    res.status(500).json({ status: 'error', message });
+    if (refused) return res.status(refused).json({ status: 'error', message: err instanceof Error ? err.message : String(err) });
+    console.error('[Payment volume] summary failed:', err);
+    res.status(500).json({ status: 'error', message: 'The payment summary could not be built' });
   }
 });

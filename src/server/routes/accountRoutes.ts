@@ -117,8 +117,8 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
       const data = await collectPersonalData(getDb(), { uid: user.uid, email: user.email });
       res.setHeader('Content-Disposition', `attachment; filename="${BRAND.fileSlug}-my-data.json"`);
       res.json(data);
-    } catch (err) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Could not collect your data' });
+    } catch {
+      res.status(500).json({ error: 'Could not collect your data' });
     }
   });
 

@@ -27,12 +27,15 @@ export function registerReverseRoutes(transactionRouter: express.Router): void {
         input: { id, ...(requestedWorkspaceId ? { requestedWorkspaceId } : {}), ...(reversalDate ? { reversalDate } : {}), ...(reason ? { reason } : {}), ...(replacement ? { replacement } : {}) },
         formatResponse(outcome) {
           if (outcome.ok) return { status: 200, body: { status: 'ok', ...(outcome.data as Record<string, unknown>) } };
-          const message = outcome.error ? errorMessage(outcome.error) : outcome.message;
+          const message = outcome.message;
           const status = outcome.status === 500 ? 400 : outcome.status;
           return { status, body: { error: message } };
         },
       });
-    } catch (error) { return res.status(400).json({ error: errorMessage(error) }); }
+    } catch (error) {
+      console.error('[TRANSACTION_REVERSE] failed:', error);
+      return res.status(500).json({ error: 'An internal server error occurred.' });
+    }
   });
 
   /**

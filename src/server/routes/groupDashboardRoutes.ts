@@ -5,7 +5,7 @@
 import express from 'express';
 import { z, nonempty } from '../../lib/validation';
 import { apiAuthenticate } from '../auth/apiAuthenticate';
-import { requestUser, errorMessage } from '../auth/requestUser';
+import { requestUser } from '../auth/requestUser';
 import { getDb } from '../db/firestore';
 import { GroupReportError, type TranslationRates } from '../reports/groupReport';
 import { loadGroupDashboard } from '../services/groupDashboardService';
@@ -44,7 +44,7 @@ export function registerGroupDashboardRoutes(app: express.Express): void {
       res.json({ status: 'success', dashboard });
     } catch (error) {
       if (error instanceof GroupReportError) return res.status(error.status).json({ status: 'error', message: error.message });
-      res.status(500).json({ status: 'error', message: errorMessage(error) || 'Could not build the group dashboard' });
+      res.status(500).json({ status: 'error', message: 'Could not build the group dashboard' });
     }
   });
 }

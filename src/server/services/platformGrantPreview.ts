@@ -112,7 +112,8 @@ export function grantPreviewToken(
     ok,
     effects: effects ? previewEffectsCanonical(effects) : null,
   };
-  const secret = process.env.SYSTEM_SALT || 'ledgerflow-grant-preview';
+  const secret = process.env.SYSTEM_SALT;
+  if (!secret) throw new Error('SYSTEM_SALT is required to mint grant preview tokens');
   return createHmac('sha256', secret).update(JSON.stringify(canonical), 'utf8').digest('hex');
 }
 

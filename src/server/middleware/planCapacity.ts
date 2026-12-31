@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { errorMessage, requestUser } from '../auth/requestUser';
+import { requestUser } from '../auth/requestUser';
 import express from 'express';
 import { PLANS, planFor, seatLimitFor, type PlanLimits } from '../../lib/plans';
 import { aiCreditBalance, RESERVED_TURN_CREDITS, type AiCreditBalance } from '../../lib/aiCredits';
@@ -145,7 +145,7 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
       next();
     } catch (err) {
       console.error('[requirePlanCapacity] Quota check error:', err);
-      return res.status(500).json({ status: 'error', message: errorMessage(err) || 'Capacity verification failed' });
+      return res.status(500).json({ status: 'error', message: 'Capacity verification failed' });
     }
   };
 }
