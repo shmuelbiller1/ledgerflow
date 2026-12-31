@@ -405,11 +405,29 @@ export const cashFlowStatementReport = defineReport({
       ['financing', 'Financing Activities', cf.financing],
     ] as const;
 
-    return {
-      rows: secs.map(([k, label, s]) => ({
+    // F-26: each section row is followed by its lines. Every line carries its section (and says when it
+    // could not be placed), so a figure can be checked against the entry that made it.
+    const rows: ReportRow[] = secs.flatMap(([k, label, s]) => {
+      const summary: ReportRow = {
         id: `section:${k}`,
         cells: { section: label, inflowCents: s.inflow, outflowCents: s.outflow, netCents: s.total },
-      })),
+      };
+      const lines: ReportRow[] = s.lines.map((line, index) => ({
+        id: `line:${k}:${line.transactionId}:${index}`,
+        depth: 1,
+        cells: {
+          section: `${label} — ${line.description || line.transactionId}${line.date ? ` (${line.date})` : ''}${line.unplaced ? ' (not placed)' : ''}`,
+          inflowCents: line.amount > 0 ? line.amount : 0,
+          outflowCents: line.amount < 0 ? -line.amount : 0,
+          netCents: line.amount,
+        },
+        ...(line.transactionId ? { drilldown: { kind: 'transaction' as const, targetId: line.transactionId, ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } } : {}),
+      }));
+      return [summary, ...lines];
+    });
+
+    return {
+      rows,
       totals: {
         section: 'Net Change in Cash',
         inflowCents: cf.operating.inflow + cf.investing.inflow + cf.financing.inflow,
@@ -421,6 +439,8 @@ export const cashFlowStatementReport = defineReport({
         investingNetCents: cf.investing.total,
         financingNetCents: cf.financing.total,
         netChangeCents: cf.netChange,
+        unplacedCount: cf.unplaced.count,
+        unplacedAmountCents: cf.unplaced.amount,
       },
       scope: { basis: 'cash', period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
     };

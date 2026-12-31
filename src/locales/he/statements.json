@@ -294,5 +294,18 @@
   "balanceSheetReport.retainedEarningsBeforeThisYear": "עודפים שנצברו (לפני השנה הזו)",
   "balanceSheetReport.retainedEarningsBeforeThisYearSub": "הרווח של שנים קודמות, שנשאר בהון העצמי",
   "balanceSheetReport.netIncomeThisYear": "רווח נקי (השנה הזו)",
-  "balanceSheetReport.netIncomeThisYearSub": "רווח והפסד של שנת הכספים הזו"
+  "balanceSheetReport.netIncomeThisYearSub": "רווח והפסד של שנת הכספים הזו",
+  "cashFlowView.allCompanies": "כל החברות",
+  "cashFlowView.company": "חברה",
+  "cashFlowView.lineDividends": "דיבידנדים",
+  "cashFlowView.lineFixedAssetPurchases": "רכישות נכסים קבועים",
+  "cashFlowView.lineFixedAssetSales": "מכירות נכסים קבועים",
+  "cashFlowView.lineLoanReceived": "כספי הלוואה שהתקבלו",
+  "cashFlowView.lineLoanRepayments": "החזרי הלוואות",
+  "cashFlowView.lineOtherInvesting": "תנועות השקעה אחרות",
+  "cashFlowView.lineOwnerContributions": "הפקדות בעלים",
+  "cashFlowView.lineOwnerDrawings": "משיכות בעלים",
+  "cashFlowView.noFinancingActivity": "אין פעילות מימון בתקופה זו",
+  "cashFlowView.noInvestingActivity": "אין פעילות השקעה בתקופה זו",
+  "cashFlowView.viewRecords": "הצגת רשומות"
 }

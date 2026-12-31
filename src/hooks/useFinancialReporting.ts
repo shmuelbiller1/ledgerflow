@@ -43,11 +43,35 @@ export interface ServerTrialBalanceData {
   isBalanced: boolean;
 }
 
+export interface ServerCashFlowLine {
+  transactionId: string;
+  date: string;
+  description: string;
+  amount: number;
+  section: 'operating' | 'investing' | 'financing';
+  category: 'fixed-asset-purchases' | 'fixed-asset-sales' | 'other-investing' | 'owner-contributions' | 'owner-drawings' | 'loan-received' | 'loan-repayments' | 'dividends' | 'operating';
+  labelKey: string;
+  accountName?: string;
+  unplaced?: boolean;
+  unplacedReason?: 'no-counterpart' | 'unknown-account' | 'residual';
+}
+export interface ServerCashFlowCategoryLine {
+  key: ServerCashFlowLine['category'];
+  labelKey: string;
+  amount: number;
+  lines: ServerCashFlowLine[];
+}
+export interface ServerCashFlowSection {
+  total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }>;
+  lines?: ServerCashFlowLine[]; categories?: ServerCashFlowCategoryLine[];
+}
+
 export interface ServerCashFlowData {
-  operating: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
-  investing: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
-  financing: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
+  operating: ServerCashFlowSection;
+  investing: ServerCashFlowSection;
+  financing: ServerCashFlowSection;
   netChange: number;
+  unplaced?: { count: number; amount: number };
 }
 
 export interface ReportLoadingStates {
