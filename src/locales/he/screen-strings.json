@@ -141,6 +141,7 @@
   "purchases.aria.selectAll": "בחירת כל החשבוניות המוצגות",
   "purchases.aria.selectBill": "בחירת חשבונית {n}",
   "purchases.aria.pdf": "PDF של חשבונית {n}",
+  "purchases.billColumns.actionsForBill": "פעולות לחשבון הספק {number}",
   "purchases.aria.edit": "עריכת חשבונית {n}",
   "purchases.aria.openBill": "פתיחת חשבונית {n}",
   "purchases.aria.undoSpread": "ביטול פריסה של חשבונית {n}",

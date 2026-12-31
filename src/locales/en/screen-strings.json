@@ -141,6 +141,7 @@
   "purchases.aria.selectAll": "Select all bills shown",
   "purchases.aria.selectBill": "Select bill {n}",
   "purchases.aria.pdf": "PDF of bill {n}",
+  "purchases.billColumns.actionsForBill": "Actions for bill {number}",
   "purchases.aria.edit": "Edit bill {n}",
   "purchases.aria.openBill": "Open bill {n}",
   "purchases.aria.undoSpread": "Undo the spread of bill {n}",

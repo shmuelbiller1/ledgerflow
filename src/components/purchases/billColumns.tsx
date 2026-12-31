@@ -244,10 +244,11 @@ export function buildBillColumns({
           });
         }
         const number = b.number || b.id;
+        const actionsLabel = purchasesText('billColumns.actionsForBill', 'Actions for bill {number}').replace('{number}', number);
         return (
           <RowActionsMenu
-            triggerLabel={purchases.t('billColumns.actionsForBill', { number })}
-            menuLabel={purchases.t('billColumns.actionsForBill', { number })}
+            triggerLabel={actionsLabel}
+            menuLabel={actionsLabel}
             actions={actions}
           />
         );

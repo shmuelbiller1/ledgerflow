@@ -141,6 +141,7 @@
   "purchases.aria.selectAll": "Seleccionar todas las facturas mostradas",
   "purchases.aria.selectBill": "Seleccionar factura {n}",
   "purchases.aria.pdf": "PDF de la factura {n}",
+  "purchases.billColumns.actionsForBill": "Acciones para la factura de proveedor {number}",
   "purchases.aria.edit": "Editar factura {n}",
   "purchases.aria.openBill": "Abrir factura {n}",
   "purchases.aria.undoSpread": "Deshacer el reparto de la factura {n}",
