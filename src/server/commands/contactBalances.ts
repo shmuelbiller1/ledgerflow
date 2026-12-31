@@ -7,6 +7,7 @@ import { openBaseCents } from '../reports/partyReports';
 import { HttpError } from '../auth/requestUser';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import type { CommandContext, CommandDefinition } from './types';
+import type { Firestore } from '../db/firestore';
 
 /**
  * The balance a contact's row carries: what is still owed to a customer, or by us to a vendor.
@@ -115,6 +116,63 @@ function balanceCommand(spec: ContactBalanceSpec): CommandDefinition<typeof cont
         : { command: 'invoice.create', label: 'New invoice' }],
     },
   };
+}
+
+/**
+ * Refresh the stored balance of the contact a document or payment belongs to, outside a command's own
+ * transaction (for example right after a payment is recorded). Returns null when the contact is gone or the
+ * workspace has no book currency to sum the open documents in.
+ */
+export async function refreshStoredContactBalance(
+  db: Firestore,
+  workspaceId: string,
+  kind: 'customer' | 'vendor',
+  id: string,
+): Promise<BalanceResult | null> {
+  const spec = kind === 'customer'
+    ? { contacts: 'customers', documents: 'invoices', partyField: 'customerId', isOpen: isOpenInvoice }
+    : { contacts: 'vendors', documents: 'bills', partyField: 'vendorId', isOpen: isOpenBill };
+  const contactRef = db.collection(spec.contacts).doc(id);
+  const snapshot = await contactRef.get();
+  const contact = snapshot.data();
+  if (!snapshot.exists || contact?.workspaceId !== workspaceId) return null;
+  const documents = await db.collection(spec.documents)
+    .where('workspaceId', '==', workspaceId)
+    .where(spec.partyField, '==', id)
+    .get();
+  const open = documents.docs.map(row => row.data()).filter(spec.isOpen);
+  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
+  const base = bookCurrencyFrom(workspace);
+  if (!base) return null;
+  const balanceCents = open.reduce((sum, document) => sum
+    + openBaseCents(document as Parameters<typeof openBaseCents>[0], base), 0);
+  await contactRef.update({ balanceCents, updatedAt: new Date().toISOString() });
+  return { id, balanceCents, openDocuments: open.length, baseCurrency: base };
+}
+
+/** Refresh the stored balance of every contact a payment touches, including a party named only on its allocations. */
+export async function refreshPaymentContactBalances(
+  db: Firestore,
+  workspaceId: string,
+  payment: Record<string, unknown> | null | undefined,
+): Promise<void> {
+  if (!payment) return;
+  const refs = new Map<string, 'customer' | 'vendor'>();
+  if (typeof payment.customerId === 'string' && payment.customerId) refs.set(`customer:${payment.customerId}`, 'customer');
+  if (typeof payment.vendorId === 'string' && payment.vendorId) refs.set(`vendor:${payment.vendorId}`, 'vendor');
+  if (!refs.size && Array.isArray(payment.allocations)) {
+    for (const raw of payment.allocations) {
+      const allocation = raw as { documentId?: unknown; documentType?: unknown };
+      if (typeof allocation.documentId !== 'string' || !allocation.documentId) continue;
+      const collection = allocation.documentType === 'invoice' ? 'invoices' : allocation.documentType === 'bill' ? 'bills' : '';
+      if (!collection) continue;
+      const document = (await db.collection(collection).doc(allocation.documentId).get()).data();
+      if (document?.workspaceId !== workspaceId) continue;
+      if (typeof document.customerId === 'string' && document.customerId) refs.set(`customer:${document.customerId}`, 'customer');
+      if (typeof document.vendorId === 'string' && document.vendorId) refs.set(`vendor:${document.vendorId}`, 'vendor');
+    }
+  }
+  await Promise.all([...refs.entries()].map(([key, kind]) => refreshStoredContactBalance(db, workspaceId, kind, key.slice(key.indexOf(':') + 1))));
 }
 
 export const customerBalanceCommand = balanceCommand({

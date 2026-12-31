@@ -3,7 +3,7 @@
  * included, the total and the tax are saved explicitly (taxVersion 2); editing keeps the number
  * and the saved memo; nothing is saved without a customer.
  */
-import { stubFetch } from './helpers/dom';
+import { stubFetchWithBodies } from './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -23,12 +23,22 @@ function setup(initialInvoice?: Partial<Invoice>) {
   render(<InvoiceModal isOpen onClose={() => {}} onSave={inv => { saved.push(inv); }} customers={customers} accounts={accounts} initialInvoice={initialInvoice} />);
   return saved;
 }
+let numberRequests = 0;
 const input = (label: RegExp | string) => screen.getByLabelText(label) as HTMLInputElement;
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
 
 describe('Invoice dialog', () => {
   beforeEach(() => {
-    stubFetch(404);
+    stubFetchWithBodies(404, {});
+    const fallback = globalThis.fetch;
+    numberRequests = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/next-number')) {
+        numberRequests += 1;
+        return Response.json({ number: 'INV-100' });
+      }
+      return fallback(input, init);
+    }) as typeof fetch;
     useAuthStore.setState({ currentWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'W', currency: 'USD' } as Workspace] });
     useLedgerStore.setState({
       inventory: [],
@@ -64,6 +74,39 @@ describe('Invoice dialog', () => {
     type(input('Invoice Number'), 'INV-9');
     assert.equal(note(), null);
     useLedgerStore.setState({ invoices: [] });
+  });
+
+  test('a new invoice shows a provisional number and reserves the real one only at save', async () => {
+    const abandoned = setup();
+    assert.equal(input('Invoice Number').value, 'INV-…');
+    assert.equal(numberRequests, 0, 'opening and closing the form reserves no number');
+    cleanup();
+    assert.equal(abandoned.length, 0);
+
+    const saved = setup();
+    assert.equal(input('Invoice Number').value, 'INV-…');
+    assert.equal(numberRequests, 0);
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(numberRequests, 1);
+    assert.equal(saved[0].number, 'INV-100');
+  });
+
+  test('a new invoice that cannot get its real number is not saved with the provisional one', async () => {
+    const fallback = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/next-number') ? new Response('{}', { status: 503 }) : fallback(input, init)) as typeof fetch;
+    const saved = setup();
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    assert.equal(saved.length, 0);
+    assert.ok(document.getElementById('inv-number-error')?.textContent);
   });
 
   test('two lines with 10% tax on top: the customer owes the lines plus the tax', async () => {
@@ -352,8 +395,16 @@ describe('Invoice dialog', () => {
     assert.equal(closed, 2);
   });
 
-  test('OPEN-191: when the next invoice number cannot be read, the number field says so; typing a number clears it', async () => {
+  test('OPEN-191: when the next invoice number cannot be read at save, the number field says so; typing a number clears it', async () => {
+    const fallback = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/next-number') ? new Response('{}', { status: 503 }) : fallback(input, init)) as typeof fetch;
     render(<InvoiceModal isOpen onClose={() => {}} onSave={() => {}} customers={customers} accounts={accounts} />);
+    assert.equal(screen.queryByText(/next number in your series could not be read/), null, 'opening the form reads no number');
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     const note = await screen.findByText(/next number in your series could not be read/);
     assert.equal(note.id, 'inv-number-error');
     // review on #1428: the warning is never hidden in the closed 'More options' section

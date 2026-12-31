@@ -73,7 +73,7 @@ export function RecentSignInsSection() {
   }, [uid, available, key]);
   const current = result?.key === key ? result : null;
   const audits = current?.audits;
-  const eventLabel = (event?: string) => event === 'login' ? t('securitySettings.signed') : event === 'logout' ? t('securitySettings.signedOut') : event === 'token_refresh' ? t('securitySettings.sessionRefreshed') : event === 'login_failed' || event === 'failed_login' ? t('securitySettings.failedSign') : t('securitySettings.authenticationEvent');
+  const eventLabel = (event?: string) => event === 'login' ? t('securitySettings.signed') : event === 'logout' ? t('securitySettings.signedOut') : event === 'token_refresh' ? t('securitySettings.sessionRefreshed') : event === 'session_resumed' ? t('securitySettings.sessionResumed') : event === 'workspace_opened' ? t('securitySettings.workspaceOpened') : event === 'login_failed' || event === 'failed_login' ? t('securitySettings.failedSign') : t('securitySettings.authenticationEvent');
 
   return (
     <div className="p-6 bg-[var(--ink)]/50 border border-[var(--line)] rounded-xl space-y-3">

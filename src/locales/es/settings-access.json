@@ -388,6 +388,8 @@
   "securitySettings.scanQrCodeEnterSetup": "Escanea este código QR o introduce la clave de configuración en tu app de autenticación y luego verifica su código actual.",
   "securitySettings.serverReturnedInvalidActivityList": "El servidor devolvió una lista de actividad no válida.",
   "securitySettings.sessionRefreshed": "Sesión actualizada",
+  "securitySettings.sessionResumed": "Sesión retomada",
+  "securitySettings.workspaceOpened": "Espacio de trabajo abierto",
   "securitySettings.signed": "Sesión iniciada",
   "securitySettings.signedOut": "Sesión cerrada",
   "securitySettings.signManageYourAuthenticators": "Inicia sesión para gestionar tus autenticadores.",

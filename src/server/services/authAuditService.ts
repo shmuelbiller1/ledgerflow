@@ -5,7 +5,7 @@ import { notify } from './notificationService';
 import { sendSecurityEmail } from '../../areas/platform/server/securityEmail';
 
 // 'two_step_check': a password-only session asked whether it must set up two-step (SEC-12: the server read the code)
-export type AuthAuditEventType = 'login' | 'logout' | 'failed_login' | 'password_reset' | 'token_refresh' | 'two_step_check';
+export type AuthAuditEventType = 'login' | 'logout' | 'failed_login' | 'password_reset' | 'token_refresh' | 'two_step_check' | 'session_resumed' | 'workspace_opened';
 
 export const FAILED_LOGIN_BURST_THRESHOLD = 5;
 export const FAILED_LOGIN_BURST_WINDOW_MS = 15 * 60 * 1000;
@@ -64,12 +64,32 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
       }).catch(() => undefined);
     }
 
-    if (eventData.event === 'login' || eventData.event === 'failed_login') {
+    if (eventData.event === 'login' || eventData.event === 'failed_login' || eventData.event === 'session_resumed' || eventData.event === 'workspace_opened') {
       const books = await resolveUserWorkspaces(db, eventData.uid, eventData.workspaceId);
       const recipientsFor = (ownerUid: string | null) =>
         ownerUid && ownerUid !== eventData.uid ? [eventData.uid, ownerUid] : [eventData.uid];
 
-      if (eventData.event === 'login') {
+      if (eventData.event === 'session_resumed' || eventData.event === 'workspace_opened') {
+        const action = eventData.event === 'session_resumed' ? 'SESSION_RESUMED' : 'WORKSPACE_OPENED';
+        const description = eventData.event === 'session_resumed' ? 'User resumed an existing session' : 'User opened a workspace';
+        await Promise.all(
+          books.map(({ workspaceId }) =>
+            writeServerAuditLog(
+              {
+                workspaceId,
+                uid: eventData.uid,
+                email: eventData.email,
+                action,
+                entityType: 'auth',
+                entityId: eventData.uid,
+                timestamp,
+                details: { description, loginAuditId: docRef.id, ip },
+              },
+              { db },
+            ),
+          ),
+        );
+      } else if (eventData.event === 'login') {
         if (newNet) {
           await Promise.all(
             books.map(({ workspaceId, ownerUid }) =>

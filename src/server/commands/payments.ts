@@ -12,6 +12,7 @@ import {
   applyUnappliedPayment, createPaymentInTransaction, paymentRefusalStatus, paymentRequestHash, type CreatePaymentPayload,
 } from '../services/paymentService';
 import { voidPayment } from '../services/paymentVoidService';
+import { refreshPaymentContactBalances } from './contactBalances';
 import { applyCredit, autoApplyCredits, refundCredit } from '../services/creditService';
 import { createDeposit } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
@@ -169,6 +170,10 @@ export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput
       const message = error instanceof Error ? error.message : String(error);
       throw Object.assign(new Error(message), { status: paymentRefusalStatus(message) });
     }
+    // The stored contact balance must agree with the invoices the payment just settled, as it does after an invoice save.
+    ctx.afterCommit(async () => {
+      await refreshPaymentContactBalances(ctx.db, ctx.workspaceId, result.payment as unknown as Record<string, unknown>);
+    });
     return result;
   },
   preview: previewPayment,
@@ -465,7 +470,13 @@ export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<Ret
   dated: 'date', checksOwnWorlds: true,
   async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, returnedByBank, ...rest } = input;
-    return voidPayment(ctx.db, { ...rest, returned: returnedByBank, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
+    const payment = (await tx.get(ctx.db.collection('payments').doc(input.paymentId))).data();
+    const result = await voidPayment(ctx.db, { ...rest, returned: returnedByBank, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
+    // Reopened documents change what the contact still owes; refresh the stored total after the void commits.
+    ctx.afterCommit(async () => {
+      await refreshPaymentContactBalances(ctx.db, ctx.workspaceId, payment);
+    });
+    return result;
   },
   async preview(ctx, input) {
     return {
