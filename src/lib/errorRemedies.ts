@@ -70,7 +70,7 @@ const RULES: ReadonlyArray<{ id: ErrorRemedyRule; test: RegExp }> = [
   // not a missing row and not a permission problem, so it gets the one instruction that ends it.
   { id: 'otherWorkspace', test: /not in the selected workspace|workspace mismatch|belongs to a different workspace/ },
   { id: 'unbalanced', test: /unbalanced|does not balance|debits.*credits/ },
-  { id: 'invalid', test: /invalid|validation|must be|required|check constraint|zod/ },
+  { id: 'invalid', test: /invalid|validation|must be|required|check constraint|zod|cannot change the (total|deposit) of a paid or partially paid/ },
 ];
 
 /** The rule a refusal matches, or `null` when none of the known causes explains it. */
