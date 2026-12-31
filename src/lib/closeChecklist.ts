@@ -30,6 +30,7 @@ export const CLOSE_CHECKLIST_ITEMS = [
   { id: 'payables', get title() { return booksShared.t('closeChecklist.payablesAgree'); } },
   { id: 'stock', get title() { return booksShared.t('closeChecklist.stockAgrees'); } },
   { id: 'rates', get title() { return booksShared.t('closeChecklist.ratesDone'); } },
+  { id: 'health', get title() { return booksShared.t('closeChecklist.healthCheck'); } },
 ] as const;
 
 export type CloseItemId = typeof CLOSE_CHECKLIST_ITEMS[number]['id'];
@@ -45,7 +46,7 @@ export interface CloseItem {
   count: number;
 }
 
-interface DatedDoc { date?: string; status?: string; deletedAt?: unknown }
+interface DatedDoc { id?: string; number?: string; date?: string; status?: string; deletedAt?: unknown }
 
 /**
  * What the records add up to on the last day of the month beside what their account holds then: open invoices and
@@ -68,12 +69,17 @@ export interface CloseChecklistInput {
   /** #643: checked against the ledger like invoices and bills */
   creditNotes?: CreditNote[];
   vendorCredits?: VendorCredit[];
+  payments?: DatedDoc[];
   journalEntries?: DatedDoc[];
+  /** Drafts waiting for review in an open sandbox, with the date each carries. */
+  waitingDrafts?: CloseRecord[];
   assets?: FixedAsset[];
   /** left out where they are not known: those steps are then not in the list */
   agreements?: readonly CloseAgreement[];
   /** worked out by the server, as the agreements are; left out when nothing in another currency was open */
   rates?: CloseRates;
+  /** TB-3: findings of the same books health check the health screen and check_the_books run; only findings that prove the books are wrong block, the rest need sign-off */
+  health?: { findings: number; blocking?: number };
   /** the workspace's Company axis and other labels; without it the checklist cannot judge each Company */
   dimensions?: DimensionDefinition[];
   dimensionNodes?: DimensionNode[];
@@ -100,11 +106,12 @@ export const closeRecord = (collection: string, record: unknown): CloseRecord =>
 const MISMATCHED = { invoice: 'invoices', bill: 'bills', 'credit-note': 'creditNotes', 'vendor-credit': 'vendorCredits' } as const;
 
 /** The records that keep each item from being done: the checklist counts these, and an app or Flo is told which they are. */
-export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | CloseAgreement['id']>, CloseRecord[]> {
+export function closeChecklistRecords(input: CloseChecklistInput): Record<Exclude<CloseItemId, 'trial-balance' | 'rates' | 'health' | CloseAgreement['id']>, CloseRecord[]> {
   const { month } = input;
   const end = monthEnd(month);
-  const drafts = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['journalEntries', input.journalEntries || []]] as const)
+  const drafts: CloseRecord[] = ([['transactions', input.transactions], ['invoices', input.invoices], ['bills', input.bills], ['creditNotes', input.creditNotes || []], ['vendorCredits', input.vendorCredits || []], ['payments', input.payments || []], ['journalEntries', input.journalEntries || []]] as const)
     .flatMap(([collection, rows]) => (rows as DatedDoc[]).filter(d => d.status === 'draft' && !d.deletedAt && inMonth(d.date, month)).map(d => closeRecord(collection, d)));
+  drafts.push(...(input.waitingDrafts || []).filter(d => inMonth(d.date, month)));
   const posted = input.transactions.filter(t => isPostable(t) && inMonth(t.date, month));
   const cutoff = addDaysYMD(end, -60);
   const isOld = (d: Invoice | Bill) => isOpenInvoice(d) && calculateAmountDue(d) > 0
@@ -127,6 +134,8 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
   const drafts = records.drafts.length, uncategorized = records.categorize.length, unmatched = records.reconcile.length;
   const flagged = records.anomalies.length, old = records.aging.length, undepreciated = records.depreciation.length, mismatches = records.postings;
   const countedBankLines = closeBankLines(input.bankLines, month).length;
+  const healthFindings = input.health?.findings || 0;
+  const healthBlocking = Math.min(healthFindings, Math.max(0, input.health?.blocking || 0));
 
   let balance = 0;
   let companyGap: ReturnType<typeof companyBalanceGaps>[number] | undefined;
@@ -173,6 +182,8 @@ export function buildCloseChecklist(input: CloseChecklistInput, records = closeC
     { id: 'postings', title: title('postings'), count: mismatches.length,
       status: mismatches.length ? 'attention' : 'done',
       detail: mismatches.length ? (mismatches.length === 1 ? booksShared.t('closeChecklist.1DocumentWhoseLedgerEntry') : booksShared.t('closeChecklist.documentsWhoseLedgerEntryMissing', { count: mismatches.length })) : booksShared.t('closeChecklist.everyInvoiceBillCreditNote') },
+    ...(healthFindings > 0 ? [{ id: 'health' as const, title: title('health'), count: healthFindings, status: healthBlocking > 0 ? 'blocker' as const : 'attention' as const,
+      detail: healthBlocking > 0 ? booksShared.t('closeChecklist.healthCheckProblems', { count: healthFindings }) : booksShared.t('closeChecklist.healthCheckNeedsSignOff', { count: healthFindings }) }] : []),
     ...(input.agreements ?? []).map(({ id, recordsCents, booksCents }): CloseItem => {
       const agrees = recordsCents === booksCents, money = (cents: number) => formatMoney(cents, input.baseCurrency);
       return {

@@ -21,11 +21,10 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, ChartAccount, AutoRule, type BankStatementLine } from '../../types';
-import { existingReferenceKeysOf, referenceKeyOf } from '../../areas/banking/domain/statementReferenceDuplicates';
+import { createBankImportDuplicateMatcher } from '../../areas/banking/domain/bankImportDuplicateWarnings';
 import { aiService } from '../../services/aiService';
 import { IntentResolver } from '../../lib/intentResolver';
 import { cn, getLocalDateISO, formatDate, formatCurrency, getCurrencyDivisor } from '../../lib/utils';
-
 import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -42,7 +41,7 @@ import { readIsraeliBankCsvWithLines, type IsraeliBankDateOrder } from '../../ar
 import StatementFormatControls from './StatementFormatControls';
 import StatementBankAccount from '../../areas/banking/ui/StatementBankAccount';
 import { openBankAccounts } from '../../lib/statementLines';
-
+import { suggestFromRules } from '../../areas/banking/domain/bankRules';
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
 import { reconcileWords } from '../../locales/areas/reconcile';
@@ -50,7 +49,6 @@ import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
 import { withOccurrenceKeys, type ParsedTx, type StatementResult } from '../../areas/banking/domain/statementImportModel';
-
 interface StatementImporterProps {
   isOpen: boolean;
   onClose: () => void;
@@ -89,6 +87,7 @@ function StatementImporterContent({
   existingBankLines = [],
   businessContext,
   accounts,
+  autoRules,
   patternCache
 }: StatementImporterProps & { scopeVersion: React.RefObject<number> }) {
   const words = useArea(reconcileWords);
@@ -360,16 +359,7 @@ function StatementImporterContent({
     
     // Two payments that say the same are two payments: a line is in the books already only as often as they have it
     const keyOf = (date: string, cents: number, description: string) => `${date}-${Math.abs(cents)}-${description.toLowerCase().trim()}`;
-    const inBooks = new Map<string, number>();
-    // Older entries without a bank reference keep the plain date/amount/text match. A reference is matched strictly.
-    existingTransactions.filter(et => !et.reference).forEach(et => { const key = keyOf(et.date, et.totalAmountCents, et.description); inBooks.set(key, (inBooks.get(key) ?? 0) + 1); });
-
-    // AI #3 item 4: a bank line is a likely duplicate when its reference, date and amount match a line
-    // already imported into the selected account, or an earlier identical line in this same file.
-    const { existingReferenceKeys, existingTransactionAbsKeys } = existingReferenceKeysOf(
-      existingTransactions, existingBankLines, bankAccount?.id,
-    );
-    const seenReferenceKeys = new Set(existingReferenceKeys);
+    const matchDuplicate = createBankImportDuplicateMatcher(existingTransactions, existingBankLines, bankAccount?.id);
 
     const occurrences: Record<string, number> = {};
 
@@ -385,21 +375,20 @@ function StatementImporterContent({
         description: tx.description,
       }, occIndex);
 
-      const referenceKey = referenceKeyOf(tx.reference, tx.date, tx.amountCents);
-      const referenceDuplicate = referenceKey
-        ? seenReferenceKeys.has(referenceKey) || existingTransactionAbsKeys.has(referenceKeyOf(tx.reference, tx.date, Math.abs(tx.amountCents)))
-        : false;
-      if (referenceKey) seenReferenceKeys.add(referenceKey);
-      
-      const isDuplicate = referenceDuplicate || occIndex < (inBooks.get(txKey) ?? 0);
+      const { isDuplicate, referenceWarning } = matchDuplicate(tx, occIndex);
 
-      // 1. Check Analytical Memory/Cache for learned patterns (Project + Account)
+      // 1. Check saved bank rules, then analytical memory/cache for learned patterns (Project + Account)
+      const ruleSuggestion = suggestFromRules(autoRules || [], {
+        description: tx.description,
+        amountCents: tx.amountCents,
+        date: tx.date,
+      }, { accounts, currency: statementCurrency });
       const learned = AnalyticalMatcher.predict(tx.description, patternCache as Parameters<typeof AnalyticalMatcher.predict>[1]);
       
-      const suggestedAccount = learned?.accountName || tx.categorySuggestion || learned?.accountId;
+      const suggestedAccount = ruleSuggestion?.accountName || learned?.accountName || tx.categorySuggestion || learned?.accountId;
       const suggestedProjectId = learned?.projectId;
       const suggestedProject = learned?.projectName;
-      const isLearned = !!learned;
+      const isLearned = !!learned || !!ruleSuggestion;
 
       // Pattern Recognition (Near Duplicate Detection for UI feedback)
       const currentSig = minHash.createSignature(tx.description);
@@ -416,12 +405,13 @@ function StatementImporterContent({
         ...(importRows?.[index] && importRows[index] <= 1_000_000 ? { importRow: importRows[index] } : {}),
         importIdentity,
         isDuplicate,
+        ...(referenceWarning ? { referenceWarning } : {}),
         hasResolvedEntity: isLearned || similarity > 0.85,
         isLearned,
         suggestedAccount,
         suggestedProjectId,
         suggestedProject,
-        resolutionScore: isLearned ? (learned?.confidence || 1.0) : similarity,
+        resolutionScore: ruleSuggestion ? 1.0 : isLearned ? (learned?.confidence || 1.0) : similarity,
         selected: !isDuplicate
       };
     });
@@ -647,7 +637,7 @@ function StatementImporterContent({
                   </div>
                   <div className="flex items-center gap-2 text-xs font-black text-[var(--neg)] uppercase tracking-widest">
                     <AlertCircle aria-hidden="true" size={12} />
-                    {words('statementImporter.potentialDuplicates', { count: parsedTxs.filter(t => t.isDuplicate).length })}
+                    {words('statementImporter.potentialDuplicates', { count: parsedTxs.filter(t => t.isDuplicate || t.referenceWarning).length })}
                   </div>
                 </div>
 
@@ -660,7 +650,8 @@ function StatementImporterContent({
                         tx.selected 
                           ? "border-[var(--brass-line)] shadow-sm" 
                           : "border-[var(--line)] opacity-60 grayscale bg-[var(--surface)]",
-                        tx.isDuplicate && tx.selected && "border-[var(--neg)]/30 bg-[var(--neg)]/10"
+                        tx.isDuplicate && tx.selected && "border-[var(--neg)]/30 bg-[var(--neg)]/10",
+                        tx.referenceWarning && tx.selected && "border-[var(--warn-line)]/60 bg-[var(--warn-soft)]"
                       )}
                     >
                       <div className="flex items-center justify-between">
@@ -703,8 +694,8 @@ function StatementImporterContent({
                           )}>
                             {tx.amountCents > 0 ? '+' : ''}{formatCurrency(tx.amountCents, statementCurrency)}
                           </p>
-                          {tx.isDuplicate && (
-                            <span className="text-xs font-black text-[var(--neg)] uppercase tracking-tighter">{words('statementImporter.duplicateDetected')}</span>
+                          {(tx.isDuplicate || tx.referenceWarning) && (
+                            <span className={cn("text-xs font-black uppercase tracking-tighter", tx.isDuplicate ? "text-[var(--neg)]" : "text-[var(--warn)]")}>{words('statementImporter.duplicateDetected')}</span>
                           )}
                         </div>
                       </div>

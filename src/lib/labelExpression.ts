@@ -348,8 +348,9 @@ export function scopeTransactionsToExpression<T extends Transaction>(transaction
  * - labelled parts on both sides and an unlabelled cash line: for a company filter the cash is shared across the
  *   labelled counterpart parts by amount (largest remainder), so each company gets its share and the shares add
  *   up to the whole movement, rounding cent included. For any other label the books do not say how much of that
- *   cash is the filter's, so the report is refused (LABEL_UNSUPPORTED, naming the entries) rather than given the
- *   whole movement or none of it. Without `isCashLine`, every unlabelled line counts as cash.
+ *   cash is the filter's. The matching lines are kept and the unlabelled cash is marked as unexplained cash, so the
+ *   cash flow shows the rest on its usual lines and that cash on its own named line (never a refusal or a guessed
+ *   split). Without `isCashLine`, every unlabelled line counts as cash.
  */
 function signedShares(total: number, weights: number[]): number[] {
   const positive = allocateCents(Math.abs(total), weights);
@@ -360,7 +361,6 @@ export function scopeCashEntriesToExpression<T extends Transaction>(transactions
   if (!expr) return [...transactions];
   const dims = expr.clauses.map(c => c.dimensionId);
   const scoped: T[] = [];
-  const unattributable: Array<{ id: string; date: string }> = [];
   for (const t of transactions) {
     const parts = (t.lines || []).flatMap(l => allocationParts(l, t, expr, dims));
     const labelled = parts.map(p => carriesFilterLabel(p, t, expr));
@@ -401,16 +401,22 @@ export function scopeCashEntriesToExpression<T extends Transaction>(transactions
           }
         }
       } else {
-        if (parts.some((p, i) => !labelled[i] && isCashLine(p))) unattributable.push({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) });
+        kept = parts.flatMap((p, i) => {
+          if (labelled[i]) return matches[i] ? [p] : [];
+          return isCashLine(p) ? [markUnexplainedCashLine(p)] : [];
+        });
       }
     }
     if (kept.length) scoped.push({ ...t, lines: kept });
   }
-  if (unattributable.length) {
-    const shown = unattributable.slice(0, 5).map(e => `${e.date} ${e.id}`.trim()).join(', ');
-    throw new LabelExpressionError('LABEL_UNSUPPORTED',
-      `${unattributable.length} entr${unattributable.length === 1 ? 'y moves' : 'ies move'} cash on an unlabelled line for lines both inside and outside ${expr.text} (${shown}${unattributable.length > 5 ? ', …' : ''}), so the cash flow cannot say how much of that cash is the filter's. Label or split the bank line of ${unattributable.length === 1 ? 'that entry' : 'those entries'}, or use the profit and loss.`,
-      { count: unattributable.length, entries: unattributable.slice(0, 20) });
-  }
   return scoped;
+}
+
+/** A line marked by the label cash scope as cash the filter cannot split; computeCashFlow shows it on its own line. */
+type MarkedCashLine = TransactionLine & { __labelUnexplainedCash?: boolean };
+export function markUnexplainedCashLine(line: TransactionLine): TransactionLine {
+  return { ...line, __labelUnexplainedCash: true } as TransactionLine;
+}
+export function isUnexplainedCashLine(line: TransactionLine): boolean {
+  return (line as MarkedCashLine).__labelUnexplainedCash === true;
 }

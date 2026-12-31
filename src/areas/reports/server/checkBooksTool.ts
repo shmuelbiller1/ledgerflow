@@ -7,8 +7,7 @@
  */
 import { z } from 'zod';
 import type { Firestore } from '../../../server/db/firestore';
-import { runDataChecks, type CheckContext } from '../../../lib/dataChecks';
-import { LEDGER_HEALTH_SOURCES } from '../../../server/services/ledgerHealthService';
+import { runWorkspaceDataChecks } from '../../../server/services/ledgerHealthService';
 import { formatTzDate } from '../../../server/utils/formatTzDate';
 import type { BooksToolsContext } from './booksTools';
 import { textFor } from './booksTools';
@@ -49,27 +48,8 @@ export interface CheckBooksAnswer {
 export async function runCheckBooks(db: Firestore, ctx: BooksToolsContext, input: CheckBooksInput): Promise<CheckBooksAnswer> {
   const timeZone = typeof ctx.workspace.timezone === 'string' ? ctx.workspace.timezone : 'UTC';
   const asOf = input.asOfDate ?? formatTzDate(new Date(), timeZone);
-  const ws = ctx.workspace as Record<string, unknown>;
   // Read the same sources, with the same caps, as the health monitor so the findings match it.
-  const loaded = await Promise.all(Object.entries(LEDGER_HEALTH_SOURCES).map(async ([key, source]) => {
-    const snap = await db.collection(source.table).where('workspaceId', '==', ctx.workspaceId).limit(source.cap).get();
-    return [key, snap.docs.map(doc => ({ ...doc.data(), id: doc.id }))] as const;
-  }));
-  const data = Object.fromEntries(loaded) as unknown as CheckContext;
-  const truncated = loaded
-    .filter(([key, rows]) => rows.length >= LEDGER_HEALTH_SOURCES[key as keyof typeof LEDGER_HEALTH_SOURCES].cap)
-    .map(([key]) => key);
-
-  const checksCtx: CheckContext = {
-    ...data,
-    today: asOf,
-    baseCurrency: ctx.currency,
-    books: ws as CheckContext['books'],
-    dimensions: Array.isArray(ws.dimensions) ? ws.dimensions as CheckContext['dimensions'] : undefined,
-    truncated,
-  };
-
-  const findings = runDataChecks(checksCtx);
+  const findings = await runWorkspaceDataChecks(db, ctx.workspaceId, ctx.workspace as Record<string, unknown>, asOf, ctx.currency);
   const bySeverity: Record<string, number> = { high: 0, medium: 0, low: 0 };
   for (const finding of findings) bySeverity[finding.severity] = (bySeverity[finding.severity] || 0) + 1;
   const shown = findings.slice(0, CHECK_BOOKS_FINDINGS_MAX);

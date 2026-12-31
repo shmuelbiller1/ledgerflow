@@ -42,8 +42,8 @@ function openDocumentsReport(side: 'ar' | 'ap') {
     ]),
     emptyMessage: isAr ? 'No open customer receivables.' : 'No open vendor payables.',
     async compute(ctx, params) {
-      const { asOfIso, labels, documents, credits, partyName, hasDocuments } = await openByDocument(ctx, side, params);
-      const kind = wordsOf(isAr ? 'invoice' : 'bill'), creditKind = wordsOf(isAr ? 'creditNote' : 'vendorCredit');
+      const { asOfIso, labels, documents, credits, unappliedCredits, partyName, hasDocuments } = await openByDocument(ctx, side, params);
+      const kind = wordsOf(isAr ? 'invoice' : 'bill'), creditKind = wordsOf(isAr ? 'creditNote' : 'vendorCredit'), payWords = wordsOf('unappliedPayment');
       const open = documents.map(open => {
         const { doc, date, partyId, parts, openCents } = open;
         const rec = doc as unknown as Record<string, unknown>;
@@ -58,12 +58,15 @@ function openDocumentsReport(side: 'ar' | 'ap') {
         const rec = credit as unknown as Record<string, unknown>, partyId = String(rec[isAr ? 'customerId' : 'vendorId'] || 'unassigned');
         return { id: credit.id, partyId, words: creditKind, cells: { party: partyName(partyId, rec), number: String(rec.number || ''), kind: creditKind.en, date, dueDate: null, daysLate: null, lateCents: 0, openCents: -openCents } };
       });
-      const rows: ReportRow[] = [...open, ...unused].map(({ id, partyId, words, cells }) => ({ id, cells, cellWords: { kind: words }, drilldown: { kind: 'party', targetId: partyId, endDate: asOfIso } }));
+      const unapplied = unappliedCredits.map(({ paymentId, partyId, partyName: name, cents, }) => ({ id: `unapplied:${paymentId}`, partyId, words: payWords, cells: {
+        party: name, number: '', kind: payWords.en, date: asOfIso, dueDate: null, daysLate: null, lateCents: 0, openCents: -cents,
+      } }));
+      const rows: ReportRow[] = [...open, ...unused, ...unapplied].map(({ id, partyId, words, cells }) => ({ id, cells, cellWords: { kind: words }, drilldown: { kind: 'party', targetId: partyId, endDate: asOfIso } }));
       const lateCents = open.reduce((sum, row) => sum + row.cells.lateCents, 0), openCents = rows.reduce((sum, row) => sum + Number(row.cells.openCents), 0);
       return {
         rows,
         totals: { party: 'Total', lateCents, openCents },
-        metadata: { asOfDate: asOfIso, documentCount: open.length, creditCount: unused.length, lateCents, openCents, hasDocuments },
+        metadata: { asOfDate: asOfIso, documentCount: open.length, creditCount: unused.length, unappliedCount: unapplied.length, lateCents, openCents, hasDocuments },
         scope: { period: { asOfDate: asOfIso, endDate: asOfIso }, ...(labels ? { labelFilter: { ...activityNote(labels), note: `Only the part of each open document where ${labels.description}, as it stood on ${asOfIso}.` } } : {}) },
       };
     },

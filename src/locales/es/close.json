@@ -308,5 +308,7 @@
   "monthEndCloseView.closing": "Cerrando…",
   "monthEndCloseView.recording": "Registrando…",
   "monthEndCloseView.reopening": "Reabriendo…",
-  "monthEndCloseView.unlocking": "Desbloqueando…"
+  "monthEndCloseView.unlocking": "Desbloqueando…",
+  "monthEndCloseView.healthChecking": "Comprobando la salud de los libros antes del cierre…",
+  "monthEndCloseView.healthCheckCouldNotFinish": "No se pudo terminar la comprobación de salud de los libros. El mes no se puede cerrar hasta que termine."
 }

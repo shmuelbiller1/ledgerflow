@@ -14,6 +14,12 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+
+## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
+
+- [ ] **Customer statement in the customer's own currency when some documents are in the books' currency.** The statement now uses the customer's (vendor's) currency when one is set, and each payment counts what it cleared at each document's rate plus the unapplied part at the payment day's rate. **Safe default used now:** a document already in the customer's currency shows its own amount; a home-currency document is converted at the rate of the document in the customer's currency whose date is closest to the statement date. If no document in the customer's currency carries a usable rate, no rate is assumed: the whole statement stays in the books' currency, with a note saying why. You can still choose a manual rate for this conversion instead. Tell me which rate should convert home-currency documents on a foreign-currency statement.
+- [ ] **When an open customer credit note is money out in the 13-week cash forecast.** Open credit notes now appear as an outflow on their due date (or issue date when there is no due date), and open vendor credits mirror them as an inflow. **Safe default used now:** the date on the credit note, whole remaining amount, in the books' currency only (foreign-currency credits are still counted as skipped, not converted). Tell me if credit notes should be left out of the forecast or handled another way.
+
 ## 31 Dec — database updates for #2092, #2127, #2128: applied
 
 All are on the live database (the owner applied five of #2127 and #2128; the draft allowance table of #2092 was checked to exist). Do not run them again; the live history records them under newer version numbers. Nothing for you to do.
@@ -598,3 +604,7 @@ This change keeps the existing approval and limit settings. These decisions are 
 ## 31 Dec — Invoice row actions menu and the Hebrew invoice list baseline (#2144)
 
 - [ ] **Hebrew invoice list at 1280 (`h1-hebrew invoices 1280`).** The invoice row now shows one actions menu button at the row end (left edge in Hebrew), where the old inline buttons were hidden until hover. Those old buttons were invisible but 375 px wide, so the table was 1072 px wide inside a 942 px container and 130 px of the row hung off the side. With the menu, the actions column is 84 px wide, the table fits in 940 px, the other columns get wider, and the row is 4 px shorter (69 px instead of 73 px). The row, columns and button are not misaligned or clipped; the change is the intended menu trigger. The visual baseline is not updated. **Safe default used now:** keep the menu and wait for the owner to approve a new baseline. Tell me if the columns should keep their old widths instead.
+
+## 31 Dec — A bill with a supplier name and an id in no books is accepted (AI #21, TB-14)
+
+- [ ] **Supplier id not saved yet, but a supplier name is beside it.** TB-14 refuses a bill whose supplier id is not saved in these books when the bill names no supplier. A bill that carries a non-empty `vendorName` still goes through, even when its `vendorId` is not a saved vendor. This keeps the existing paths that worked on main: Evidence Intake's `unmatched:` placeholders, an outside assistant's `unverified:` ids, sandbox corrections and label edits on draft bills. A vendor id saved in another set of books is still refused with 403. **Safe default used now:** accept a supplier id in no books when `vendorName` is present; refuse a bare made-up id with 400. Tell me if you want every unsaved supplier id refused, even when a name is given.

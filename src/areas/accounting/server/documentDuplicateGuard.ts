@@ -1,5 +1,5 @@
 import type { Firestore } from '../../../server/db/firestore';
-import { findDuplicate, type DuplicateCandidate, type DuplicateMatch } from './duplicateDetector';
+import { findDuplicate, normalizeDocumentNumber, type DuplicateCandidate, type DuplicateMatch } from './duplicateDetector';
 
 type Tx = Parameters<Parameters<Firestore['runTransaction']>[0]>[0];
 type Reader = Pick<Tx, 'get'>;
@@ -12,7 +12,16 @@ export const duplicateFieldsOf = (collection: DocumentCollection): readonly stri
 export const effectiveBillDay = (document: Record<string, unknown>, today: string): string =>
   String(document.date || document.issueDate || today || '').trim().slice(0, 10);
 
-export function documentTouchesDuplicateFields(collection: DocumentCollection, data: Record<string, unknown>): boolean {
+export function documentTouchesDuplicateFields(
+  collection: DocumentCollection,
+  data: Record<string, unknown>,
+  existing?: Record<string, unknown> | null,
+): boolean {
+  if (collection === 'invoices') {
+    if (!('number' in data)) return false;
+    if (!existing) return true;
+    return normalizeDocumentNumber(data.number) !== normalizeDocumentNumber(existing.number);
+  }
   return duplicateFieldsOf(collection).some(field => field in data);
 }
 

@@ -383,7 +383,7 @@ export const cashFlowStatementReport = defineReport({
   contract: {
     dates: 'period', basis: ['cash'], currency: 'workspace-base', figures: 'activity', openingBalances: 'not-applicable',
     labels: { ...LEDGER_LABELS, openingBalancesWithLabels: 'not-applicable' },
-    notes: 'With a label filter an entry keeps its matching lines plus its unlabelled lines (its bank line) unless another value of the same labels is on it; then only the matching lines.',
+    notes: 'With a label filter an entry keeps its matching lines plus its unlabelled lines (its bank line) unless another value of the same labels is on it; then only the matching lines. Cash that cannot be attributed to the filter (an unlabelled bank line for lines inside and outside it, or cash-only lines that do not net to zero) is shown on its own Unexplained cash row and in metadata.unexplainedCashCents, never a refusal.',
   },
   columns: reportColsFromRows(registeredReportsRows, 'registeredReportsService', [['section', 'section2', 'text'], ['inflowCents', 'inflows', 'money_cents'], ['outflowCents', 'outflows', 'money_cents'], ['netCents', 'netCashFlow', 'money_cents']]),
   emptyMessage: 'No cash movements recorded in the selected period.',
@@ -399,45 +399,55 @@ export const cashFlowStatementReport = defineReport({
     }
     const cf = computeCashFlow(accounts, scoped, startDate, endDate, ctx.scope.baseCurrency);
     const labelFilter = labels ? activityNote(labels) : undefined;
+    if (labelFilter && cf.unexplainedCash.count > 0) {
+      const n = cf.unexplainedCash.count;
+      labelFilter.note += ` Cash of ${n} entr${n === 1 ? 'y' : 'ies'} could not be attributed to this filter and is shown on the Unexplained cash row.`;
+    }
     const secs = [
       ['operating', 'Operating Activities', cf.operating],
       ['investing', 'Investing Activities', cf.investing],
       ['financing', 'Financing Activities', cf.financing],
     ] as const;
-
     // F-26: each section row is followed by its lines. Every line carries its section (and says when it
     // could not be placed), so a figure can be checked against the entry that made it.
-    const rows: ReportRow[] = secs.flatMap(([k, label, s]) => {
-      const summary: ReportRow = {
-        id: `section:${k}`,
-        cells: { section: label, inflowCents: s.inflow, outflowCents: s.outflow, netCents: s.total },
-      };
-      const lines: ReportRow[] = s.lines.map((line, index) => ({
-        id: `line:${k}:${line.transactionId}:${index}`,
-        depth: 1,
-        cells: {
-          section: `${label} — ${line.description || line.transactionId}${line.date ? ` (${line.date})` : ''}${line.unplaced ? ' (not placed)' : ''}`,
-          inflowCents: line.amount > 0 ? line.amount : 0,
-          outflowCents: line.amount < 0 ? -line.amount : 0,
-          netCents: line.amount,
-        },
-        ...(line.transactionId ? { drilldown: { kind: 'transaction' as const, targetId: line.transactionId, ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } } : {}),
-      }));
-      return [summary, ...lines];
-    });
-
+    const rows: ReportRow[] = [
+      ...secs.flatMap(([k, label, s]) => {
+        const summary: ReportRow = {
+          id: `section:${k}`,
+          cells: { section: label, inflowCents: s.inflow, outflowCents: s.outflow, netCents: s.total },
+        };
+        const lines: ReportRow[] = s.lines.map((line, index) => ({
+          id: `line:${k}:${line.transactionId}:${index}`,
+          depth: 1,
+          cells: {
+            section: `${label} — ${line.description || line.transactionId}${line.date ? ` (${line.date})` : ''}${line.unplaced ? ' (not placed)' : ''}`,
+            inflowCents: line.amount > 0 ? line.amount : 0,
+            outflowCents: line.amount < 0 ? -line.amount : 0,
+            netCents: line.amount,
+          },
+          ...(line.transactionId ? { drilldown: { kind: 'transaction' as const, targetId: line.transactionId, ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } } : {}),
+        }));
+        return [summary, ...lines];
+      }),
+      ...(cf.unexplained.total !== 0 || cf.unexplainedCash.count > 0 ? [{
+        id: 'section:unexplained',
+        cells: { section: cf.unexplained.name, inflowCents: cf.unexplained.inflow, outflowCents: cf.unexplained.outflow, netCents: cf.unexplained.total },
+      }] : []),
+    ];
     return {
       rows,
       totals: {
         section: 'Net Change in Cash',
-        inflowCents: cf.operating.inflow + cf.investing.inflow + cf.financing.inflow,
-        outflowCents: cf.operating.outflow + cf.investing.outflow + cf.financing.outflow,
+        inflowCents: cf.operating.inflow + cf.investing.inflow + cf.financing.inflow + cf.unexplained.inflow,
+        outflowCents: cf.operating.outflow + cf.investing.outflow + cf.financing.outflow + cf.unexplained.outflow,
         netCents: cf.netChange,
       },
       metadata: {
         operatingNetCents: cf.operating.total,
         investingNetCents: cf.investing.total,
         financingNetCents: cf.financing.total,
+        unexplainedCashCents: cf.unexplained.total,
+        unexplainedCashCount: cf.unexplainedCash.count,
         netChangeCents: cf.netChange,
         unplacedCount: cf.unplaced.count,
         unplacedAmountCents: cf.unplaced.amount,
