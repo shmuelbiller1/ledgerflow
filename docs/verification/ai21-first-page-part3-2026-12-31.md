@@ -80,7 +80,8 @@ The new part 3 tests cover:
 
 `npx eslint --max-warnings 0` on the changed TS/TSX files: passed.
 `npx tsc --noEmit` with `NODE_OPTIONS=--max-old-space-size=8192`: passed.
-`NODE_OPTIONS=--max-old-space-size=8192 npm run ready`: ready, 1273 tests passed. The 4 skipped tests are database tests (no test database here).
+`NODE_OPTIONS=--max-old-space-size=8192 npm run ready`: ready, 1276 tests passed. The skipped tests are database tests (no test database here).
+`node scripts/check-perf-budgets.mjs --require-dist` after `npm run build`: strict bundle budgets hold, first-load gzip 360.0 of 360 KB (unchanged budget).
 
 ## Shared screen files changed
 

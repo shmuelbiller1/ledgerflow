@@ -151,6 +151,22 @@ export function RootLayout() {
     handleApplyAITemplate
   };
 
+  const sidebar = (
+    <Sidebar
+      activeTab={activeTab}
+      setActiveTab={navigateFromSidebar}
+      onLogout={handleLogout}
+      onLoginPrompt={handleLoginPrompt}
+      workspaces={workspaces}
+      currentWorkspaceId={currentWorkspaceId}
+      onSelectWorkspace={(id) => useAuthStore.getState().setCurrentWorkspaceId(id)}
+      onNewWorkspace={() => setNewWorkspaceOpen(true)}
+      projects={projects}
+      onNewProject={() => setActiveTab('projects' as unknown as string)}
+      onAction={handleAction}
+    />
+  );
+
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden">
       {/* E-29: keyboard users skip the navigation */}
@@ -167,19 +183,7 @@ export function RootLayout() {
           />
         )}
 
-      {!firstPageFocused && <Sidebar 
-        activeTab={activeTab} 
-        setActiveTab={navigateFromSidebar}
-        onLogout={handleLogout}
-        onLoginPrompt={handleLoginPrompt}
-        workspaces={workspaces}
-        currentWorkspaceId={currentWorkspaceId}
-        onSelectWorkspace={(id) => useAuthStore.getState().setCurrentWorkspaceId(id)}
-        onNewWorkspace={() => setNewWorkspaceOpen(true)}
-        projects={projects}
-        onNewProject={() => setActiveTab('projects' as unknown as string)}
-        onAction={handleAction}
-      />}
+      {!firstPageFocused && sidebar}
 
       <main className={cn(
         "flex-1 flex flex-col overflow-hidden relative transition-all duration-300 bg-[var(--ink)] text-[var(--text)]",
@@ -191,7 +195,7 @@ export function RootLayout() {
         <MovedBooksBanner />
         <DataStatusBar />
         {firstPageFocused
-          ? <FirstPageHeader onHelp={() => setTrialMenuOpen(false)} onMenu={() => { useUIStore.getState().setSidebarOpen(true); setTrialMenuOpen(true); }} />
+          ? <FirstPageHeader onMenu={() => { useUIStore.getState().setSidebarOpen(true); setTrialMenuOpen(true); }} />
           : !isFocusMode && <Header onLogout={handleLogout} onLoginPrompt={handleLoginPrompt} />}
         {!firstPageFocused && !isFocusMode && (
           <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-2 lg:px-4">
@@ -235,23 +239,11 @@ export function RootLayout() {
               type="button"
               aria-label={t('header.closeMenu')}
               onClick={closeTrialMenu}
-              className="fixed top-9 end-3 lg:absolute lg:top-2 lg:end-2 z-[130] inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shadow-lg"
+              className="fixed top-8 end-2 lg:absolute lg:top-2 lg:end-2 z-10 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shadow-lg"
             >
               <span aria-hidden="true" className="text-xl leading-none">×</span>
             </button>
-            <Sidebar
-              activeTab={activeTab}
-              setActiveTab={navigateFromSidebar}
-              onLogout={handleLogout}
-              onLoginPrompt={handleLoginPrompt}
-              workspaces={workspaces}
-              currentWorkspaceId={currentWorkspaceId}
-              onSelectWorkspace={(id) => useAuthStore.getState().setCurrentWorkspaceId(id)}
-              onNewWorkspace={() => setNewWorkspaceOpen(true)}
-              projects={projects}
-              onNewProject={() => setActiveTab('projects' as unknown as string)}
-              onAction={handleAction}
-            />
+            {sidebar}
           </div>
         </div>
       )}
