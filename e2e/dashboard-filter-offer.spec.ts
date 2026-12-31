@@ -14,7 +14,7 @@ for (const width of [1280, 390]) test(`a filter Flo offers is applied to the das
     ledger: {},
     mounts: [
       { module: '/src/components/dashboard/DashboardWidgets.tsx' },
-      { module: '/src/components/intelligence/Copilot.tsx' },
+      { module: '/src/components/intelligence/FloatingAssistant.tsx' },
     ],
     api: ({ url }) => {
       if (url.endsWith('/assistant/turn')) {
@@ -43,9 +43,11 @@ for (const width of [1280, 390]) test(`a filter Flo offers is applied to the das
   });
 
   await expect(page.getByRole('region', { name: 'Dashboard widgets' })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'Start assistant' }).click();
-  await page.getByLabel('Your question').fill('Filter the dashboard to last quarter for the business bank account.');
-  await page.getByRole('button', { name: 'Send question' }).click();
+  // the assistant panel opens from Ask Flo; the first question starts the draft chat
+  await page.getByRole('button', { name: 'Ask Flo' }).click();
+  const panel = page.getByRole('dialog', { name: 'Flo · your AI assistant' });
+  await panel.getByLabel('Your question').fill('Filter the dashboard to last quarter for the business bank account.');
+  await panel.getByRole('button', { name: 'Send question' }).click();
 
   const offer = page.getByTestId('flo-dashboard-filter-offer');
   await expect(offer.getByTestId('flo-dashboard-filter-title')).toHaveText('Flo offers a dashboard filter');
@@ -65,8 +67,8 @@ for (const width of [1280, 390]) test(`a filter Flo offers is applied to the das
   await expect(showing).toContainText('Business bank');
 
   // back to normal: a second offer that clears the filter the person has in this browser
-  await page.getByLabel('Your question').fill('Back to normal on the dashboard.');
-  await page.getByRole('button', { name: 'Send question' }).click();
+  await panel.getByLabel('Your question').fill('Back to normal on the dashboard.');
+  await panel.getByRole('button', { name: 'Send question' }).click();
   const clear = page.getByTestId('flo-dashboard-filter-offer').last();
   await expect(clear.getByTestId('flo-dashboard-filter-title')).toBeVisible();
   await expect(clear).toContainText('The whole books again');
