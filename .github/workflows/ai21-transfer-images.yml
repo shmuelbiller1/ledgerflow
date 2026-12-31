@@ -1,0 +1,20 @@
+name: ai21-transfer-images-test
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ai21/personal-pages-part3
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p .tmp-transfer
+          echo ok > .tmp-transfer-workflow-test.txt
+          git add .tmp-transfer-workflow-test.txt
+          git commit -m "test workflow"
+          git push
