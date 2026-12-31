@@ -9,10 +9,11 @@ import { db } from '../firebase';
 import { showBudgetWarnings } from '../lib/budgetWarnings';
 import { reportCreditLimitRefusal } from '../lib/creditLimitPrompt';
 import { collection, doc, getDoc, getDocs, query, where } from '../lib/db/firestore';
-import { assertGuestSession, guestSession, readGuestTable, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
+import { assertGuestSession, guestRows, guestSession, readGuestTable, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { localDelete, localGet, localSet, localUpdate } from '../lib/db/localStore';
 import { withSamplePosting } from '../lib/guestPosting';
 import { learnedPatternId } from '../lib/learnedPatterns';
+import { allocateGuestNumber } from '../lib/guestNumbering';
 import { mergeMetadataPatch } from '../lib/metadataPatch';
 import { savePlainRecord, setEstimateStatus } from '../lib/recordWrites';
 import {
@@ -169,11 +170,27 @@ function guestDocumentHandlers<T>(
     const data = action === 'update'
       ? { ...((await readSavedDocumentRecord<T>(collectionPath, id)) || {}), ...finalData }
       : finalData;
+    if (collectionPath === 'invoices' && action === 'create') {
+      const metadata = isRecord(data.metadata) ? data.metadata : undefined;
+      const requested = typeof data.number === 'string' ? data.number.trim().toLowerCase() : '';
+      const duplicate = Boolean(requested) && guestRows('invoices').some(row => row.id !== id && String(row.data.number || '').trim().toLowerCase() === requested);
+      if (!requested || metadata?.provisionalNumber === true || duplicate) {
+        data.number = allocateGuestNumber(ctx.workspaceId, 'invoice');
+      }
+      if (metadata && 'provisionalNumber' in metadata) {
+        const { provisionalNumber: _provisional, ...cleanMetadata } = metadata;
+        if (Object.keys(cleanMetadata).length > 0) data.metadata = cleanMetadata;
+        else delete data.metadata;
+      }
+    }
     const posted = await withSamplePosting(ctx.workspaceId, ctx.sampleSession ?? null, context =>
       post(id, data as unknown as Partial<T>, ctx.workspaceId, ctx.actorUid,
         { collection: collectionPath, docId: id, action, data: finalData }, context),
     );
-    return resultOf(id, posted);
+    const result = resultOf(id, posted);
+    return collectionPath === 'invoices'
+      ? { ...result, documentId: id, documentNumber: String(data.number || id) }
+      : result;
   };
 
   return {

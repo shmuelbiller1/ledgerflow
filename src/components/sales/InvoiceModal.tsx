@@ -25,7 +25,7 @@ import { format } from 'date-fns/format';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { nextDocumentNumber } from '../../services/documentNumbers';
+import { previewNextDocumentNumber } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../areas/tax/domain/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
@@ -117,6 +117,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const paidIntoId = receiptAccountId || (paidIntoChoices.find(isUndepositedFundsAccount) || paidIntoChoices[0])?.id || '';
 
   const [invoice, setInvoice] = useState<Partial<Invoice>>(() => createInvoiceFormState(initialInvoice));
+  // The new invoice form shows a provisional number that is not reserved. The real number comes from the server on save.
+  const [provisionalNumber, setProvisionalNumber] = useState<string | undefined>(() =>
+    initialInvoice?.id ? undefined : (initialInvoice?.number ?? createInvoiceFormState().number));
   const invoiceCustomValues = ((invoice.metadata as Record<string, unknown> | undefined)?.customFields || {}) as Record<string, unknown>;
 
   const [items, setItems] = useState<InvoiceEditorLine[]>([
@@ -215,24 +218,31 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const keepsOwnNumber = Boolean(initialInvoice?.number && initialInvoice?.metadata?.source === 'free-invoice-maker');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   useEffect(() => {
-    // a new invoice gets the next number; an existing one keeps its own
+    // a new invoice shows the next free number as a provisional peek; an existing one keeps its own
     if (isOpen && !editingExisting && !keepsOwnNumber) {
-      const fetchNextNumber = async () => {
+      let cancelled = false;
+      const fetchPreviewNumber = async () => {
         try {
           const wsId = useAuthStore.getState().currentWorkspaceId;
           if (!wsId) return;
-          const number = await nextDocumentNumber(wsId, 'invoice');
+          const number = await previewNextDocumentNumber(wsId, 'invoice');
+          if (cancelled) return;
+          setProvisionalNumber(number);
           setInvoice(prev => ({ ...prev, number }));
           setFieldErrors(({ 'inv-number': _stale, ...rest }) => rest);
         } catch (e) {
-          console.error('Failed to fetch next invoice number', e);
+          console.error('Failed to preview next invoice number', e);
+          if (cancelled) return;
           // OPEN-191: say so under the number instead of keeping a made-up one silently
           setFieldErrors(prev => ({ ...prev, 'inv-number': salesWords.t('invoiceModal.nextNumberYourSeriesCould') }));
         }
       };
-      void fetchNextNumber();
+      void fetchPreviewNumber();
+      return () => { cancelled = true; };
     }
   }, [isOpen, editingExisting, keepsOwnNumber]);
+  const numberIsProvisional = !editingExisting && !keepsOwnNumber && provisionalNumber !== undefined
+    && String(invoice.number || '') === provisionalNumber;
 
   // an edited invoice keeps its memo, terms and email text (they were saved in metadata)
   const savedText = (key: string) => {
@@ -346,6 +356,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     try {
       await onSave({
         ...invoice,
+        ...(numberIsProvisional ? { number: '' } : {}),
         status: actionStatus, ...(creditLimitOverride ? { creditLimitOverride } : {}), // EG-5: sent beside the document (postingKit)
         ...(receipt ? { paymentTerms: 'due_on_receipt', dueDate: invoice.date, receiptPayment: { cashAccountId: paidIntoId, method: receiptMethod } as ReceiptPayment } : {}),
         currency,
@@ -371,6 +382,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         }),
         metadata: {
           ...(invoice.metadata || {}),
+          ...(numberIsProvisional ? { provisionalNumber: true } : {}),
           // a draft's catalogue lines still follow the catalogue when it is opened again (useCataloguePrices.ts)
           catalogueLines: actionStatus === 'draft' ? catalogue.forDraft : undefined,
           ...takenAway(initialInvoice?.metadata, { rateUsed: invoice.metadata?.rateUsed, priceCode: invoice.metadata?.priceCode, catalogueLines: actionStatus === 'draft' && catalogue.forDraft }),
@@ -642,6 +654,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             handleFileUpload={handleFileUpload}
             fieldErrors={fieldErrors}
             fieldError={fieldError}
+            numberProvisional={numberIsProvisional}
           />
           {/* Step 9: number, date, terms, lines and total in one place; it saves nothing by itself. */}
           {!fromFreeMaker && <InvoiceReviewCard
@@ -651,6 +664,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             totalCents={totals.amountCents}
             paymentTermDays={paymentTermDays}
             numberTaken={numberTaken}
+            numberProvisional={numberIsProvisional}
             money={money}
           />}
         </form>

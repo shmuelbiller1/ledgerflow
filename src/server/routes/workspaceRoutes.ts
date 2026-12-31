@@ -40,6 +40,7 @@ import { paymentLedgerBackfillCommand } from '../commands/paymentLedgerBackfill'
 import {
   workspaceModulesCommand,
   workspaceNextNumberCommand,
+  workspaceNextNumberInput,
   workspaceOpeningBalancesCommand,
   workspaceRetentionCommand,
   workspaceSetupCompleteCommand,
@@ -56,7 +57,8 @@ import { euTradeReportRouter } from './euTradeReportRoutes';
 import { brandingProfilesRouter, brandingRouter } from './brandingRoutes';
 import { contactMergeRouter } from './contactMergeRoutes';
 import { numberingRouter } from './numberingRoutes';
-import { NUMBERED_TYPES } from '../services/numberingService';
+import { formatDocumentNumber, NUMBERED_TYPES, numberingDocId, resolveSeries } from '../services/numberingService';
+import { formatTzDate } from '../../lib/calendarDate';
 import { RetentionError } from '../services/retentionService';
 import { budgetControlRouter } from './budgetControlRoutes';
 import { SetupError } from '../services/openingBalanceService';
@@ -329,6 +331,33 @@ workspaceRouter.post('/:workspaceId/import-records/:batchId/undo', requireWorksp
       return commandFailureResponse(outcome, 'Could not undo the import');
     },
   });
+});
+
+workspaceRouter.get('/:workspaceId/next-number/preview', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), async (req, res) => {
+  const workspaceId = String((req.params as Record<string, string>).workspaceId);
+  const parsed = workspaceNextNumberInput.safeParse({
+    type: req.query?.type,
+    ...(req.query?.entityId !== undefined ? { entityId: req.query.entityId } : {}),
+    ...(req.query?.language !== undefined ? { language: req.query.language } : {}),
+  });
+  if (!parsed.success) {
+    return res.status(400).json({
+      status: 'error',
+      message: `Invalid request parameters. "type" (${NUMBERED_TYPES.join(', ')}) is required in request query.`,
+      details: parsed.error.issues,
+    });
+  }
+  try {
+    const db = getDb();
+    const workspaceSnap = await db.collection('workspaces').doc(workspaceId).get();
+    if (!workspaceSnap.exists) return res.status(404).json({ status: 'error', message: 'Workspace not found' });
+    const today = formatTzDate(new Date());
+    const stored = await db.collection('numberingSeries').doc(numberingDocId(workspaceId, parsed.data.type, parsed.data)).get();
+    const series = resolveSeries(parsed.data.type, stored.data(), workspaceSnap.data(), today, parsed.data);
+    return res.json({ number: formatDocumentNumber(series), preview: true });
+  } catch (err) {
+    return sendError(res, 'Failed to preview next document number', 500, errorMessage(err));
+  }
 });
 
 workspaceRouter.post('/:workspaceId/next-number', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), async (req, res) => {

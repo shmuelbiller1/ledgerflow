@@ -1,4 +1,4 @@
-import { allocateGuestNumber } from '../lib/guestNumbering';
+import { allocateGuestNumber, previewGuestNumber } from '../lib/guestNumbering';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { runCommand } from '../lib/runCommand';
 import { tradeWords } from '../locales/areas/trade-words';
@@ -36,6 +36,31 @@ export async function nextDocumentNumber(
     },
   });
   // a number that is not a string would be allocated and then shown as "[object Object]"
+  if (typeof data?.number !== 'string') throw new Error(tradeWords.t('documentNumbers.nextDocumentNumberNotAvailable'));
+  return data.number;
+}
+
+/**
+ * The next number a new document would get now, without reserving it. Opening a form calls this,
+ * so an abandoned form never consumes a number.
+ */
+export async function previewNextDocumentNumber(
+  workspaceId: string,
+  type: NumberedDocument,
+  scope?: NumberingScopeOption,
+): Promise<string> {
+  const sampleSession = guestSession();
+  if (sampleSession) return previewGuestNumber(workspaceId, type, scope);
+  if (workspaceId === SAMPLE_WORKSPACE_ID) throw new Error(tradeWords.t('documentNumbers.sampleCompanyClosed'));
+  const entityId = typeof scope?.entityId === 'string' && scope.entityId.trim() ? scope.entityId.trim() : undefined;
+  const language = isLanguage(scope?.language) ? scope.language : undefined;
+  const params = new URLSearchParams({ type });
+  if (entityId) params.set('entityId', entityId);
+  if (language) params.set('language', language);
+  const data = await runCommand<{ number?: unknown }>({
+    path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/next-number/preview?${params.toString()}`,
+    method: 'GET',
+  });
   if (typeof data?.number !== 'string') throw new Error(tradeWords.t('documentNumbers.nextDocumentNumberNotAvailable'));
   return data.number;
 }

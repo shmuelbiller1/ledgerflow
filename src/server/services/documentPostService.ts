@@ -44,6 +44,7 @@ import {
 import { assertClaimDecision } from '../../areas/accounting/server/documentClaimDecision';
 import { isLineTaxMarked, planLineTaxes } from '../../areas/tax/domain/lineTax';
 import { taxCodeFromRate } from '../../areas/tax/domain/taxCodes';
+import { planNumbersInTransaction } from './numberingService';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -567,6 +568,14 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   };
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
+  const invoiceNeedsNumberOnCreate = collection === 'invoices' && action === 'create' && !existing;
+  const originalDocumentNumber = document.number;
+  const originalDocumentMetadata = document.metadata && typeof document.metadata === 'object' && !Array.isArray(document.metadata)
+    ? { ...(document.metadata as Record<string, unknown>) } : {};
+  const originalTransactionDescriptions = validatedTransactions.map(tx => ({
+    description: tx.description,
+    lines: (tx.lines || []).map(line => line.description),
+  }));
   const beforeWrite: BeforeWrite = async (t, state) => {
     if (changedSinceOpened(input.opened, state.existingEntity, sanitizedData).length > 0) {
       throw new BulkRefusal(409, { error: `Somebody changed this ${NAMES[collection]} after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours.` });
@@ -642,10 +651,59 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       throw new BulkRefusal(409, { error: err instanceof Error ? err.message : String(err) });
     }
     if (collection === 'invoices') {
+      let numberPlan: Awaited<ReturnType<typeof planNumbersInTransaction>> | undefined;
+      if (invoiceNeedsNumberOnCreate && !state.existingEntity) {
+        const requested = typeof originalDocumentNumber === 'string' ? originalDocumentNumber.trim() : '';
+        const provisional = originalDocumentMetadata.provisionalNumber === true;
+        const allInvoices = await t.get(db.collection('invoices').where('workspaceId', '==', workspaceId));
+        const requestedLower = requested.toLowerCase();
+        const duplicate = Boolean(requestedLower) && allInvoices.docs.some(d => d.id !== docId && String(d.data().number || '').trim().toLowerCase() === requestedLower);
+        if (!requested || provisional || duplicate) {
+          numberPlan = await planNumbersInTransaction(db, t, workspaceId, 'invoice', 1);
+          const allocated = numberPlan.numbers[0];
+          const { provisionalNumber: _provisional, ...cleanMetadata } = originalDocumentMetadata;
+          document.number = allocated;
+          sanitizedData.number = allocated;
+          mutation.data = { ...(mutation.data || {}), number: allocated };
+          if (provisional || 'provisionalNumber' in originalDocumentMetadata) {
+            if (Object.keys(cleanMetadata).length > 0) {
+              document.metadata = cleanMetadata;
+              sanitizedData.metadata = cleanMetadata;
+              mutation.data.metadata = cleanMetadata;
+            } else {
+              delete document.metadata;
+              delete sanitizedData.metadata;
+              delete mutation.data.metadata;
+            }
+          }
+          validatedTransactions.forEach((tx, index) => {
+            const original = originalTransactionDescriptions[index];
+            if (!original) return;
+            if (typeof original.description === 'string') {
+              tx.description = original.description.replaceAll(`Invoice ${docId}`, `Invoice ${allocated}`);
+            }
+            (tx.lines || []).forEach((line, lineIndex) => {
+              const originalLine = original.lines[lineIndex];
+              if (typeof originalLine === 'string' && typeof line.description === 'string') {
+                line.description = originalLine.replaceAll(`Invoice ${docId}`, `Invoice ${allocated}`);
+              }
+            });
+          });
+        }
+      }
       const write = await timeFollowsInvoice(db, t, { workspaceId, invoiceId: docId, before: state.existingEntity, after: action === 'delete' ? undefined : { ...state.existingEntity, ...sanitizedData } })
         .catch(err => { throw err instanceof TimeOnAnotherInvoice ? new BulkRefusal(409, { error: err.message }) : err; });
       const credit = await enforceCreditLimit(db, t, { user, workspaceId, workspace: state.workspace, docId, action, data: sanitizedData, existing: state.existingEntity, override: input.creditLimitOverride });
-      return write ? { ...credit, write } : credit;
+      if (numberPlan || write) {
+        return {
+          ...credit,
+          write: () => {
+            numberPlan?.commit(t);
+            write?.();
+          },
+        };
+      }
+      return credit;
     }
     return {};
   };

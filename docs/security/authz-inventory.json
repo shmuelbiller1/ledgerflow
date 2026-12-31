@@ -1955,6 +1955,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/next-number/preview"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/numbering/"
     },
     {
@@ -31982,6 +31986,27 @@
         "pathExpression": "'/:workspaceId/modules/records'",
         "middleware": [
           "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/workspaceRoutes.ts:workspaceRouter.get '/:workspaceId/next-number/preview'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/workspaceRoutes.ts",
+      "operation": "workspaceRouter.get '/:workspaceId/next-number/preview'",
+      "fingerprint": "90e80938b661cefd922ca73eb142bf5714c9f7f70c3c8942959aaa98418bf2a2",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:workspaceId/next-number/preview'",
+        "middleware": [
+          "requireWorkspaceRole(['owner', 'accountant', 'bookkeeper'])"
         ],
         "guardCallCandidates": [
           "requireWorkspaceRole"
