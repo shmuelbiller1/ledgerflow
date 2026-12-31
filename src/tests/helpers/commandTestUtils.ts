@@ -176,18 +176,22 @@ class MemoryQuery {
     /** `limit(1)` is how a command asks "is there any of these?" without reading the collection */
     private readonly max?: number,
     orders: Array<{ field: string; direction: 'asc' | 'desc' }> = [],
+    private readonly afterCursor?: MemorySnapshot,
   ) {
     this.filters = filters;
     this.orders = orders;
   }
   where(field: string, op: string, value: unknown): MemoryQuery {
-    return new MemoryQuery(this.db, this.collectionName, [...this.filters, { field, op, value }], this.max, this.orders);
+    return new MemoryQuery(this.db, this.collectionName, [...this.filters, { field, op, value }], this.max, this.orders, this.afterCursor);
   }
   orderBy(field: string, direction: 'asc' | 'desc' = 'asc'): MemoryQuery {
-    return new MemoryQuery(this.db, this.collectionName, this.filters, this.max, [...this.orders, { field, direction }]);
+    return new MemoryQuery(this.db, this.collectionName, this.filters, this.max, [...this.orders, { field, direction }], this.afterCursor);
   }
   limit(count: number): MemoryQuery {
-    return new MemoryQuery(this.db, this.collectionName, this.filters, count, this.orders);
+    return new MemoryQuery(this.db, this.collectionName, this.filters, count, this.orders, this.afterCursor);
+  }
+  startAfter(cursor: MemorySnapshot): MemoryQuery {
+    return new MemoryQuery(this.db, this.collectionName, this.filters, this.max, this.orders, cursor);
   }
   count(): { get: () => Promise<{ data: () => { count: number } }> } {
     return {
@@ -221,17 +225,23 @@ class MemoryQuery {
       if (filter.op === '>') return current !== undefined && current !== null && compareValues(current, filter.value) > 0;
       return current === filter.value;
     };
+    const compareRows = (a: { id: string; data: Record<string, unknown> }, b: { id: string; data: Record<string, unknown> }): number => {
+      for (const order of this.orders) {
+        const cmp = compareValues(a.data[order.field], b.data[order.field]);
+        if (cmp !== 0) return order.direction === 'desc' ? -cmp : cmp;
+      }
+      return a.id.localeCompare(b.id);
+    };
     const filtered = this.db.entries(this.collectionName).filter(row => this.filters.every(filter => matches(row, filter)));
-    if (this.orders.length > 0) {
-      filtered.sort((a, b) => {
-        for (const order of this.orders) {
-          const cmp = compareValues(a.data[order.field], b.data[order.field]);
-          if (cmp !== 0) return order.direction === 'desc' ? -cmp : cmp;
-        }
-        return a.id.localeCompare(b.id);
-      });
+    // Production answers in document-id order by default, including a limited first page:
+    // sorting only once a cursor appears would make page two skip everything before the
+    // first page's last (insertion-ordered) row.
+    if (this.orders.length > 0 || this.afterCursor || this.max !== undefined) {
+      filtered.sort(compareRows);
     }
-    const docs = filtered
+    const afterRow = this.afterCursor ? { id: this.afterCursor.id, data: this.afterCursor.data() || {} } : undefined;
+    const paged = afterRow ? filtered.filter(row => compareRows(row, afterRow) > 0) : filtered;
+    const docs = paged
       .slice(0, this.max ?? undefined)
       // every snapshot carries the reference it came from, as production snapshots do: a service deletes
       // `snap.ref` (`tx.delete(doc.ref)`), and without it a bulk delete fails only in the test harness
@@ -247,10 +257,12 @@ class MemoryCollection {
     return new MemoryRef(this.db, this.name, nextId);
   }
   where(field: string, op: string, value: unknown): MemoryQuery { return new MemoryQuery(this.db, this.name).where(field, op, value); }
+  count(): { get: () => Promise<{ data: () => { count: number } }> } { return new MemoryQuery(this.db, this.name).count(); }
 }
 
 class MemoryTransaction {
-  private readonly writes = new Map<string, StoredWrite>();
+  // ordered staged writes (a later write to the same path applies after the earlier one at commit)
+  private readonly writes: StoredWrite[] = [];
   constructor(private readonly db: MemoryDb) {
     // A sandbox database exposes its open tables to transaction checks; the default memory database does not.
     if ((db as unknown as { sandboxId?: string }).sandboxId) {
@@ -261,12 +273,10 @@ class MemoryTransaction {
     // the same rule the real transaction enforces (db/pgFirestore.ts): a read once a write is queued
     // throws. Without it a handler that reads after writing passes here and fails in production, which
     // is exactly how the first draft of transaction.reset shipped broken.
-    if (this.writes.size > 0) throw new Error('Firestore transactions require all reads to be executed before all writes');
+    if (this.writes.length > 0) throw new Error('Firestore transactions require all reads to be executed before all writes');
     if (ref instanceof MemoryQuery) return ref.get();
     const path = String((ref as { path?: unknown }).path || '');
-    const pending = this.writes.get(path);
     const source = ref instanceof MemoryRef ? ref : undefined;
-    if (pending) return new MemorySnapshot(pending.method === 'delete' ? undefined : pending.data, path.split('/').at(-1) || '', source);
     return new MemorySnapshot(this.db.read(path), path.split('/').at(-1) || '', source);
   }
   async getAll(...refs: unknown[]): Promise<unknown[]> { return Promise.all(refs.map(ref => this.get(ref))); }
@@ -279,9 +289,9 @@ class MemoryTransaction {
   private stage(method: StoredWrite['method'], ref: unknown, data?: Record<string, unknown>, merge?: boolean): void {
     const path = String((ref as { path?: unknown }).path || '');
     // kept as written: a FieldValue.increment must reach the commit as itself, not as a plain object
-    this.writes.set(path, { method, path, ...(data ? { data } : {}), ...(merge ? { merge: true } : {}) });
+    this.writes.push({ method, path, ...(data ? { data } : {}), ...(merge ? { merge: true } : {}) });
   }
-  commit(): void { for (const write of this.writes.values()) this.db.apply(write); }
+  commit(): void { for (const write of this.writes) this.db.apply(write); }
 }
 
 // a person who just signed in: real users always carry a sign-in time from token verification (#941)

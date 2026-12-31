@@ -5,12 +5,30 @@
  */
 import fs from 'node:fs';
 import ts from 'typescript';
-import type { TranslatedScreenId } from '../../lib/i18n/screenTranslations';
+import type { ScreenStringEntry, ScreenTranslationBundle, TranslatedScreenId } from '../../lib/i18n/screenTranslations';
 import { SCREEN_TRANSLATION_TABLE } from './allScreenTranslations';
 
 /** Props whose value a person reads or hears. */
 const VISIBLE_PROPS = new Set(['aria-label', 'title', 'description', 'label', 'placeholder', 'alt', 'what', 'actionLabel']);
 const hasLetters = (text: string) => /[A-Za-z]/.test(text);
+
+/** Lookup index per bundle: a report bundle has thousands of rows, so a linear scan per helper call adds up. */
+const bundleById = new Map<string, ScreenTranslationBundle | undefined>();
+const entryIndexes = new WeakMap<object, Map<string, ScreenStringEntry>>();
+function bundleFor(screenId: TranslatedScreenId) {
+  if (!bundleById.has(screenId)) bundleById.set(screenId, SCREEN_TRANSLATION_TABLE.find(b => b.screenId === screenId));
+  return bundleById.get(screenId);
+}
+function entryFor(screenId: TranslatedScreenId, key: string) {
+  const bundle = bundleFor(screenId);
+  if (!bundle) return undefined;
+  let index = entryIndexes.get(bundle);
+  if (!index) {
+    index = new Map(bundle.strings.map(entry => [entry.key, entry]));
+    entryIndexes.set(bundle, index);
+  }
+  return index.get(key);
+}
 
 export interface TranslationReport {
   /** `line: text` for every visible English literal not routed through the helper. */
@@ -31,7 +49,6 @@ export function checkTranslatedScreen(
   checkObjectProps = false,
 ): TranslationReport {
   const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const bundle = SCREEN_TRANSLATION_TABLE.find(b => b.screenId === screenId);
   const untranslated: string[] = [];
   const badKeys: string[] = [];
   let calls = 0;
@@ -97,7 +114,7 @@ export function checkTranslatedScreen(
       const [keyArg, fallbackArg] = node.arguments;
       const key = keyArg && ts.isStringLiteral(keyArg) ? keyArg.text : null;
       const fallback = fallbackArg && ts.isStringLiteral(fallbackArg) ? fallbackArg.text : null;
-      const entry = key ? bundle?.strings.find(s => s.key === key) : undefined;
+      const entry = key ? entryFor(screenId, key) : undefined;
       if (key === null || fallback === null) badKeys.push(`${lineOf(node)}: ${helper} needs literal key and fallback`);
       else if (!entry) badKeys.push(`${key}: no dictionary entry`);
       else if (entry.en !== fallback) badKeys.push(`${key}: fallback "${fallback}" differs from "${entry.en}"`);

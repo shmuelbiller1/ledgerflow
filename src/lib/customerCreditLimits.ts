@@ -7,8 +7,8 @@
  * with the record, and it is read here and never invented: a customer with no recorded limit is
  * "not limited", never assumed to be at zero.
  *
- * What the exposure is: the unpaid part of each **issued** invoice (amount less what has been paid or
- * written off). Drafts, void and cancelled invoices are not sales, so they are left out; a credit
+ * What the exposure is: the unpaid part of each **issued** invoice (amount less the deposit applied,
+ * what has been paid and what has been written off). Drafts, void and cancelled invoices are not sales, so they are left out; a credit
  * note or refund is already reflected in what is paid, so nothing is subtracted twice. Invoices are
  * compared only inside one currency: the limit is compared with the customer's own base-currency
  * exposure, and anything in another currency is listed separately and never added in or converted.
@@ -19,6 +19,7 @@
  * Pure: no storage, no fetching, no clock.
  */
 import type { Customer, Invoice } from '../types';
+import { calculateAmountDue } from './documentMath';
 import { formatMoney } from './moneyFormat';
 import { tradeShared } from '../locales/areas/trade-shared';
 
@@ -35,7 +36,9 @@ export interface CreditLimitInvoice extends Pick<Invoice, 'id' | 'customerId'> {
   dueDate?: string;
   amountCents?: number;
   amountPaidCents?: number;
+  depositCents?: number;
   writtenOffCents?: number;
+  paidExcludesWriteOff?: boolean;
   status?: string;
   currency?: string;
 }
@@ -80,11 +83,12 @@ export function creditLimitOf(customer: CreditLimitCustomer): number | undefined
   return typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 ? raw : undefined;
 }
 
-/** What is still owed on one invoice: the issued amount less paid and written off, never below zero. */
+/** What is still owed on one invoice: the issued amount less the deposit applied, paid and written
+ * off, never below zero — the shared document arithmetic, so a folded older write-off is taken out
+ * of paid once and a deposit already applied can never reappear as exposure. */
 export function openBalanceCents(invoice: CreditLimitInvoice): number {
   if (!ISSUED.has(String(invoice.status))) return 0;
-  const owed = (invoice.amountCents || 0) - (invoice.amountPaidCents || 0) - (invoice.writtenOffCents || 0);
-  return owed > 0 ? owed : 0;
+  return calculateAmountDue(invoice);
 }
 
 /** An issued status: an invoice that is a sale (not a draft, void or cancelled). */

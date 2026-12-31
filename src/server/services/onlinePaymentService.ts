@@ -11,7 +11,7 @@
  */
 import { fromStripeAmount } from '../../lib/stripeAmount';
 import { documentCurrency } from '../../lib/bookCurrency';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { createPaymentInTransaction } from './paymentService';
 import { notify } from './notificationService';
@@ -48,44 +48,114 @@ export type OnlinePaymentResult =
   | { status: 'recorded'; paymentId: string; overpaidCents?: number }
   | { status: 'already_processed' | 'pending' | 'not_found' | 'currency_mismatch' | 'nothing_due' };
 
+const MAX_FALLBACK_ACCOUNT_ATTEMPTS = 32;
+
+function deterministicPaymentAccountId(
+  workspaceId: string,
+  kind: 'stripe_clearing' | 'customer_deposits',
+  attempt: number,
+): string {
+  const base = `${workspaceId}_${kind}`;
+  if (attempt === 0) return base;
+  const suffix = createHash('sha256')
+    .update(`ledgerflow:${kind}:${workspaceId}:${attempt}`)
+    .digest('hex')
+    .slice(0, 12);
+  return `${base}_${suffix}`;
+}
+
+function isAlreadyExistsError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { code?: unknown; message?: unknown };
+  if (candidate.code === 6 || candidate.code === '23505' || candidate.code === 'ALREADY_EXISTS') return true;
+  return typeof candidate.message === 'string' && /ALREADY_EXISTS|already exists|duplicate key/i.test(candidate.message);
+}
+
+async function runAtomicPaymentAccountInit<T>(
+  db: Firestore,
+  work: (tx: Parameters<Parameters<Firestore['runTransaction']>[0]>[0]) => Promise<T>,
+): Promise<T> {
+  for (let retry = 0; ; retry++) {
+    try {
+      return await db.runTransaction(work);
+    } catch (error) {
+      if (!isAlreadyExistsError(error) || retry >= 3) throw error;
+    }
+  }
+}
+
+function findWorkspaceClearingAccount(
+  docs: ReadonlyArray<{ id: string; data: () => DocumentData }>,
+  chosen: unknown,
+): string | undefined {
+  if (typeof chosen === 'string' && docs.some(d => d.id === chosen)) return chosen;
+  const existing = docs.find(d => {
+    const a = d.data();
+    return String(a.type).toLowerCase() === 'asset' && (a.subtype === 'payment_clearing' || /stripe/i.test(String(a.name || '')));
+  });
+  return existing?.id;
+}
+
 /**
  * The workspace's Stripe clearing account, created on first use: the one on the Stripe connection when it is set there,
  * so payments, fees and payouts all meet in one account.
  */
 export async function clearingAccountId(db: Firestore, workspaceId: string): Promise<string> {
-  const accounts = await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get();
   const chosen = (await stripeConnectionOf(db, workspaceId))?.metadata?.cashAccountId;
-  if (typeof chosen === 'string' && accounts.docs.some(d => d.id === chosen)) return chosen;
-  const existing = accounts.docs.find(d => {
-    const a = d.data();
-    return String(a.type).toLowerCase() === 'asset' && (a.subtype === 'payment_clearing' || /stripe/i.test(String(a.name || '')));
+  const accounts = await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get();
+  const found = findWorkspaceClearingAccount(accounts.docs, chosen);
+  if (found) return found;
+
+  return runAtomicPaymentAccountInit(db, async tx => {
+    const txAccounts = await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId));
+    const txFound = findWorkspaceClearingAccount(txAccounts.docs, chosen);
+    if (txFound) return txFound;
+
+    for (let attempt = 0; attempt <= MAX_FALLBACK_ACCOUNT_ATTEMPTS; attempt++) {
+      const candidateId = deterministicPaymentAccountId(workspaceId, 'stripe_clearing', attempt);
+      const candidateRef = db.collection('chartAccounts').doc(candidateId);
+      const existingAtId = await tx.get(candidateRef);
+      if (existingAtId.exists) {
+        if (existingAtId.data()?.workspaceId === workspaceId) return candidateId;
+        continue;
+      }
+      tx.create(candidateRef, {
+        id: candidateId, uid: 'system', workspaceId, name: 'Stripe Clearing', code: '1015', type: 'asset', subtype: 'cash', category: 'Cash',
+        description: 'Online card payments received, until Stripe pays them out to the bank', isSystem: false,
+        createdAt: new Date().toISOString(),
+      });
+      return candidateId;
+    }
+    throw new Error('Could not allocate Stripe clearing account');
   });
-  if (existing) return existing.id;
-  const id = `${workspaceId}_stripe_clearing`;
-  const ref = db.collection('chartAccounts').doc(id);
-  if (!(await ref.get()).exists) {
-    await ref.set({
-      id, uid: 'system', workspaceId, name: 'Stripe Clearing', code: '1015', type: 'asset', subtype: 'cash', category: 'Cash',
-      description: 'Online card payments received, until Stripe pays them out to the bank', isSystem: false,
-      createdAt: new Date().toISOString(),
-    });
-  }
-  return id;
 }
 
 /** INT-7: where a customer's overpayment waits — the chart's Customer Deposits account, created on first use. */
 async function ensureCustomerDeposits(db: Firestore, workspaceId: string, mappings?: Record<string, string | undefined>): Promise<void> {
   const chart = (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
   if (advanceAccount(chart, 'received', mappings)) return;
-  const id = `${workspaceId}_customer_deposits`;
-  const ref = db.collection('chartAccounts').doc(id);
-  if (!(await ref.get()).exists) {
-    await ref.set({
-      id, uid: 'system', workspaceId, name: 'Customer Deposits', code: '2150', type: 'liability', category: 'Current Liabilities',
-      description: 'Money customers paid before or above an invoice, until it is applied or refunded', isSystem: false,
-      createdAt: new Date().toISOString(),
-    });
-  }
+
+  await runAtomicPaymentAccountInit(db, async tx => {
+    const txChart = (await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
+    if (advanceAccount(txChart, 'received', mappings)) return;
+
+    for (let attempt = 0; attempt <= MAX_FALLBACK_ACCOUNT_ATTEMPTS; attempt++) {
+      const candidateId = deterministicPaymentAccountId(workspaceId, 'customer_deposits', attempt);
+      const candidateRef = db.collection('chartAccounts').doc(candidateId);
+      const existingAtId = await tx.get(candidateRef);
+      if (existingAtId.exists) {
+        if (existingAtId.data()?.workspaceId === workspaceId) return;
+        continue;
+      }
+      tx.create(candidateRef, {
+        id: candidateId, uid: 'system', workspaceId, name: 'Customer Deposits', code: '2150', type: 'liability', category: 'Current Liabilities',
+        description: 'Money customers paid before or above an invoice, until it is applied or refunded', isSystem: false,
+        createdAt: new Date().toISOString(),
+      });
+      return;
+    }
+    throw new Error('Could not allocate Customer Deposits account');
+  });
 }
 
 /** A Customer Deposits account was missing when the overpayment was found inside the transaction: try again. */

@@ -14,11 +14,13 @@ import { requireWorkspaceOwner, AgentGrantRefused } from '../auth/agentGrant';
 import { writeServerAuditLog } from './auditLogService';
 import { recordInRounds, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
 import { agentRecordingFields, nextAgentRecordingSwitch, recordingChoiceProblems, recordingDay } from './partnerRecording';
+import { isAssistantWorldScoped } from './agentOperations';
 import type { z } from '../../lib/validation';
 
 type Books = Record<string, unknown>;
 
 function allowanceOf(workspace: Books, now: number): RecordingAllowance | null {
+  if (isAssistantWorldScoped(workspace)) return null;
   const on = floRecordingOn(workspace);
   if (!on) return null;
   const daily = floRecordingSwitch(workspace).daily;

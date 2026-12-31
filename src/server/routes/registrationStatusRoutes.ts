@@ -3,6 +3,7 @@ import { globalAdminConfig, refreshGlobalAdminConfigIfStale } from "../http/serv
 import type { ServerContext } from "../http/serverKit";
 import { getDb } from "../db/firestore";
 import { verifyIdToken } from "../auth/supabaseAuth";
+import { registrationAccountCount } from "../../areas/platform/server/registrationSlots";
 
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
 export function registerRegistrationStatusRoutes(app: express.Express, _ctx: ServerContext): void {
@@ -27,8 +28,7 @@ export function registerRegistrationStatusRoutes(app: express.Express, _ctx: Ser
       let registrationAllowed = true;
 
       try {
-        const usersSnap = await db.collection("users").count().get();
-        const userCount = usersSnap.data().count;
+        const userCount = await registrationAccountCount(db);
         if (isAuthenticated) {
           totalUsers = userCount;
         }

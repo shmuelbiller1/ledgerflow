@@ -14,6 +14,10 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+## 31 Dec — database updates for #2092, #2127, #2128: applied
+
+All are on the live database (the owner applied five of #2127 and #2128; the draft allowance table of #2092 was checked to exist). Do not run them again; the live history records them under newer version numbers. Nothing for you to do.
+
 ## 30 Dec — Daily round schedule: one round a day or upgrade Vercel (#2068)
 
 - [ ] **Choose how often the daily round can run.** Vercel's Hobby plan allows one cron run a day. The current safe default changes `/api/cron/round` to one run a day at 11:00 UTC (6am New York time); a workspace's daily round runs at the next daily check, so a time chosen later in the day waits for the next day's check.
@@ -572,3 +576,10 @@ These are built with the default shown. Say so if you want one changed. The full
 - [ ] **Who runs the scheduled round.** The timer runs the same plain-code round as the connected-AI door, in the owner's name, with no model and no credits; the “by Flo” note is a cost disclosure for a Flo-triggered round. **Safe default used now:** keep the scheduled timer on plain code and charge no credits. Tell me if the timed round should instead be a Flo model turn.
 - [ ] **Default time and days before the owner changes them.** The toggle starts off. When an owner turns it on, the screen starts at **07:00** local time and **Monday to Friday** in the books' time zone, and the owner can change both. **Safe default used now:** keep 07:00 Monday–Friday until changed. Tell me if another starting choice is better.
 - [ ] **How Flo runs the daily round now.** In Flo chat, asking to run the daily round shows a card that says a Flo round uses up to **15 AI credits**. Nothing runs until the person presses **Run now**; that button runs the same shared `runRoundForWorkspace` with trigger `flo`. **Safe default used now:** keep the card and the button as the confirmation step, so the price is always said before a Flo round starts. Tell me if Flo should run it right after the first request without the button, or use a different price.
+
+## 30 Dec — Input (purchase) tax on vendor bills, including tax on each bill line (AI #3, item 7)
+
+- [ ] **Tax on each bill line when a bill mixes rates.** A bill can now carry a purchase tax code, rate or tax amount on each line; lines that name none use the bill's own tax code. **Safe default used now:** tax is never folded into the expense line when it can be claimed back; expense posts at net, input tax goes to the recoverable input-tax asset account, and the vendor is owed the gross. Tell me if you want mixed-rate lines refused instead.
+- [ ] **Past bills and posted entries.** Existing bills with one document-level tax code post exactly as before, and no past bill or entry is renumbered or re-posted. **Safe default used now:** leave past postings as they are; a bill saved again keeps its stored tax breakdown. Tell me if you want a one-time re-post of old bills.
+- [ ] **Purchase tax that is not claimable (United States sales tax).** The existing rule stays the safe default: where the books are in the United States and the bill is state/local sales tax, it remains part of the cost and is left out of input tax. Tell me if you want a different country rule.
+- [ ] **Lines plus tax that do not equal the bill total.** A total below its lines is refused by the shared input check; a higher or lower total than lines plus tax is reported by the shared total-difference warning. **Safe default used now:** refuse what cannot be explained and warn on the rest rather than silently adjusting the tax or lines. Tell me if you want every mismatch refused.

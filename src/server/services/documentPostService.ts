@@ -1,9 +1,10 @@
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
+import { documentSettledByRecordsCents } from '../../lib/documentMath';
 import { commandStageId } from '../db/pg/commandStage';
 import crypto from 'crypto';
 import { itemsExceedTotal } from '../../lib/documentItemsCheck';
-import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
+import { FieldValue, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { postInvoiceLedger } from '../../services/ledgerPost/invoicePosting';
 import { postBillLedger } from '../../services/ledgerPost/billPosting';
@@ -33,6 +34,15 @@ import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import {
+  assertPaymentStateMutationAllowed,
+  assertWorkspaceScope,
+  asNonNegativeNumber,
+  PAYMENT_MANAGED_STATUSES,
+  stripServerManagedFields,
+} from '../../areas/accounting/server/documentMutationRules';
+import { isLineTaxMarked, planLineTaxes } from '../../areas/tax/domain/lineTax';
+import { taxCodeFromRate } from '../../areas/tax/domain/taxCodes';
 
 /**
  * L-94 step 2 (docs/design/L-94-server-postings.md): an invoice or bill is saved and its entries are built **here**,
@@ -98,62 +108,6 @@ export interface PreparedDocumentPost {
 
 function mutationOf(collection: PostedDocumentType, docId: string, action: DocumentPostInput['action'], data?: Record<string, unknown>): EntityMutation {
   return { collection, docId, action, ...(data ? { data } : {}) };
-}
-
-function assertWorkspaceScope(user: RequestUser, workspaceId: string): void {
-  if (user.developerWorkspaceId && user.developerWorkspaceId !== workspaceId) {
-    throw new BulkRefusal(403, { error: `Forbidden: API key is scoped strictly to workspace ${user.developerWorkspaceId}` });
-  }
-}
-
-const SERVER_MANAGED_DOCUMENT_FIELDS = [
-  'amountPaidCents',
-  'settledByRecordsCents',
-  'settledByRecordsBaseCents',
-  'writtenOffCents',
-  'writeOffTransactionId',
-  'writeOffReversalTransactionId',
-  'writeOffReason',
-  'writtenOffAt',
-  'refundedCents',
-  'refundTransactionIds',
-  'revenueSchedule',
-  'prepaidSchedule',
-  'appliedTo',
-  // the pay link's code is made and kept by the server (publicLinkCodes.ts)
-  'paymentToken',
-] as const;
-
-const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid']);
-
-/** Payment records, not document saves, own both the paid total and payment-derived status. */
-function assertPaymentStateMutationAllowed(
-  collection: PostedDocumentType,
-  action: DocumentPostInput['action'],
-  existing: Record<string, unknown> | undefined,
-  incoming: Record<string, unknown>,
-): void {
-  if (action === 'delete' || (collection !== 'invoices' && collection !== 'bills')) return;
-  const nextStatus = typeof incoming.status === 'string' ? incoming.status : undefined;
-  const previousStatus = typeof existing?.status === 'string' ? existing.status : undefined;
-  if ((nextStatus && PAYMENT_MANAGED_STATUSES.has(nextStatus) && nextStatus !== previousStatus) ||
-      (previousStatus && PAYMENT_MANAGED_STATUSES.has(previousStatus) && nextStatus !== undefined && nextStatus !== previousStatus)) {
-    throw new BulkRefusal(409, { error: 'Payment status changes only when a payment, credit, write-off or its reversal is recorded.' });
-  }
-}
-
-function stripServerManagedFields(data: Record<string, unknown> | undefined): Record<string, unknown> {
-  if (!data) return {};
-  const cleaned: Record<string, unknown> = { ...data };
-  for (const key of SERVER_MANAGED_DOCUMENT_FIELDS) {
-    if (key in cleaned) delete cleaned[key];
-  }
-  return cleaned;
-}
-
-function asNonNegativeNumber(value: unknown): number {
-  const num = Number(value);
-  return Number.isFinite(num) && num > 0 ? num : 0;
 }
 
 /**
@@ -334,16 +288,40 @@ function assertDocumentMutationAllowed(
   if (action === 'update' && existing) {
     const settled = asNonNegativeNumber(existing.settledByRecordsCents);
     const writtenOff = asNonNegativeNumber(existing.writtenOffCents);
-    if (settled > 0 || writtenOff > 0) {
+    // What has already cleared the receivable: payment records and credits, plus any write-off.
+    // A write-off written before the two figures were kept apart sits inside settledByRecordsCents
+    // already, so the records part is taken with the folded part out and the write-off put back
+    // once: the floor a new total must cover is the same figure in both stored shapes. Without the
+    // write-off here, a written-off invoice (10,000 total, 3,000 paid, 7,000 written off) could be
+    // edited down to 5,000 and reposted with a negative receivable.
+    const clearedReceivable = documentSettledByRecordsCents({
+      amountCents: asNonNegativeNumber(existing.amountCents),
+      amountPaidCents: asNonNegativeNumber(existing.amountPaidCents),
+      depositCents: asNonNegativeNumber(existing.depositCents),
+      writtenOffCents: writtenOff,
+      paidExcludesWriteOff: existing.paidExcludesWriteOff === true,
+      settledByRecordsCents: settled,
+    }) + writtenOff;
+    const paidAmount = asNonNegativeNumber(existing.amountPaidCents);
+    const existingStatus = typeof existing.status === 'string' ? existing.status : '';
+    const isPaymentManaged = PAYMENT_MANAGED_STATUSES.has(existingStatus);
+    if (settled > 0 || writtenOff > 0 || paidAmount > 0 || isPaymentManaged) {
       if (typeof incoming.status === 'string' && UNPOSTED_DOCUMENT_STATUSES.has(incoming.status)) {
         throw new BulkRefusal(409, { error: `Cannot change a settled or written-off ${NAMES[collection]} to ${incoming.status}.` });
       }
       if (typeof incoming.amountPaidCents === 'number' && incoming.amountPaidCents < settled) {
         throw new BulkRefusal(409, { error: `The amount paid, ${formatMoney(incoming.amountPaidCents, currency)}, cannot be less than the ${formatMoney(settled, currency)} already recorded.` });
       }
-      // A write-off is already counted in settledByRecordsCents (badDebtService), so it is not added again.
-      if (typeof incoming.amountCents === 'number' && incoming.amountCents < settled) {
-        throw new BulkRefusal(409, { error: `The total cannot be less than the ${formatMoney(settled, currency)} already paid, credited or written off.` });
+      const existingTotal = asNonNegativeNumber(existing.amountCents);
+      if (typeof incoming.amountCents === 'number' && incoming.amountCents !== existingTotal) {
+        if (clearedReceivable > 0 && incoming.amountCents < clearedReceivable) {
+          throw new BulkRefusal(409, { error: `The total cannot be less than the ${formatMoney(clearedReceivable, currency)} already paid, credited or written off.` });
+        }
+        throw new BulkRefusal(409, { error: `Cannot change the total of a paid or partially paid ${NAMES[collection]}. Void or unapply payments, credits, or write-offs first.` });
+      }
+      const existingDeposit = asNonNegativeNumber(existing.depositCents);
+      if (typeof incoming.depositCents === 'number' && incoming.depositCents !== existingDeposit) {
+        throw new BulkRefusal(409, { error: `Cannot change the deposit of a paid or partially paid ${NAMES[collection]}. Void or unapply payments, credits, or write-offs first.` });
       }
     }
   }
@@ -392,6 +370,55 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // as /transactions/bulk: the save merges into what is saved (an update of a document not saved yet makes it); a
   // second live posting of the same document is refused at commit (INT-2)
   const document: Record<string, unknown> = { ...(existing || {}), ...(action === 'delete' ? {} : sanitizedData), id: docId, workspaceId };
+  // Fields that must be unset in storage when a bill's line-tax plan clears a stale value.
+  const clearedBillFields: string[] = [];
+  // AI #3, item 7: a bill whose lines carry their own tax (code, rate or amount) gets its aggregate tax here,
+  // using the same line-tax rules the bill form uses. A bill with no line tax fields never enters this path.
+  if (collection === 'bills' && action !== 'delete' && Array.isArray(sanitizedData.splits)
+      && sanitizedData.splits.some(isLineTaxMarked)) {
+    const lines = (Array.isArray(document.splits) ? document.splits : []) as Array<Record<string, unknown>>;
+    const rates = await db.collection('taxRates').where('workspaceId', '==', workspaceId).get()
+      .then(snapshot => snapshot.docs.map(doc => doc.data())).catch(() => [] as Record<string, unknown>[]);
+    const codes = rates.map(row => taxCodeFromRate(row as never));
+    const plan = planLineTaxes(lines as never, {
+      pricesIncludeTax: typeof document.pricesIncludeTax === 'boolean' ? document.pricesIncludeTax : undefined,
+      taxInclusive: typeof document.taxInclusive === 'boolean' ? document.taxInclusive : undefined,
+      rounding: workspace?.taxRounding as never,
+      codes,
+      defaultCode: codes.find(code => code.id === document.taxCodeId) ?? null,
+      defaultTaxRate: Number(document.taxRate) || 0,
+    });
+    if (plan) {
+      // Each line carries its true net cost for the posting and stock allocation. These values are
+      // derived from the plan, so every save replaces them.
+      const withNet = lines.map((line, index) => ({
+        ...line,
+        netAmountCents: plan.lines[index]?.netCents ?? Math.max(0, Math.round(Number(line.amountCents) || 0)),
+      }));
+      sanitizedData.splits = withNet;
+      document.splits = withNet;
+      // A mixed plan has no single code: keep the header default this save sent, else clear a stale one.
+      const headerTaxCodeId = typeof sanitizedData.taxCodeId === 'string' && sanitizedData.taxCodeId ? sanitizedData.taxCodeId : null;
+      const aggregate: Record<string, unknown> = {
+        taxAmountCents: plan.taxCents,
+        taxVersion: 2,
+        taxTreatment: plan.treatment,
+        taxBreakdown: plan.components,
+        selfAssessedTaxCents: plan.selfAssessedCents || 0,
+      };
+      Object.assign(sanitizedData, aggregate);
+      Object.assign(document, aggregate);
+      const taxCodeId = plan.taxCodeId ?? headerTaxCodeId;
+      if (taxCodeId) {
+        sanitizedData.taxCodeId = taxCodeId;
+        document.taxCodeId = taxCodeId;
+      } else {
+        delete sanitizedData.taxCodeId;
+        delete document.taxCodeId;
+        if (typeof existing?.taxCodeId === 'string' && existing.taxCodeId) clearedBillFields.push('taxCodeId');
+      }
+    }
+  }
   // TB-14 (#2086): the post route the browser's own screen uses saves an invoice through this door, not through
   // invoice.create, so the invoice checks are asked here too — the same helper the document commands ask, on what
   // this save would make of the invoice (what it changes, on a document already saved).
@@ -404,6 +431,9 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   }
   const wsRecord = workspace || {};
   const context: LedgerPostContext = await loadPostingContext(db, { workspaceId, uid: user.uid, collection, docId, document, workspace: wsRecord, lockChecked: true });
+  // The invoice as already saved: invoice posting matches id-less update lines back to these
+  // saved lines (by content, not by their new position) before it assigns stored line ids.
+  if (collection === 'invoices' && existing) context.invoices = [{ ...existing, id: docId } as unknown as Invoice];
   context.today = agreedPostingDay(context.today || todayIn(wsRecord.timezone as string | undefined), input.postingDay);
   const key = DOCUMENT_ENTRY_KEY[collection];
   const reversedIds = new Set(
@@ -464,7 +494,10 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     throw new BulkRefusal(400, { error: `This ${NAMES[collection]} is in ${books}, the currency the books are kept in, so it has no exchange rate. Set the rate to 1.` });
   }
 
-  const mutation = mutationOf(collection, docId, action, action === 'delete' ? undefined : sanitizedData);
+  const mutationData = action === 'delete' ? undefined : clearedBillFields.length
+    ? { ...sanitizedData, ...Object.fromEntries(clearedBillFields.map(field => [field, FieldValue.delete()])) }
+    : sanitizedData;
+  const mutation = mutationOf(collection, docId, action, mutationData);
   const settlementMeta = collection === 'bills' && action !== 'delete'
     ? (document.metadata as Record<string, unknown> | undefined)?.consignmentSettlement
     : undefined;

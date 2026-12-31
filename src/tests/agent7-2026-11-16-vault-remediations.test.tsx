@@ -168,6 +168,9 @@ describe('A7C-05: Vault receipt injection is idempotent and workspace-currency a
     assert.equal(tx.currency, 'ILS', 'the workspace currency, not hardcoded USD');
     assert.equal(tx.createdAt, '2026-11-10T09:00:00.000Z', 'the document timestamp, stable across retries');
     assert.equal(tx.date, '2026-11-10');
+    const posted = calls.find(c => c.url.includes('/api/v1/transactions') && c.method === 'POST');
+    assert.equal((posted?.body as { documentId?: string } | undefined)?.documentId, 'doc1', 'the evidence link goes with the posting write');
+    assert.equal(calls.some(c => c.url.includes('/api/v1/commands/document.save') && JSON.stringify(c.body).includes('linkedTransactionId')), false, 'no separate client link request');
     // after injection the document shows as certified and cannot be injected again
     await openReceipt();
     assert.equal(screen.queryByRole('button', { name: 'Record in the books' }), null);

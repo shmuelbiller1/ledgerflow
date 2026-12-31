@@ -244,10 +244,11 @@ describe('Odoo gap: posted tax and report agreement on real PostgreSQL', { skip:
     await badDebt.writeOffInvoice(db, { workspaceId: ws, uid: OWNER, invoiceId, date: '2026-10-15' });
 
     const inv = (await db.collection('invoices').doc(invoiceId).get()).data()!;
-    assert.equal(inv.amountPaidCents, 12000, '60.00 + 30.00 + 30.00 written off');
+    assert.equal(inv.amountPaidCents, 9000, '60.00 paid + 30.00 credit; the 30.00 written off is separate');
+    assert.equal(inv.writtenOffCents, 3000);
     assert.equal(inv.status, 'paid');
     const rows = await ledger.allocationsOf(db, null, ws, invoiceId);
-    assert.equal(rows.reduce((s, r) => s + r.amountCents, 0), 12000, 'rows agree with the document');
+    assert.equal(rows.reduce((s, r) => s + r.amountCents, 0), inv.amountPaidCents + inv.writtenOffCents, 'rows agree with paid plus written off');
 
     // every entry balanced; A/R nets to zero (120.00 − 60.00 − 30.00 − 30.00)
     const txs = (await db.collection('transactions').where('workspaceId', '==', ws).get()).docs.map(d => d.data());

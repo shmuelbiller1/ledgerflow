@@ -191,4 +191,32 @@ describe('an approved bank rule on PostgreSQL', { skip: !url && 'LF_TEST_DATABAS
     const [entry] = await b.entries();
     assert.deepEqual((entry.lines as Array<{ dimensions?: Row }>).map(row => row.dimensions?.location), [undefined, 'studio', undefined]);
   });
+
+  test('a named-account approval stays bound to its account id across chart renames and duplicate names', { timeout: 60_000 }, async () => {
+    const b = await books();
+    await b.put('autoRules', 'r', {
+      uid: b.owner, name: 'Phone by name',
+      condition: { descriptionContains: 'NORTHWIND' },
+      action: { targetCategory: 'Phone' },
+      confidence: 1, isHardened: true,
+    });
+    assert.equal((await b.approve()).ok, true);
+    const saved = await b.of('autoRules', 'r');
+    assert.equal((saved.recordAlone as Row | undefined)?.accountId, `${b.id}-phone`);
+    await b.line('a', -4_500);
+    assert.equal((await b.found()).length, 1);
+
+    const { chartAccountCreateCommand, chartAccountUpdateCommand } = await import('../server/commands/chartAccounts');
+    assert.equal((await b.command(chartAccountUpdateCommand, { id: `${b.id}-phone`, name: 'Old Phone' })).ok, true);
+    assert.equal((await b.command(chartAccountUpdateCommand, { id: `${b.id}-travel`, name: 'Phone' })).ok, true);
+    assert.deepEqual(await b.found(), []);
+    await daily();
+    assert.equal((await b.entries()).length, 0);
+
+    assert.equal((await b.command(chartAccountUpdateCommand, { id: `${b.id}-travel`, name: 'Travel' })).ok, true);
+    assert.equal((await b.command(chartAccountUpdateCommand, { id: `${b.id}-phone`, name: 'Phone' })).ok, true);
+    assert.equal((await b.found()).length, 1);
+    assert.equal((await b.command(chartAccountCreateCommand, { code: '6199', name: 'Phone', type: 'expense', category: 'Expense' })).ok, true);
+    assert.deepEqual(await b.found(), []);
+  });
 });

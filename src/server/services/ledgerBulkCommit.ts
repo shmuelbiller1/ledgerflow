@@ -484,10 +484,19 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       // a receipt photographed on the phone is kept before anybody said who paid (G-18): the one bill without a supplier
       const schema: z.ZodObject<z.ZodRawShape> | undefined = unsubmitted ? BillSchema.partial({ vendorId: true }) : schemaMap[entityMutation.collection];
       if (!schema) throw new Error(`Forbidden: No schema for entityMutation collection '${entityMutation.collection}'.`);
-      // An update sends only the changed fields: check those, and never fill in defaults for the rest
-      const sent = { ...(entityMutation.data || {}), workspaceId: wsId };
+      // An update sends only the changed fields: check those, and never fill in defaults for the rest.
+      // A FieldValue.delete() sentinel clears a stored optional field; it is not parsed as a field value.
+      const rawData = entityMutation.data || {};
+      const deletedFields = entityMutation.action === 'update'
+        ? Object.entries(rawData).filter(([, value]) => value instanceof FieldValue && value.kind === 'delete').map(([key]) => key)
+        : [];
+      const liveData = deletedFields.length
+        ? Object.fromEntries(Object.entries(rawData).filter(([key]) => !deletedFields.includes(key)))
+        : rawData;
+      const sent = { ...liveData, workspaceId: wsId };
       const parsed = (entityMutation.action === 'update' ? schema.partial() : schema).parse(sent);
       const validatedData = entityMutation.action === 'update' ? Object.fromEntries(Object.entries(parsed).filter(([k]) => k in sent)) : parsed;
+      for (const field of deletedFields) (validatedData as Record<string, unknown>)[field] = FieldValue.delete();
       // who approved an invoice or a bill is decided here, not by the request (BE-04, L-191, G-19 #893;
       // A8-006: use fresh in-tx wsNow)
       if (entityMutation.collection === 'bills') keepStoredBillApproval(validatedData, existingEntity);

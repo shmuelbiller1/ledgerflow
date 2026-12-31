@@ -12,9 +12,12 @@ import { prepareDraftStep, stepCommand, stepRisk } from './sandboxStepCommands';
 export interface ReviewActor { user: RequestUser; workspaceId: string; sandboxId: string; workspace: Record<string, unknown> }
 export type StepIntent = Pick<StoredStep, 'id' | 'position' | 'command' | 'input'>;
 
-/** Commands that settle posted balances; one does not depend on another waiting settlement's overlay row. */
+/** Commands that settle posted balances; one does not depend on another waiting settlement's overlay row.
+ * A write-off settles the posted balance the same way (TB-21 keeps its counters apart from paid, and
+ * postedState restores them from the posted row), so its reversal is in the set for the same reason. */
 const BALANCE_SETTLEMENTS = new Set([
   'payment.receive', 'payment.apply', 'payment.creditapply', 'payment.creditrefund', 'payment.creditsautoapply',
+  'invoice.writeoff', 'invoice.writeoffreverse',
 ]);
 
 export function parentsOf(step: StoredStep, earlier: readonly StoredStep[]): string[] {

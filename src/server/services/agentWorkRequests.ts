@@ -28,6 +28,7 @@ import {
   requirePartnerWriter, sha256, statusViewOf, type AgentEvidenceRecord,
 } from './agentPartner';
 import { draftStatus } from './agentPrepare';
+import { isAssistantWorldScoped } from './agentOperations';
 
 export interface PartnerWorkRequestRecord extends PartnerWorkRequestView {
   idempotencyKey: string;
@@ -390,10 +391,16 @@ export async function partnerListStatus(
   const limit = Math.min(Math.max(input.limit ?? PARTNER_PAGE_SIZE_DEFAULT, 1), PARTNER_PAGE_SIZE_MAX);
   const offset = input.cursor ? decodeAgentCursor(input.cursor, context.grant.id) : 0;
   const all = await db.collection(AGENT_EVIDENCE_COLLECTION).where('workspaceId', '==', context.workspaceId).get();
+  // In a world-scoped workspace a retained draft's preview is refused (draftStatus), but that must
+  // not take down the whole status page: scoped draft rows are left out before pagination, while
+  // evidence, work-request and question rows stay readable. A draft asked for on its own still
+  // gets the refusal from partnerGetStatus.
+  const draftRows = isAssistantWorldScoped(context.workspace) ? []
+    : (context.grant.drafts ?? []).map(draft => ({ id: draft.id, createdAt: draft.createdAt, view: () => draftStatus(db, context, draft) }));
   const rows = [
     ...all.docs.map(doc => doc.data() as AgentEvidenceRecord).filter(record => record.grantId === context.grant.id)
       .map(record => ({ id: record.id, createdAt: record.createdAt, view: () => statusViewOf(db, record) })),
-    ...(context.grant.drafts ?? []).map(draft => ({ id: draft.id, createdAt: draft.createdAt, view: () => draftStatus(db, context, draft) })),
+    ...draftRows,
   ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id.localeCompare(b.id)));
   const restoredAt = await lastRestoreAt(db, context.workspaceId);
   // a connection's questions are one row, above its other work on the first page

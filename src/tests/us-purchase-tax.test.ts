@@ -50,9 +50,10 @@ describe('what follows from it', () => {
     assert.deepEqual(['2', '4', '5'].map(key => box(vat, key)), [600, 600, 0]);
   });
 
-  test('the table by rate counts only tax that lowers a return', () => {
+  test('the table by rate counts purchase tax even when it stays in the cost, and only claimable tax lowers the return', () => {
     const bill = { id: 'b', status: 'pending', date: '2026-10-05', currency: 'USD', amountCents: 5_400, taxAmountCents: 400, taxVersion: 2 } as unknown as TaxableDocument;
-    assert.deepEqual(taxByRate({ invoices: [], bills: [bill], claimable, ...period }), []);
+    const usRows = taxByRate({ invoices: [], bills: [bill], claimable, ...period });
+    assert.deepEqual(usRows.map(r => [r.purchasesTaxCents, r.purchasesTaxInCostCents, r.netTaxCents]), [[400, 400, 0]]);
     assert.equal(taxByRate({ invoices: [], bills: [bill], claimable: () => true, ...period })[0].purchasesTaxCents, 400);
   });
 

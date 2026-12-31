@@ -124,6 +124,7 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
       'GET "/api/v1/openapi.json"',
       'GET "/api/v1/public/registration-status"',
       'POST "/api/v1/auth/password-sign-in"',
+      'POST "/api/v1/auth/sign-up"',
       "POST '/api/webhook/plaid'",
       "POST '/api/webhook/stripe'",
       "POST '/api/webhooks/:provider'",

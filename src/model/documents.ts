@@ -102,7 +102,15 @@ export interface Bill {
     amountCents: number;
   exchangeRate?: number;
     accountId: string;
+    /** Line-level purchase tax (AI #3, item 7): the same fields an invoice line carries, plus a code and amount. */
     taxRate?: number;
+    taxAmountCents?: number;
+    /** True only when the user typed the line tax amount, not when it was calculated from the rate/code. */
+    taxAmountManual?: boolean;
+    /** Derived by the line tax plan: the line's cost before tax in the document currency. */
+    netAmountCents?: number;
+    taxCodeId?: string;
+    taxTreatment?: TaxTreatment;
     description?: string;
     /** BF-09: the line's labels (Property, Project…), posted with its expense */
     dimensions?: Record<string, string>;
@@ -162,8 +170,13 @@ export interface Invoice {
   settledByRecordsCents?: number;
   /** What those records cleared in the books' currency, each settlement rounded on its own (server-written). */
   settledByRecordsBaseCents?: number;
-  /** Written off as bad debt (src/server/services/badDebtService.ts); counted in amountPaidCents. */
+  /** Written off as bad debt (src/server/services/badDebtService.ts). New write-offs keep it out of
+   * amountPaidCents; older ones folded it in (see paidExcludesWriteOff). */
   writtenOffCents?: number;
+  /** Server-written: true when amountPaidCents / settledByRecordsCents already exclude writtenOffCents. */
+  paidExcludesWriteOff?: boolean;
+  /** Server-written: what the write-off cleared in the books' currency. */
+  writtenOffBaseCents?: number;
   writeOffTransactionId?: string | null;
   writeOffReason?: string | null;
   writtenOffAt?: string;

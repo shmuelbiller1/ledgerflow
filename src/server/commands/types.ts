@@ -25,8 +25,8 @@ export type ApiKeyCommandScope =
 export interface CommandPreview {
   title: string;
   lines: string[];
-  /** Populated for commands that affect the ledger; amounts are whole cents. */
-  accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>;
+  /** Populated for commands that affect the ledger; amounts are whole cents in the line's own currency, with the home-currency amount when known. */
+  accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; currency?: string; baseAmountCents?: number; description?: string }>;
   /** The numbers in `lines`, for a screen that says them in the person's own language. */
   counts?: Record<string, number>;
 }
