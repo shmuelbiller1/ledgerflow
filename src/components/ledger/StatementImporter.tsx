@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, ChartAccount, AutoRule, type BankStatementLine } from '../../types';
+import { existingReferenceKeysOf, referenceKeyOf } from './statementReferenceDuplicates';
 import { aiService } from '../../services/aiService';
 import { IntentResolver } from '../../lib/intentResolver';
 import { cn, getLocalDateISO, formatDate, formatCurrency, getCurrencyDivisor } from '../../lib/utils';
@@ -365,26 +366,9 @@ function StatementImporterContent({
 
     // AI #3 item 4: a bank line is a likely duplicate when its reference, date and amount match a line
     // already imported into the selected account, or an earlier identical line in this same file.
-    const referenceKeyOf = (reference: unknown, date: unknown, cents: unknown): string => {
-      const ref = typeof reference === 'string' ? reference.trim().toLowerCase() : '';
-      const amount = Math.round(Number(cents));
-      if (!ref || !Number.isFinite(amount) || !date) return '';
-      return JSON.stringify([ref, String(date).slice(0, 10), amount]);
-    };
-    const bankAccountId = bankAccount?.id;
-    const existingReferenceKeys = new Set<string>();
-    for (const line of existingBankLines) {
-      if (bankAccountId && line.accountId && line.accountId !== bankAccountId) continue;
-      const key = referenceKeyOf(line.reference, line.date, line.amountCents);
-      if (key) existingReferenceKeys.add(key);
-    }
-    const existingTransactionAbsKeys = new Set<string>();
-    for (const et of existingTransactions) {
-      if (!et.reference) continue;
-      if (bankAccountId && et.lines?.length && !et.lines.some(line => line.accountId === bankAccountId)) continue;
-      const key = referenceKeyOf(et.reference, et.date, Math.abs(Number(et.totalAmountCents) || 0));
-      if (key) existingTransactionAbsKeys.add(key);
-    }
+    const { existingReferenceKeys, existingTransactionAbsKeys } = existingReferenceKeysOf(
+      existingTransactions, existingBankLines, bankAccount?.id,
+    );
     const seenReferenceKeys = new Set(existingReferenceKeys);
 
     const occurrences: Record<string, number> = {};

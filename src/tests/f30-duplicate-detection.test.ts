@@ -2,8 +2,8 @@
  * AI #3 / duplicate detection, items 1, 2 and 3.
  *
  * Covered here:
- * - a repeated invoice number inside one workspace is refused, with the existing invoice named;
- * - a repeated bill (same vendor, number, amount and date) is refused before posting, with the existing bill named;
+ * - a repeated invoice number inside one workspace is refused between live invoices, with the existing invoice named;
+ * - a repeated bill (same vendor, number, amount and date) is a warning naming the existing bill, and still saves;
  * - legitimate repeats stay allowed, and a record being edited does not clash with itself;
  * - an identical journal entry gets a warning naming the existing entry, and still saves.
  */
@@ -123,26 +123,25 @@ describe('AI #3 duplicate detection (items 1, 2 and 3)', () => {
     assert.equal(h.db.entries('invoices').length, 3);
   });
 
-  test('2. the same vendor bill is refused before posting, and the message names the existing bill', async () => {
+  test('2. the same vendor bill gets a warning that names the existing bill, and still saves', async () => {
     const h = await harness();
     const first = await h.run(OWNER, 'bill.create', { bill: bill() });
     assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
     const firstBody = await jsonOf<{ data?: { documentId?: string } }>(first);
 
     const again = await h.run(OWNER, 'bill.create', { bill: bill({ id: id('bill-second') }) });
-    assert.equal(again.status, 409);
-    const refused = await jsonOf<{ code?: string; message?: string; details?: { duplicateKind?: string; duplicateOf?: string; allowOverride?: boolean } }>(again);
-    assert.equal(refused.code, 'DUPLICATE_RECORD');
-    assert.match(String(refused.message), /This bill matches existing bill/);
-    assert.ok(String(refused.message).includes(String(firstBody.data?.documentId)), 'the message names the existing bill');
-    assert.match(String(refused.message), /number "BILL-1"/);
-    assert.equal(refused.details?.duplicateKind, 'bill');
-    assert.equal(refused.details?.duplicateOf, firstBody.data?.documentId);
-    assert.equal(refused.details?.allowOverride, false);
-    assert.equal(h.db.entries('bills').length, 1, 'the refused duplicate did not save');
+    assert.equal(again.status, 200, JSON.stringify(await again.clone().json()));
+    const saved = await jsonOf<{ data?: { warnings?: string[]; body?: { warnings?: string[] } } }>(again);
+    const warnings = saved.data?.warnings || [];
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /This bill matches existing bill/);
+    assert.ok(warnings[0].includes(String(firstBody.data?.documentId)), 'the warning names the existing bill');
+    assert.match(warnings[0], /number "BILL-1"/);
+    assert.deepEqual(saved.data?.body?.warnings, warnings, 'the transport reads body.warnings for the toast');
+    assert.equal(h.db.entries('bills').length, 2, 'the repeated bill still saved');
   });
 
-  test('2. the same vendor bill through the post route is refused too', async () => {
+  test('2. the same vendor bill through the post route warns too', async () => {
     const h = await harness();
     const first = await h.run(OWNER, 'bill.create', { bill: bill() });
     assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
@@ -151,12 +150,62 @@ describe('AI #3 duplicate detection (items 1, 2 and 3)', () => {
     const again = await h.run(OWNER, 'document.post', {
       collection: 'bills', action: 'create', docId: id('bill-posted-duplicate'), data: bill(),
     });
+    assert.equal(again.status, 200, JSON.stringify(await again.clone().json()));
+    const saved = await jsonOf<{ data?: { warnings?: string[]; body?: { warnings?: string[] } } }>(again);
+    assert.ok((saved.data?.warnings || [])[0]?.includes(firstId));
+    assert.ok((saved.data?.body?.warnings || [])[0]?.includes(firstId));
+    assert.equal(h.db.entries('bills').length, 2);
+  });
+
+  test('1. a retired invoice or a retired candidate is not a duplicate, so voiding a duplicate saves', async () => {
+    const h = await harness();
+    const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
+    assert.equal(first.status, 200, JSON.stringify(await first.clone().json()));
+    const firstId = String((await jsonOf<{ data?: { documentId?: string } }>(first)).data?.documentId);
+    // A second live duplicate from before this guard existed: the owner must be able to void one.
+    h.db.seed(`invoices/${id('old-dup')}`, {
+      workspaceId: WS, customerId: id('c1'), number: 'INV-1', date: '2026-04-09', dueDate: '2026-05-09',
+      amountCents: 10000, currency: TEST_CURRENCY, status: 'sent',
+    });
+    const voided = await h.run(OWNER, 'invoice.update', { id: firstId, data: { status: 'void' } });
+    assert.equal(voided.status, 200, JSON.stringify(await voided.clone().json()));
+    // The other live duplicate still refuses a new live invoice.
+    const again = await h.run(OWNER, 'invoice.create', { invoice: invoice({ id: id('inv-live-again') }) });
     assert.equal(again.status, 409);
-    const refused = await jsonOf<{ code?: string; message?: string; details?: { duplicateOf?: string } }>(again);
-    assert.equal(refused.code, 'DUPLICATE_RECORD');
-    assert.ok(String(refused.message).includes(firstId));
-    assert.equal(refused.details?.duplicateOf, firstId);
-    assert.equal(h.db.entries('bills').length, 1);
+    assert.ok(String((await jsonOf<{ message?: string }>(again)).message).includes(id('old-dup')));
+    // A retired candidate does not refuse a new live invoice, and vice versa.
+    h.db.seed(`invoices/${id('retired-dup')}`, { workspaceId: WS, customerId: id('c1'), number: 'INV-OLD', status: 'void', amountCents: 5000 });
+    const reused = await h.run(OWNER, 'invoice.create', { invoice: invoice({ id: id('inv-reused'), number: 'INV-OLD' }) });
+    assert.equal(reused.status, 200, JSON.stringify(await reused.clone().json()));
+  });
+
+  test('2. bill duplicate detection uses the effective date, home currency and issue date', async () => {
+    const h = await harness();
+    // A stored bill with no currency is in the workspace home currency.
+    h.db.seed(`bills/${id('bill-no-currency')}`, {
+      workspaceId: WS, vendorId: id('v1'), vendorName: 'Paper Co', number: 'BILL-NC', date: '2026-04-10',
+      amountCents: 12000, status: 'pending',
+    });
+    const withHomeCurrency = await h.run(OWNER, 'bill.create', { bill: bill({ id: id('bill-home'), number: 'BILL-NC' }) });
+    assert.equal(withHomeCurrency.status, 200, JSON.stringify(await withHomeCurrency.clone().json()));
+    const homeBody = await jsonOf<{ data?: { warnings?: string[] } }>(withHomeCurrency);
+    assert.ok((homeBody.data?.warnings || [])[0]?.includes(id('bill-no-currency')), 'missing currency fills from the workspace home');
+
+    // Two undated identical bills post on postingToday: still one repeated-bill warning.
+    const undated = (billId: string) => bill({ id: billId, number: 'BILL-UNDATED', date: undefined });
+    const firstUndated = await h.run(OWNER, 'bill.create', { bill: undated(id('bill-undated-1')) });
+    assert.equal(firstUndated.status, 200, JSON.stringify(await firstUndated.clone().json()));
+    const secondUndated = await h.run(OWNER, 'bill.create', { bill: undated(id('bill-undated-2')) });
+    assert.equal(secondUndated.status, 200, JSON.stringify(await secondUndated.clone().json()));
+    const undatedWarnings = (await jsonOf<{ data?: { warnings?: string[] } }>(secondUndated)).data?.warnings || [];
+    assert.ok(undatedWarnings[0]?.includes(id('bill-undated-1')), 'two undated identical bills still match');
+
+    // Same effective date but a different issue date is not the same bill.
+    const differentIssue = await h.run(OWNER, 'bill.create', { bill: bill({ id: id('bill-issue'), number: 'BILL-ISSUE', issueDate: '2026-04-09' }) });
+    assert.equal(differentIssue.status, 200, JSON.stringify(await differentIssue.clone().json()));
+    const sameIssue = await h.run(OWNER, 'bill.create', { bill: bill({ id: id('bill-issue-2'), number: 'BILL-ISSUE', issueDate: '2026-04-10' }) });
+    assert.equal(sameIssue.status, 200, JSON.stringify(await sameIssue.clone().json()));
+    assert.equal((await jsonOf<{ data?: { warnings?: string[] } }>(sameIssue)).data?.warnings, undefined, 'different issueDate does not match');
   });
 
 

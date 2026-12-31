@@ -29,7 +29,8 @@ import { enforceCreditLimit } from './creditLimitGuard';
 import { TimeOnAnotherInvoice, timeFollowsInvoice } from './timeBilling';
 import { refuseSecondLateFee } from '../../areas/sales/server/secondLateFee';
 import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
-import { duplicateMessage, duplicateRefusal, findDuplicate, type DuplicateCandidate } from '../../areas/accounting/server/duplicateDetector';
+import { duplicateMessage, duplicateRefusal, normalizeDocumentNumber } from '../../areas/accounting/server/duplicateDetector';
+import { documentTouchesDuplicateFields, effectiveBillDay, findDocumentDuplicate } from './documentDuplicateGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
@@ -81,6 +82,7 @@ export interface DocumentPostResult {
   body: Record<string, unknown>;
   /** the entries as written (empty for a replay or a document that posts nothing) */
   transactions: Transaction[];
+  warnings?: string[];
   cogsPendingReason?: string;
   approvalNotice?: {
     invoiceId: string;
@@ -106,24 +108,7 @@ export interface PreparedDocumentPost {
   readonly beforeWrite?: BeforeWrite;
   readonly preflight: LedgerBulkPreflight;
   readonly cogsPendingReason?: string;
-}
-
-/** A bill or invoice is checked for a duplicate before posting and again inside the write transaction. */
-function documentDuplicateCandidate(
-  collection: PostedDocumentType,
-  docId: string,
-  document: Record<string, unknown>,
-  homeCurrency: unknown,
-): DuplicateCandidate | null {
-  if (collection === 'invoices') return { kind: 'invoice', id: docId, number: document.number };
-  if (collection === 'bills') {
-    return {
-      kind: 'bill', id: docId, vendorId: document.vendorId, vendorName: document.vendorName,
-      number: document.number, amountCents: document.amountCents, date: document.date ?? document.issueDate,
-      currency: document.currency, homeCurrency,
-    };
-  }
-  return null;
+  readonly duplicateWarning?: string;
 }
 
 function mutationOf(collection: PostedDocumentType, docId: string, action: DocumentPostInput['action'], data?: Record<string, unknown>): EntityMutation {
@@ -296,6 +281,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   assertWorkspaceScope(user, workspaceId);
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
   if (!isWorkspaceMemberData(workspace, user, workspaceId)) throw new BulkRefusal(403, { error: 'Not a member' });
+  const currentDay = agreedPostingDay(todayIn(typeof workspace?.timezone === 'string' ? workspace.timezone : undefined), input.postingDay);
 
   const existing = (await db.collection(collection).doc(docId).get()).data();
   if (existing && existing.workspaceId !== workspaceId) {
@@ -379,14 +365,16 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     const refusal = await invoiceInputRefusal(db, workspaceId, document, touched, { parties: false });
     if (refusal) throw new BulkRefusal(refusal.status, { error: refusal.message, ...(refusal.details ? { details: refusal.details } : {}) }, refusal.code);
   }
-  const duplicateCandidate = action === 'delete' ? null
-    : documentDuplicateCandidate(collection, docId, document, workspace?.currency);
-  if (duplicateCandidate) {
-    const duplicate = await findDuplicate(db, workspaceId, duplicateCandidate);
-    if (duplicate) {
+  let duplicateWarning: string | undefined;
+  const checkDuplicate = action !== 'delete' && (collection === 'invoices' || collection === 'bills')
+    && (action === 'create' || !existing || documentTouchesDuplicateFields(collection, sanitizedData));
+  if (checkDuplicate) {
+    const duplicate = await findDocumentDuplicate(db, workspaceId, collection, docId, document, workspace?.currency, currentDay);
+    if (duplicate && collection === 'invoices') {
       const { code, details } = duplicateRefusal(duplicate);
       throw new BulkRefusal(409, { error: duplicateMessage(duplicate), ...details }, code);
     }
+    if (duplicate) duplicateWarning = duplicateMessage(duplicate);
   }
   if (collection === 'creditNotes' && action !== 'delete') {
     const linesProblem = creditLinesCountProblem(document);
@@ -605,15 +593,22 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     assertPaymentStateMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData, documentCurrency(state.existingEntity ?? sanitizedData, workspace));
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
-    const liveDocument = { ...(state.existingEntity || {}), ...(action === 'delete' ? {} : sanitizedData), id: docId, workspaceId };
-    const liveDuplicateCandidate = action === 'delete' ? null
-      : documentDuplicateCandidate(collection, docId, liveDocument, state.workspace?.currency);
-    if (liveDuplicateCandidate) {
-      const duplicate = await findDuplicate(db, workspaceId, liveDuplicateCandidate, t);
-      if (duplicate) {
+    const liveDocument: Record<string, unknown> = { ...(state.existingEntity || {}), ...(action === 'delete' ? {} : sanitizedData), id: docId, workspaceId };
+    let liveDuplicateWarning: string | undefined;
+    let liveToday = currentDay;
+    if (action !== 'delete' && (collection === 'invoices' || collection === 'bills')) {
+      liveToday = agreedPostingDay(todayIn(typeof state.workspace?.timezone === 'string' ? state.workspace.timezone : undefined), input.postingDay);
+      const duplicate = await findDocumentDuplicate(db, workspaceId, collection, docId, liveDocument, state.workspace?.currency, liveToday, t);
+      if (duplicate && collection === 'invoices') {
         const { code, details } = duplicateRefusal(duplicate);
         throw new BulkRefusal(409, { error: duplicateMessage(duplicate), ...details }, code);
       }
+      if (duplicate) liveDuplicateWarning = duplicateMessage(duplicate);
+    }
+    // Indexed duplicate fields are saved only after the claim/body guards have judged the caller's fields.
+    if (action !== 'delete' && mutation.data && (collection === 'invoices' || collection === 'bills')) {
+      mutation.data.numberNormalized = normalizeDocumentNumber(liveDocument.number);
+      if (collection === 'bills') mutation.data.duplicateDate = effectiveBillDay(liveDocument, liveToday);
     }
     await checkConsignmentSettlement(t, state.existingEntity);
     const wasIssued = Boolean(state.existingEntity) && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity?.status));
@@ -685,7 +680,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const credit = await enforceCreditLimit(db, t, { user, workspaceId, workspace: state.workspace, docId, action, data: sanitizedData, existing: state.existingEntity, override: input.creditLimitOverride });
       return write ? { ...credit, write } : credit;
     }
-    return {};
+    return liveDuplicateWarning ? { body: { warnings: [liveDuplicateWarning] } } : {};
   };
 
   const hashed = documentRequestFingerprint(input);
@@ -699,6 +694,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     beforeWrite,
     preflight,
     ...(cogsPendingReason ? { cogsPendingReason } : {}),
+    ...(duplicateWarning ? { duplicateWarning } : {}),
   };
 }
 
@@ -720,10 +716,12 @@ export async function commitPreparedDocumentPost(
     ...(options.transaction ? { transaction: options.transaction } : {}),
     ...(options.afterCommit ? { afterCommit: options.afterCommit } : {}),
   });
+  const warnings = Array.isArray(result.body.warnings) ? result.body.warnings.map(String) : [];
   return {
     committed: result.committed,
     body: result.body,
     transactions: result.transactions,
+    ...(warnings.length ? { warnings } : {}),
     ...(prepared.cogsPendingReason ? { cogsPendingReason: prepared.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
   };
@@ -775,6 +773,7 @@ export async function previewDocumentPost(db: Firestore, user: RequestUser, inpu
       String(input.data.date || entry?.date || ''),
       `${String(input.data.status || 'document')} — ${formatMoney(Number(input.data.amountCents) || 0, documentCurrency(input.data, workspace))}`,
       `${prepared.transactions.length} ledger posting${prepared.transactions.length === 1 ? '' : 's'} prepared`,
+      ...(prepared.duplicateWarning ? [prepared.duplicateWarning] : []),
     ],
     accounts: prepared.transactions.flatMap(transaction => transaction.lines || []).map(line => ({
       accountId: line.accountId,

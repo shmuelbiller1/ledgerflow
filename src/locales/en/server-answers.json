@@ -3531,5 +3531,9 @@
   "chartAccounts.invalidRegisterId": "Account ID contains invalid characters",
   "chartAccounts.reservedSystemAccountId": "That account ID is reserved for automatic payment accounts; choose another ID or omit it",
   "onlinePaymentService.couldNotAllocateStripeClearing": "Could not allocate Stripe clearing account",
-  "onlinePaymentService.couldNotAllocateCustomerDeposits": "Could not allocate Customer Deposits account"
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "Could not allocate Customer Deposits account",
+  "duplicateDetector.invoiceNumberAlreadyUsed": "Invoice number \"{number}\" is already used by invoice {id} in this workspace; two live invoices cannot have the same number",
+  "duplicateDetector.journalEntryMatches": "This journal entry matches existing entry {id} on {date} with the same date, lines and amounts",
+  "duplicateDetector.billMatchesWithNumber": "This bill matches existing bill {id} (number \"{number}\") with the same vendor, amount and date {date}. Check that this is not a second copy before you pay it",
+  "duplicateDetector.billMatches": "This bill matches existing bill {id} with the same vendor, amount and date {date}. Check that this is not a second copy before you pay it"
 }

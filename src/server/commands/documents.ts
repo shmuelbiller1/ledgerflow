@@ -140,6 +140,7 @@ type DocumentCommandResult = {
   totalDifference?: TotalDifference;
   priceDifferences?: PriceDifference[];
   cogsPendingReason?: string;
+  warnings?: string[];
   approvalNotice?: {
     invoiceId: string;
     event: 'requested' | 'approved' | 'rejected';
@@ -285,6 +286,7 @@ function previewLines(prepared: PreparedDocumentCommand, workspace: { currency?:
     `${prepared.plan.transactions.length} ledger posting${prepared.plan.transactions.length === 1 ? '' : 's'} prepared`,
     `${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
     ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices }, documentCurrency(prepared.document, workspace)),
+    ...(prepared.plan.duplicateWarning ? [prepared.plan.duplicateWarning] : []),
   ];
 }
 
@@ -354,6 +356,7 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     ...(off || prepared.prices?.length ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
     ...(off ? { totalDifference: off } : {}),
     ...(prepared.prices?.length ? { priceDifferences: prepared.prices } : {}),
+    ...(result.warnings?.length ? { warnings: result.warnings } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
   };

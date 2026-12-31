@@ -26,6 +26,9 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
   'appliedTo',
   // the pay link's code is made and kept by the server (publicLinkCodes.ts)
   'paymentToken',
+  // duplicate detection indices written by documentPostService
+  'numberNormalized',
+  'duplicateDate',
 ] as const;
 
 export const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid']);

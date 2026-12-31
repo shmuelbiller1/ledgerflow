@@ -1,0 +1,34 @@
+import type { BankStatementLine, Transaction } from '../../types';
+
+/** Strict bank-reference key: reference, day and amount. Empty when any part is missing. */
+export function referenceKeyOf(reference: unknown, date: unknown, cents: unknown): string {
+  const ref = typeof reference === 'string' ? reference.trim().toLowerCase() : '';
+  const amount = Math.round(Number(cents));
+  if (!ref || !Number.isFinite(amount) || !date) return '';
+  return JSON.stringify([ref, String(date).slice(0, 10), amount]);
+}
+
+/**
+ * Reference keys already present in the saved bank lines and transactions, limited to the selected
+ * bank account when one is chosen. Older records without a reference keep the plain text match.
+ */
+export function existingReferenceKeysOf(
+  existingTransactions: Transaction[],
+  existingBankLines: BankStatementLine[],
+  bankAccountId?: string,
+): { existingReferenceKeys: Set<string>; existingTransactionAbsKeys: Set<string> } {
+  const existingReferenceKeys = new Set<string>();
+  for (const line of existingBankLines) {
+    if (bankAccountId && line.accountId && line.accountId !== bankAccountId) continue;
+    const key = referenceKeyOf(line.reference, line.date, line.amountCents);
+    if (key) existingReferenceKeys.add(key);
+  }
+  const existingTransactionAbsKeys = new Set<string>();
+  for (const et of existingTransactions) {
+    if (!et.reference) continue;
+    if (bankAccountId && et.lines?.length && !et.lines.some(line => line.accountId === bankAccountId)) continue;
+    const key = referenceKeyOf(et.reference, et.date, Math.abs(Number(et.totalAmountCents) || 0));
+    if (key) existingTransactionAbsKeys.add(key);
+  }
+  return { existingReferenceKeys, existingTransactionAbsKeys };
+}

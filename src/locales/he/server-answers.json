@@ -3531,5 +3531,9 @@
   "chartAccounts.invalidRegisterId": "מזהה החשבון מכיל תווים לא תקינים",
   "chartAccounts.reservedSystemAccountId": "מזהה החשבון הזה שמור לחשבונות תשלום אוטומטיים; בחרו מזהה אחר או השאירו ריק",
   "onlinePaymentService.couldNotAllocateStripeClearing": "לא ניתן להקצות חשבון סליקת Stripe",
-  "onlinePaymentService.couldNotAllocateCustomerDeposits": "לא ניתן להקצות חשבון מקדמות לקוחות"
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "לא ניתן להקצות חשבון מקדמות לקוחות",
+  "duplicateDetector.invoiceNumberAlreadyUsed": "מספר החשבונית \"{number}\" כבר בשימוש בחשבונית {id} בסביבת העבודה הזו; שתי חשבוניות פעילות אינן יכולות לשאת אותו מספר",
+  "duplicateDetector.journalEntryMatches": "רשומת היומן הזו תואמת לרשומה הקיימת {id} ב-{date} עם אותו תאריך, אותן שורות ואותם סכומים",
+  "duplicateDetector.billMatchesWithNumber": "החשבון הזה תואם לחשבון הקיים {id} (מספר \"{number}\") עם אותו ספק, אותו סכום ואותו תאריך {date}. בדקו שזה אינו עותק שני לפני שמשלמים אותו",
+  "duplicateDetector.billMatches": "החשבון הזה תואם לחשבון הקיים {id} עם אותו ספק, אותו סכום ואותו תאריך {date}. בדקו שזה אינו עותק שני לפני שמשלמים אותו"
 }
