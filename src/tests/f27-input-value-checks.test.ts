@@ -173,6 +173,27 @@ describe('F-27 input value checks', () => {
     assert.equal(plain.status, 200, plain.message);
   });
 
+  test('an invoice with a customer name and no saved customer saves, stays editable and can change status', async () => {
+    const h = await harness();
+    const invoiceWithName = { ...invoice({ number: 'INV-NAME', status: 'draft' }), customerName: 'Old Books Customer' } as Record<string, unknown>;
+    delete invoiceWithName.customerId;
+    const created = await h.run(OWNER, 'invoice.create', { invoice: invoiceWithName });
+    assert.equal(created.status, 200, JSON.stringify(await created.clone().json()));
+    const id = String(((await created.json()) as { data?: { documentId?: string } }).data?.documentId);
+
+    // A later status change and an edit must both still save.
+    const issued = await h.run(OWNER, 'invoice.update', { id, data: { status: 'sent' } });
+    assert.equal(issued.status, 200, JSON.stringify(await issued.clone().json()));
+    const edited = await h.run(OWNER, 'invoice.update', { id, data: { notes: 'still editable' } });
+    assert.equal(edited.status, 200, JSON.stringify(await edited.clone().json()));
+
+    // The same customer name through the post door also saves.
+    const posted = await h.run(OWNER, 'document.post', {
+      collection: 'invoices', action: 'update', docId: id, data: { customerName: 'Old Books Customer', notes: 'posted edit' },
+    });
+    assert.equal(posted.status, 200, JSON.stringify(await posted.clone().json()));
+  });
+
   test('a customer, vendor or account that does not exist in these books is refused, and real ones still save', async () => {
     const h = await harness();
     const missingCustomer = await say(await h.run(OWNER, 'invoice.create', { invoice: invoice({ customerId: 'nobody' }) }));
