@@ -8,6 +8,8 @@ import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
 import { storedCustomFields } from "../../lib/customFields";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
 import { LabelExpressionError, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
+import { accountLabel, accountText, CATEGORY_LABEL, type CashFlowLine, type CashFlowLineCategory, type CashFlowSectionKey, type CashFlowSectionResult } from '../../areas/reports/domain/cashFlow';
+export { type CashFlowCategoryLine, type CashFlowLine, type CashFlowLineCategory, type CashFlowSectionKey, type CashFlowSectionResult } from '../../areas/reports/domain/cashFlow';
 
 export { INVOICE_IS_ISSUED, BILL_IS_ISSUED };
 
@@ -271,6 +273,41 @@ export function isCashFlowCashAccount(acc: ChartAccount): boolean {
   return resolveAccountRole(acc) === 'cash' || isUndepositedFundsAccount(acc) || (acc.type === 'asset' && !chosenKind(acc) && Boolean(acc.code?.startsWith('10')));
 }
 
+const INVESTING_ASSET = /fixed|equipment|property|vehicle|machinery|furniture|building|land|investment|depreciation|intangible/;
+const FINANCING_LIABILITY = /long[- ]?term|loan|mortgage|note[s]? payable|bond|debt|lease liabilit/;
+const FIXED_ASSET_ACCOUNT = /fixed|equipment|property|vehicle|machinery|furniture|building|land|depreciation/;
+const DIVIDEND_ACCOUNT = /dividend/;
+
+/** The fixed line a section movement belongs on, from its counterpart accounts and the cash direction. */
+export function cashFlowLineCategory(section: CashFlowSectionKey, amount: number, accounts: readonly ChartAccount[], disposal = false): CashFlowLineCategory {
+  if (section === 'investing') {
+    const fixedAsset = disposal || accounts.some(a => chosenKind(a) === 'fixed_asset' || (a.type === 'asset' && FIXED_ASSET_ACCOUNT.test(accountText(a))));
+    if (fixedAsset) return amount >= 0 ? 'fixed-asset-sales' : 'fixed-asset-purchases';
+    return 'other-investing';
+  }
+  if (section === 'financing') {
+    if (accounts.some(a => DIVIDEND_ACCOUNT.test(accountText(a)))) return 'dividends';
+    const equity = accounts.some(a => a.type === 'equity');
+    const loan = accounts.some(a => a.type === 'liability' && (chosenKind(a) === 'loan' || FINANCING_LIABILITY.test(accountText(a))));
+    if (equity && !loan) return amount >= 0 ? 'owner-contributions' : 'owner-drawings';
+    if (loan && !equity) return amount >= 0 ? 'loan-received' : 'loan-repayments';
+    if (loan && equity) return amount >= 0 ? 'owner-contributions' : 'loan-repayments';
+    return amount >= 0 ? 'owner-contributions' : 'owner-drawings';
+  }
+  return 'operating';
+}
+
+export function cashFlowSection(acc: ChartAccount): CashFlowSectionKey {
+  const text = accountText(acc);
+  if (acc.type === 'equity') return 'financing';
+  // what the person said the account is comes before the words in its name (CE-01)
+  const said = chosenCashFlowSection(acc);
+  if (said) return said;
+  if (acc.type === 'liability' && FINANCING_LIABILITY.test(text)) return 'financing';
+  if (acc.type === 'asset' && INVESTING_ASSET.test(text)) return 'investing';
+  return 'operating';
+}
+
 /**
  * RCC-1: a label filter's cash flow, the one rule the cash-flow routes, the registry, Flo and the Cash flow screen share.
  * Only posted entries count (a draft or a voided entry never reaches the cash flow, so it cannot make it unanswerable).
@@ -311,90 +348,6 @@ export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly 
       { count: transfers.length, entries: transfers.slice(0, 20).map(t => ({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) })) });
   }
   return scoped;
-}
-
-const INVESTING_ASSET = /fixed|equipment|property|vehicle|machinery|furniture|building|land|investment|depreciation|intangible/;
-const FINANCING_LIABILITY = /long[- ]?term|loan|mortgage|note[s]? payable|bond|debt|lease liabilit/;
-const FIXED_ASSET_ACCOUNT = /fixed|equipment|property|vehicle|machinery|furniture|building|land|depreciation/;
-const DIVIDEND_ACCOUNT = /dividend/;
-
-/** Where the other side of a cash entry belongs: equity and long-term debt are financing, fixed
- * assets and investments investing, everything else (income, costs, receivables, payables,
- * inventory, tax, short-term balances) operating. */
-export type CashFlowSectionKey = 'operating' | 'investing' | 'financing';
-export type CashFlowLineCategory =
-  | 'fixed-asset-purchases' | 'fixed-asset-sales' | 'other-investing'
-  | 'owner-contributions' | 'owner-drawings' | 'loan-received' | 'loan-repayments' | 'dividends'
-  | 'operating';
-export interface CashFlowLine {
-  transactionId: string;
-  date: string;
-  description: string;
-  amount: number;
-  section: CashFlowSectionKey;
-  category: CashFlowLineCategory;
-  labelKey: string;
-  accountName?: string;
-  /** the cash line could not be placed from its counterpart, so it is shown under operating and marked */
-  unplaced?: boolean;
-  unplacedReason?: 'no-counterpart' | 'unknown-account' | 'residual';
-}
-export interface CashFlowCategoryLine {
-  key: CashFlowLineCategory;
-  labelKey: string;
-  amount: number;
-  lines: CashFlowLine[];
-}
-export interface CashFlowSectionResult {
-  total: number;
-  inflow: number;
-  outflow: number;
-  items: { name: string; amount: number }[];
-  lines: CashFlowLine[];
-  categories: CashFlowCategoryLine[];
-}
-const CATEGORY_LABEL: Record<CashFlowLineCategory, string> = {
-  'fixed-asset-purchases': 'cashFlowView.lineFixedAssetPurchases',
-  'fixed-asset-sales': 'cashFlowView.lineFixedAssetSales',
-  'other-investing': 'cashFlowView.lineOtherInvesting',
-  'owner-contributions': 'cashFlowView.lineOwnerContributions',
-  'owner-drawings': 'cashFlowView.lineOwnerDrawings',
-  'loan-received': 'cashFlowView.lineLoanReceived',
-  'loan-repayments': 'cashFlowView.lineLoanRepayments',
-  'dividends': 'cashFlowView.lineDividends',
-  'operating': 'cashFlowView.operatingActivities',
-};
-const accountText = (acc: ChartAccount) => `${acc.category || ''} ${acc.subtype || ''} ${acc.name || ''}`.toLowerCase();
-const accountLabel = (acc: ChartAccount) => `${acc.code ? `${acc.code} ` : ''}${acc.name || accountText(acc)}`;
-
-/** The fixed line a section movement belongs on, from its counterpart accounts and the cash direction. */
-export function cashFlowLineCategory(section: CashFlowSectionKey, amount: number, accounts: readonly ChartAccount[], disposal = false): CashFlowLineCategory {
-  if (section === 'investing') {
-    const fixedAsset = disposal || accounts.some(a => chosenKind(a) === 'fixed_asset' || (a.type === 'asset' && FIXED_ASSET_ACCOUNT.test(accountText(a))));
-    if (fixedAsset) return amount >= 0 ? 'fixed-asset-sales' : 'fixed-asset-purchases';
-    return 'other-investing';
-  }
-  if (section === 'financing') {
-    if (accounts.some(a => DIVIDEND_ACCOUNT.test(accountText(a)))) return 'dividends';
-    const equity = accounts.some(a => a.type === 'equity');
-    const loan = accounts.some(a => a.type === 'liability' && (chosenKind(a) === 'loan' || FINANCING_LIABILITY.test(accountText(a))));
-    if (equity && !loan) return amount >= 0 ? 'owner-contributions' : 'owner-drawings';
-    if (loan && !equity) return amount >= 0 ? 'loan-received' : 'loan-repayments';
-    if (loan && equity) return amount >= 0 ? 'owner-contributions' : 'loan-repayments';
-    return amount >= 0 ? 'owner-contributions' : 'owner-drawings';
-  }
-  return 'operating';
-}
-
-export function cashFlowSection(acc: ChartAccount): CashFlowSectionKey {
-  const text = accountText(acc);
-  if (acc.type === 'equity') return 'financing';
-  // what the person said the account is comes before the words in its name (CE-01)
-  const said = chosenCashFlowSection(acc);
-  if (said) return said;
-  if (acc.type === 'liability' && FINANCING_LIABILITY.test(text)) return 'financing';
-  if (acc.type === 'asset' && INVESTING_ASSET.test(text)) return 'investing';
-  return 'operating';
 }
 
 /**

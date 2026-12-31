@@ -13818,7 +13818,7 @@
     },
     {
       "id": "command:src/server/commands/ledger.ts:journal.create#1",
-      "fingerprint": "f3a3386894111c3d507ba706707825e0885c801e33b9aced66329293cfe6cfdb",
+      "fingerprint": "c26eac44194fd3770cebf1a18b6bd43e27fdb94420f91448fb52ac7799bfb43c",
       "policy": "command-workspace",
       "details": {
         "roles": [
