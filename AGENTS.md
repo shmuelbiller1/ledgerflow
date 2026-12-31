@@ -205,3 +205,19 @@ a line that every pull request shares, so an extra push makes every agent wait.
 **Every comment is still yours to answer:** bots (Gitar, Codex, CodeRabbit, SonarCloud, CodeQL) and people alike. Ask for a
 merge only when CI is green, the required contract evidence is complete, material fixes have independent verification where
 required, and no thread is open. See `docs/COORDINATION.md` "Rules for every helper AI".
+
+## Changes that touch money (owner, 31 Dec)
+
+Why: on 31 Dec a review found money faults that passing checks had not caught. The tests made a record the new way and never
+edited it, removed a part of it, or started from an older one. For any change to money, tax, currency or balances, the pull
+request has a test for each of these that can apply, and says why one cannot:
+
+1. **Create, edit, remove and undo.** For example: take the tax off a saved bill, or change a paid invoice, and check the
+   entries that are posted, not only the answer.
+2. **An older record**, saved before the change. A new rule judges what a save changes, so an old record can still be edited.
+3. **A foreign currency**, also with no rate saved. Never assume a rate of 1.
+4. **Every way in**: the screen, the API and a connected app. What the screen sends is not what every caller sends.
+5. **The other figures that must agree**: ledger health, the reports and the stored balances.
+
+Also run the tests of the normal flows around the change, not only the ones you edited. If another open pull request changes
+the same money file, say so on the board (#1697) and agree which goes first.
