@@ -487,7 +487,7 @@ const Reports = React.memo(() => {
             >
               <option value="none">{reportText('r.no-comparison', 'No comparison')}</option>
               <option value="previous">{reportText('r.vs-previous-period', 'vs previous period')}</option>
-              <option value="lastYear">{reportText('r.vs-same-period-last-period', 'vs same period last year')}</option>
+              <option value="lastYear">{reportText('r.vs-same-period-last-year', 'vs same period last year')}</option>
             </select>
             <ReadingCurrencyPicker reading={reading} />
 

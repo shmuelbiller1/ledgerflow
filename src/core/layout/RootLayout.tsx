@@ -74,7 +74,7 @@ export function RootLayout() {
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   // the screen setup (button order, columns, bookmarks…) follows the person across sign-outs and devices
-  useLayoutSync(useAuthStore(state => (state.user && !state.user.isAnonymous && !state.user.isGuest ? state.user.uid : null)));
+  useLayoutSync(useAuthStore(state => (state.user && !state.user.isAnonymous && !state.isGuest ? state.user.uid : null)));
   const projects = useLedgerStore(state => state.projects);
 
   const isSidebarOpen = useUIStore(state => state.isSidebarOpen);
