@@ -115,13 +115,15 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       if (endDate) queryFn = queryFn.where("date", "<=", endDate as string);
     
       if (cursor) {
-        const cursorDoc = await db.collection("transactions").doc(cursor as string).get();
-        if (cursorDoc.exists) {
-          queryFn = queryFn.startAfter(cursorDoc);
+        const cursorId = typeof cursor === 'string' ? cursor : '';
+        const cursorDoc = cursorId ? await db.collection("transactions").doc(cursorId).get() : null;
+        if (!cursorDoc?.exists || cursorDoc.data()?.workspaceId !== workspaceId) {
+          return res.status(400).json({ error: 'Invalid cursor' });
         }
+        queryFn = queryFn.startAfter(cursorDoc);
       }
     
-      const maxLimit = Number.parseInt(limit as string, 10) || 100;
+      const maxLimit = Math.max(1, Number.parseInt(limit as string, 10) || 100);
       const fetchLimit = filtering ? 1000 : Math.min(maxLimit, 1000);
       queryFn = queryFn.limit(fetchLimit);
 

@@ -119,8 +119,8 @@ export function RecordPage({
           <span>{backLabel}</span>
         </button>
 
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-          <div className="space-y-1.5 min-w-0">
+        <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-start lg:justify-between gap-4">
+          <div className="space-y-1.5 min-w-0 lg:shrink-0 lg:max-w-full">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]"><bdi>{title}</bdi></h1>
               {copyNumber && (
@@ -138,7 +138,7 @@ export function RecordPage({
           </div>
 
           {(nextStepAction || secondaryActions) && (
-            <div data-print-hide className="flex flex-wrap items-center gap-2 shrink-0">
+            <div data-print-hide className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
               {secondaryActions}
               {nextStepAction && (
                 <button

@@ -157,6 +157,8 @@ function ensureStoredLineIds(invoiceId: string, invoiceData: Partial<Invoice>, e
  * Post standard double-entry journal entries for an invoice.
  * Reverses prior postings instead of deleting them.
  */
+export const DELIVERY_COGS_PENDING_WARNING = 'Stock leaves with deliveries in these books. Deliver the goods from the order to move the stock and post the cost of goods sold.';
+
 export async function postInvoiceLedger(
   invoiceId: string, 
   invoiceData: Partial<Invoice>, 
@@ -164,7 +166,7 @@ export async function postInvoiceLedger(
   uid: string, 
   entityMutation?: EntityMutation, 
   context?: LedgerPostContext
-): Promise<{ cogsPendingReason?: string }> {
+): Promise<{ cogsPendingReason?: string; warnings?: string[] }> {
   if (!workspaceId || !invoiceId) return {};
   ensureStoredLineIds(invoiceId, invoiceData, entityMutation, context);
 
@@ -358,6 +360,7 @@ export async function postInvoiceLedger(
   // already shipped its goods before the workspace switched (an edit keeps that). An invoice made
   // from no order has no order to deliver from, so it ships its own goods.
   const fromOrder = Boolean(invoiceData.metadata?.convertedFromEstimateId);
+  const deliveryMode = goodsLeaveWith(currentWs) === 'delivery';
   const shipsGoods = goodsLeaveWith(currentWs) === 'invoice' || !fromOrder || existingTxs.some(t => t.metadata?.type === INVOICE_COGS_TYPE || t.metadata?.type === CONSIGNMENT_COGS_TYPE);
   // M-21 step 2: the standard each existing sale line was already posted at. Reposting an invoice
   // reverses its old cost-of-goods entries and rebuilds them; a line whose standard has since changed
@@ -378,7 +381,8 @@ export async function postInvoiceLedger(
       if (cohorts.length > 0) originalStandards.set(meta.cogsForLineId, { itemId: meta.inventoryItemId, cohorts });
     }
   }
-  const loadedInventory = shipsGoods ? await loadInventory(invoiceData, context) : [];
+  const deliveryPending = !shipsGoods && deliveryMode && fromOrder;
+  const loadedInventory = shipsGoods || deliveryPending ? await loadInventory(invoiceData, context) : [];
   const dimensionNodes = getDimensionNodes(context);
   const cogsAccount = findAccount(accounts, mappings, ['cogs', 'cost of goods sold', 'direct costs'], a => resolveAccountRole(a) === 'cogs');
   const cogs = !shipsGoods ? { entries: [], pendingReason: undefined } : planInvoiceCogs({
@@ -430,6 +434,13 @@ export async function postInvoiceLedger(
       }
     }
   }
+  const hasStockLine = deliveryPending && (Array.isArray(invoiceData.items) ? invoiceData.items : []).some(line => {
+    const quantity = Number(line.quantity);
+    if (!line.itemId || !(quantity > 0)) return false;
+    const item = loadedInventory.find(candidate => candidate.id === line.itemId);
+    return item?.itemType !== 'service';
+  });
+  const warnings = hasStockLine ? [DELIVERY_COGS_PENDING_WARNING] : undefined;
   const wasPending = Boolean(invoiceData.metadata?.cogsPending);
   if (entityMutation && entityMutation.action !== 'delete' && (cogs.pendingReason || wasPending)) {
     entityMutation.data = { ...entityMutation.data, metadata: { ...(invoiceData.metadata || {}), cogsPending: Boolean(cogs.pendingReason) } };
@@ -474,5 +485,5 @@ export async function postInvoiceLedger(
 
   // Atomic post via Server API
   await postTxsServerApi(txsToPost, workspaceId, entityMutation, context);
-  return { cogsPendingReason: cogs.pendingReason };
+  return { cogsPendingReason: cogs.pendingReason, ...(warnings ? { warnings } : {}) };
 }

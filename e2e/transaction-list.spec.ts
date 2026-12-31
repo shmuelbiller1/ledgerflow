@@ -1,5 +1,6 @@
 import { installSmallSample } from './helpers/sampleFixture';
 import { openTool } from './support/openTool';
+import { mountJourney, remountJourney } from './support/journeyFixture';
 import { test, expect, type Page } from '@playwright/test';
 
 /**
@@ -82,4 +83,56 @@ test.describe('Transaction list', () => {
     await expect(page.getByRole('button', { name: 'Filter by project' })).toHaveCount(0);
     await expect(page.locator('[data-testid="tx-amount"]')).toHaveCount(2);
   });
+});
+
+const JOURNAL_WORKSPACE = 'appwalk-journal-totals';
+const JOURNAL_ACCOUNTS = [
+  { id: 'journal-bank', uid: 'journey-user', workspaceId: JOURNAL_WORKSPACE, code: '1000', name: 'Checking', type: 'asset', category: 'Cash', balanceCents: 0 },
+  { id: 'journal-sales', uid: 'journey-user', workspaceId: JOURNAL_WORKSPACE, code: '4000', name: 'Sales', type: 'income', category: 'Revenue', balanceCents: 0 },
+  { id: 'journal-expense', uid: 'journey-user', workspaceId: JOURNAL_WORKSPACE, code: '6000', name: 'Operating Expense', type: 'expense', category: 'Expense', balanceCents: 0 },
+];
+const journalEntry = (id: string, description: string, date: string, lines: Array<{ accountId: string; amountCents: number }>, extra: Record<string, unknown> = {}) => ({
+  id, uid: 'journey-user', workspaceId: JOURNAL_WORKSPACE, description, date, status: 'completed', type: 'actual', totalAmountCents: Math.abs(lines[0].amountCents), currency: 'USD', lines, ...extra,
+});
+const JOURNAL_TRANSACTIONS = [
+  journalEntry('normal-sale', 'Fictional normal sale', '2026-04-10', [{ accountId: 'journal-bank', amountCents: 12000 }, { accountId: 'journal-sales', amountCents: -12000 }]),
+  journalEntry('normal-expense', 'Fictional normal expense', '2026-04-11', [{ accountId: 'journal-expense', amountCents: 3000 }, { accountId: 'journal-bank', amountCents: -3000 }]),
+  journalEntry('big-sale', 'Fictional big sale to reverse', '2026-04-12', [{ accountId: 'journal-bank', amountCents: 500000 }, { accountId: 'journal-sales', amountCents: -500000 }]),
+  journalEntry('big-reversal', 'Reversal of fictional big sale', '2026-04-13', [{ accountId: 'journal-bank', amountCents: -500000 }, { accountId: 'journal-sales', amountCents: 500000 }], { type: 'reversal', metadata: { isReversal: true, reversesTxId: 'big-sale' } }),
+];
+
+test('Journal Entries In/Out totals follow Effective activity and All activity when a big entry is reversed', async ({ page }) => {
+  await page.setViewportSize({ width: 1500, height: 900 });
+  await page.clock.setFixedTime(new Date('2026-04-15T12:00:00Z'));
+  const { errors } = await mountJourney(page, {
+    workspaceId: JOURNAL_WORKSPACE,
+    ledger: { accounts: JOURNAL_ACCOUNTS, transactions: JOURNAL_TRANSACTIONS },
+    mounts: [],
+  });
+  await page.evaluate(async () => {
+    const { useUIStore } = await import('/src/stores/useUIStore.ts');
+    useUIStore.getState().setSidebarOpen(true);
+    useUIStore.setState({ activeTab: 'transactions' });
+    document.getElementById('root')!.classList.add('h-[100dvh]', 'w-full', 'overflow-hidden', 'flex', 'flex-col');
+  });
+  await remountJourney(page, [{ module: '/src/core/layout/RootLayout.tsx', exportName: 'RootLayout' }]);
+  await openTool(page, 'Transactions');
+  await expect(page.getByRole('heading', { name: 'Journal Entries' })).toBeVisible({ timeout: 15_000 });
+
+  const totals = page.locator('[data-testid="filtered-totals-bar"]');
+  await expect(totals).toBeVisible();
+  const inflow = totals.locator('[data-testid="filtered-inflow"]');
+  const outflow = totals.locator('[data-testid="filtered-outflow"]');
+  const effective = totals.getByRole('radio', { name: 'Effective activity' });
+  const all = totals.getByRole('radio', { name: 'All activity' });
+
+  await expect(effective).toHaveAttribute('aria-checked', 'true');
+  await expect(inflow).toContainText('+$120.00');
+  await expect(outflow).toContainText('-$30.00');
+
+  await all.click();
+  await expect(all).toHaveAttribute('aria-checked', 'true');
+  await expect(inflow).toContainText('+$5,120.00');
+  await expect(outflow).toContainText('-$5,030.00');
+  expect(errors).toEqual([]);
 });

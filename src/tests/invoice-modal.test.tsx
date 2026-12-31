@@ -3,7 +3,7 @@
  * included, the total and the tax are saved explicitly (taxVersion 2); editing keeps the number
  * and the saved memo; nothing is saved without a customer.
  */
-import { stubFetch } from './helpers/dom';
+import { stubFetchWithBodies } from './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -23,12 +23,22 @@ function setup(initialInvoice?: Partial<Invoice>) {
   render(<InvoiceModal isOpen onClose={() => {}} onSave={inv => { saved.push(inv); }} customers={customers} accounts={accounts} initialInvoice={initialInvoice} />);
   return saved;
 }
+let numberRequests = 0;
 const input = (label: RegExp | string) => screen.getByLabelText(label) as HTMLInputElement;
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
 
 describe('Invoice dialog', () => {
   beforeEach(() => {
-    stubFetch(404);
+    stubFetchWithBodies(404, {});
+    const fallback = globalThis.fetch;
+    numberRequests = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/next-number')) {
+        numberRequests += 1;
+        return Response.json({ number: 'INV-100' });
+      }
+      return fallback(input, init);
+    }) as typeof fetch;
     useAuthStore.setState({ currentWorkspaceId: 'w1', workspaces: [{ id: 'w1', name: 'W', currency: 'USD' } as Workspace] });
     useLedgerStore.setState({
       inventory: [],
@@ -51,6 +61,69 @@ describe('Invoice dialog', () => {
     assert.equal(Array.from(paidStatus.options).find(option => option.value === 'paid')?.disabled, true);
   });
 
+  test('editing a partially paid invoice keeps its payment-managed status and saves', async () => {
+    const saved = setup({
+      id: 'part-pay', number: 'INV-PP', customerId: 'c1', customerName: 'Acme Ltd', status: 'partially_paid',
+      amountCents: 1000, lineSumCents: 1000, amountPaidCents: 400, currency: 'USD', date: '2026-01-01', dueDate: '2026-01-31',
+      items: [{ id: 'l1', description: 'Design', quantity: 1, rateCents: 1000, amountCents: 1000, accountId: 'rev' }],
+    } as Partial<Invoice>);
+    type(input('Item / Description'), 'Design revised');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(saved[0].status, 'partially_paid', 'the edit must not try to set a payment-managed status');
+    assert.equal(saved[0].items?.[0].description, 'Design revised');
+  });
+
+  test('a zero-quantity invoice line is refused with a plain reason and is not saved', async () => {
+    const saved = setup();
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Free line');
+    type(input('Qty'), '0');
+    type(input(/^Rate/), '10');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    assert.equal(saved.length, 0);
+    assert.match(document.getElementById('inv-item-qty-0-error')?.textContent || '', /Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0\.00 to the invoice/);
+  });
+
+  test('a negative invoice quantity is refused and points to a credit note', async () => {
+    const saved = setup();
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Returned service');
+    type(input('Qty'), '-1');
+    type(input(/^Rate/), '10');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    assert.equal(saved.length, 0);
+    assert.match(document.getElementById('inv-item-qty-0-error')?.textContent || '', /negative quantity goes to a credit note/i);
+  });
+
+  test('a half quantity and quantity 1 at price 0 are allowed on a draft', async () => {
+    const saved = setup();
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Free sample');
+    type(input(/^Rate/), '0');
+    fireEvent.click(screen.getByText('Add Item'));
+    type(screen.getAllByLabelText('Item / Description')[1], 'Half hour');
+    type(screen.getAllByLabelText('Qty')[1], '0.5');
+    type(screen.getAllByLabelText(/^Rate/)[1], '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.deepEqual(saved[0].items?.map(line => [line.description, line.quantity, line.rateCents]), [['Free sample', 1, 0], ['Half hour', 0.5, 10000]]);
+  });
+
+  test('an empty draft is allowed, and posting it needs a meaningful line', async () => {
+    const draft = setup();
+    type(input('Customer'), 'Acme Ltd');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(draft.length, 1));
+    assert.equal(draft[0].status, 'draft');
+    cleanup();
+    const posted = setup();
+    type(input('Customer'), 'Acme Ltd');
+    await act(async () => { fireEvent.click(screen.getByText('Save & Close')); });
+    assert.equal(posted.length, 0);
+    assert.match(document.getElementById('inv-item-desc-0-error')?.textContent || '', /Add at least one line with a description or an amount before posting this invoice/);
+  });
+
   test('a number another invoice has is pointed out, and can still be saved', async () => {
     useLedgerStore.setState({ invoices: [{ id: 'other', number: 'INV-7' } as Invoice, { id: 'own', number: 'INV-8' } as Invoice] });
     const saved = setup({ id: 'own', number: 'INV-8', customerId: 'c1', customerName: 'Acme Ltd', status: 'draft', amountCents: 1000, lineSumCents: 1000, items: [{ id: 'l1', description: 'Design', quantity: 1, rateCents: 1000, amountCents: 1000, accountId: 'rev' }] } as Partial<Invoice>);
@@ -64,6 +137,63 @@ describe('Invoice dialog', () => {
     type(input('Invoice Number'), 'INV-9');
     assert.equal(note(), null);
     useLedgerStore.setState({ invoices: [] });
+  });
+
+  test('a new invoice shows a provisional number and reserves the real one only at save', async () => {
+    const abandoned = setup();
+    assert.equal(input('Invoice Number').value, 'INV-…');
+    assert.equal(numberRequests, 0, 'opening and closing the form reserves no number');
+    cleanup();
+    assert.equal(abandoned.length, 0);
+
+    const saved = setup();
+    assert.equal(input('Invoice Number').value, 'INV-…');
+    assert.equal(numberRequests, 0);
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(numberRequests, 1);
+    assert.equal(saved[0].number, 'INV-100');
+  });
+
+  test('a refused save keeps the reserved number and a retry reuses it', async () => {
+    const saved: Partial<Invoice>[] = [];
+    let attempts = 0;
+    render(
+      <InvoiceModal
+        isOpen
+        onClose={() => {}}
+        onSave={inv => { attempts += 1; if (attempts === 1) throw new Error('Credit limit refused'); saved.push(inv); }}
+        customers={customers}
+        accounts={accounts}
+      />,
+    );
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(input('Invoice Number').value, 'INV-100'));
+    assert.equal(numberRequests, 1);
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(numberRequests, 1, 'the retry does not reserve another number');
+    assert.equal(saved[0].number, 'INV-100');
+  });
+
+  test('a new invoice that cannot get its real number is not saved with the provisional one', async () => {
+    const fallback = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/next-number') ? new Response('{}', { status: 503 }) : fallback(input, init)) as typeof fetch;
+    const saved = setup();
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    assert.equal(saved.length, 0);
+    assert.ok(document.getElementById('inv-number-error')?.textContent);
   });
 
   test('two lines with 10% tax on top: the customer owes the lines plus the tax', async () => {
@@ -352,8 +482,16 @@ describe('Invoice dialog', () => {
     assert.equal(closed, 2);
   });
 
-  test('OPEN-191: when the next invoice number cannot be read, the number field says so; typing a number clears it', async () => {
+  test('OPEN-191: when the next invoice number cannot be read at save, the number field says so; typing a number clears it', async () => {
+    const fallback = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/next-number') ? new Response('{}', { status: 503 }) : fallback(input, init)) as typeof fetch;
     render(<InvoiceModal isOpen onClose={() => {}} onSave={() => {}} customers={customers} accounts={accounts} />);
+    assert.equal(screen.queryByText(/next number in your series could not be read/), null, 'opening the form reads no number');
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     const note = await screen.findByText(/next number in your series could not be read/);
     assert.equal(note.id, 'inv-number-error');
     // review on #1428: the warning is never hidden in the closed 'More options' section

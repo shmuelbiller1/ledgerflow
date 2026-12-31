@@ -3531,5 +3531,9 @@
   "chartAccounts.invalidRegisterId": "Account ID contains invalid characters",
   "chartAccounts.reservedSystemAccountId": "That account ID is reserved for automatic payment accounts; choose another ID or omit it",
   "onlinePaymentService.couldNotAllocateStripeClearing": "Could not allocate Stripe clearing account",
-  "onlinePaymentService.couldNotAllocateCustomerDeposits": "Could not allocate Customer Deposits account"
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "Could not allocate Customer Deposits account",
+  "invoiceInputRefusal.quantityMustBeAboveZero": "Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0.00 to the invoice",
+  "invoiceInputRefusal.negativeQuantityUseCredit": "An invoice line cannot have a negative quantity. A negative quantity goes to a credit note; enter a quantity greater than zero on this invoice",
+  "invoiceInputRefusal.addLineBeforePosting": "Add at least one line with a description or an amount before posting this invoice, or save it as a draft",
+  "crudRoutes.invalidCursor": "Invalid cursor"
 }
