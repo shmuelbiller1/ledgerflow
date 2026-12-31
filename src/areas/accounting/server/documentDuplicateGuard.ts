@@ -1,5 +1,5 @@
-import type { Firestore } from '../db/firestore';
-import { findDuplicate, type DuplicateCandidate, type DuplicateMatch } from '../../areas/accounting/server/duplicateDetector';
+import type { Firestore } from '../../../server/db/firestore';
+import { findDuplicate, type DuplicateCandidate, type DuplicateMatch } from './duplicateDetector';
 
 type Tx = Parameters<Parameters<Firestore['runTransaction']>[0]>[0];
 type Reader = Pick<Tx, 'get'>;

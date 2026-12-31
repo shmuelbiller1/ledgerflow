@@ -30,7 +30,7 @@ import { TimeOnAnotherInvoice, timeFollowsInvoice } from './timeBilling';
 import { refuseSecondLateFee } from '../../areas/sales/server/secondLateFee';
 import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
 import { duplicateMessage, duplicateRefusal, normalizeDocumentNumber } from '../../areas/accounting/server/duplicateDetector';
-import { documentTouchesDuplicateFields, effectiveBillDay, findDocumentDuplicate } from './documentDuplicateGuard';
+import { documentTouchesDuplicateFields, effectiveBillDay, findDocumentDuplicate } from '../../areas/accounting/server/documentDuplicateGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';

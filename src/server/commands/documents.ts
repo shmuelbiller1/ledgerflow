@@ -486,13 +486,14 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       inputRecord.opened as Record<string, unknown> | undefined,
     );
     if (collection === 'creditNotes' && !(data.status === 'void' || data.status === 'draft')) await checkCreditNoteSource(ctx, prepared.document);
-    if (collection !== 'invoices') return prepared;
-    // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
-    // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).
-    const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'currency', 'customerId', 'lines', 'items', 'revenueAccountId'].includes(key)));
-    if (touched.size) {
-      const merged = { ...(prepared.document as Record<string, unknown>), ...data };
-      await refuseBadInvoice(ctx, merged, touched);
+    if (collection === 'invoices') {
+      // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
+      // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).
+      const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'currency', 'customerId', 'lines', 'items', 'revenueAccountId'].includes(key)));
+      if (touched.size) {
+        const merged = { ...(prepared.document as Record<string, unknown>), ...data };
+        await refuseBadInvoice(ctx, merged, touched);
+      }
     }
     return prepared;
   };

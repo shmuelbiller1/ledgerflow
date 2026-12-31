@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Transaction, ChartAccount, AutoRule, type BankStatementLine } from '../../types';
-import { existingReferenceKeysOf, referenceKeyOf } from './statementReferenceDuplicates';
+import { existingReferenceKeysOf, referenceKeyOf } from '../../areas/banking/domain/statementReferenceDuplicates';
 import { aiService } from '../../services/aiService';
 import { IntentResolver } from '../../lib/intentResolver';
 import { cn, getLocalDateISO, formatDate, formatCurrency, getCurrencyDivisor } from '../../lib/utils';

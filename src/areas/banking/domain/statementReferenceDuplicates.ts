@@ -1,4 +1,4 @@
-import type { BankStatementLine, Transaction } from '../../types';
+import type { BankStatementLine, Transaction } from '../../../types';
 
 /** Strict bank-reference key: reference, day and amount. Empty when any part is missing. */
 export function referenceKeyOf(reference: unknown, date: unknown, cents: unknown): string {
