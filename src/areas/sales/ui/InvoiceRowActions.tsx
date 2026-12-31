@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Ban, DollarSign, MoreHorizontal, Pencil } from 'lucide-react';
+import { Ban, Copy, DollarSign, Download, Eye, Mail, MoreHorizontal, Pencil, Trash2, Undo2 } from 'lucide-react';
 import { cn } from '../../../lib/utils';
 
 export interface InvoiceMenuAction {
@@ -107,26 +107,52 @@ export function InvoiceRowActions({ moreLabel, edit, pay, writeOff, actions, var
     items[next].focus();
   };
   const run = (action: () => void) => { setOpen(false); triggerRef.current?.focus(); action(); };
+  const actionFor = (key: string) => actions.find(action => action.key === key);
+  const deposit = actionFor('deposit');
+  const spread = actionFor('spread');
+  const reverseWriteOff = actionFor('reverseWriteOff');
+  const email = actionFor('email');
+  const preview = actionFor('preview');
+  const download = actionFor('download');
+  const duplicate = actionFor('duplicate');
+  const voidInvoice = actionFor('void');
   return (
-    <div className="flex items-center justify-end gap-1.5 lg:min-h-12 lg:min-w-[351px] opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
-      {edit && (
-        <button type="button" onClick={edit.onSelect} className={variants.icon} title={edit.title} aria-label={edit.label}>
-          <Pencil aria-hidden="true" size={15} />
+    <div className="relative flex items-center justify-end gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity">
+      {/* Desktop rows kept the old action cell's width and height; an invisible copy keeps that footprint
+          in every language and font while the visible controls below stay compact. */}
+      <div aria-hidden="true" className="hidden lg:flex items-center justify-end gap-1.5 invisible">
+        {edit && <span className={variants.icon}><Pencil aria-hidden="true" size={15} /></span>}
+        {pay && <span className={variants.primary}><DollarSign aria-hidden="true" size={15} /></span>}
+        {deposit && <span className="btn-tonal min-h-0 min-w-0 inline-block border-[var(--pos)]/30 bg-transparent px-3 py-2 rounded-lg text-xs font-semibold text-[var(--pos)] whitespace-normal hover:bg-[var(--pos)]/10">{deposit.label}</span>}
+        {spread && <span className="btn-quiet min-h-0 min-w-0 inline-block border-0 px-3 py-2 rounded-lg text-xs font-normal text-[var(--brass-text)] whitespace-normal link-affordance">{spread.label}</span>}
+        {reverseWriteOff && <span className="btn-tonal btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--brass-text)]">{reverseWriteOff.icon ?? <Undo2 aria-hidden="true" size={15} />}</span>}
+        {writeOff && <span className={variants.danger}><Ban aria-hidden="true" size={15} /></span>}
+        {email && <span className={variants.icon}>{email.icon ?? <Mail aria-hidden="true" size={15} />}</span>}
+        {preview && <span className={variants.icon}>{preview.icon ?? <Eye aria-hidden="true" size={15} />}</span>}
+        {download && <span className={variants.icon}>{download.icon ?? <Download aria-hidden="true" size={15} />}</span>}
+        {duplicate && <span className={variants.icon}>{duplicate.icon ?? <Copy aria-hidden="true" size={15} />}</span>}
+        {voidInvoice && <span className="btn-danger btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-xl text-base font-normal text-[var(--muted)] hover:border-[var(--line)] hover:text-[var(--neg)]">{voidInvoice.icon ?? <Trash2 aria-hidden="true" size={15} />}</span>}
+      </div>
+      <div className="flex items-center justify-end gap-1.5 lg:absolute lg:end-0 lg:top-1/2 lg:-translate-y-1/2">
+        {edit && (
+          <button type="button" onClick={edit.onSelect} className={variants.icon} title={edit.title} aria-label={edit.label}>
+            <Pencil aria-hidden="true" size={15} />
+          </button>
+        )}
+        {pay && (
+          <button type="button" onClick={pay.onSelect} className={variants.primary} title={pay.title} aria-label={pay.label}>
+            <DollarSign aria-hidden="true" size={15} />
+          </button>
+        )}
+        {writeOff && (
+          <button type="button" onClick={writeOff.onSelect} className={variants.danger} title={writeOff.label} aria-label={writeOff.label}>
+            <Ban aria-hidden="true" size={15} />
+          </button>
+        )}
+        <button ref={triggerRef} type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} aria-label={moreLabel} title={moreLabel} className={variants.icon}>
+          <MoreHorizontal aria-hidden="true" size={15} />
         </button>
-      )}
-      {pay && (
-        <button type="button" onClick={pay.onSelect} className={variants.primary} title={pay.title} aria-label={pay.label}>
-          <DollarSign aria-hidden="true" size={15} />
-        </button>
-      )}
-      {writeOff && (
-        <button type="button" onClick={writeOff.onSelect} className={variants.danger} title={writeOff.label} aria-label={writeOff.label}>
-          <Ban aria-hidden="true" size={15} />
-        </button>
-      )}
-      <button ref={triggerRef} type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-controls={menuId} aria-label={moreLabel} title={moreLabel} className={variants.icon}>
-        <MoreHorizontal aria-hidden="true" size={15} />
-      </button>
+      </div>
       {open && place && createPortal(
         <div ref={menuRef} id={menuId} role="menu" aria-label={moreLabel} tabIndex={-1} onKeyDown={onMenuKeyDown}
           style={{ position: 'fixed', left: place.left, top: place.top, bottom: place.bottom, width: 240, maxHeight: place.maxHeight }}

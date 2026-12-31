@@ -140,16 +140,22 @@ test('on a phone Ask Flo does not cover Add Invoice or Download PDF, and the she
     const mainElement = document.querySelector('main')!;
     const content = document.getElementById('main-content')!;
     const flo = [...document.querySelectorAll('button')].find(button => (button.textContent || '').includes('Ask Flo'))!;
+    const nav = [...document.querySelectorAll('nav')].find(element => element.getAttribute('aria-label') === 'Phone navigation')!;
     const contentBox = content.getBoundingClientRect();
     const floBox = flo.getBoundingClientRect();
+    const navBox = nav.getBoundingClientRect();
     return {
       contentBottom: contentBox.bottom,
-      floTop: floBox.top,
+      floBottom: floBox.bottom,
+      navTop: navBox.top,
+      navHeight: navBox.height,
       paddingBottom: Number.parseFloat(getComputedStyle(mainElement).paddingBottom),
     };
   });
-  expect(reserve.paddingBottom, 'the shell reserves the phone Ask Flo strip').toBeGreaterThanOrEqual(128);
-  expect(reserve.contentBottom, 'content stops above the Ask Flo button').toBeLessThanOrEqual(reserve.floTop + 1);
+  expect(reserve.navHeight, 'the phone navigation strip is really drawn').toBeGreaterThanOrEqual(64);
+  expect(reserve.paddingBottom, 'the shell reserves the phone navigation strip').toBeGreaterThanOrEqual(reserve.navHeight);
+  expect(reserve.contentBottom, 'content stops above the phone navigation').toBeLessThanOrEqual(reserve.navTop + 1);
+  expect(reserve.floBottom, 'Ask Flo sits above the phone navigation').toBeLessThanOrEqual(reserve.navTop + 1);
 
   await expectNotCoveredByFlo(page, main.getByRole('button', { name: 'Add Invoice', exact: true }), 'Add Invoice');
   await main.getByRole('button', { name: invoiceNumber, exact: true }).click();

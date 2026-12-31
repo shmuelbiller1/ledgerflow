@@ -4,7 +4,13 @@ import { installSignedInWorkspace } from './helpers/p41SignedInWorkspace';
 
 const openInvoiceMenu = async (page: Page) => {
   await goTo(page, 'sales');
-  await clickVisible(page.getByRole('button', { name: 'More actions for invoice INV-17', exact: true }), 'invoice actions menu');
+  const trigger = page.getByRole('button', { name: 'More actions for invoice INV-17', exact: true });
+  // Bring the wide table's action cell into view and let that scroll settle before clicking:
+  // the menu closes on page scroll, so a scroll still in flight from this step would close it.
+  await trigger.scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await clickVisible(trigger, 'invoice actions menu');
+  await expect(page.getByRole('menu', { name: 'More actions for invoice INV-17', exact: true })).toBeVisible({ timeout: 5_000 });
 };
 
 const openOpeningDocuments = async (page: Page) => {

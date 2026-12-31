@@ -10895,7 +10895,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "signInWithMicrosoft",
-      "fingerprint": "597d551453c8f1e4013d3603ceaf73f7129c814cc80dad7600ef6a352662a24c",
+      "fingerprint": "e4e83bbc4b7b389ef990433b15a6b2c11b73f3d4f1a8ebe5549d4d5b80425190",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10915,7 +10915,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "signInWithPopup",
-      "fingerprint": "3b113d11f4d3eb0171cfb1a339eebf31a1b7c9199270d029d693b00169b3463c",
+      "fingerprint": "76882c76b1db9acd1d10830792a2ed8e63bea8b717ec5ef11d6887b101e4a50e",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -32937,7 +32937,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/lib/db/auth.ts",
       "operation": "getSupabase().auth.signInWithOAuth",
-      "fingerprint": "9e61c1e611f402abc2c09cedcac8a04437b351403fb06b8baf776a01ad26e9d8",
+      "fingerprint": "1db5f6caa6cd52a9efbba65645992b9791dc5954fdc1990fb1600b0d7ec78ba6",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ provider: 'google', options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: provider.scopeString || undefined, }, }",
@@ -32950,36 +32950,10 @@
       "kind": "outbound-call-candidate",
       "source": "src/lib/db/auth.ts",
       "operation": "getSupabase().auth.signInWithOAuth",
-      "fingerprint": "43cf18311838ce676cf1d5c1a3717c91511effb0f0e93660cff6ba92b081b562",
+      "fingerprint": "423fd4aec201cbebb473af85a2fec7bab6bd62395e6aafb53c2069975f9dfdbd",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ provider: 'azure', options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: 'email' }, }",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.signInWithOAuth({ provider: 'azure', options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: 'email' }, }).catch#1",
-      "kind": "outbound-call-candidate",
-      "source": "src/lib/db/auth.ts",
-      "operation": "getSupabase().auth.signInWithOAuth({ provider: 'azure', options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: 'email' }, }).catch",
-      "fingerprint": "5ace7e1382ec6e3814011a58d63eaf8bedb6c52ef910c2479a333b62032872da",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "err => { clearFreshSignIn(); throw err; }",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: provider.scopeString || undefined, }, }).catch#1",
-      "kind": "outbound-call-candidate",
-      "source": "src/lib/db/auth.ts",
-      "operation": "getSupabase().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: typeof window !== 'undefined' ? window.location.origin : undefined, scopes: provider.scopeString || undefined, }, }).catch",
-      "fingerprint": "d96dd724b484c090e6ac3f5473da438b920bf51443191538f89eb5a250dd9256",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "err => { clearFreshSignIn(); throw err; }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "evidence": "SOURCE_PATTERN"
