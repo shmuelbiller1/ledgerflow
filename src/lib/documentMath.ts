@@ -146,6 +146,7 @@ export interface DocumentTaxInput {
   salesTaxCents?: number;
   taxRate?: number;
   taxInclusive?: boolean;
+  /** The document forms' explicit flag; wins over the older taxInclusive flag when present. */
   pricesIncludeTax?: boolean;
   discountCents?: number;
   retainageCents?: number;

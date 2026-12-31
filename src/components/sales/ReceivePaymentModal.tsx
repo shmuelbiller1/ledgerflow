@@ -2,7 +2,7 @@ import { convertMinorUnits, currencyDigits, minorToMajor, minorUnitRate } from '
 import { useDialog } from '../../hooks/useDialog';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { operationIdFor } from '../../lib/serverAction';
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { X, DollarSign, Sparkles } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { chosenKind } from '../../areas/accounting/domain/accountKind';
@@ -16,6 +16,7 @@ import { currencyDefaultText } from '../../locales/areas/currency-default';
 import { useArea } from '../../locales/useArea';
 import { toast } from 'sonner';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { possibleDuplicateBillPairs } from '../../areas/purchases/domain/billPayment';
 import { describePaymentRefusal } from '../../lib/paymentRefusals';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { savedInOtherWorkspace, workspaceChangedSince } from '../../lib/saveWorkspace';
@@ -29,6 +30,7 @@ import { runCommand, ServerCommandError, writeWasAccepted } from '../../lib/runC
 import { UNDO_MS } from '../../lib/undoableChange';
 import { salesWords } from '../../locales/areas/sales';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import type { BankLineMatch } from '../../areas/banking/domain/bankLineMatches';
 
 const cn = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(' ');
 const freshPaymentDraft = () => ({
@@ -91,6 +93,7 @@ export default function ReceivePaymentModal({
   // CC-09: one of the workspace's payment types, if chosen; its method is `method`
   const paymentTypes = normalizePaymentTypes(useAuthStore(s => s.getCurrentWorkspace()?.paymentTypes));
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [bankLineMatch, setBankLineMatch] = useState<{ key: string; match: BankLineMatch } | null>(null);
   const homeCurrency = useBookCurrency();
   const currencyText = useArea(currencyDefaultText);
 
@@ -99,6 +102,7 @@ export default function ReceivePaymentModal({
     setDirection(defaultDirection);
     setContactId(defaultContactId);
     setDraft(freshPaymentDraft());
+    setBankLineMatch(null);
   };
   if (syncedKey !== defaultsKey) {
     setSyncedKey(defaultsKey);
@@ -161,6 +165,37 @@ export default function ReceivePaymentModal({
     });
   }
 
+  // Step 10: when the bank screen already found one exact, clear bank line for this document, take the
+  // line's own date, amount and bank account for the review form. The person still presses once to record.
+  const bankLineKey = JSON.stringify([isOpen, defaultDocumentId, defaultStillSelected, currentWorkspaceId, direction]);
+  const activeBankLineMatch = !dirty && bankLineMatch?.key === bankLineKey ? bankLineMatch.match : null;
+  useEffect(() => {
+    if (!isOpen || !defaultDocumentId || !defaultStillSelected || !currentWorkspaceId || !user || dirty) return;
+    let live = true;
+    void (async () => {
+      const clearStale = () => { if (live) setBankLineMatch(prev => prev?.key === bankLineKey ? null : prev); };
+      try {
+        const found = await runCommand<{ matches?: BankLineMatch[] }>({ path: `/api/v1/transactions/bank-lines/matches?workspaceId=${encodeURIComponent(currentWorkspaceId)}` });
+        if (!live) return;
+        const match = (found?.matches ?? []).find(m => m.verdict === 'clear'
+          && m.documents.length === 1
+          && m.documents[0].id === defaultDocumentId
+          && m.documents[0].kind === (direction === 'received' ? 'invoice' : 'bill')
+          && !!m.line.accountId
+          && (direction === 'received' ? m.line.amountCents > 0 : m.line.amountCents < 0));
+        if (!match || dirty) { clearStale(); return; }
+        const currency = (match.line.currency || homeCurrency).toUpperCase();
+        const val = minorToMajor(Math.abs(match.line.amountCents), currency).toFixed(currencyDigits(currency));
+        setBankLineMatch({ key: bankLineKey, match });
+        patchDraft({ date: match.line.date.slice(0, 10), amountDollars: val, allocationsMap: { [defaultDocumentId]: val }, depositAccountId: match.line.accountId || '' });
+      } catch {
+        // No match list: the ordinary payment form still works with its safe defaults.
+        clearStale();
+      }
+    })();
+    return () => { live = false; };
+  }, [bankLineKey, isOpen, defaultDocumentId, defaultStillSelected, currentWorkspaceId, user, dirty, direction, homeCurrency]);
+
   // the currency of what is being paid: the documents chosen (one payment is one currency)
   // money applied to no document is taken in the books' currency, as the server books it
   const payDoc = openDocs.find(d => Number.parseFloat(allocationsMap[d.id] || '') > 0);
@@ -174,6 +209,12 @@ export default function ReceivePaymentModal({
   const totalAllocatedCents = openDocs.reduce((sum, doc) => doc.currency === payCurrency ? sum + minorIn(allocationsMap[doc.id] || '', currencyDigits(doc.currency)) : sum, 0);
 
   const unappliedCents = Math.max(0, paymentAmountCents - totalAllocatedCents);
+
+  // The bills this payment would settle: the ones with an amount applied to them. A bill is only
+  // ever applied what it still owes (the input's max is its remaining due, and the server refuses more).
+  const allocatedBills = direction === 'made'
+    ? (bills || []).filter(b => minorIn(allocationsMap[b.id] || '', currencyDigits((b.currency || homeCurrency).toUpperCase())) > 0)
+    : [];
 
   const isForeign = payCurrency !== homeCurrency;
   // applied to nothing, the amount is in the books' currency although the documents are not: say so by the amount
@@ -261,6 +302,16 @@ export default function ReceivePaymentModal({
       toast.error(direction === 'received' ? words('receivePaymentModal.pleaseSelectCustomer') : words('receivePaymentModal.pleaseSelectVendor'));
       return;
     }
+    // Two entries that could be the same bill are never both paid by one payment: stop and ask
+    // which one is real. The amount is the bill's own (never more); this only stops a double pay.
+    const duplicatePair = direction === 'made' ? possibleDuplicateBillPairs(allocatedBills, homeCurrency)[0] : undefined;
+    if (duplicatePair) {
+      const billName = (b: { id: string; number?: string }) => b.number || b.id;
+      toast.error(words('receivePaymentModal.twoBillsCouldBeSameBill', { first: billName(duplicatePair[0]), second: billName(duplicatePair[1]) }), {
+        description: words('receivePaymentModal.checkWhichBillRealBeforePaying'),
+      });
+      return;
+    }
     // A document with an amount typed against it that left the open list (paid, voided or changed by a refresh)
     // must stop the send: silently dropping it would change the payment's intent, send money to nothing, or turn
     // a retry after a lost answer into a second payment. Keep every typed value so the person can check and re-enter.
@@ -298,15 +349,36 @@ export default function ReceivePaymentModal({
           ...(direction === 'made' && withholding ? { withheldCents: withholding.withheldCents, withholdingRatePercent: withholding.ratePercent, ...(withholding.certificate ? { withholdingCertificate: withholding.certificate } : {}) } : {}),
           allocations,
         });
-      const operationId = operationIdFor(paymentOps.current, paymentBody);
-      // `paymentBody` is the serialized text the operation id was derived from, so it is sent as-is: sending
-      // a re-serialized object could differ by key order and turn a retry into a second payment
-      const answer = await runCommand<{ data?: { paymentId?: string } }>({
-        path: '/api/v1/payments',
-        method: 'POST',
-        headers: { 'x-operation-id': operationId },
-        rawBody: paymentBody,
-      });
+      // One press records the payment and matches the bank line when the form still holds the clear line's own date, account and full amount. Any edit falls back to the ordinary payment request.
+      const payFromLine = Boolean(activeBankLineMatch && activeBankLineMatch.line.accountId
+        && date === activeBankLineMatch.line.date.slice(0, 10)
+        && selectedDepositAccountId === activeBankLineMatch.line.accountId
+        && !isForeign && method === 'bank_transfer' && !paymentTypeId
+        && paymentAmountCents === Math.abs(activeBankLineMatch.line.amountCents)
+        && !withholding
+        && allocations.length === 1
+        && allocations[0].documentId === activeBankLineMatch.documents[0].id
+        && allocations[0].amountCents === Math.abs(activeBankLineMatch.line.amountCents)
+        && (activeBankLineMatch.documents[0].kind === 'invoice') === isReceived
+        && (!activeBankLineMatch.documents[0].partyId || activeBankLineMatch.documents[0].partyId === contactId));
+      let answer: { data?: { paymentId?: string } } | undefined;
+      if (payFromLine && activeBankLineMatch) {
+        await runCommand({
+          path: `/api/v1/transactions/bank-lines/${encodeURIComponent(activeBankLineMatch.line.id)}/pay`,
+          method: 'POST',
+          body: { workspaceId: currentWorkspaceId, bankAccountId: selectedDepositAccountId, allocations: allocations.map(a => ({ documentId: a.documentId, amountCents: a.amountCents })) },
+        });
+      } else {
+        const operationId = operationIdFor(paymentOps.current, paymentBody);
+        // `paymentBody` is the serialized text the operation id was derived from, so it is sent as-is: sending
+        // a re-serialized object could differ by key order and turn a retry into a second payment
+        answer = await runCommand<{ data?: { paymentId?: string } }>({
+          path: '/api/v1/payments',
+          method: 'POST',
+          headers: { 'x-operation-id': operationId },
+          rawBody: paymentBody,
+        });
+      }
 
       // PREV-5: another workspace was opened while the payment was on its way: say where it went
       if (workspaceChangedSince(currentWorkspaceId)) toast.info(savedInOtherWorkspace(words('receivePaymentModal.payment', { amount: formatCurrency(paymentAmountCents, payCurrency) }), currentWorkspaceId));
@@ -316,7 +388,8 @@ export default function ReceivePaymentModal({
         // is offered rather than a guess at what to void.
         const paymentId = answer?.data?.paymentId;
         const done = words('receivePaymentModal.paymentRecordedSuccessfully', { amount: formatCurrency(paymentAmountCents, payCurrency) });
-        if (paymentId) {
+        if (payFromLine) toast.success(done);
+        else if (paymentId) {
           toast.success(done, {
             duration: UNDO_MS,
             action: { label: words('receivePaymentModal.undo'), onClick: () => { void undoRecordedPayment(paymentId, date); } },
@@ -362,6 +435,29 @@ export default function ReceivePaymentModal({
   };
 
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
+  // What the button will record, in plain words, from what the books already hold: the bills
+  // still owed, the date and account chosen, and that recording a payment sends no money.
+  const billPaymentPlainly = (() => {
+    if (direction !== 'made' || allocatedBills.length === 0 || paymentAmountCents <= 0 || totalAllocatedCents <= 0 ||
+        !date || !selectedDepositAccountId || !contactId) return '';
+    const vendorName = (vendors || []).find(v => v.id === contactId)?.name || '';
+    const accountName = cashAccounts.find(a => a.id === selectedDepositAccountId)?.name || '';
+    const billsText = allocatedBills.map(b => b.number || b.id).join(', ');
+    const paidInFull = allocatedBills.every(b => {
+      const doc = openDocs.find(d => d.id === b.id);
+      return Boolean(doc) && minorIn(allocationsMap[b.id] || '', currencyDigits(doc!.currency)) >= doc!.remainingCents;
+    });
+    const line = words(
+      paidInFull ? 'receivePaymentModal.payBillsRecordsPlainly' : 'receivePaymentModal.payBillsAppliesPlainly',
+      {
+        amount: formatCurrency(paymentAmountCents, payCurrency), vendor: vendorName, date: formatDate(date),
+        account: accountName, applied: formatCurrency(totalAllocatedCents, payCurrency), bills: billsText,
+      },
+    );
+    return unappliedCents > 0
+      ? `${line} ${words('receivePaymentModal.unappliedStaysPlainly', { amount: formatCurrency(unappliedCents, payCurrency) })}`
+      : line;
+  })();
   if (!isOpen) return null;
 
   return (
@@ -394,6 +490,7 @@ export default function ReceivePaymentModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {activeBankLineMatch && <p role="status" className="rounded-lg border border-[var(--line)] bg-[var(--ink)] px-4 py-3 text-xs text-[var(--text)]">{words('receivePaymentModal.bankLinePrefill')}</p>}
           {requestedDocumentUnavailable && <div role="status">{directDocument.status === 'error' ? <>{words('receivePaymentModal.couldNotLoadSelectedDocument')} <button type="button" onClick={directDocument.retry}>{words('invoiceRecordPage.tryAgain')}</button></> : directDocument.status === 'loading' ? words('receivePaymentModal.loadingSelectedDocument') : words('receivePaymentModal.selectedDocumentNotAvailablePayment')}</div>}
           {/* Direction toggle */}
           <div className="grid grid-cols-2 gap-3 p-1 bg-[var(--elevated)] rounded-lg">
@@ -632,6 +729,8 @@ export default function ReceivePaymentModal({
               allocations={Object.fromEntries(Object.entries(allocationsMap).map(([k, v]) => [k, toMinor(v)]))}
               onChange={w => patchDraft({ withholding: w })} onUserEdit={() => setDirty(true)} />
           )}
+
+          {billPaymentPlainly && <p role="status" className="text-xs text-[var(--muted)]">{billPaymentPlainly}</p>}
 
           {/* Payment Summary Footer */}
           <div className="flex flex-wrap items-center justify-between p-3 bg-[var(--surface)]/40 rounded-lg border border-[var(--line)] text-xs gap-4">

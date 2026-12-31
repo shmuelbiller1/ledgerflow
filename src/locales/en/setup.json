@@ -143,9 +143,19 @@
   "setup.connectAi.onTheDay": "Menus change. Check these steps in the app on the day.",
   "setup.connectAi.ownerOnly": "Only an owner of these books can connect an AI. Ask an owner if you want to use one.",
   "setup.connectAi.continue": "Continue",
+  "setup.connectAi.checking": "Checking the connection…",
+  "setup.connectAi.notConnected": "No assistant is connected to these books yet. Finish the allow step in your assistant, then press Continue again.",
+  "setup.connectAi.checkFailed": "Could not check the connection. Try again.",
   "setup.review.workspaceUnavailable": "These books are not available. They may have been deleted, or you may not have access to them.",
   "setup.review.noAccess": "You cannot review this setup plan. Only an owner or an accountant of these books can open it.",
   "setup.review.notFound": "This setup plan is not waiting for approval. It may have been approved already.",
   "setup.review.alreadyApproved": "This setup plan was already approved.",
-  "setup.review.loadFailed": "The setup plan could not be loaded. Check your connection and try again."
+  "setup.review.loadFailed": "The setup plan could not be loaded. Check your connection and try again.",
+  "setup.business.about": "What does the business do? (optional)",
+  "setup.business.about.hint": "For example: a bakery shop, a delivery service, a software agency",
+  "setup.business.proposal": "From your words, these kinds fit: {kinds}. Check them, then press Next.",
+  "setup.business.useProposal": "Use these kinds",
+  "setup.chart.gap.bankFees": "Bank Fees",
+  "setup.chart.gap.ownerDraws": "Owner Contributions/Draws",
+  "setup.ai.chartGaps": "Common accounts not in this plan: {accounts}. Add them before saving if the business needs them."
 }

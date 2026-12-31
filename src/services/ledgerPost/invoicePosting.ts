@@ -2,7 +2,7 @@ import { roundConverted } from '../../lib/currencyMinorUnits';
 import { isCustomerDepositsAccount, isCustomersAccount, isIncomeAccount, isRetainageReceivableAccount, isSalesTaxAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, tradeFirst, RECEIVABLE_KEYS } from '../../lib/accountUtils';
 import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
-import { Invoice } from '../../types';
+import { type ChartAccount, Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
 import { spreadLabels, TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 import { INVOICE_COGS_TYPE, costsAsPosted, planInvoiceCogs, salesComingBack, sameCostEntry } from '../invoiceCogs';
@@ -24,6 +24,31 @@ function documentBookCurrency(workspace: { currency?: string } | undefined, docu
   const code = bookCurrencyFrom({ currency: documentCurrency || workspace?.currency });
   if (!code) throw new BookCurrencyMissingError();
   return code;
+}
+
+/** Income account eligible for an invoice, including rent and other explicitly selected income. */
+export function isInvoiceSalesAccount(account: ChartAccount): boolean {
+  if (account.isArchived || account.isActive === false || account.role === 'fx_rounding') return false;
+  return resolveAccountRole(account) === 'revenue' && isIncomeAccount(account);
+}
+
+/** Imported charts can retain title-case account types. */
+function isInvoiceReceivable(account: ChartAccount): boolean {
+  return !account.isArchived && account.isActive !== false
+    && isCustomersAccount({ ...account, type: account.type.toLowerCase() as ChartAccount['type'] });
+}
+
+/** A configured mapping must resolve to an eligible account, even when another account could be guessed. */
+function invoiceControlAccounts(accounts: ChartAccount[], mappings: Record<string, string>, keys: string[],
+  eligible: (account: ChartAccount) => boolean, label: string,
+  mappedEligible: (account: ChartAccount) => boolean = eligible): ChartAccount[] {
+  const mapped = keys.map(key => mappings[key.toLowerCase()]).find(Boolean);
+  if (mapped && !accounts.some(account => account.id === mapped && mappedEligible(account))) {
+    throw new Error(`The mapped ${label} account is missing or cannot be used for invoices. Review Workspace Settings.`);
+  }
+  const usable = accounts.filter(account => eligible(account) || (account.id === mapped && mappedEligible(account)));
+  if (!usable.length) throw new Error(`Missing ${label} account. Set up ${label} in Chart of Accounts or Workspace Settings before recording an invoice.`);
+  return usable;
 }
 
 /**
@@ -159,38 +184,6 @@ export async function postInvoiceLedger(
   const currentWs = workspaces.find(w => w.id === workspaceId);
   const mappings = currentWs?.defaultAccountMappings || {};
 
-  // saved again after payments, credits or a write-off settled part of it: they stand on the account
-  // it was posted to, so it stays there. A write-off-only invoice (nothing ever paid) has an empty
-  // settled counter now that the two figures are kept apart, so a live write-off qualifies too —
-  // otherwise a notes-only save could move the charge to a newly mapped receivable account while
-  // the write-off entry stays on the original one.
-  const hasLiveWriteOff = Number(invoiceData.writtenOffCents) > 0 || Number(invoiceData.writtenOffBaseCents) > 0;
-  const settledAt = Number(invoiceData.settledByRecordsCents) > 0 || hasLiveWriteOff
-    ? postedControl(liveDocumentPostings(getTransactions(context), t => t.metadata?.invoiceId === invoiceId), accounts, invoiceData) : undefined;
-  const arAccount = settledAt || resolveAccount(
-    tradeFirst(accounts),
-    mappings,
-    RECEIVABLE_KEYS,
-    isCustomersAccount,
-    'Accounts Receivable (A/R)'
-  );
-
-  const revenueAccount = resolveAccount(
-    accounts,
-    mappings,
-    ['revenue', 'sales', 'income'],
-    a => isIncomeAccount(a) || a.category === 'Revenue' || a.category === 'Sales',
-    'Sales Revenue'
-  );
-
-  const cashAccount = resolveAccount(
-    accounts,
-    mappings,
-    ['cash', 'bank', 'checking'],
-    a => resolveAccountRole(a) === 'cash',
-    'Cash & Cash Equivalents'
-  );
-
   // 1. Reversing entries for the standing postings: never one already reversed, and never a
   // separate-lifecycle bad-debt write-off/recovery entry managed exclusively by badDebtService (A8-013)
   const today = postingToday(context);
@@ -226,6 +219,39 @@ export async function postInvoiceLedger(
     if (txsToPost.length > 0 || entityMutation) await postTxsServerApi(txsToPost, workspaceId, entityMutation, context);
     return {};
   }
+
+  // saved again after payments, credits or a write-off settled part of it: they stand on the account
+  // it was posted to, so it stays there. A write-off-only invoice (nothing ever paid) has an empty
+  // settled counter now that the two figures are kept apart, so a live write-off qualifies too —
+  // otherwise a notes-only save could move the charge to a newly mapped receivable account while
+  // the write-off entry stays on the original one.
+  const hasLiveWriteOff = Number(invoiceData.writtenOffCents) > 0 || Number(invoiceData.writtenOffBaseCents) > 0;
+  const settledAt = Number(invoiceData.settledByRecordsCents) > 0 || hasLiveWriteOff
+    ? postedControl(liveDocumentPostings(getTransactions(context), t => t.metadata?.invoiceId === invoiceId), accounts, invoiceData) : undefined;
+  const arAccount = settledAt || resolveAccount(
+    tradeFirst(invoiceControlAccounts(accounts, mappings, RECEIVABLE_KEYS, isInvoiceReceivable, 'Accounts Receivable (A/R)',
+      a => !a.isArchived && a.isActive !== false && (isInvoiceReceivable(a) || (a.type.toLowerCase() === 'asset' && a.role === 'intercompany')))),
+    mappings,
+    RECEIVABLE_KEYS,
+    isInvoiceReceivable,
+    'Accounts Receivable (A/R)'
+  );
+
+  const revenueAccount = resolveAccount(
+    invoiceControlAccounts(accounts, mappings, ['revenue', 'sales', 'income'], isInvoiceSalesAccount, 'Sales Revenue'),
+    mappings,
+    ['revenue', 'sales', 'income'],
+    isInvoiceSalesAccount,
+    'Sales Revenue'
+  );
+
+  const cashAccount = resolveAccount(
+    accounts,
+    mappings,
+    ['cash', 'bank', 'checking'],
+    a => resolveAccountRole(a) === 'cash',
+    'Cash & Cash Equivalents'
+  );
 
   const invoiceNum = invoiceData.number || invoiceId;
   const customer = invoiceData.customerName || 'Customer';

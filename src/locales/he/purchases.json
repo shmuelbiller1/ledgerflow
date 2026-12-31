@@ -538,5 +538,21 @@
   "purchaseOrdersView.saving": "שומר…",
   "purchaseOrdersView.takingBack": "מחזיר…",
   "receiptFollowUpInbox.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו.",
-  "vendorUploads.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו."
+  "vendorUploads.lockedPdfWarning": "ה-PDF הזה נעול, ולכן לא יכולנו לבדוק מה יש בתוכו. פתחו אותו רק אם אתם יודעים מי שלח אותו.",
+  "billModal.reviewTitle": "בדיקת חשבונית",
+  "billModal.reviewNote": "שום דבר לא נשמר עד שתלחצו על אחד הכפתורים למטה.",
+  "billModal.reviewVendor": "ספק",
+  "billModal.reviewNoVendor": "עדיין לא נבחר ספק",
+  "billModal.reviewBillNumber": "מספר חשבונית",
+  "billModal.reviewBillDate": "תאריך החשבונית",
+  "billModal.reviewDueDate": "תאריך פירעון",
+  "billModal.reviewLines": "שורות",
+  "billModal.reviewNoLines": "אין עדיין שורות",
+  "billModal.reviewTotal": "סך הכל",
+  "billModal.possibleDuplicateTitle": "זו עשויה להיות אותה חשבונית",
+  "billModal.possibleDuplicateBody": "חשבונית שכבר נמצאת בספרים זהה: {list}. שום דבר לא נשמר. אם זו אותה חשבונית, ערכו את הקיימת במקום.",
+  "billModal.possibleDuplicateBack": "חזרה",
+  "billModal.possibleDuplicateDifferent": "זו חשבונית אחרת — שמרו אותה",
+  "billModal.someoneElseApprovesBillEntered": "מישהו אחר צריך לאשר את החשבונית הזו: אתם הזנתם אותה.",
+  "billModal.approveRecordsOnceNoPayment": "אישור חשבונית רושם ומאשר את החשבונית הזו בשלב אחד. הוא לא משלם אותה."
 }

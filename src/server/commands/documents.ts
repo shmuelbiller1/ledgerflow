@@ -20,13 +20,14 @@ import {
   type PostedDocumentType,
   type PreparedDocumentPost,
 } from '../services/documentPostService';
-import type { Transaction } from '../db/firestore';
+import type { DocumentReference, Transaction } from '../db/firestore';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
 import type { InventoryItem, Transaction as LedgerTransaction } from '../../types';
 import type { PriceList } from '../../lib/priceLists';
 
 import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
 import { billInputRefusal, invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
 const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash');
@@ -273,6 +274,26 @@ async function pricesOf(ctx: PrepareContext, invoice: Record<string, unknown>): 
   return priceDifferences(invoice, items, ctx.workspace.priceLists as PriceList[] | undefined, ctx.workspace);
 }
 
+/**
+ * TB-4: a credit against an invoice whose lines belong to different labels or accounts must say which line it belongs
+ * to (invoiceLineId) or give its own lines. Without that the posting would guess a spread across every line.
+ */
+export async function checkCreditNoteSource(ctx: PrepareContext, creditNote: Record<string, unknown>): Promise<void> {
+  const invoiceId = typeof creditNote.invoiceId === 'string' ? creditNote.invoiceId : '';
+  if (!invoiceId) {
+    const problem = creditNoteSourceProblem(undefined, creditNote);
+    if (problem) throw new CommandRefusal(problem, 400, 'INVALID_INPUT');
+    return;
+  }
+  const snap = await ctx.db.collection('invoices').doc(invoiceId).get();
+  const invoice = snap.exists ? snap.data() as Record<string, unknown> | undefined : undefined;
+  if (!invoice || invoice.workspaceId !== ctx.workspaceId) return;
+  const dimensions = (ctx.workspace as { dimensions?: unknown }).dimensions;
+  const configuredLabels = Array.isArray(dimensions) && dimensions.length > 0;
+  const problem = creditNoteSourceProblem(invoice as { items?: Array<{ id?: string; accountId?: string; dimensions?: Record<string, string> }> }, creditNote, { configuredLabels });
+  if (problem) throw new CommandRefusal(problem, 400, 'INVALID_INPUT');
+}
+
 /** Only a bill or an invoice has lines of its own that its total can disagree with. */
 function differenceOf(prepared: PreparedDocumentCommand): TotalDifference | null {
   return prepared.action !== 'delete' && (prepared.collection === 'bills' || prepared.collection === 'invoices') ? totalDifference(prepared.document as never) : null;
@@ -309,10 +330,42 @@ async function previewPrepared(ctx: ReadContext, prepared: PreparedDocumentComma
   };
 }
 
+/** A bill or invoice that names a file handed in by a connected app keeps that file attached to it. */
+async function handedInFileLink(ctx: CommandContext, transaction: Transaction, prepared: PreparedDocumentCommand): Promise<{ ref: DocumentReference; patch: Record<string, unknown> } | undefined> {
+  if (prepared.action !== 'create' || (prepared.collection !== 'bills' && prepared.collection !== 'invoices')) return undefined;
+  const metadata = prepared.document.metadata && typeof prepared.document.metadata === 'object' && !Array.isArray(prepared.document.metadata)
+    ? prepared.document.metadata as Record<string, unknown> : {};
+  const fileNumber = typeof metadata.evidenceFileNumber === 'string' ? metadata.evidenceFileNumber.trim() : '';
+  if (!fileNumber || fileNumber.length > 200 || /[\s/]/.test(fileNumber)) return undefined;
+  const ref = ctx.db.collection('documents').doc(fileNumber);
+  const snap = await transaction.get(ref);
+  const doc = snap.data() as Record<string, unknown> | undefined;
+  if (!snap.exists || !doc || doc.workspaceId !== ctx.workspaceId) return undefined;
+  const docMeta = doc.metadata && typeof doc.metadata === 'object' ? doc.metadata as Record<string, unknown> : {};
+  if (doc.source !== 'partner-upload' && docMeta.partnerUploadMatched !== true) return undefined;
+  const linkedCollection = typeof doc.linkedCollection === 'string' ? doc.linkedCollection : '';
+  const linkedId = typeof doc.linkedId === 'string' ? doc.linkedId : '';
+  if ((linkedCollection || linkedId) && !(linkedCollection === prepared.collection && linkedId === prepared.documentId)) return undefined;
+  if (linkedCollection === prepared.collection && linkedId === prepared.documentId) return undefined;
+  const label = `${prepared.collection === 'bills' ? 'Bill' : 'Invoice'} ${String(prepared.document.number || prepared.documentId)}`.slice(0, 120);
+  return {
+    ref,
+    patch: {
+      linkedCollection: prepared.collection,
+      linkedId: prepared.documentId,
+      linkedLabel: label,
+      updatedAt: new Date().toISOString(),
+    },
+  };
+}
+
 async function commitPrepared(ctx: CommandContext, transaction: Transaction): Promise<DocumentCommandResult> {
   const prepared = ctx.prepared as PreparedDocumentCommand;
   const off = differenceOf(prepared);
+  // Read before the document commit queues any writes, as Firestore transactions require.
+  const link = await handedInFileLink(ctx, transaction, prepared);
   const result = await commitPreparedDocumentPost(ctx.db, ctx.user, prepared.plan, { transaction, afterCommit: ctx.afterCommit });
+  if (link) transaction.update(link.ref, link.patch);
   return {
     collection: prepared.collection,
     action: prepared.action,
@@ -409,6 +462,7 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
       inputRecord.creditLimitOverride as { reason: string } | undefined,
       (ctx as PrepareContext & { partyKnown?: boolean }).partyKnown === true ? { partyKnown: true } : undefined,
     );
+    if (collection === 'creditNotes') await checkCreditNoteSource(ctx, prepared.document);
     return collection === 'invoices' ? { ...prepared, prices: await pricesOf(ctx, prepared.document) } : prepared;
   };
   return {
@@ -453,6 +507,7 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       inputRecord.creditLimitOverride as { reason: string } | undefined,
       inputRecord.opened as Record<string, unknown> | undefined,
     );
+    if (collection === 'creditNotes' && !(data.status === 'void' || data.status === 'draft')) await checkCreditNoteSource(ctx, prepared.document);
     if (collection !== 'invoices') return prepared;
     // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
     // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).

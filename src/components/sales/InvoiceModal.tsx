@@ -15,7 +15,7 @@ import { documentInCurrency, linesInCurrency, mustAskForRate, NO_CURRENCY, rateM
 import { latestDocumentFor } from '../../lib/repeatDocument';
 import { calculateDueDate, isFixedTerm, termsForCustomer } from '../../lib/paymentTerms';
 import { isArchivedParty } from '../../lib/contacts';
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import { isIncomeAccount, isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { X } from 'lucide-react';
@@ -45,6 +45,8 @@ import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/custo
 import { addUse, rankBest, todayKey, type Uses } from '../../lib/suggestionRanking';
 import { salesWords } from '../../locales/areas/sales';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { canonicalLocationValue, lineLocationValue, usualLocationFor, withLineLocation } from '../../areas/sales/domain/usualInvoice';
+import { InvoiceReviewCard } from '../../areas/sales/ui/InvoiceReviewCard';
 
 interface InvoiceModalProps {
   isOpen: boolean;
@@ -100,6 +102,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const inventoryItems = useLedgerStore(s => s.inventory || []);
   const { loading: inventoryLoading } = useLedgerCollections('inventory', 'invoices'); const inventoryCapped = useLedgerStore(s => Boolean(s.truncatedCollections?.inventory));
   const pastInvoices = useLedgerStore(s => s.invoices);
+  const usualNodes = useLedgerStore(s => s.dimensionNodes || []);
   // KBD-2: customers invoiced most (and most recently) first
   const rankedCustomers = useMemo(() => {
     const today = todayKey();
@@ -135,6 +138,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const [dueDateEdited, setDueDateEdited] = useState(false);
   // the rate fills itself in for another currency until the person types one (BA-06, I-23)
   const [rateTyped, setRateTyped] = useState(false);
+  // EU-I3: a draft from the free maker was already shown in the maker's own preview before the person
+  // pressed Save; the form does not show the same lines a second time in a review card.
+  const fromFreeMaker = initialInvoice?.metadata?.source === 'free-invoice-maker';
   if (isOpen && initialInvoice && initialInvoice !== filledFrom) {
     // Copy a changed pre-filled invoice once per opening (adjusting state during render).
     setFilledFrom(initialInvoice);
@@ -144,7 +150,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     // terms, as picking the customer in the form does (I-23, CC-11: its own, its group's, its last);
     // terms the caller set, and every existing invoice, are kept as they are.
     // a free-maker draft carries the due date already printed on it: the customer's terms don't move it
-    const fromFreeMaker = initialInvoice.metadata?.source === 'free-invoice-maker';
     const preset = !initialInvoice.id && initialInvoice.customerId && !initialInvoice.paymentTerms && !fromFreeMaker
       ? termsForCustomer(safeCustomers.find(c => c.id === initialInvoice.customerId) as { id: string; paymentTerms?: string; groupId?: string } | undefined,
         pastInvoices, useAuthStore.getState().getCurrentWorkspace()?.customerGroups)
@@ -169,6 +174,45 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   }
 
   const editingExisting = Boolean(initialInvoice?.id);
+  // Step 9: a new invoice fills the customer's usual Location from their invoices, unless the
+  // customer has a Location default of their own (that one wins, as before).
+  const autoLocations = useRef<Record<string, string>>({});
+  const customerDefaultLocation = documentDefaultsOf(safeCustomers.find(c => c.id === invoice.customerId)).dimensions?.location;
+  const usualLocation = !editingExisting && invoice.customerId && !customerDefaultLocation
+    ? usualLocationFor(pastInvoices || [], invoice.customerId, usualNodes) : undefined;
+  // the new customer's saved Location default replaces a Location this form filled from the books
+  const autoLocation = usualLocation ?? customerDefaultLocation;
+  const itemCount = items.length;
+  // Changing the customer updates a Location this form filled itself; a value the person or a
+  // document brought stays, and a Location the person cleared is not filled again.
+  useEffect(() => {
+    if (!isOpen || editingExisting) return;
+    setItems(prev => {
+      let changed = false;
+      const next = prev.map(line => {
+        const current = lineLocationValue(line);
+        const wasAuto = autoLocations.current[line.id];
+        if (!current) {
+          if (wasAuto) { delete autoLocations.current[line.id]; return line; }
+          if (!autoLocation) return line;
+          autoLocations.current[line.id] = autoLocation;
+          changed = true;
+          return withLineLocation(line, autoLocation) as InvoiceEditorLine;
+        }
+        if (current !== wasAuto) return line;
+        if (!autoLocation) {
+          delete autoLocations.current[line.id];
+          changed = true;
+          return withLineLocation(line, undefined) as InvoiceEditorLine;
+        }
+        autoLocations.current[line.id] = autoLocation;
+        if (current === autoLocation) return line;
+        changed = true;
+        return withLineLocation(line, autoLocation) as InvoiceEditorLine;
+      });
+      return changed ? next : prev;
+    });
+  }, [isOpen, editingExisting, autoLocation, itemCount]);
   // EU-I3: an invoice written (and perhaps already printed) on the free maker keeps its number
   const keepsOwnNumber = Boolean(initialInvoice?.number && initialInvoice?.metadata?.source === 'free-invoice-maker');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -195,6 +239,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     field?.focus();
   };
   const [isSubmitting, setIsSubmitting] = useState(false); const lastStatus = useRef<Invoice['status']>('pending'); // EG-5: the status a credit-limit override resends
+  // Step 9: one invoice is saved once — a second press while a save is running does nothing.
+  const submitLock = useRef(false);
   const [attachments, setAttachments] = useState<File[]>([]);
   const total = items.reduce((sum, item) => sum + item.amountCents, 0);
   // Tax: a saved tax code (Settings → Tax), or a custom rate typed here (older invoices)
@@ -255,7 +301,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   /** Validates invoice fields, deposits, and receipt cash accounts, normalizes line labels, and submits to `onSave`. */
   const handleAction = async (e: React.FormEvent | null, actionStatus: Invoice['status'], creditLimitOverride?: { reason: string }) => {
     e?.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || submitLock.current) return;
     if (!formRef.current?.reportValidity()) return;
     const badAmount = formRef.current.querySelector<HTMLInputElement>('[data-money-input][aria-invalid="true"]');
     if (badAmount) { badAmount.focus(); return; }
@@ -298,6 +344,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       return;
     }
 
+    submitLock.current = true;
     setIsSubmitting(true); lastStatus.current = actionToSave; reportCreditLimitRefusal(null);
     try {
       // Reserve the real number only when the form is saved or issued; an abandoned form uses none.
@@ -336,7 +383,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         // reopens as 0.5% and not 50%
         taxRate: taxCode ? percentStored(Math.round(effectiveRate(taxCode.components) * 100000) / 1000) : 0,
         items: items.map(item => {
-          const normalized = normalizeDimensionsMap(item.dimensions, useLedgerStore.getState().dimensionNodes || []);
+          const nodesNow = useLedgerStore.getState().dimensionNodes || [];
+          // a shop saved under two Location values is stored under the one canonical value (step 9)
+          const normalized = normalizeDimensionsMap(canonicalLocationValue(item.dimensions, nodesNow), nodesNow);
           return normalized !== item.dimensions ? { ...item, dimensions: normalized } : item;
         }),
         metadata: {
@@ -359,10 +408,12 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       setDirty(false); // the invoice is saved: nothing unsaved to protect, and no leave-site prompt after
       return true;
     } catch (err) { console.warn('Invoice not saved (PREV-5: the save said why; the draft stays open):', err); return false; }
-    finally { setIsSubmitting(false); }
+    finally { submitLock.current = false; setIsSubmitting(false); }
   };
 
   const handleSubmit = (e: React.FormEvent) => handleAction(e, invoice.status || 'pending');
+  const trimmedNumber = String(invoice.number || '').trim().toLowerCase();
+  const numberTaken = Boolean(trimmedNumber) && (pastInvoices || []).some(other => other.id !== initialInvoice?.id && String(other.number || '').trim().toLowerCase() === trimmedNumber);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = Array.from(e.target.files || []);
@@ -611,6 +662,16 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             fieldErrors={fieldErrors}
             fieldError={fieldError}
           />
+          {/* Step 9: number, date, terms, lines and total in one place; it saves nothing by itself. */}
+          {!fromFreeMaker && <InvoiceReviewCard
+            invoice={invoice}
+            lines={items}
+            customerName={invoice.customerName || safeCustomers.find(c => c.id === invoice.customerId)?.name || ''}
+            totalCents={totals.amountCents}
+            paymentTermDays={paymentTermDays}
+            numberTaken={numberTaken}
+            money={money}
+          />}
         </form>
         </div>
         {/* F-8: a save that never reached the server keeps the form and offers Retry */}

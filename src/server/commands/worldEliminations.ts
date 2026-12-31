@@ -84,7 +84,7 @@ async function prepareWorldPost(ctx: Pick<CommandContext, 'db' | 'workspaceId' |
       entry = await TransactionValidator.validateAndPrepare(planned.entry, {
         db: ctx.db, workspaceId: ctx.workspaceId,
         user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: workspace, accountsMap,
-      }) as unknown as Record<string, unknown>;
+      }, undefined, undefined, { consolidationElimination: true }) as unknown as Record<string, unknown>;
     } catch (err) {
       if (err instanceof CommandRefusal) throw err;
       const message = err instanceof Error ? err.message : String(err);

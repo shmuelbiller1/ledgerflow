@@ -38,8 +38,6 @@
   "sales.status.refreshing": "Actualizando esta pantalla…",
   "sales.freeDraft.notice": "Tienes una factura del generador de facturas gratuito. Ábrela en estos libros sin volver a escribirla.",
   "sales.freeDraft.open": "Abrir la factura gratuita en estos libros",
-  "sales.status.daysLeft": "Días restantes",
-  "sales.status.dueToday": "Vence hoy",
   "sales.status.receipt": "Recibo",
   "sales.status.writtenOff": "dada de baja",
   "sales.status.openedByCustomer": "Abierta por el cliente",

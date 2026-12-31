@@ -538,5 +538,21 @@
   "purchaseOrdersView.saving": "Saving…",
   "purchaseOrdersView.takingBack": "Taking back…",
   "receiptFollowUpInbox.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.",
-  "vendorUploads.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it."
+  "vendorUploads.lockedPdfWarning": "This PDF is locked, so we could not check what is inside. Open it only if you know who sent it.",
+  "billModal.reviewTitle": "Review bill",
+  "billModal.reviewNote": "Nothing is saved until you press one of the buttons below.",
+  "billModal.reviewVendor": "Vendor",
+  "billModal.reviewNoVendor": "No vendor chosen yet",
+  "billModal.reviewBillNumber": "Bill number",
+  "billModal.reviewBillDate": "Bill date",
+  "billModal.reviewDueDate": "Due date",
+  "billModal.reviewLines": "Lines",
+  "billModal.reviewNoLines": "No lines yet",
+  "billModal.reviewTotal": "Total",
+  "billModal.possibleDuplicateTitle": "This could be the same bill",
+  "billModal.possibleDuplicateBody": "A bill already in the books looks the same: {list}. Nothing was saved. If this is the same bill, edit that one instead.",
+  "billModal.possibleDuplicateBack": "Go back",
+  "billModal.possibleDuplicateDifferent": "This is a different bill — save it",
+  "billModal.someoneElseApprovesBillEntered": "Someone else must approve this bill: you entered it.",
+  "billModal.approveRecordsOnceNoPayment": "Approve Bill records and approves this bill in one step. It does not pay it."
 }

@@ -352,6 +352,10 @@ export interface CreditNote {
   customerName?: string;
   number?: string;
   invoiceId?: string;
+  /** TB-4: the credited invoice line this credit belongs to. */
+  invoiceLineId?: string;
+  /** TB-4: explicit credit lines with an account and labels. */
+  lines?: Array<{ description?: string; quantity?: number; rateCents?: number; amountCents: number; accountId?: string; dimensions?: Record<string, string> }>;
   amountCents: number;
   remainingCents: number;
   /** Paid back in cash so far (written by the server when a refund is made; L-160). */

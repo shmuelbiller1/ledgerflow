@@ -3,7 +3,8 @@ import { formatMoney } from '../../lib/moneyFormat';
 import { documentSettledByRecordsCents } from '../../lib/documentMath';
 import { commandStageId } from '../db/pg/commandStage';
 import crypto from 'crypto';
-import { itemsExceedTotal } from '../../lib/documentItemsCheck';
+import { itemsExceedTotal, strictTotalDifference } from '../../lib/documentItemsCheck';
+import { creditLinesCountProblem, creditNoteMetadataWithSnapshot, creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 import { FieldValue, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import { postInvoiceLedger } from '../../services/ledgerPost/invoicePosting';
@@ -21,8 +22,7 @@ import {
   validateConsignmentSettlement,
 } from '../../lib/consignmentStock';
 import { agreedPostingDay, DOCUMENT_ENTRY_KEY, entriesOfBill, loadPostingContext, todayIn } from './postingContextLoader';
-import { assertPostingOpen, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
-import { claimOf, decisionProblem } from '../../lib/expenseClaims';
+import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { BulkRefusal, commitLedgerBulk, readLegacyBulkReplay, type BeforeWrite, type LedgerBulkPreflight } from './ledgerBulkCommit';
 import { requestPayloadHash } from '../utils/idempotency';
 import { enforceCreditLimit } from './creditLimitGuard';
@@ -41,6 +41,7 @@ import {
   PAYMENT_MANAGED_STATUSES,
   stripServerManagedFields,
 } from '../../areas/accounting/server/documentMutationRules';
+import { assertClaimDecision } from '../../areas/accounting/server/documentClaimDecision';
 import { isLineTaxMarked, planLineTaxes } from '../../areas/tax/domain/lineTax';
 import { taxCodeFromRate } from '../../areas/tax/domain/taxCodes';
 
@@ -108,88 +109,6 @@ export interface PreparedDocumentPost {
 
 function mutationOf(collection: PostedDocumentType, docId: string, action: DocumentPostInput['action'], data?: Record<string, unknown>): EntityMutation {
   return { collection, docId, action, ...(data ? { data } : {}) };
-}
-
-/**
- * #857: a submitted expense claim changes only by its decision. An update must be exactly the approve or
- * reject the claim screens send, by someone decisionProblem allows (owner or accountant, never the
- * submitting accountant); any other edit, and a delete by anyone but the submitter or an owner/accountant,
- * is refused. Run on the read snapshot and again on the in-transaction one.
- */
-function assertClaimDecision(
-  collection: PostedDocumentType,
-  action: DocumentPostInput['action'],
-  existing: Record<string, unknown> | undefined,
-  incoming: Record<string, unknown>,
-  workspace: unknown,
-  uid: string,
-): void {
-  if (collection !== 'bills') return;
-  const incomingClaim = claimOf({ metadata: incoming.metadata } as never);
-  const existingClaim = existing ? claimOf(existing as never) : undefined;
-  const role = workspaceRole(workspace as never, uid);
-
-  // Expense claims are server-authorized workflow records, not ordinary bills with client-owned
-  // decision metadata. A create can be a submitted claim or an unsubmitted receipt draft, never an
-  // already-decided claim, and the submitter is the signed-in actor.
-  if (!existingClaim && incomingClaim) {
-    const state = incomingClaim.state;
-    const hasDecision = Boolean(incomingClaim.decidedBy || incomingClaim.decidedAt || incomingClaim.reason);
-    if (action !== 'create' || !['draft', 'submitted'].includes(state) || incoming.status !== 'draft' || hasDecision ||
-        (state === 'submitted' && incomingClaim.submittedBy !== uid) ||
-        (state === 'draft' && incomingClaim.createdBy !== undefined && incomingClaim.createdBy !== uid)) {
-      throw new BulkRefusal(403, { error: 'A new expense claim must be a draft or submitted by the signed-in person; only an authorized decision can approve or reject it.' });
-    }
-    return;
-  }
-  if (!existingClaim || !existing) return;
-  const claim = existingClaim;
-
-  // Once a claim has a decision, later ordinary bill edits cannot replace the decision stamp.
-  // A receipt draft may be submitted by the person who created it, but never approved at creation.
-  if (existingClaim.state !== 'submitted') {
-    const next = incomingClaim;
-    // A claim nobody approved stays out of the books, whatever else is changed on it: an ordinary edit is not a decision.
-    const undecided = existingClaim.state === 'draft' || existingClaim.state === 'rejected';
-    if (undecided && action !== 'delete' && incoming.status !== undefined && ![existing.status, existingClaim.state, 'void'].includes(incoming.status)) {
-      throw new BulkRefusal(409, { error: existingClaim.state === 'rejected'
-        ? 'This expense claim was rejected, so it stays out of the books. Submit a new claim for it.'
-        : 'This expense claim is not submitted yet. Say who paid and submit it; an owner or accountant then decides.' });
-    }
-    if (existingClaim.state === 'draft' && next?.state === 'submitted' && next.submittedBy === uid && incoming.status === 'draft' &&
-        !next.decidedBy && !next.decidedAt && !next.reason) {
-      if (!(incoming.vendorId ?? existing.vendorId)) throw new BulkRefusal(400, { error: 'Say who paid before you submit this expense claim.' });
-      return;
-    }
-    if (next && next.state !== existingClaim.state) throw new BulkRefusal(409, { error: 'Expense claim decisions must be made through the approval workflow.' });
-    if (next && (next.decidedBy !== existingClaim.decidedBy || next.decidedAt !== existingClaim.decidedAt)) {
-      throw new BulkRefusal(409, { error: 'The expense claim decision record is server-managed.' });
-    }
-    if (incoming.metadata && typeof incoming.metadata === 'object') {
-      incoming.metadata = { ...(incoming.metadata as Record<string, unknown>), expenseClaim: existingClaim };
-    }
-    return;
-  }
-
-  if (action === 'delete') {
-    if (claim.submittedBy === uid || role === 'owner' || role === 'accountant') return;
-    throw new BulkRefusal(403, { error: 'Only the person who submitted this expense claim, or an owner or accountant, can delete it.' });
-  }
-  const next = claimOf({ metadata: incoming.metadata } as never);
-  const decided = next && (next.state === 'approved' || next.state === 'rejected') ? next.state : undefined;
-  const allowedKeys = new Set(['status', 'metadata', 'updatedAt']);
-  if (!next || !decided || incoming.status !== decided || Object.keys(incoming).some(k => !allowedKeys.has(k))) {
-    throw new BulkRefusal(409, { error: 'This expense claim is waiting for approval. Approve or reject it; it cannot be edited until then.' });
-  }
-  const problem = decisionProblem(claim, role, uid);
-  if (problem) throw new BulkRefusal(403, { error: problem });
-  // the record of the decision is the server's: the stored metadata and claim, with only the outcome, who
-  // decided (the caller), when, and the reason; nothing else the caller sent replaces them (Gitar on #908)
-  const reason = typeof next.reason === 'string' ? next.reason.trim().slice(0, 500) : '';
-  const prior = (existing.metadata && typeof existing.metadata === 'object' ? existing.metadata : {}) as Record<string, unknown>;
-  const stored: Record<string, unknown> = { ...(claim as unknown as Record<string, unknown>) };
-  delete stored.decidedBy; delete stored.decidedAt; delete stored.reason;
-  incoming.metadata = { ...prior, expenseClaim: { ...stored, state: decided, decidedBy: uid, decidedAt: new Date().toISOString(), ...(reason ? { reason } : {}) } };
 }
 
 function assertDocumentMutationAllowed(
@@ -327,6 +246,18 @@ function assertDocumentMutationAllowed(
   }
 }
 
+/** Why a document's total is refused: it does not equal its lines plus tax, discount or retainage. */
+export function totalMismatchMessage(document: Record<string, unknown>, moneyCurrency: string): string | null {
+  const mismatch = strictTotalDifference(document as never);
+  if (!mismatch) return null;
+  const money = (cents: number) => formatMoney(cents, moneyCurrency);
+  const total = money(mismatch.totalCents), lines = money(mismatch.linesCents), tax = money(mismatch.taxCents);
+  const discount = money(mismatch.discountCents), retainage = money(mismatch.retainageCents);
+  const expected = money(mismatch.linesCents + mismatch.taxCents - mismatch.discountCents - mismatch.retainageCents);
+  const difference = money(mismatch.differenceCents);
+  return `The total ${total} does not equal its lines plus tax: lines ${lines} plus tax ${tax}, less discount ${discount} and retainage ${retainage}, is ${expected}, a difference of ${difference}. Work out the total again and save.`;
+}
+
 /**
  * Read and run the existing posting builders without committing. Both the command preview and the
  * eventual commit use this preparation path, so previews show the exact server-built ledger lines.
@@ -429,6 +360,26 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     const refusal = await invoiceInputRefusal(db, workspaceId, document, touched, { parties: false });
     if (refusal) throw new BulkRefusal(refusal.status, { error: refusal.message, ...(refusal.details ? { details: refusal.details } : {}) }, refusal.code);
   }
+  if (collection === 'creditNotes' && action !== 'delete') {
+    const linesProblem = creditLinesCountProblem(document);
+    if (linesProblem) throw new BulkRefusal(400, { error: linesProblem }, 'INVALID_INPUT');
+    const invoiceId = typeof document.invoiceId === 'string' ? document.invoiceId : '';
+    const invoice = invoiceId ? (await db.collection('invoices').doc(invoiceId).get()).data() : undefined;
+    const sourceInvoice = invoice && invoice.workspaceId === workspaceId
+      ? invoice as { items?: Array<{ id?: string; accountId?: string; dimensions?: Record<string, string>; description?: string; amountCents?: number; quantity?: number }> }
+      : undefined;
+    const metadata = sourceInvoice ? creditNoteMetadataWithSnapshot(document, sourceInvoice) : null;
+    if (metadata) {
+      document.metadata = metadata;
+      sanitizedData.metadata = metadata;
+    }
+    const removingEffect = guardAction === 'update' && UNPOSTED_DOCUMENT_STATUSES.has(String(document.status || ''));
+    if (!removingEffect) {
+      const wsDimensions = (workspace as { dimensions?: unknown } | undefined)?.dimensions;
+      const problem = creditNoteSourceProblem(sourceInvoice, document, { configuredLabels: Array.isArray(wsDimensions) && wsDimensions.length > 0 });
+      if (problem) throw new BulkRefusal(400, { error: problem }, 'INVALID_INPUT');
+    }
+  }
   const wsRecord = workspace || {};
   const context: LedgerPostContext = await loadPostingContext(db, { workspaceId, uid: user.uid, collection, docId, document, workspace: wsRecord, lockChecked: true });
   // The invoice as already saved: invoice posting matches id-less update lines back to these
@@ -481,6 +432,9 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const money = documentCurrency(document as never, wsRecord as never);
       throw new BulkRefusal(400, { error: `The total ${formatMoney(off.totalCents, money)} is less than its lines allow: ${formatMoney(off.itemsCents, money)}, less ${formatMoney(off.discountCents, money)} discount and ${formatMoney(off.retainageCents, money)} retainage. Work out the total again and save.` });
     }
+    // TB-8: a total that does not equal lines plus tax is refused, never recorded at the total
+    const mismatchMessage = totalMismatchMessage(document, documentCurrency(document as never, wsRecord as never));
+    if (mismatchMessage) throw new BulkRefusal(400, { error: mismatchMessage });
   }
 
   // a document in the books' own currency has no rate: one that carried 3.65 was counted 3.65 times over by every
@@ -598,13 +552,15 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   for (const transaction of transactions) {
     transaction.uid = user.uid;
     transaction.workspaceId = workspaceId;
+    const reversedId = transaction.metadata?.isReversal === true && typeof transaction.metadata?.reversesTxId === 'string' ? transaction.metadata.reversesTxId : undefined;
+    const reversalOf = reversedId ? (context.transactions || []).find(original => original.id === reversedId) : undefined;
     validatedTransactions.push(await TransactionValidator.validateAndPrepare(transaction, {
       db,
       workspaceId,
       user: { uid: user.uid, admin: user.admin },
       wsData: wsRecord,
       ...(accountsMap ? { accountsMap } : {}),
-    }));
+    }, undefined, undefined, reversalOf ? { exactReversalOf: reversalOf } : undefined));
   }
   // EG-4: budget reads happen before the command runner opens its database transaction.
   const plannedBudgetWarnings: BudgetWarning[] = await budgetWarningsFor(db, workspaceId, wsRecord, validatedTransactions);

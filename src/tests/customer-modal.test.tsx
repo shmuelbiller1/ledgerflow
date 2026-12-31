@@ -7,6 +7,9 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import CustomerModal from '../components/sales/CustomerModal';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../lib/warehouseRecords';
 import type { Customer } from '../types';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
+
+useDataNeedsStore.setState({ loaded: { customers: true, vendors: true }, failed: {} });
 
 function setup() {
   stubFetch(404);

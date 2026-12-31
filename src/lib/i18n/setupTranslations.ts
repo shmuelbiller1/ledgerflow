@@ -52,6 +52,6 @@ export function monthNames(language: UiLanguage): readonly string[] {
 
 /** The Hebrew name for a business preset (`BUSINESS_PRESETS`), falling back to its English name. */
 export function businessPresetName(id: string, englishName: string, language: UiLanguage): string {
-  const row = (setupChoicesRows as Readonly<Record<string, { he: string } | undefined>>)[`preset.${id}`];
-  return localized({ en: englishName, he: row?.he ?? templateNameHe(id) ?? englishName }, language);
+  const row = (setupChoicesRows as Readonly<Record<string, { he: string; es?: string } | undefined>>)[`preset.${id}`];
+  return localized({ en: englishName, he: row?.he ?? templateNameHe(id) ?? englishName, es: row?.es ?? englishName }, language);
 }

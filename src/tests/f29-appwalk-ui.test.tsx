@@ -84,7 +84,6 @@ describe('F-29: translated status labels and due-today wording', () => {
     }
     const translated: Record<string, string> = {
       'status.partially_paid': screenStrings.t('sales.status.partially_paid', undefined, 'en'),
-      'status.dueToday': screenStrings.t('sales.status.dueToday', undefined, 'en'),
     };
     const columns = buildColumns({ salesText: (key, fallback) => translated[key] ?? fallback });
     const statusColumn = columns.find(c => 'accessorKey' in c && c.accessorKey === 'status')!;
@@ -107,8 +106,8 @@ describe('F-29: translated status labels and due-today wording', () => {
     const columns = buildColumns({ salesText: (key, fallback) => translated[key] ?? fallback });
     const dueColumn = columns.find(c => 'accessorKey' in c && c.accessorKey === 'dueDate')!;
     const { container } = renderCell(dueColumn, makeInvoice({ dueDate: addDaysYMD(getLocalDateISO(), 1) }));
-    assert.match(container.textContent || '', /1\s*T-Days Left/);
-    assert.doesNotMatch(container.textContent || '', /Due today/);
+    assert.match(container.textContent || '', /Due in 1 day/);
+    assert.doesNotMatch(container.textContent || '', /Due today|T-Days Left/);
   });
 });
 
