@@ -24,6 +24,7 @@ test('fields: a list, one level into an object, the id always; bad names refused
 
 describe('Sparse fieldsets on the transaction list (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
   const ws = `ws_fields_${crypto.randomBytes(4).toString('hex')}`;
+  const otherWs = `${ws}_other`;
   let db: Firestore;
   let server: Server;
   let base = '';
@@ -32,9 +33,14 @@ describe('Sparse fieldsets on the transaction list (database)', { skip: !url && 
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb();
     await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Fields Co', currency: 'USD', members: ['owner-1'] });
+    await db.collection('workspaces').doc(otherWs).set({ uid: 'other-1', name: 'Other Co', currency: 'USD', members: ['other-1'] });
     await db.collection('transactions').doc(`${ws}_t1`).set({
       workspaceId: ws, uid: 'owner-1', date: '2026-10-01', description: 'Coffee', status: 'completed', totalAmountCents: 500, currency: 'USD',
       lines: [{ accountId: 'a', amountCents: 500 }, { accountId: 'b', amountCents: -500 }],
+    });
+    await db.collection('transactions').doc(`${ws}_foreign`).set({
+      workspaceId: otherWs, uid: 'other-1', date: '2026-10-02', description: 'Foreign', status: 'completed', totalAmountCents: 700, currency: 'USD',
+      lines: [{ accountId: 'a', amountCents: 700 }, { accountId: 'b', amountCents: -700 }],
     });
     const express = (await import('express')).default;
     const { transactionRouter } = await import('../server/routes/transactionRoutes');
@@ -49,7 +55,9 @@ describe('Sparse fieldsets on the transaction list (database)', { skip: !url && 
 
   after(async () => {
     server?.close();
-    for (const table of ['transactions', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    for (const table of ['transactions', 'workspaces']) {
+      for (const id of [ws, otherWs]) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [id]);
+    }
     await db.terminate();
   });
 
@@ -60,5 +68,16 @@ describe('Sparse fieldsets on the transaction list (database)', { skip: !url && 
     assert.equal((await fetch(`${base}/api/v1/transactions?workspaceId=${ws}&fields=date;drop`)).status, 400);
     const whole = (await (await fetch(`${base}/api/v1/transactions?workspaceId=${ws}`)).json()) as { transactions: Array<Record<string, unknown>> };
     assert.ok(Array.isArray(whole.transactions[0].lines), 'without fields, whole records');
+  });
+
+  test('a cursor from another workspace or a missing document is refused, and a negative limit is clamped to one', async () => {
+    const foreign = await fetch(`${base}/api/v1/transactions?workspaceId=${ws}&cursor=${ws}_foreign`);
+    assert.equal(foreign.status, 400, 'a cursor document that belongs to another workspace is refused');
+    assert.deepEqual(await foreign.json(), { error: 'Invalid cursor' });
+    const missing = await fetch(`${base}/api/v1/transactions?workspaceId=${ws}&cursor=no-such-transaction`);
+    assert.equal(missing.status, 400, 'a missing cursor document is refused');
+    const negative = await fetch(`${base}/api/v1/transactions?workspaceId=${ws}&limit=-5`);
+    assert.equal(negative.status, 200);
+    assert.equal(((await negative.json()) as { transactions: unknown[] }).transactions.length, 1, 'a negative limit is clamped to one row');
   });
 });
