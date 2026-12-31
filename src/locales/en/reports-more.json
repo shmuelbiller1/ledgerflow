@@ -350,6 +350,8 @@
   "r.for-period-ending": "For period ending ",
   "r.cash-inflows": "Cash Inflows",
   "r.cash-outflows": "Cash Outflows",
+  "r.unexplained-cash": "Unexplained cash",
+  "r.cash-that-cannot-be-attributed-to-this-label": "Cash that cannot be attributed to this label",
   "r.vs-prior": "% vs Prior",
   "r.prior-delta": "Prior Delta",
   "r.gross-profit-by-customer": "Gross profit by customer",

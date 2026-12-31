@@ -350,6 +350,8 @@
   "r.for-period-ending": "Para el periodo que termina el ",
   "r.cash-inflows": "Entradas de efectivo",
   "r.cash-outflows": "Salidas de efectivo",
+  "r.unexplained-cash": "Efectivo no explicado",
+  "r.cash-that-cannot-be-attributed-to-this-label": "Efectivo que no se puede atribuir a esta etiqueta",
   "r.vs-prior": "% vs. anterior",
   "r.prior-delta": "Diferencia anterior",
   "r.gross-profit-by-customer": "Margen bruto por cliente",

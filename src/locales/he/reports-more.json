@@ -350,6 +350,8 @@
   "r.for-period-ending": "לתקופה המסתיימת ב- ",
   "r.cash-inflows": "תקבולים",
   "r.cash-outflows": "תשלומים",
+  "r.unexplained-cash": "מזומן לא מוסבר",
+  "r.cash-that-cannot-be-attributed-to-this-label": "מזומן שאי אפשר לייחס לתווית הזו",
   "r.vs-prior": "% מול קודם",
   "r.prior-delta": "הפרש מקודם",
   "r.gross-profit-by-customer": "רווח גולמי לפי לקוח",

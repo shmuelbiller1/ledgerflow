@@ -48,7 +48,7 @@ const COUNTS: Record<string, number> = {
   'screen-help': 234,
   'reports-shared': 69, // twenty rows went with the made-up scan figures of the old entry checks; no screen names them
   'reports-r11': 40,
-  'reports-more': 561,
+  'reports-more': 563, // two rows added: unexplained cash label and description (TB-9)
   'reports-more2': 510,
   'reports-more3': 458, // three rows added: stock bought to resell, in the use-tax estimate
   'reports-more4': 680,
@@ -126,10 +126,10 @@ describe('I18N-2: the folded tables', () => {
   });
 
   test('the arrays the screens import still hold every row, in the order they did', () => {
-    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4202, 'the Reports bundle: the rows it had before the move, and the ones added since'); // +2: tax-by-rate reclaimable caption and In costs column (TB-20)
+    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4204, 'the Reports bundle: the rows it had before the move, and the ones added since'); // +2: tax-by-rate reclaimable caption and In costs column (TB-20); +2: unexplained cash label and description (TB-9)
     assert.equal(SHARED_REPORT_STRINGS.length, 69);
     assert.equal(R11_REPORT_STRINGS.length, 40);
-    assert.equal(MORE_REPORT_STRINGS.length, 3656);
+    assert.equal(MORE_REPORT_STRINGS.length, 3658);
     assert.equal(EVEN_MORE_REPORT_STRINGS.length, 510);
     assert.equal(LAST_REPORT_STRINGS.length, 458);
     assert.equal(FIFTH_REPORT_STRINGS.length, 680);

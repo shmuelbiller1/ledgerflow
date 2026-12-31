@@ -402,7 +402,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                   { id: 'investing', label: labels.investing, desc: labels.investingSub, data: currentData.investing, prev: prevData.investing },
                   { id: 'financing', label: labels.financing, desc: labels.financingSub, data: currentData.financing, prev: prevData.financing },
                   ...(currentData.unexplained.total !== 0 || currentData.unexplained.inflow !== 0 || currentData.unexplained.outflow !== 0
-                    ? [{ id: 'unexplained', label: 'Unexplained cash', desc: 'Cash that cannot be attributed to this label', data: currentData.unexplained, prev: prevData.unexplained }]
+                    ? [{ id: 'unexplained', label: reportText('r.unexplained-cash', 'Unexplained cash'), desc: reportText('r.cash-that-cannot-be-attributed-to-this-label', 'Cash that cannot be attributed to this label'), data: currentData.unexplained, prev: prevData.unexplained }]
                     : [])
               ].map(section => (
                   <div key={section.id} className="space-y-4">
