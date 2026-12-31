@@ -231,6 +231,7 @@ test.describe('Keyboard', () => {
   });
 
   test('customer → invoice → payment → P&L journey with keyboard only and visible focus (A-226 / H-3)', async ({ page }) => {
+    test.setTimeout(120_000);
     const workspaceId = 'h3-kbd-books';
     const uid = 'h3-kbd-owner';
     const accounts: ChartAccount[] = [

@@ -5,7 +5,7 @@ import { writerRoleRequired } from './sharedRefusals';
 import { optionalText, z } from '../../lib/validation';
 import { TransactionLineSchema, TransactionSchema } from '../../schemas';
 import type { DimensionDefinition, Transaction } from '../../types';
-import { getAbsoluteTotal } from '../../lib/txFilters';
+import { getAbsoluteTotal, entryCurrencyTotal } from '../../lib/txFilters';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { ledgerCreate } from '../services/ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -111,11 +111,15 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
   async preview(ctx, input) {
     const prepared = await prepareJournal(ctx, input);
     const tx = prepared.transaction;
+    const books = booksCurrency(ctx.workspace);
+    const currency = tx.currency || books;
+    // For a foreign entry the stored total is in the books' currency; the preview shows the entry's own total.
+    const totalCents = entryCurrencyTotal(tx, books);
     const accounts = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs.map(doc => ({ id: doc.id, ...doc.data() }));
     return {
       title: `Create journal entry ${tx.description || tx.id}`,
-      lines: [String(tx.date), tx.description || 'Journal entry', `Total ${formatMoney(tx.totalAmountCents ?? 0, booksCurrency(ctx.workspace))}`],
-      accounts: tx.lines.map(line => ({ accountId: line.accountId, accountName: accountNameFor(line, accounts), amountCents: line.amountCents, ...(line.description ? { description: line.description } : {}) })),
+      lines: [String(tx.date), tx.description || 'Journal entry', `Total ${formatMoney(totalCents, currency)}`],
+      accounts: tx.lines.map(line => ({ accountId: line.accountId, accountName: accountNameFor(line, accounts), amountCents: line.amountCents, currency, ...(line.description ? { description: line.description } : {}) })),
     };
   },
   audit(_input, result) {

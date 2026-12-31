@@ -299,7 +299,7 @@ export async function handlePayoutRun(
           const v = vendorById.get(item.vendorId);
           const dest = v && typeof v.stripeConnectAccountId === 'string' ? v.stripeConnectAccountId.trim() : '';
           if (!dest) {
-            throw new Error(`Vendor "${item.vendorName}" has no connected payout account (stripeConnectAccountId). Use "Pay and download bank file" until connected.`);
+            throw new PaymentRefusedError(`Vendor "${item.vendorName}" has no connected payout account (stripeConnectAccountId). Use "Pay and download bank file" until connected.`);
           }
           return dest;
         };

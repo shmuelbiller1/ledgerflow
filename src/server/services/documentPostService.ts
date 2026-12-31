@@ -310,48 +310,64 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   const clearedBillFields: string[] = [];
   // AI #3, item 7: a bill whose lines carry their own tax (code, rate or amount) gets its aggregate tax here,
   // using the same line-tax rules the bill form uses. A bill with no line tax fields never enters this path.
-  if (collection === 'bills' && action !== 'delete' && Array.isArray(sanitizedData.splits)
-      && sanitizedData.splits.some(isLineTaxMarked)) {
+  if (collection === 'bills' && action !== 'delete' && Array.isArray(sanitizedData.splits)) {
     const lines = (Array.isArray(document.splits) ? document.splits : []) as Array<Record<string, unknown>>;
-    const rates = await db.collection('taxRates').where('workspaceId', '==', workspaceId).get()
-      .then(snapshot => snapshot.docs.map(doc => doc.data())).catch(() => [] as Record<string, unknown>[]);
-    const codes = rates.map(row => taxCodeFromRate(row as never));
-    const plan = planLineTaxes(lines as never, {
-      pricesIncludeTax: typeof document.pricesIncludeTax === 'boolean' ? document.pricesIncludeTax : undefined,
-      taxInclusive: typeof document.taxInclusive === 'boolean' ? document.taxInclusive : undefined,
-      rounding: workspace?.taxRounding as never,
-      codes,
-      defaultCode: codes.find(code => code.id === document.taxCodeId) ?? null,
-      defaultTaxRate: Number(document.taxRate) || 0,
-    });
-    if (plan) {
-      // Each line carries its true net cost for the posting and stock allocation. These values are
-      // derived from the plan, so every save replaces them.
-      const withNet = lines.map((line, index) => ({
-        ...line,
-        netAmountCents: plan.lines[index]?.netCents ?? Math.max(0, Math.round(Number(line.amountCents) || 0)),
-      }));
-      sanitizedData.splits = withNet;
-      document.splits = withNet;
-      // A mixed plan has no single code: keep the header default this save sent, else clear a stale one.
-      const headerTaxCodeId = typeof sanitizedData.taxCodeId === 'string' && sanitizedData.taxCodeId ? sanitizedData.taxCodeId : null;
-      const aggregate: Record<string, unknown> = {
-        taxAmountCents: plan.taxCents,
-        taxVersion: 2,
-        taxTreatment: plan.treatment,
-        taxBreakdown: plan.components,
-        selfAssessedTaxCents: plan.selfAssessedCents || 0,
-      };
-      Object.assign(sanitizedData, aggregate);
-      Object.assign(document, aggregate);
-      const taxCodeId = plan.taxCodeId ?? headerTaxCodeId;
-      if (taxCodeId) {
-        sanitizedData.taxCodeId = taxCodeId;
-        document.taxCodeId = taxCodeId;
-      } else {
-        delete sanitizedData.taxCodeId;
-        delete document.taxCodeId;
-        if (typeof existing?.taxCodeId === 'string' && existing.taxCodeId) clearedBillFields.push('taxCodeId');
+    const linesMarked = lines.some(isLineTaxMarked);
+    const existingLinesMarked = Array.isArray(existing?.splits) && (existing.splits as unknown[]).some(isLineTaxMarked);
+    if (linesMarked) {
+      const rates = await db.collection('taxRates').where('workspaceId', '==', workspaceId).get()
+        .then(snapshot => snapshot.docs.map(doc => doc.data())).catch(() => [] as Record<string, unknown>[]);
+      const codes = rates.map(row => taxCodeFromRate(row as never));
+      const plan = planLineTaxes(lines as never, {
+        pricesIncludeTax: typeof document.pricesIncludeTax === 'boolean' ? document.pricesIncludeTax : undefined,
+        taxInclusive: typeof document.taxInclusive === 'boolean' ? document.taxInclusive : undefined,
+        rounding: workspace?.taxRounding as never,
+        codes,
+        defaultCode: codes.find(code => code.id === document.taxCodeId) ?? null,
+        defaultTaxRate: Number(document.taxRate) || 0,
+      });
+      if (plan) {
+        // Each line carries its true net cost for the posting and stock allocation. These values are
+        // derived from the plan, so every save replaces them.
+        const withNet = lines.map((line, index) => ({
+          ...line,
+          netAmountCents: plan.lines[index]?.netCents ?? Math.max(0, Math.round(Number(line.amountCents) || 0)),
+        }));
+        sanitizedData.splits = withNet;
+        document.splits = withNet;
+        // A mixed plan has no single code: keep the header default this save sent, else clear a stale one.
+        const headerTaxCodeId = typeof sanitizedData.taxCodeId === 'string' && sanitizedData.taxCodeId ? sanitizedData.taxCodeId : null;
+        const aggregate: Record<string, unknown> = {
+          taxAmountCents: plan.taxCents,
+          taxVersion: 2,
+          taxTreatment: plan.treatment,
+          taxBreakdown: plan.components,
+          selfAssessedTaxCents: plan.selfAssessedCents || 0,
+        };
+        Object.assign(sanitizedData, aggregate);
+        Object.assign(document, aggregate);
+        const taxCodeId = plan.taxCodeId ?? headerTaxCodeId;
+        if (taxCodeId) {
+          sanitizedData.taxCodeId = taxCodeId;
+          document.taxCodeId = taxCodeId;
+        } else {
+          delete sanitizedData.taxCodeId;
+          delete document.taxCodeId;
+          if (typeof existing?.taxCodeId === 'string' && existing.taxCodeId) clearedBillFields.push('taxCodeId');
+        }
+      }
+    } else if (guardAction === 'update' && existing && existingLinesMarked) {
+      // The save replaced the lines and none carries tax: the old line-tax plan no longer applies.
+      // Clear figures it wrote unless this save deliberately gives that field a different value.
+      const staleFields = ['taxAmountCents', 'taxVersion', 'taxTreatment', 'taxBreakdown', 'selfAssessedTaxCents', 'taxCodeId'] as const;
+      for (const field of staleFields) {
+        const incomingValue = sanitizedData[field];
+        const deliberatelyChanged = Object.hasOwn(sanitizedData, field) && incomingValue !== undefined
+          && !samePostingValue(incomingValue, existing[field]);
+        if (deliberatelyChanged) continue;
+        delete sanitizedData[field];
+        delete document[field];
+        if (Object.hasOwn(existing, field)) clearedBillFields.push(field);
       }
     }
   }
@@ -436,9 +452,13 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     const writeOffDate = String((context.transactions || []).find(tx => tx.id === existing?.writeOffTransactionId)?.date || '').slice(0, 10);
     if (writeOffDate && String(document.date).slice(0, 10) > writeOffDate) throw new BulkRefusal(409, { error: `This invoice was written off on ${writeOffDate}, so its date cannot be later. Undo the write-off first, then change the date` });
   }
-  // audit F8: a sent invoice or bill whose total is less than its items allow is refused, not posted at that total
-  // (draft, rejected, void and cancelled only reverse, as the posting services treat them; a bill's lines are its splits)
-  if (action !== 'delete' && (collection === 'invoices' || collection === 'bills') && !['draft', 'rejected', 'void', 'cancelled'].includes(String(document.status))) {
+  // audit F8 + TB-8: a sent invoice or bill whose total is less than its items allow, or does not equal its
+  // lines plus tax, is refused, never recorded at that total. An edit that changes no money figure (a due date,
+  // a note) still saves an older record whose stored total disagrees; the posting below uses the lines instead.
+  const changesFigures = action === 'create' || !existing
+    || changedJournalInputs(sanitizedData, existing, samePostingValue).length > 0;
+  if (action !== 'delete' && (collection === 'invoices' || collection === 'bills') && changesFigures
+      && !['draft', 'rejected', 'void', 'cancelled'].includes(String(document.status))) {
     const off = itemsExceedTotal(collection === 'bills' ? { ...document, items: document.splits } : document);
     if (off) {
       const money = documentCurrency(document as never, wsRecord as never);
@@ -447,6 +467,22 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     // TB-8: a total that does not equal lines plus tax is refused, never recorded at the total
     const mismatchMessage = totalMismatchMessage(document, documentCurrency(document as never, wsRecord as never));
     if (mismatchMessage) throw new BulkRefusal(400, { error: mismatchMessage });
+  }
+  // Older records may hold a total above their lines (accepted before TB-8). Never post that stored total:
+  // derive the amount from the lines and the tax/discount/retainage the document declares.
+  if (action !== 'delete' && existing && (collection === 'invoices' || collection === 'bills')) {
+    const mismatch = strictTotalDifference(document as never);
+    if (mismatch) {
+      const inclusive = typeof document.pricesIncludeTax === 'boolean' ? document.pricesIncludeTax : Boolean(document.taxInclusive);
+      const taxPart = inclusive ? 0 : mismatch.taxCents;
+      const expected = mismatch.linesCents + taxPart - mismatch.discountCents - mismatch.retainageCents;
+      const withoutRetainage = mismatch.linesCents + taxPart - mismatch.discountCents;
+      const stored = Number(document.amountCents);
+      const derived = mismatch.retainageCents > 0 && Math.abs(stored - withoutRetainage) < Math.abs(stored - expected)
+        ? withoutRetainage : expected;
+      document.amountCents = derived;
+      if (document.lineSumCents !== undefined) document.lineSumCents = mismatch.linesCents;
+    }
   }
 
   // a document in the books' own currency has no rate: one that carried 3.65 was counted 3.65 times over by every
