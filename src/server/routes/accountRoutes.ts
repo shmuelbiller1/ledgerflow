@@ -80,7 +80,7 @@ function recoveryCommandResponse(codesField: 'codes' | 'left') {
     if (outcome.status < 500) return { status: outcome.status, body: { status: 'error', message: outcome.message } };
     return {
       status: outcome.status,
-      body: { status: 'error', message: 'Recovery codes are not available right now', details: err instanceof Error ? err.message : String(err ?? outcome.message) },
+      body: { status: 'error', message: 'Recovery codes are not available right now' },
     };
   };
 }
@@ -95,7 +95,7 @@ function groupCommandResponse(okStatus: number, buildBody: (data: unknown) => un
     if (outcome.status < 500) return { status: outcome.status, body: { status: 'error', message: outcome.message } };
     return {
       status: outcome.status,
-      body: { status: 'error', message: 'Groups are not available right now', details: err instanceof Error ? err.message : String(err ?? outcome.message) },
+      body: { status: 'error', message: 'Groups are not available right now' },
     };
   };
 }
@@ -117,7 +117,8 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
       const data = await collectPersonalData(getDb(), { uid: user.uid, email: user.email });
       res.setHeader('Content-Disposition', `attachment; filename="${BRAND.fileSlug}-my-data.json"`);
       res.json(data);
-    } catch {
+    } catch (err) {
+      console.error('[Account] my-data export failed:', err);
       res.status(500).json({ error: 'Could not collect your data' });
     }
   });
@@ -218,9 +219,8 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
       input: { mode },
       formatResponse: (outcome) => {
         if (outcome.ok) return { status: 200, body: { status: 'success', mode: (outcome.data as { mode: NotificationEmailMode }).mode } };
-        const err = outcome.error;
         if (outcome.status < 500) return { status: outcome.status, body: { status: 'error', message: outcome.message } };
-        return { status: outcome.status, body: { status: 'error', message: 'Could not save the email choice', details: err instanceof Error ? err.message : String(err ?? outcome.message) } };
+        return { status: outcome.status, body: { status: 'error', message: 'Could not save the email choice' } };
       },
     }, dependencies);
   });
@@ -228,7 +228,7 @@ export function createAccountRouter(dependencies: CommandRunnerDependencies = {}
   // DA-01: the person's own groups of books; only workspaces they can open are added or shown
   const groupFail = (res: express.Response, err: unknown) => {
     if (err instanceof WorkspaceGroupError) return res.status(err.status).json({ status: 'error', message: err.message });
-    res.status(500).json({ status: 'error', message: 'Groups are not available right now', details: err instanceof Error ? err.message : String(err) });
+    res.status(500).json({ status: 'error', message: 'Groups are not available right now' });
   };
   const stringList = (value: unknown) => {
     if (value === undefined) return undefined;

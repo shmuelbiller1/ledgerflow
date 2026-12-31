@@ -178,8 +178,7 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
         if (outcome.code === 'INVALID_INPUT') {
           return { status: 400, body: { error: 'Missing required parameters: workspaceId and closingDate (YYYY-MM-DD).' } };
         }
-        const error = outcome.error;
-        return { status: outcome.status, body: { error: error instanceof Error ? error.message : outcome.message } };
+        return { status: outcome.status, body: { error: outcome.message } };
       },
     });
   });
@@ -222,7 +221,7 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
         }
         return {
           status: outcome.status,
-          body: { error: outcome.error instanceof Error ? outcome.error.message : outcome.message },
+          body: { error: outcome.message },
         };
       },
     });

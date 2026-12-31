@@ -60,6 +60,9 @@ consolidationRouter.get('/close-status', async (req, res) => {
     if (/not a member|Forbidden|Unauthorized/i.test(message)) {
       return res.status(403).json({ error: message });
     }
+    if (/workspace not found/i.test(message)) {
+      return res.status(400).json({ error: 'Workspace not found.' });
+    }
     console.error('[Consolidation] close status could not be calculated:', err);
     return res.status(500).json({ error: 'The close status could not be calculated' });
   }

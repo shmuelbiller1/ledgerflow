@@ -32,8 +32,7 @@ function answer(withQuery: boolean, what: string) {
       return { status: 400, body: { status: 'error', message: 'That request is not in the expected form' } };
     }
     if (outcome.status < 500) return { status: outcome.status, body: { status: 'error', message: outcome.message } };
-    const cause = outcome.error instanceof Error ? outcome.error.message : String(outcome.error ?? outcome.message);
-    return { status: 500, body: { status: 'error', message: what, details: cause } };
+    return { status: 500, body: { status: 'error', message: what } };
   };
 }
 

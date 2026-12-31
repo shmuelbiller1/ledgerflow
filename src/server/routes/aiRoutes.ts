@@ -67,7 +67,8 @@ aiRouter.post('/process', requireAiUser, brainRateLimiter, async (req: express.R
   let result: unknown;
   try {
     result = await AIBackendService.processTask(task.data, allowedPayload(task.data, rawPayload), traces);
-  } catch {
+  } catch (err) {
+    console.error('[AI] task processing failed:', err);
     const metric = turnMetric({ path: 'model', traces, toolsOffered: 0, toolsCalled: [], answerMs: performance.now() - started, totalMs: performance.now() - started, ok: false });
     await recordAssistantTurn(db, workspaceId, uid, metric, reserved.id, markupFor(wsData), undefined, traces);
     return res.status(503).json({ status: 'error', message: 'AI task processing failed. Service Unavailable.' });

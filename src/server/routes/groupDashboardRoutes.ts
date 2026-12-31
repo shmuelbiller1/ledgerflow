@@ -44,6 +44,7 @@ export function registerGroupDashboardRoutes(app: express.Express): void {
       res.json({ status: 'success', dashboard });
     } catch (error) {
       if (error instanceof GroupReportError) return res.status(error.status).json({ status: 'error', message: error.message });
+      console.error('[Group dashboard] build failed:', error);
       res.status(500).json({ status: 'error', message: 'Could not build the group dashboard' });
     }
   });
