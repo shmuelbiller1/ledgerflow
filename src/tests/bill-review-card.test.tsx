@@ -41,11 +41,18 @@ describe('Bill form reads the books and asks for one short review', () => {
   });
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
-  test('picking a vendor fills the line account from the vendor\'s latest bill', async () => {
+  test('picking a vendor shows the usual account as a suggestion; the button fills the line', async () => {
+    const historyBills = [1, 2, 3].map(n => ({
+      ...pastBill, id: `old-bill-${n}`, number: `BIL-2026-000${n}`, date: `2026-11-0${n}`,
+    }));
+    useLedgerStore.setState({ bills: historyBills });
     const saved: BillDraft[] = [];
     render(<BillModal isOpen onClose={() => {}} onSave={bill => { saved.push(bill); }} vendors={vendors} accounts={accounts} />);
     fireEvent.change(input('Vendor'), { target: { value: 'v1' } });
-    assert.equal(input('Expense Account').value, 'cogs', 'the vendor\'s usual account is filled');
+    assert.equal(input('Expense Account').value, '', 'picking the vendor does not fill the account');
+    assert.ok(screen.getByText(/Three latest loaded bills agree/), 'the usual account is offered as a suggestion');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Use suggested account and labels' })); });
+    assert.equal(input('Expense Account').value, 'cogs', 'the button fills the suggested account');
     type(input('Description'), 'Flour');
     type(input(/^Amount \(/), '642.50');
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });

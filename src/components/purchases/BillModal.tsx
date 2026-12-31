@@ -48,7 +48,6 @@ import { billDecision, billToSave, copyBillLine } from '../../areas/purchases/do
 import BillFooter from '../../areas/purchases/ui/BillFooter';
 import { purchases } from '../../locales/areas/purchases';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
-import { usualAccountForVendor } from '../../areas/purchases/domain/billHints';
 import { BillReviewCard } from '../../areas/purchases/ui/BillReviewCard';
 import { billsLikeNew, type ReviewBill } from '../../lib/duplicateBills';
 import { someoneElseMustApprove } from '../../areas/purchases/domain/billApprovalNotice';
@@ -97,13 +96,6 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const storeBills = useLedgerStore(s => s.bills) || [];
   useLedgerCollections('bills');
   const rankedVendors = usePartyRanking(safeVendors, storeBills, b => b.vendorId); // KBD-2: billed most (and most recently) first
-  // Step 11: a vendor's saved default wins; else the account their latest real bill used (the books' own).
-  const hintsForVendor = (vend: Vendor | undefined) => {
-    const base = documentDefaultsOf(vend);
-    if (!vend || base.accountId) return base;
-    const usual = usualAccountForVendor(storeBills, vend.id, safeAccounts);
-    return usual ? { ...base, accountId: usual } : base;
-  };
 
   const [bill, setBill] = useState<Partial<Bill>>(() => ({
     number: `BILL-${Date.now().toString().slice(-6)}`,
@@ -171,7 +163,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     // copy the pre-filled bill into the form once per opening (adjusting state during render)
     setFilledFrom(initialBill);
     const { splits: initialSplits, ...fields } = initialBill;
-    const hints = !initialBill.id ? hintsForVendor(safeVendors.find(v => v.id === initialBill.vendorId)) : {};
+    const hints = !initialBill.id ? documentDefaultsOf(safeVendors.find(v => v.id === initialBill.vendorId)) : {};
     const taxGiven = Object.hasOwn(initialBill, 'taxCodeId');
     // a tax choice the caller made (including "no tax") is kept when the vendor is picked again
     if (taxGiven && !initialBill.id) defaults.markTax();
@@ -284,7 +276,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     starting.partyChanged(vend);
 
     if (!vend || editingExisting) return;
-    const hints = hintsForVendor(vend);
+    const hints = documentDefaultsOf(vend);
     setSplits(prev => prev.map(line => defaults.fill(line, hints)));
     if (defaults.taxAvailable() && purchaseCodes.some(c => c.id === hints.taxCodeId)) setBill(prev => prev.taxCodeId ? prev : { ...prev, taxCodeId: hints.taxCodeId });
 
@@ -536,7 +528,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               side="bill"
               lines={splits}
               onChange={setSplits}
-              createLine={() => defaults.fill({ id: crypto.randomUUID(), amountCents: 0, accountId: '', description: '' }, !editingExisting ? hintsForVendor(safeVendors.find(v => v.id === bill.vendorId)) : {})}
+              createLine={() => defaults.fill({ id: crypto.randomUUID(), amountCents: 0, accountId: '', description: '' }, !editingExisting ? documentDefaultsOf(safeVendors.find(v => v.id === bill.vendorId)) : {})}
               fillDefaults={defaults.fill}
               onFieldEdit={defaults.mark}
               taxCodeIds={purchaseCodes.map(code => code.id)}
