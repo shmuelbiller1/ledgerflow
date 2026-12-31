@@ -81,3 +81,8 @@ revoke execute on function public.lf_credit_note_lines_guard() from public, anon
 drop trigger if exists lf_credit_note_lines_guard on public."creditNotes";
 create trigger lf_credit_note_lines_guard before insert or update on public."creditNotes"
   for each row execute function public.lf_credit_note_lines_guard();
+
+-- The sandbox mirror carries the same row guard, as the overlay trigger parity check requires.
+drop trigger if exists lf_credit_note_lines_guard on sandbox."creditNotes";
+create trigger lf_credit_note_lines_guard before insert or update on sandbox."creditNotes"
+  for each row execute function public.lf_credit_note_lines_guard();
