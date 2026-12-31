@@ -87,6 +87,15 @@ describe('TB-7 books per company must balance', () => {
     assert.ok(found.some(f => f.checkId === 'company-pays-other-cost' && f.record?.id === 'other'));
   });
 
+  test('Data Health flags identical duplicate entries and a negative bank balance', () => {
+    const duplicate = tx('dup', [line('expense', 2000), line('bank', -2000)]);
+    const duplicateAgain = tx('dup2', [line('expense', 2000), line('bank', -2000)]);
+    const negative = tx('neg', [line('expense', 30000), line('bank', -30000)], { description: 'Overdrawn' });
+    const found = runDataChecks(context([duplicate, duplicateAgain, negative]), checks(['duplicate-entry', 'negative-bank-balance']));
+    assert.ok(found.some(f => f.checkId === 'duplicate-entry' && f.record?.id === 'dup2'), 'the second identical entry is flagged');
+    assert.ok(found.some(f => f.checkId === 'negative-bank-balance' && f.record?.id === 'bank'), 'the overdrawn bank account is flagged');
+  });
+
   test('the month is not ready while a company does not balance', () => {
     const split = tx('split', [line('expense', 10000, 'Alpha'), line('bank', -10000, 'Beta')]);
     const items = buildCloseChecklist({

@@ -281,5 +281,11 @@
   "dataChecks.companyOtherCostRemedy": "תייגו את ההוצאה לחברה שמשלמת, או רשמו חיוב בין החברות.",
   "dataChecks.companyOtherCostFinding": "{description}: {payer} שילמה הוצאה שתויגה ל־{company}",
   "closeChecklist.companyOutOfBalance": "החברה {company} אינה מאוזנת עד {end}",
-  "closeChecklist.companyLabelOneSide": "לשורה {line} אין תווית חברה עד {end}"
+  "closeChecklist.companyLabelOneSide": "לשורה {line} אין תווית חברה עד {end}",
+  "dataChecks.duplicateEntryLabel": "רישומים כפולים זהים",
+  "dataChecks.duplicateEntryRemedy": "פתחו את הרישומים הכפולים; אם אחד מהם טעות, בטלו או מחקו אותו.",
+  "dataChecks.duplicateEntryFinding": "{description} בתאריך {date} הוזן {count} פעמים עם אותן שורות",
+  "dataChecks.negativeBankBalanceLabel": "יתרת בנק או חיסכון שלילית",
+  "dataChecks.negativeBankBalanceRemedy": "רשמו את ההפקדה או ההעברה החסרה, או בדקו את הרישומים בחשבון זה.",
+  "dataChecks.negativeBankBalanceFinding": "ל־{name} יתרה שלילית של {amount}"
 }

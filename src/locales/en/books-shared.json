@@ -281,5 +281,11 @@
   "dataChecks.companyOtherCostRemedy": "Label the cost to the company that pays, or record a recharge between the companies.",
   "dataChecks.companyOtherCostFinding": "{description}: {payer} paid a cost labelled to {company}",
   "closeChecklist.companyOutOfBalance": "Company {company} does not balance through {end}",
-  "closeChecklist.companyLabelOneSide": "Line {line} has no company label through {end}"
+  "closeChecklist.companyLabelOneSide": "Line {line} has no company label through {end}",
+  "dataChecks.duplicateEntryLabel": "Identical duplicate entries",
+  "dataChecks.duplicateEntryRemedy": "Open the duplicate entries; if one is a mistake, reverse or delete it.",
+  "dataChecks.duplicateEntryFinding": "{description} on {date} was entered {count} times with the same lines",
+  "dataChecks.negativeBankBalanceLabel": "Negative bank or savings balance",
+  "dataChecks.negativeBankBalanceRemedy": "Record the missing deposit or transfer, or check the entries on this account.",
+  "dataChecks.negativeBankBalanceFinding": "{name} has a negative balance of {amount}"
 }

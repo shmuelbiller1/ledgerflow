@@ -25,6 +25,7 @@ import { ledgerKeyOfCollection } from './ledgerCollections';
 import { amountMoved } from './openParts';
 import { booksShared } from '../locales/areas/books-shared';
 import { unappliedPaymentCredits } from '../areas/accounting/public';
+import { bankDuplicateChecks } from '../areas/accounting/domain/dataCheckBankDuplicates';
 
 export { RECORD_TABS } from './recordLinks';
 export type { RecordType } from './recordLinks';
@@ -526,6 +527,7 @@ export const DATA_CHECKS: DataCheck[] = [
   },
   // EG-7: stock against the books, stock below zero on a day, stale stock closings (src/lib/stockInvariants.ts)
   ...STOCK_INVARIANT_CHECKS,
+  ...bankDuplicateChecks,
   {
     id: 'settlement-ledger',
     get label() { return booksShared.t('dataChecks.amountPaidInvoicesBillsTheir'); },

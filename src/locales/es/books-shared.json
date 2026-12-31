@@ -281,5 +281,11 @@
   "dataChecks.companyOtherCostRemedy": "Asigne el costo a la compañía que paga o registre un recargo entre las compañías.",
   "dataChecks.companyOtherCostFinding": "{description}: {payer} pagó un costo etiquetado a {company}",
   "closeChecklist.companyOutOfBalance": "La compañía {company} no cuadra hasta {end}",
-  "closeChecklist.companyLabelOneSide": "La línea {line} no tiene etiqueta de compañía hasta {end}"
+  "closeChecklist.companyLabelOneSide": "La línea {line} no tiene etiqueta de compañía hasta {end}",
+  "dataChecks.duplicateEntryLabel": "Asientos duplicados idénticos",
+  "dataChecks.duplicateEntryRemedy": "Abra los asientos duplicados; si uno es un error, anúlelo o elimínelo.",
+  "dataChecks.duplicateEntryFinding": "{description} del {date} se registró {count} veces con las mismas líneas",
+  "dataChecks.negativeBankBalanceLabel": "Saldo negativo en banco o ahorros",
+  "dataChecks.negativeBankBalanceRemedy": "Registre el depósito o la transferencia que falta, o revise los asientos de esta cuenta.",
+  "dataChecks.negativeBankBalanceFinding": "{name} tiene un saldo negativo de {amount}"
 }
