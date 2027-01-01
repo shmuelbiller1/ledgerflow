@@ -565,6 +565,10 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
           .reduce((sum, t) => sum + (t.lines || []).reduce((s2, l) => s2 + (cashIds.has(l.accountId) ? lineAmount(l, t, baseCurrency) : 0), 0), 0) : 0;
         const excluded = chartWithoutOpenings(accounts, isCashFlowCashAccount).excluded;
         const labelScope: LabelScopeNote | undefined = labels ? historyNote(labels, excluded) : undefined;
+        if (labelScope && cf.unexplainedCash.count > 0) {
+          const n = cf.unexplainedCash.count;
+          labelScope.note += ` Cash of ${n} entr${n === 1 ? 'y' : 'ies'} could not be attributed to this filter and is shown on the Unexplained cash line.`;
+        }
         return res.json(withProvenance({ ...cf, openingCashCents, closingCashCents: openingCashCents + cf.netChange, ...(labelScope ? { labelScope } : {}) }));
       }
       const { accounts, transactions, baseCurrency } = await getReportContext(authReq, workspaceId, startDate, endDate);

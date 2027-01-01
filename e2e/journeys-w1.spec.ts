@@ -178,8 +178,11 @@ test('G-24 W1: setup wizard — business → chart template → done, then optio
 test('G-24 W1: first invoice through the invoice form, then the customer statement shows it', async ({ page }, testInfo) => {
   test.setTimeout(120000);
   await page.setViewportSize({ width: 390, height: 844 });
-  const { errors } = await shell(page);
-  await page.route('**/api/**', route => route.fulfill({ json: {} }));
+  const { errors } =   await shell(page);
+  await page.route('**/api/**', route => {
+    if (route.request().url().includes('/next-number')) return route.fulfill({ json: { number: 'INV-0001' } });
+    return route.fulfill({ json: {} });
+  });
 
   await seedSignedUp(page, 'Hour One Books');
   await page.evaluate(async ({ workspaceId, user }) => {

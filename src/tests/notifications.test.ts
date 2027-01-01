@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { notificationRecipients, typesForRole, workspaceMemberIds } from '../lib/notifications';
 import { notifyPaymentReceived } from '../server/services/notificationService';
+import { emailNoticeNow } from '../server/services/notificationEmailService';
+import { setMailTransportForTests } from '../server/services/mailer';
 import { MemoryDb, workspaceId as testWorkspaceId } from './helpers/commandTestUtils';
 import type { Firestore } from '../server/db/pgFirestore';
 
@@ -92,6 +94,41 @@ describe('Who is notified', () => {
     assert.deepEqual(typesForRole('viewer'), ['member.role_changed', 'task.assigned', 'mention.query', 'time.decided', 'record.changed', 'mention.task', 'security.new_sign_in', 'security.failed_login_burst', 'security.two_step_removed']);
     assert.ok(typesForRole('owner').includes('member.invited'));
     assert.ok(!typesForRole('bookkeeper').includes('member.invited'));
+  });
+
+  test('immediate email rechecks the saved per-type preference', async () => {
+    const db = new MemoryDb();
+    const workspaceId = 'immediate-preference-books';
+    db.seed(`workspaces/${workspaceId}`, {
+      id: workspaceId, uid: 'owner', name: 'Immediate Books', currency: 'USD', members: ['owner'],
+      roles: { owner: 'owner' }, plan: 'pro', bypassBilling: true,
+    });
+    const workspace = db.read(`workspaces/${workspaceId}`)!;
+    const recipients = [{
+      uid: 'owner',
+      user: {
+        email: 'owner@example.test', notificationEmail: 'immediate',
+        notificationPrefs: { 'invoice.overdue': false },
+      },
+    }];
+    const notice = {
+      workspaceId, workspace, workspaceName: 'Immediate Books', kind: 'invoice.overdue' as const,
+      title: 'Invoice overdue', message: 'Please pay',
+    };
+    let mailed = 0;
+    setMailTransportForTests(async () => {
+      mailed++;
+      return { delivered: true as const, provider: 'test' as const, messageId: `mail-${mailed}` };
+    });
+    try {
+      assert.equal(await emailNoticeNow(db as unknown as Firestore, recipients, notice), 0);
+      assert.equal(mailed, 0);
+      recipients[0].user.notificationPrefs = { 'invoice.overdue': true };
+      assert.equal(await emailNoticeNow(db as unknown as Firestore, recipients, notice), 1);
+      assert.equal(mailed, 1);
+    } finally {
+      setMailTransportForTests(null);
+    }
   });
 });
 

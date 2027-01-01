@@ -37,6 +37,7 @@ export type ErrorRemedyRule =
   | 'billApprovalRole'
   | 'billApprovalSecondPerson'
   | 'billApprovalBeforePayment'
+  | 'paymentStatus'
   | 'fieldNotAllowed'
   | 'lockedPeriod'
   | 'sessionEnded'
@@ -55,6 +56,9 @@ const RULES: ReadonlyArray<{ id: ErrorRemedyRule; test: RegExp }> = [
   { id: 'billApprovalRole', test: /only owners and accountants approve or reject a bill/ },
   { id: 'billApprovalSecondPerson', test: /someone else approves a bill you entered/ },
   { id: 'billApprovalBeforePayment', test: /approved before it is paid/ },
+  // Payment-derived status is owned by payment/credit/write-off records; a document save that tries to
+  // set or change it is refused with this sentence (src/areas/accounting/server/documentMutationRules.ts).
+  { id: 'paymentStatus', test: /payment status changes only when a payment/ },
   { id: 'fieldNotAllowed', test: /field ".*" is not allowed|is not allowed on/ },
   { id: 'lockedPeriod', test: /lock(ed)? (date|period)|period is (locked|closed)|closed period|this period is locked|on or before the lock/ },
   { id: 'sessionEnded', test: /sign in required|unauthenticated|jwt|session (has )?expired|not signed in|\b401\b/ },
@@ -66,7 +70,7 @@ const RULES: ReadonlyArray<{ id: ErrorRemedyRule; test: RegExp }> = [
   // not a missing row and not a permission problem, so it gets the one instruction that ends it.
   { id: 'otherWorkspace', test: /not in the selected workspace|workspace mismatch|belongs to a different workspace/ },
   { id: 'unbalanced', test: /unbalanced|does not balance|debits.*credits/ },
-  { id: 'invalid', test: /invalid|validation|must be|required|check constraint|zod/ },
+  { id: 'invalid', test: /invalid|validation|must be|required|check constraint|zod|cannot change the (total|deposit) of a paid or partially paid/ },
 ];
 
 /** The rule a refusal matches, or `null` when none of the known causes explains it. */

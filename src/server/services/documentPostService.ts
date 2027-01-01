@@ -545,9 +545,14 @@ export async function prepareDocumentPost(
 
   const initialAccountIds = new Set((context.accounts || []).map(a => a.id));
   let cogsPendingReason: string | undefined;
+  let invoiceWarnings: string[] = [];
   try {
     if (action === 'delete') await deletePostings(docId, key as 'invoiceId', workspaceId, mutation, context);
-    else if (collection === 'invoices') cogsPendingReason = (await postInvoiceLedger(docId, document as Partial<Invoice>, workspaceId, user.uid, mutation, context)).cogsPendingReason;
+    else if (collection === 'invoices') {
+      const posted = await postInvoiceLedger(docId, document as Partial<Invoice>, workspaceId, user.uid, mutation, context);
+      cogsPendingReason = posted.cogsPendingReason;
+      invoiceWarnings = posted.warnings ?? [];
+    }
     else if (collection === 'bills') await postBillLedger(docId, document as Partial<Bill>, workspaceId, user.uid, mutation, context);
     else if (collection === 'creditNotes') await postCreditNoteLedger(docId, document as Partial<CreditNote>, workspaceId, user.uid, mutation, context);
     else await postVendorCreditLedger(docId, document as Partial<VendorCredit>, workspaceId, user.uid, mutation, context);
@@ -582,7 +587,8 @@ export async function prepareDocumentPost(
       ...(accountsMap ? { accountsMap } : {}),
     }, undefined, activeTransaction, reversalOf ? { exactReversalOf: reversalOf } : undefined));
   }
-  // EG-4: budget reads happen before the command runner opens its database transaction.
+  // EG-4: budget reads happen before the command runner opens its database transaction, but every
+  // document/account read during preparation must stay on that same snapshot.
   const plannedBudgetWarnings: BudgetWarning[] = await budgetWarningsFor(db, workspaceId, wsRecord, validatedTransactions, transaction);
   const preflight: LedgerBulkPreflight = {
     workspace: wsRecord,
@@ -672,8 +678,11 @@ export async function prepareDocumentPost(
     if (collection === 'invoices') {
       const write = await timeFollowsInvoice(db, t, { workspaceId, invoiceId: docId, before: state.existingEntity, after: action === 'delete' ? undefined : { ...state.existingEntity, ...sanitizedData } })
         .catch(err => { throw err instanceof TimeOnAnotherInvoice ? new BulkRefusal(409, { error: err.message }) : err; });
+      // Keep the branch's refreshed commit-time authority and main's invoice-warning response merge.
       const credit = await enforceCreditLimit(db, t, { user: directoryAuthorityOf(currentUser), workspaceId, workspace: state.workspace, docId, action, data: sanitizedData, existing: state.existingEntity, override: input.creditLimitOverride });
-      return write ? { ...credit, write } : credit;
+      const body = { ...(invoiceWarnings.length > 0 ? { warnings: invoiceWarnings } : {}), ...(credit.body || {}) };
+      const merged = Object.keys(body).length > 0 ? { ...credit, body } : credit;
+      return write ? { ...merged, write } : merged;
     }
     return {};
   };

@@ -10,13 +10,14 @@ import { getDb } from '../server/db/firestore';
  * recipient) triple exactly once. Email providers retry delivery reports; before the fix every
  * retry appended a duplicate `emailEvents` row (emailRoutes.ts logged unconditionally). A
  * retried report now answers success without writing again, a DIFFERENT event for the same
- * message still logs, reports without a message id cannot be deduped and are still recorded,
- * and one provider report carrying SEVERAL recipients keeps one row per address (so
+ * message still logs, reports without a message id dedupe on event and recipient with a null
+ * messageId, and one provider report carrying SEVERAL recipients keeps one row per address (so
  * bounce/complaint suppression stays per-address).
  */
 
 const TAG = `def089_${Date.now()}`;
 const RECIPIENT = `def089-${TAG}@example.test`;
+const BATCH_RECIPIENT = `batch-${TAG}@example.test`;
 
 describe('DEF-089: email-events replays are recorded once (needs LF_TEST_DATABASE_URL)', { skip: process.env.LF_TEST_DATABASE_URL ? false : 'needs LF_TEST_DATABASE_URL' }, () => {
   let savedEnv: Record<string, string | undefined> = {};
@@ -53,7 +54,7 @@ describe('DEF-089: email-events replays are recorded once (needs LF_TEST_DATABAS
   after(async () => {
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     if (db) {
-      for (const recipient of [RECIPIENT, `multi-a-${TAG}@example.test`, `multi-b-${TAG}@example.test`]) {
+      for (const recipient of [RECIPIENT, BATCH_RECIPIENT, `multi-a-${TAG}@example.test`, `multi-b-${TAG}@example.test`]) {
         const snap = await db.collection('emailEvents').where('recipient', '==', recipient).get();
         for (const doc of snap.docs) await doc.ref.delete();
       }
@@ -61,7 +62,7 @@ describe('DEF-089: email-events replays are recorded once (needs LF_TEST_DATABAS
     restoreEnv(savedEnv);
   });
 
-  it('a retried report writes no duplicate row; a different event still logs; no-id reports still log', async () => {
+  it('a retried report writes no duplicate row; a different event still logs; no-id reports still dedupe', async () => {
     const secret = process.env.EMAIL_WEBHOOK_SECRET!;
 
     // First delivery report: recorded once.
@@ -97,11 +98,29 @@ describe('DEF-089: email-events replays are recorded once (needs LF_TEST_DATABAS
     assert.equal(multiRetry.status, 200);
     assert.equal((await rowsFor(`${TAG}-multi`)).length, 2, 'a retried multi-recipient report must not append rows');
 
-    // No message id: cannot be deduped — still recorded (twice), so the log never loses a report.
+    // No message id: dedupe on (null messageId, event, recipient) still applies.
     const noId = await post([{ event: 'delivered', email: RECIPIENT }], secret);
     assert.equal(noId.status, 200);
     await post([{ event: 'delivered', email: RECIPIENT }], secret);
     const noIdRows = (await rowsFor(null, RECIPIENT)).filter(r => r.messageId === null);
-    assert.equal(noIdRows.length, 2, 'reports without a message id are recorded every time (no dedupe key exists)');
+    assert.equal(noIdRows.length, 1, 'reports without a message id still dedupe instead of skipping dedup');
+  });
+
+  it('accepts only the header secret and keeps processing a batch after malformed reports', async () => {
+    const secret = process.env.EMAIL_WEBHOOK_SECRET!;
+    const queryOnly = await fetch(`http://127.0.0.1:${(server!.address() as AddressInfo).port}/api/v1/email-events?token=${encodeURIComponent(secret)}`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '[]',
+    });
+    assert.equal(queryOnly.status, 401, 'a token in the query string is ignored');
+    const res = await post([
+      null,
+      { event: 'not-a-report', email: BATCH_RECIPIENT },
+      { event: 'bounced', email: 'not-an-email' },
+      { event: 'delivered', email: BATCH_RECIPIENT, sg_message_id: `${TAG}-batch.abc` },
+    ], secret);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { status: 'success', recorded: 1 });
+    const rows = await rowsFor(`${TAG}-batch`);
+    assert.deepEqual(rows.map(r => [r.event, r.recipient]), [['delivered', BATCH_RECIPIENT]]);
   });
 });

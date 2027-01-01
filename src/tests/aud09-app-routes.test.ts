@@ -34,6 +34,10 @@ describe('AUD-09 step 3: API keys (routes on the app)', { skip: !url && 'needs L
     for (const id of [owner, book, viewer, stranger, platformAdmin]) {
       await db.pool.query('insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())', [id, `${id.slice(0, 8)}@example.com`]);
     }
+    // A JWT admin claim is only a hint. Provision the directory authority used by the route,
+    // without adding this administrator to the workspace's member list.
+    await db.collection('users').doc(platformAdmin).set({ uid: platformAdmin, email: `${platformAdmin.slice(0, 8)}@example.com`, role: 'admin', updatedAt: new Date().toISOString() });
+    await db.collection('admins').doc(platformAdmin).set({ uid: platformAdmin, email: `${platformAdmin.slice(0, 8)}@example.com`, isAdmin: true, updatedAt: new Date().toISOString() });
     await db.collection('workspaces').doc(ws).set({ uid: owner, name: 'Keys', currency: 'USD', timezone: 'UTC', members: [owner, book, viewer], roles: { [book]: 'bookkeeper', [viewer]: 'viewer' }, bypassBilling: true });
     const express = (await import('express')).default;
     const { registerApiKeysRoutes } = await import('../server/routes/apiKeysRoutes');
@@ -48,6 +52,8 @@ describe('AUD-09 step 3: API keys (routes on the app)', { skip: !url && 'needs L
     try {
       for (const t of ['apiKeys', 'auditLogs']) await db?.pool.query(`delete from public."${t}" where workspace_id = $1`, [ws]);
       await db?.pool.query(`delete from public."workspaces" where id = $1`, [ws]);
+      await db?.pool.query('delete from public.admins where id = $1', [platformAdmin]);
+      await db?.pool.query('delete from public."users" where id = $1', [platformAdmin]);
       await db?.pool.query('delete from auth.users where id = any($1::uuid[])', [[owner, book, viewer, stranger, platformAdmin]]);
     } finally {
       await db?.terminate();
@@ -62,10 +68,28 @@ describe('AUD-09 step 3: API keys (routes on the app)', { skip: !url && 'needs L
   it('only an owner revokes a workspace key', async () => {
     const key = `lf_id_${ws}_test`;
     await seedKey(key);
-    for (const uid of [stranger, viewer, book]) assert.equal(await call(uid, 'DELETE', `/api/v1/keys/revoke/${key}`), 403, `${uid} refused`);
+    for (const uid of [viewer, book]) assert.equal(await call(uid, 'DELETE', `/api/v1/keys/revoke/${key}`), 403, `${uid} refused`);
+    assert.equal(await call(stranger, 'DELETE', `/api/v1/keys/revoke/${key}`), 404, 'a non-member gets the missing-key answer');
     assert.equal((await db.collection('apiKeys').doc(key).get()).exists, true, 'the key is still there');
     assert.equal(await call(owner, 'DELETE', `/api/v1/keys/revoke/${key}`), 200);
     assert.equal((await db.collection('apiKeys').doc(key).get()).exists, false);
+  });
+
+  it('K1 revoke: an unknown id and a key of another workspace get the same 404', async () => {
+    const key = `lf_id_${ws}_revoke_probe`;
+    await seedKey(key);
+    const remove = async (uid: string, id: string) => {
+      const response = await fetch(`${base}/api/v1/keys/revoke/${id}`, {
+        method: 'DELETE', headers: { authorization: `Bearer ${await token(uid)}` },
+      });
+      return { status: response.status, text: await response.text() };
+    };
+    const missing = await remove(stranger, 'lf_id_nothing_revoke_0000');
+    const foreign = await remove(stranger, key);
+    assert.equal(missing.status, 404, 'an unknown id is not found');
+    assert.equal(foreign.status, 404, 'a key of another workspace is not found either');
+    assert.equal(foreign.text, missing.text, 'the two answers are indistinguishable');
+    assert.equal((await db.collection('apiKeys').doc(key).get()).exists, true, 'the key is untouched');
   });
 
   it('a platform admin who is not in the workspace can revoke its key', async () => {

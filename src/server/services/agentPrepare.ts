@@ -57,6 +57,40 @@ const KIND_OF_AREA = new Map<string, PartnerWorkKind>(Object.entries({
 const PARTNER_SETTINGS = new Set(['workspace.dimensionnode', 'workspace.dimensionnodes']);
 const PERSON_ONLY = new Set(['time.rates', 'savedlist.entityprofiles', 'savedlist.taxprofiles', 'savedlist.allocationrules']);
 
+/** The work a generic record write actually changes. `record.save` is not a details-only door. */
+const RECORD_COLLECTION_WORK: Readonly<Record<string, PartnerWorkKind>> = {
+  purchaseOrders: 'purchases', estimates: 'sales', inventory: 'stock', projects: 'projects',
+  loans: 'payments', assets: 'entries', taxRates: 'entries',
+};
+
+function recordSaveWorkKinds(input: unknown): readonly PartnerWorkKind[] | undefined {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;
+  const body = input as Record<string, unknown>;
+  if (typeof body.collection !== 'string') return undefined;
+  if (body.collection !== 'recurring') {
+    const kind = RECORD_COLLECTION_WORK[body.collection];
+    return kind ? [kind] : undefined;
+  }
+  const data = body.data && typeof body.data === 'object' && !Array.isArray(body.data)
+    ? body.data as Record<string, unknown> : {};
+  const kinds = new Set<PartnerWorkKind>();
+  if (data.type === 'invoice' || data.type === 'estimate' || data.invoiceTemplate || data.estimateTemplate) kinds.add('sales');
+  if (data.type === 'bill' || data.billTemplate) kinds.add('purchases');
+  if (data.type === 'entry' || data.template) kinds.add('entries');
+  return kinds.size ? [...kinds] : undefined;
+}
+
+function recordSaveRefusal(input: unknown, work?: readonly PartnerWorkKind[]): string | null {
+  if (!work) return null;
+  const kinds = recordSaveWorkKinds(input);
+  // With no input there is no safe collection to authorize. An unclear recurring template is
+  // refused too: guessing “details” would let the body choose a more sensitive collection later.
+  if (!kinds || kinds.some(kind => !work.includes(kind))) {
+    return 'It would change records outside this connection’s permitted work.';
+  }
+  return null;
+}
+
 /**
  * TB-12 (#2086): the limits must hold on every route to the same effect, so they are read from the step's input too.
  *
@@ -72,6 +106,7 @@ const PERSON_ONLY = new Set(['time.rates', 'savedlist.entityprofiles', 'savedlis
  * own input adds nothing to its name.
  */
 export function partnerStepRefusal(command: string, input: unknown, work?: readonly PartnerWorkKind[]): string | null {
+  if (command === 'record.save') return recordSaveRefusal(input, work);
   if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
   const body = input as Record<string, unknown>;
   if (command === 'journal.bulk') {
@@ -108,6 +143,7 @@ function bulkIsBankWork(command: string, input: unknown): boolean {
  * deletes) is refused here, the same way on every route that prepares or records it.
  */
 export function partnerMayPrepare(command: string, work?: readonly PartnerWorkKind[], input?: unknown): boolean {
+  if (command === 'record.save') return recordSaveRefusal(input, work) === null && stepRisk(command) !== 'high';
   const [area] = command.split('.');
   const named = KIND_OF_AREA.get(area);
   const kind = named && work && !work.includes(named) && bulkIsBankWork(command, input) ? 'bank' : named;
@@ -636,10 +672,9 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     await vendorsOfSteps(db, context, sent);
     await filesOfSteps(db, context, sent);
     await accountsOfSteps(db, context, sent);
-    // beside the work that already waits from this app, as the real call would be
-    const waiting = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).find(row => row.id === live.openSandboxId);
-    const trySandboxId = waiting?.id ?? randomUUID();
-    const tried = await trySteps(grantRequest, { workspaceId: context.workspaceId, sandboxId: trySandboxId }, batch(`try_${randomUUID()}`), db).catch(error => { throw asRefusal(error); });
+    // TB-26: a try-out reads the saved books only. A draft that waits for review is not posted work, so it never
+    // shares the open draft's overlay (a waiting stock revaluation must not look like the item's posted cost).
+    const tried = await trySteps(grantRequest, { workspaceId: context.workspaceId, sandboxId: randomUUID() }, batch(`try_${randomUUID()}`), db).catch(error => { throw asRefusal(error); });
     // A try-out rolls its sandbox back, so there is no draft chart left to read after the steps run.
     return { triedOut: true, steps: await withLearned(db, context, tried, await stepsView(db, context, tried, true)) };
   }

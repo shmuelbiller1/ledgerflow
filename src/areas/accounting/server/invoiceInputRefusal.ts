@@ -1,6 +1,7 @@
 import type { Firestore, Transaction as FirestoreTransaction } from '../../../server/db/firestore';
 import {
-  dueBeforeIssueProblem, impossibleDateProblem, missingPartyProblem, revenueAccountProblem, unknownCurrencyProblem,
+  dueBeforeIssueProblem, impossibleDateProblem, invoiceLineQuantityIssue, invoiceStatusPosts, meaningfulInvoiceLines,
+  missingPartyProblem, revenueAccountProblem, unknownCurrencyProblem,
 } from '../domain/entryInputGuards';
 import { isOpeningBalanceEquity } from '../../../lib/openingBalances';
 import { resolveAccountRole } from '../../../lib/accountUtils';
@@ -67,6 +68,26 @@ export async function invoiceInputRefusal(
     // an invoice line names the account its revenue goes to; the posting quietly moves it to Sales when that account
     // is not a sales account, so a bank account there was a sale nobody could find. The posting's own rule, said out loud.
     const rows = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>;
+    // APW-14: an ordinary invoice line needs a positive quantity. Zero adds 0.00 to the invoice; a negative quantity is
+    // a return or credit and belongs on a credit note. A draft with no lines stays allowed; posting it does not.
+    const posts = invoiceStatusPosts(data.status);
+    if (asked('lines', 'items', 'quantity') || (asked('status') && posts)) {
+      for (const row of rows) {
+        const issue = invoiceLineQuantityIssue(row.quantity);
+        if (issue === 'zero') {
+          throw new InvoiceInputRefusal('Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0.00 to the invoice', 400, 'INVALID_INPUT', { line: String(row.description || '') });
+        }
+        if (issue === 'negative') {
+          throw new InvoiceInputRefusal('An invoice line cannot have a negative quantity. A negative quantity goes to a credit note; enter a quantity greater than zero on this invoice.', 400, 'INVALID_INPUT', { line: String(row.description || '') });
+        }
+      }
+    }
+    // A header-only legacy/imported invoice (or one whose line field is not part of the parsed schema) can still carry
+    // its amount in the document header; refuse only when there is neither a meaningful line nor an amount.
+    const hasHeaderAmount = ['amountCents', 'lineSumCents'].some(key => Number.isFinite(Number(data[key])) && Number(data[key]) !== 0);
+    if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents') && !hasHeaderAmount && !meaningfulInvoiceLines(rows)) {
+      throw new InvoiceInputRefusal('Add at least one line with a description or an amount before posting this invoice, or save it as a draft.', 400, 'INVALID_INPUT');
+    }
     for (const row of asked('lines', 'items', 'revenueAccountId') ? rows : []) {
       const accountId = typeof row.accountId === 'string' ? row.accountId : '';
       if (!accountId) continue;
@@ -89,4 +110,28 @@ export async function invoiceInputRefusal(
     return error instanceof InvoiceInputRefusal ? error : Promise.reject(error);
   }
   return null;
+}
+
+/**
+ * TB-14 (#2086): a bill names a supplier that must be in these books, checked the same way as an invoice's
+ * customer: a missing id is bad input (400), and an id that belongs to another workspace is a wrong reference (403).
+ * An email receipt may be staged as a draft without a supplier, so no id means nothing to ask here.
+ * A partner bill proposal also stages its not-yet-saved supplier as an explicit `unverified:` placeholder;
+ * the person resolves it in review, so that placeholder is not a vendor id to look up here.
+ * A bill draft may name its supplier in words before that supplier is saved (the same rule as agentPrepare);
+ * only an id with no vendor name must already be a vendor of these books.
+ */
+export async function billInputRefusal(
+  db: Firestore,
+  workspaceId: string,
+  data: Record<string, unknown>,
+  options: { transaction?: FirestoreTransaction } = {},
+): Promise<InvoiceInputRefusal | null> {
+  if (typeof data.vendorId !== 'string' || !data.vendorId || data.vendorId.startsWith('unverified:')) return null;
+  if (typeof data.vendorName === 'string' && data.vendorName.trim()) return null;
+  const ref = db.collection('vendors').doc(data.vendorId);
+  const vendor = options.transaction ? await options.transaction.get(ref) : await ref.get();
+  const stored = vendor.data() as { workspaceId?: unknown } | undefined;
+  const missing = missingPartyProblem('supplier', data.vendorId, !!stored && stored.workspaceId === workspaceId);
+  return missing ? new InvoiceInputRefusal(missing, stored ? 403 : 400, stored ? 'WRONG_WORKSPACE' : 'INVALID_INPUT') : null;
 }

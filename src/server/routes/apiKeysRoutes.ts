@@ -48,6 +48,30 @@ export async function renameKeyLookup(
   return { status: 'run', workspaceId: String(workspaceId) };
 }
 
+/**
+ * K1 (OPEN-3121) for revoke: a missing key, a key in another workspace, and a workspace that is gone all
+ * answer 404. A member of the key's workspace proceeds to the owner check (403 for a non-owner). A key
+ * made before keys belonged to a workspace keeps its maker-only route.
+ */
+export async function revokeKeyLookup(
+  db: KeyLookupDb,
+  user: RequestUser,
+  keyId: string,
+): Promise<{ status: 404 } | { status: 'workspace'; workspaceId: string } | { status: 'personal' }> {
+  // Use the current directory projection here as well as in renameKeyLookup. Otherwise a revoked
+  // admin's stale bearer claim can make a foreign key answer differently from a missing one.
+  const effectiveUser = await refreshDirectoryAdminAuthority(db as unknown as Firestore, user);
+  const keyDoc = await db.collection('apiKeys').doc(keyId).get();
+  if (!keyDoc.exists) return { status: 404 };
+  const workspaceId = (keyDoc.data() as { workspaceId?: unknown } | null | undefined)?.workspaceId;
+  if (!workspaceId) return { status: 'personal' };
+  const wsDoc = await db.collection('workspaces').doc(String(workspaceId)).get();
+  if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data() as Record<string, unknown> | null | undefined, effectiveUser, String(workspaceId))) {
+    return { status: 404 };
+  }
+  return { status: 'workspace', workspaceId: String(workspaceId) };
+}
+
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
 export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext): void {
   // Z-01: the API described for tools (OpenAPI 3.1), built from the schemas the server checks with
@@ -91,15 +115,16 @@ export function registerApiKeysRoutes(app: express.Express, _ctx: ServerContext)
     if (!keyId) return res.status(400).json({ status: "error", message: "Missing keyId in path" });
     // which command runs depends on the key: a workspace key is an owner's write in that workspace, a
     // key made before keys belonged to a workspace is its maker's own. The route reads that, then the
-    // command checks the caller against it.
-    const keyDoc = await getDb().collection("apiKeys").doc(keyId).get();
-    if (!keyDoc.exists) return res.status(404).json({ status: "error", message: "API key not found." });
-    const workspaceId = (keyDoc.data() || {}).workspaceId;
+    // command checks the caller against it. Outside the key's workspace the answer is the same 404 as
+    // a missing id, so the id cannot be probed across workspaces.
+    const lookup = await revokeKeyLookup(getDb(), (req as AuthenticatedRequest).user, keyId);
+    if (lookup.status === 404) return res.status(404).json({ status: "error", message: "API key not found." });
+    const workspaceId = lookup.status === 'workspace' ? lookup.workspaceId : '';
     const definition = workspaceId ? apiKeyRevokeCommand : apiKeyRevokePersonalCommand;
     await executeCommand(req, res, {
       definition,
-      workspaceId: workspaceId ? String(workspaceId) : '',
-      input: workspaceId ? { workspaceId: String(workspaceId), keyId } : { keyId },
+      workspaceId,
+      input: workspaceId ? { workspaceId, keyId } : { keyId },
       formatResponse: (outcome) => {
         if (outcome.ok) return { status: 200, body: { status: "success", message: "API key revoked successfully." } };
         if (outcome.status === 404) return { status: 404, body: { status: "error", message: "API key not found." } };

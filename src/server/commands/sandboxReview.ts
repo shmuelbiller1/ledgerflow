@@ -4,6 +4,7 @@ import { markTurnDraft, type TurnExecution } from '../services/assistantTurnExec
 import { decisionsIn, recordCorrections, recordOutcome, type RuleOffer } from '../services/rememberedDecisions';
 import type { Request } from 'express';
 import { assistantClaims } from '../auth/assistantToken';
+import { personIsSuspendedOnRunner } from '../auth/personSuspension';
 import { meetsTwoStep, requestUser, type RequestUser } from '../auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
@@ -205,8 +206,11 @@ function assertAssistantMayDo(user: RequestUser, sandboxId: string, intent: Sand
   }
 }
 
-async function requireLiveAccess(batch: SandboxBatch, user: RequestUser, workspaceId: string): Promise<Record<string, unknown>> {
+async function requireLiveAccess(db: Firestore, batch: SandboxBatch, user: RequestUser, workspaceId: string): Promise<Record<string, unknown>> {
   if (typeof workspaceId !== 'string' || !workspaceId.trim()) throw new CommandRefusal('Workspace ID is required', 400, 'WORKSPACE_REQUIRED');
+  if (await personIsSuspendedOnRunner(db, batch.runner, user.uid)) {
+    throw new CommandRefusal('This person has been suspended by the platform team', 403, 'ACCOUNT_SUSPENDED');
+  }
   const workspace = await boundWorkspace(batch.runner, workspaceId);
   if (!workspace || !isWorkspaceMemberData(workspace, user, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid))) {
     throw new CommandRefusal('You do not have write access to these books', 403, 'ROLE_REQUIRED');
@@ -275,7 +279,7 @@ export async function openSandbox(req: Request, workspaceId: string, db: Firesto
   if (user.assistantSandboxId) throw new CommandRefusal('Only the person can open a sandbox', 403, 'ASSISTANT_CANNOT_COMMIT');
   const binding = { id: randomUUID(), personId: user.uid, workspaceId };
   return db[sandboxBatch](async batch => {
-    const workspace = await requireLiveAccess(batch, user, workspaceId);
+    const workspace = await requireLiveAccess(db, batch, user, workspaceId);
     const created = await createBinding(batch.runner, binding, forApp);
     if (created === 'person-limit') throw new CommandRefusal('You already have three open sandboxes', 409, 'SANDBOX_LIMIT');
     if (created === 'workspace-limit') throw new CommandRefusal('This workspace is at its 50 MB sandbox storage limit', 409, 'SANDBOX_STORAGE_LIMIT');
@@ -573,7 +577,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
   try {
   ({ result, callbacks } = await db[sandboxBatch](async batch => {
     const started = Date.now();
-    const workspace = await requireLiveAccess(batch, user, binding.workspaceId);
+    const workspace = await requireLiveAccess(db, batch, user, binding.workspaceId);
     // Assistant drafts, draft previews, and recording without a person are refused under a world boundary
     // against the live workspace row; a signed-in person reviewing pre-existing drafts is unaffected.
     if (options?.recording) {
@@ -708,7 +712,7 @@ export async function undoSandboxStep(req: Request, scope: Scope, stepId: string
   catch { throw new CommandRefusal('Expected a sandbox id', 400, 'INVALID_SANDBOX_ID'); }
   const binding = { id, workspaceId: scope.workspaceId, personId: user.uid };
   const { step, inverse, definition } = await db[sandboxBatch](async batch => {
-    await requireLiveAccess(batch, user, binding.workspaceId);
+    await requireLiveAccess(db, batch, user, binding.workspaceId);
     if (!await lockBinding(batch.runner, binding)) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
     const found = (await stepsOf(batch.runner, id)).find(row => row.id === stepId);
     if (!found) throw new CommandRefusal('Choose an existing step', 404, 'SANDBOX_STEP_NOT_FOUND');

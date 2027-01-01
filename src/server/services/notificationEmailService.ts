@@ -11,7 +11,7 @@ import { logger } from '../utils/logger';
 import { noticeIn, personLanguage } from './noticeWords';
 import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
 import { booksAtRest } from '../../lib/scheduledWork';
-import { NOTIFICATION_TYPES, notificationRecipients, workspaceMemberIds, type NotificationType } from '../../lib/notifications';
+import { NOTIFICATION_TYPES, notificationRecipients, workspaceMemberIds, type NotificationPrefs, type NotificationType } from '../../lib/notifications';
 
 /**
  * Notices by email (S-18). The choice is kept on the person's user record (`notificationEmail`,
@@ -50,11 +50,13 @@ async function currentRecipientWorkspace(
   workspaceId: string,
   uid: string,
   kind?: NotificationType,
+  preferences?: NotificationPrefs | null,
 ): Promise<Record<string, unknown> | undefined> {
   const snap = await db.collection('workspaces').doc(workspaceId).get();
   const workspace = snap.data();
   if (!snap.exists || !workspace || booksAtRest(workspace) || !workspaceMemberIds(workspace).includes(uid)) return undefined;
-  if (kind && !notificationRecipients(workspace, kind, new Map(), undefined).includes(uid)) return undefined;
+  const preferencesByUid = new Map<string, NotificationPrefs | null | undefined>([[uid, preferences]]);
+  if (kind && !notificationRecipients(workspace, kind, preferencesByUid, undefined).includes(uid)) return undefined;
   return workspace;
 }
 
@@ -71,7 +73,8 @@ export async function emailNoticeNow(
     if (!to || emailMode(user?.notificationEmail) !== 'immediate') continue;
     try {
       // Membership and role are per recipient, so each person gets a fresh check.
-      const current = await currentRecipientWorkspace(db, notice.workspaceId, uid, notice.kind);
+      const current = await currentRecipientWorkspace(db, notice.workspaceId, uid, notice.kind,
+        user?.notificationPrefs as NotificationPrefs | null | undefined);
       if (!current) continue;
       await assertEmailAllowance(db, notice.workspaceId, current);
       const language = personLanguage(user);
@@ -138,6 +141,8 @@ type DigestDelivery = {
   email: { to: string; subject: string; html: string; text: string };
   checkpoint: DigestCheckpoint;
   workspaceIds: string[];
+  /** Exact notices in the rendered payload; required before an unsent retry can be trusted. */
+  noticeKeys?: string[];
 };
 type DigestPerson = { id: string; data: Record<string, unknown> };
 
@@ -556,6 +561,14 @@ function parseDigestCheckpoint(value: unknown): DigestCheckpoint | undefined {
   return { cursors, scanCursors, retry, lastDigestAt: raw.lastDigestAt, initialized: raw.initialized };
 }
 
+function readDigestNoticeKeys(value: unknown): string[] | undefined {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 50) return undefined;
+  if (value.some(key => typeof key !== 'string' || !key)) return undefined;
+  const keys = value as string[];
+  if (new Set(keys).size !== keys.length) return undefined;
+  return [...keys];
+}
+
 async function readDigestDelivery(db: Firestore, uid: string, id: string): Promise<DigestDelivery | undefined> {
   const snap = await db.collection('emailEvents').doc(id).get();
   const raw = snap.data();
@@ -564,9 +577,11 @@ async function readDigestDelivery(db: Firestore, uid: string, id: string): Promi
   const status = raw.deliveryStatus as DigestDeliveryStatus;
   const checkpoint = parseDigestCheckpoint(raw.checkpoint);
   const email = raw.email as Record<string, unknown> | undefined;
+  const noticeKeys = raw.noticeKeys === undefined ? undefined : readDigestNoticeKeys(raw.noticeKeys);
   if (!statuses.has(status) || !checkpoint || !email || typeof email.to !== 'string'
     || typeof email.subject !== 'string' || typeof email.html !== 'string' || typeof email.text !== 'string'
-    || typeof raw.idempotencyKey !== 'string' || !raw.idempotencyKey) return undefined;
+    || typeof raw.idempotencyKey !== 'string' || !raw.idempotencyKey
+    || (raw.noticeKeys !== undefined && !noticeKeys)) return undefined;
   return {
     id,
     uid,
@@ -578,6 +593,7 @@ async function readDigestDelivery(db: Firestore, uid: string, id: string): Promi
     email: { to: email.to, subject: email.subject, html: email.html, text: email.text },
     checkpoint,
     workspaceIds: Array.isArray(raw.workspaceIds) ? raw.workspaceIds.filter((item): item is string => typeof item === 'string' && Boolean(item)) : [],
+    ...(noticeKeys ? { noticeKeys } : {}),
   };
 }
 
@@ -586,6 +602,7 @@ type DigestWorkspaceResult = {
   /** Rows which may become eligible later and therefore must remain in the retry set. */
   retryRows: DigestNoticeRow[];
   name: string;
+  status: 'checked' | 'deferred' | 'missing';
 };
 
 /** Re-read authorization and the allowance at the email boundary; never infer access from a notice. */
@@ -595,47 +612,126 @@ async function checkDigestWorkspace(
   workspaceId: string,
   rows: DigestNoticeRow[],
   now: Date,
+  preferences?: NotificationPrefs | null,
 ): Promise<DigestWorkspaceResult> {
   const validRows = rows.filter(row => row.kind && Object.hasOwn(NOTIFICATION_TYPES, row.kind));
   // Unknown kinds and rows without a workspace are malformed/permanently ineligible for this
   // run. They are not sent, but need not remain in the retry set forever.
-  if (validRows.length === 0) return { allowedRows: [], retryRows: [], name: '' };
+  if (validRows.length === 0) return { allowedRows: [], retryRows: [], name: '', status: 'checked' };
   const retryValidRows = (): DigestWorkspaceResult => ({
-    allowedRows: [], retryRows: validRows, name: '',
+    allowedRows: [], retryRows: validRows, name: '', status: 'deferred',
   });
   try {
     const snap = await db.collection('workspaces').doc(workspaceId).get();
     const workspace = snap.data();
     // A missing workspace is permanently ineligible. A read exception below is different: it
     // retains every valid row for a later retry.
-    if (!snap.exists || !workspace) return { allowedRows: [], retryRows: [], name: '' };
+    if (!snap.exists || !workspace) return { allowedRows: [], retryRows: [], name: '', status: 'missing' };
     const name = String(workspace.name || '');
     if (booksAtRest(workspace)) {
       // A frozen book can become active again. Retry its rows without blocking other books.
-      return { allowedRows: [], retryRows: validRows, name };
+      return { allowedRows: [], retryRows: validRows, name, status: 'deferred' };
     }
     try {
       await assertEmailAllowance(db, workspaceId, workspace, now);
     } catch (err) {
       if (err instanceof PlanLimitError && err.code === 'EMAIL_CAPACITY_EXCEEDED') {
         logger.warn('notice digest workspace skipped at email cap', { uid, workspaceId });
-        return { allowedRows: [], retryRows: validRows, name };
+        return { allowedRows: [], retryRows: validRows, name, status: 'deferred' };
       }
       throw err;
     }
+    const preferencesByUid = new Map<string, NotificationPrefs | null | undefined>([[uid, preferences]]);
     const allowedRows = validRows.filter(row =>
-      notificationRecipients(workspace, row.kind as NotificationType, new Map(), undefined).includes(uid));
+      notificationRecipients(workspace, row.kind as NotificationType, preferencesByUid, undefined).includes(uid));
     const allowedKeys = new Set(allowedRows.map(digestRowKey));
     // Membership and role can change. Keep a valid-kind row which is not currently receivable
     // in the retry set, even when another kind in the same workspace is sendable.
     const retryRows = validRows.filter(row => !allowedKeys.has(digestRowKey(row)));
-    return { allowedRows, retryRows, name };
+    return { allowedRows, retryRows, name, status: 'checked' };
   } catch (err) {
     // A transient read/authorization failure retains this workspace's rows. Other workspaces
     // can still send, and their scan cursors prevent a duplicate retry.
     logger.warn('notice digest workspace could not be checked', { uid, workspaceId, error: err instanceof Error ? err.message : String(err) });
     return retryValidRows();
   }
+}
+
+function renderDigestEmail(
+  person: Record<string, unknown>,
+  rows: DigestNoticeRow[],
+  names: Map<string, string>,
+): ReturnType<typeof digestEmail> {
+  const language = personLanguage(person);
+  return digestEmail(rows.map(row => ({
+    workspaceName: names.get(row.workspace_id) || '',
+    ...noticeIn(language, row),
+    createdAt: row.created,
+  })), appUrl(), language);
+}
+
+type DigestRetryDecision = 'send' | 'cancel' | 'defer';
+
+/**
+ * A saved payload is not an authorization grant. Re-read its exact notices and the current
+ * workspace before a known-unsent retry. A missing/read notice, a role/membership change, or a
+ * changed rendering cancels the intent; the ordinary scanner will build a fresh delivery later.
+ * A reader failure defers instead, because there is not enough evidence to cancel safely.
+ */
+async function revalidateDigestDelivery(
+  db: Firestore,
+  uid: string,
+  person: Record<string, unknown>,
+  delivery: DigestDelivery,
+  now: Date,
+): Promise<DigestRetryDecision> {
+  if (emailMode(person.notificationEmail) !== 'daily') return 'cancel';
+  const to = typeof person.email === 'string' ? person.email : '';
+  if (!to || delivery.email.to !== to) return 'cancel';
+  // Intents written before exact notice refs were saved cannot be proven still eligible. Do not
+  // send their rendered contents; the next ordinary scan can recreate them from current rows.
+  if (!delivery.noticeKeys?.length || delivery.workspaceIds.length === 0) return 'cancel';
+
+  let allRows: DigestNoticeRow[];
+  try {
+    allRows = await readDigestPages(db, uid, {});
+  } catch (err) {
+    logger.warn('notice digest retry could not re-read notices', { uid, error: err instanceof Error ? err.message : String(err) });
+    return 'defer';
+  }
+  const rowsByKey = new Map(allRows.map(row => [digestRowKey(row), row]));
+  const expectedWorkspaces = new Set(delivery.workspaceIds);
+  if (expectedWorkspaces.size !== delivery.workspaceIds.length) return 'cancel';
+  const savedRows: DigestNoticeRow[] = [];
+  for (const key of delivery.noticeKeys) {
+    const row = rowsByKey.get(key);
+    if (!row || !expectedWorkspaces.has(row.workspace_id)) return 'cancel';
+    savedRows.push(row);
+  }
+  const actualWorkspaces = new Set(savedRows.map(row => row.workspace_id));
+  if (actualWorkspaces.size !== expectedWorkspaces.size
+    || [...actualWorkspaces].some(workspaceId => !expectedWorkspaces.has(workspaceId))) return 'cancel';
+
+  const groups = new Map<string, DigestNoticeRow[]>();
+  for (const row of savedRows) {
+    const group = groups.get(row.workspace_id);
+    if (group) group.push(row);
+    else groups.set(row.workspace_id, [row]);
+  }
+  const names = new Map<string, string>();
+  for (const [workspaceId, rows] of groups) {
+    const result = await checkDigestWorkspace(db, uid, workspaceId, rows, now,
+      person.notificationPrefs as NotificationPrefs | null | undefined);
+    if (result.name) names.set(workspaceId, result.name);
+    if (result.status === 'deferred') return 'defer';
+    if (result.status === 'missing' || result.allowedRows.length !== rows.length) return 'cancel';
+  }
+
+  const sortedRows = [...savedRows].sort(compareDigestRows);
+  const currentEmail = renderDigestEmail(person, sortedRows, names);
+  if (!currentEmail || currentEmail.subject !== delivery.email.subject
+    || currentEmail.html !== delivery.email.html || currentEmail.text !== delivery.email.text) return 'cancel';
+  return 'send';
 }
 
 function digestReceiptId(deliveryId: string, workspaceId: string): string {
@@ -692,19 +788,98 @@ async function finalizeDigestDelivery(db: Firestore, delivery: DigestDelivery, r
   return true;
 }
 
-/** Retry a pending intent, or send it for the first time. Only a known-unsent attempt may retry
- * on a transport without idempotency; an interrupted uncertain send is marked for reconciliation. */
+/** Cancel only the known-unsent intent which was revalidated, without clearing a newer claim. */
+async function cancelDigestDelivery(db: Firestore, delivery: DigestDelivery): Promise<boolean> {
+  const userRef = db.collection('users').doc(delivery.uid);
+  const eventRef = db.collection('emailEvents').doc(delivery.id);
+  const matches = (current: Record<string, unknown> | undefined, event: Record<string, unknown> | undefined) =>
+    current?.[DIGEST_DELIVERY_POINTER_FIELD] === delivery.id
+    && (!event || (event.event === DIGEST_DELIVERY_EVENT && event.uid === delivery.uid
+      && event.deliveryStatus === delivery.status));
+  if (typeof db.runTransaction === 'function') {
+    try {
+      return await db.runTransaction(async tx => {
+        // Both reads precede both writes, as required by Firestore transactions.
+        const current = (await tx.get(userRef)).data() || {};
+        const event = (await tx.get(eventRef)).data();
+        if (!matches(current, event)) return false;
+        tx.set(userRef, {
+          ...current,
+          uid: current.uid || delivery.uid,
+          [DIGEST_DELIVERY_POINTER_FIELD]: FieldValue.delete(),
+        });
+        tx.delete(eventRef);
+        return true;
+      });
+    } catch (err) {
+      logger.warn('notice digest unsent intent could not be cancelled', { uid: delivery.uid, error: err instanceof Error ? err.message : String(err) });
+      return false;
+    }
+  }
+  try {
+    const current = (await userRef.get()).data() || {};
+    const event = (await eventRef.get()).data();
+    if (!matches(current, event)) return false;
+    // The fallback is for small Firestore-compatible fakes without transactions. Null is the
+    // same cleared-pointer representation used by the existing non-transactional checkpoint path.
+    await userRef.set({ ...current, uid: current.uid || delivery.uid, [DIGEST_DELIVERY_POINTER_FIELD]: null }, { merge: true });
+    await eventRef.delete();
+    return true;
+  } catch (err) {
+    logger.warn('notice digest unsent intent could not be cancelled', { uid: delivery.uid, error: err instanceof Error ? err.message : String(err) });
+    return false;
+  }
+}
+
+/** Retry a pending intent, or send it for the first time. Every retry revalidates the exact
+ * saved notices and current recipient eligibility. Only a known-unsent attempt may be retried on
+ * a transport without idempotency; an interrupted Resend send may use the same operation key. */
 async function deliverDigest(
   db: Firestore,
   uid: string,
   person: Record<string, unknown>,
   delivery: DigestDelivery,
   now: Date,
+  isRetry = false,
 ): Promise<number> {
   const provider = configuredMailProvider();
-  const uncertainRetry = delivery.status === 'prepared' || delivery.status === 'failed'
-    || (delivery.provider === 'resend' && provider === 'resend' && mailProviderHonorsIdempotency(provider));
-  if (!uncertainRetry) {
+  const knownUnsent = delivery.status === 'prepared' || delivery.status === 'failed';
+  const uncertain = delivery.status === 'sending' || delivery.status === 'ambiguous';
+  if (delivery.status === 'sent' || (!isRetry && !knownUnsent)) return 0;
+  const idempotentUncertainRetry = uncertain && delivery.provider === 'resend' && provider === 'resend'
+    && mailProviderHonorsIdempotency(provider);
+
+  // A saved payload is never an authorization grant, including when Resend can deduplicate the
+  // retry. Re-read the exact rows and current preferences before any further provider call.
+  if (isRetry) {
+    const decision = await revalidateDigestDelivery(db, uid, person, delivery, now);
+    if (decision === 'defer') {
+      if (delivery.status === 'sending') {
+        await updateDigestDelivery(db, delivery.id, {
+          deliveryStatus: 'ambiguous', provider: delivery.provider || provider || undefined, completedAt: now.toISOString(),
+        }).catch(err => logger.warn('notice digest ambiguous state was not recorded', { uid, error: err instanceof Error ? err.message : String(err) }));
+      }
+      return 0;
+    }
+    if (decision === 'cancel') {
+      if (uncertain) {
+        // Ineligibility does not prove that the earlier provider call was unsent. Keep the
+        // ambiguous intent for reconciliation; a later idempotent retry still uses its old key.
+        if (delivery.status === 'sending') {
+          await updateDigestDelivery(db, delivery.id, {
+            deliveryStatus: 'ambiguous', provider: delivery.provider || provider || undefined, completedAt: now.toISOString(),
+          }).catch(err => logger.warn('notice digest ambiguous state was not recorded', { uid, error: err instanceof Error ? err.message : String(err) }));
+        }
+        return 0;
+      }
+      await cancelDigestDelivery(db, delivery);
+      return 0;
+    }
+  }
+
+  if (uncertain && !idempotentUncertainRetry) {
+    // Without a provider operation key there is no safe way to determine whether the first
+    // attempt landed. Leave the intent for reconciliation rather than sending a duplicate.
     if (delivery.status === 'sending') {
       await updateDigestDelivery(db, delivery.id, {
         deliveryStatus: 'ambiguous', provider: delivery.provider || provider || undefined, completedAt: now.toISOString(),
@@ -712,15 +887,17 @@ async function deliverDigest(
     }
     return 0;
   }
+  if (!knownUnsent && !idempotentUncertainRetry) return 0;
+
   const to = typeof person.email === 'string' ? person.email : '';
   if (!to || delivery.email.to !== to) {
     logger.warn('notice digest pending recipient changed; delivery left pending', { uid });
     return 0;
   }
-  if (delivery.status === 'prepared' || delivery.status === 'failed') {
+  if (knownUnsent || idempotentUncertainRetry) {
     try {
       await updateDigestDelivery(db, delivery.id, {
-        deliveryStatus: 'sending', provider: provider || undefined, startedAt: now.toISOString(),
+        deliveryStatus: 'sending', provider: provider || delivery.provider || undefined, startedAt: now.toISOString(),
       });
     } catch (err) {
       logger.warn('notice digest send intent could not be updated', { uid, error: err instanceof Error ? err.message : String(err) });
@@ -733,7 +910,8 @@ async function deliverDigest(
   } catch (err) {
     const notSent = err instanceof MailRejected && err.notSent;
     await updateDigestDelivery(db, delivery.id, {
-      deliveryStatus: notSent ? 'failed' : 'ambiguous',
+      // A refusal on an uncertain retry does not prove that the earlier attempt was unsent.
+      deliveryStatus: knownUnsent && notSent ? 'failed' : 'ambiguous',
       provider: provider || delivery.provider || undefined,
       completedAt: now.toISOString(),
     }).catch(updateErr => logger.warn('notice digest failure state was not recorded', { uid, error: updateErr instanceof Error ? updateErr.message : String(updateErr) }));
@@ -836,7 +1014,8 @@ async function sendNewDigest(db: Firestore, uid: string, person: Record<string, 
   for (const [workspaceId, inputRows] of groups) {
     const rows = [...new Map(inputRows.map(row => [digestRowKey(row), row])).values()]
       .sort(compareDigestRows);
-    const result = await checkDigestWorkspace(db, uid, workspaceId, rows, now);
+    const result = await checkDigestWorkspace(db, uid, workspaceId, rows, now,
+      person.notificationPrefs as NotificationPrefs | null | undefined);
     if (result.name) names.set(workspaceId, result.name);
     const allowedKeys = new Set(result.allowedRows.map(digestRowKey));
     const retryKeys = new Set(result.retryRows.map(digestRowKey));
@@ -921,12 +1100,7 @@ async function sendNewDigest(db: Firestore, uid: string, person: Record<string, 
     return 0;
   }
 
-  const language = personLanguage(person);
-  const email = digestEmail(includedRows.map(row => ({
-    workspaceName: names.get(row.workspace_id) || '',
-    ...noticeIn(language, row),
-    createdAt: row.created,
-  })), appUrl(), language);
+  const email = renderDigestEmail(person, includedRows, names);
   if (!email) return 0;
 
   const payload = { to, subject: email.subject, html: email.html, text: email.text };
@@ -942,6 +1116,7 @@ async function sendNewDigest(db: Firestore, uid: string, person: Record<string, 
     email: payload,
     checkpoint,
     workspaceIds: [...new Set(includedRows.map(row => row.workspace_id).filter(Boolean))],
+    noticeKeys,
   };
   try {
     await saveDigestIntent(db, uid, delivery);
@@ -1004,7 +1179,13 @@ async function runDigestPerson(db: Firestore, listed: DigestPerson, now: Date): 
       logger.warn('notice digest pending intent is invalid; leaving it untouched', { uid: listed.id });
       return 0;
     }
-    if (delivery.status !== 'sent') return deliverDigest(db, listed.id, person, delivery, now);
+    // The retry must use the current email mode, address and per-type choices, not the profile
+    // snapshot which happened to discover the pending pointer.
+    const latest = await ref.get();
+    const latestPerson = latest.data();
+    if (!latestPerson) return 0;
+    person = latestPerson;
+    if (delivery.status !== 'sent') return deliverDigest(db, listed.id, person, delivery, now, true);
     const finalized = await finalizeDigestDelivery(db, delivery, { provider: delivery.provider || 'test' });
     if (!finalized) return 0;
     person = (await ref.get()).data();

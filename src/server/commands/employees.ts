@@ -116,10 +116,24 @@ async function requireEmployee(ctx: CommandContext, tx: { get(ref: unknown): Pro
   return { ref, row: row as EmployeeRow };
 }
 
+/** Pay and bank details are never a bookkeeper/API-key-only roster edit. */
+function assertEmployeePayAuthority(ctx: Pick<CommandContext, 'user' | 'role'>): void {
+  if (ctx.user.usedApiKeyId || ctx.user.developerWorkspaceId || ctx.user.aal !== 'aal2') {
+    throw new HttpError('Sign in with two-factor authentication to change bank details or pay rates.', 403);
+  }
+  if (!['owner', 'accountant'].includes(ctx.role)) {
+    throw new HttpError('Only owners and accountants can change bank details or pay rates; bookkeepers can edit other roster fields.', 403);
+  }
+}
+
 export const employeeCreateCommand: CommandDefinition<typeof employeeCreateInput, EmployeeSaved> = {
   name: 'employee.create', apiKeyScope: 'write:workspaces',
   input: employeeCreateInput,
   roles: ROLES,
+  async authorizeInput(ctx) {
+    // salaryCents is required on creation, so every create is a pay-field change.
+    assertEmployeePayAuthority(ctx);
+  },
   async handler(ctx: CommandContext, tx, input: CreateInput) {
     const ref = ctx.db.collection('employees').doc(input.id);
     const snapshot = await tx.get(ref);
@@ -178,14 +192,7 @@ export const employeeUpdateCommand: CommandDefinition<typeof employeeUpdateInput
   roles: ROLES,
   async authorizeInput(ctx, input) {
     // EM1: sensitive fields (bank account, routing, pay rates) need owner or accountant role
-    if (SENSITIVE_FIELDS.some(k => k in input)) {
-      if (ctx.user.usedApiKeyId || ctx.user.developerWorkspaceId || ctx.user.aal !== 'aal2') {
-        throw new HttpError('Sign in with two-factor authentication to change bank details or pay rates.', 403);
-      }
-      if (!['owner', 'accountant'].includes(ctx.role)) {
-        throw new HttpError('Only owners and accountants can change bank details or pay rates; bookkeepers can edit other roster fields.', 403);
-      }
-    }
+    if (SENSITIVE_FIELDS.some(k => k in input)) assertEmployeePayAuthority(ctx);
   },
   async handler(ctx: CommandContext, tx, input: UpdateInput) {
     const { ref, row } = await requireEmployee(ctx, tx as never, input.id);

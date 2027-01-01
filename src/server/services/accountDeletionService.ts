@@ -107,6 +107,9 @@ export async function deleteAccount(db: Firestore, user: { uid: string; email?: 
 
   // personal data
   for (const d of (await db.collection('apiKeys').where('uid', '==', user.uid).get()).docs) await d.ref.delete();
+  // The global directory row is an authority grant, not workspace metadata. Remove it before the
+  // profile so a deleted administrator cannot retain a last-admin check or re-arm admin invitations.
+  await db.collection('admins').doc(user.uid).delete();
   await db.collection('users').doc(user.uid).delete().catch((err) => {
     console.warn('[accountDeletion] Optional users doc cleanup warning:', err instanceof Error ? err.message : String(err));
   });
@@ -131,9 +134,9 @@ export async function deleteAccount(db: Firestore, user: { uid: string; email?: 
     await d.ref.update({ sharedWith: (data.sharedWith as string[]).filter(u => u !== user.uid), sharedEmails: emails });
   }
   // #1025 (S-48): the erased person's email must not linger in pending invites. Invites addressed TO
-  // them are removed (they can never accept). Invites they SENT stay — they are another member's
-  // still-valid path into a workspace that lives on — but the inviter's uid is cleared so the erased
-  // person is no longer named in them (pseudonymised, like the audit rows).
+  // them are removed (they can never accept). Invites they SENT stay for erasure/audit history, but
+  // the inviter's uid is cleared so the erased person is no longer named in them. Acceptance treats
+  // that explicit null as no current inviter authority, so the retained row cannot be used later.
   if (user.email) {
     for (const d of (await db.collection('invites').where('email', '==', user.email).get()).docs) await d.ref.delete();
   }

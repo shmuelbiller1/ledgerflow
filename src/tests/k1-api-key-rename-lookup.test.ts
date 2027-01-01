@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { renameKeyLookup } from '../server/routes/apiKeysRoutes';
+import { renameKeyLookup, revokeKeyLookup } from '../server/routes/apiKeysRoutes';
 
 type Row = Record<string, unknown> | undefined;
 const fakeDb = (key: Row, workspace: Row, directory: Record<string, Row> = {}) => ({
@@ -83,4 +83,31 @@ test('K1: a platform admin who is in no workspace still reaches the command', as
     fakeDb({ id: 'k6', workspaceId: 'ws-b' }, { uid: 'owner-b', members: ['owner-b'] }),
     { uid: 'platform-admin', admin: true }, 'lf_id_ws-b_0006');
   assert.deepEqual(admin, { status: 'run', workspaceId: 'ws-b' }, 'the same override the command runner gives');
+});
+
+test('K1 revoke: a revoked directory grant cannot expose a foreign key through a stale admin claim', async () => {
+  const staleAdmin = {
+    uid: 'platform-admin', admin: true, role: 'admin', platformAdminDirectoryChecked: true,
+  };
+  const result = await revokeKeyLookup(
+    fakeDb(
+      { id: 'k8', workspaceId: 'ws-b' },
+      { uid: 'owner-b', members: ['owner-b'] },
+      { admins: undefined, users: { uid: 'platform-admin', role: 'client' } },
+    ),
+    staleAdmin, 'lf_id_ws-b_0008',
+  );
+  assert.deepEqual(result, { status: 404 }, 'revoke has the same missing-key answer as rename');
+});
+
+test('K1 revoke: a current directory administrator still reaches the command', async () => {
+  const result = await revokeKeyLookup(
+    fakeDb(
+      { id: 'k9', workspaceId: 'ws-b' },
+      { uid: 'owner-b', members: ['owner-b'] },
+      { admins: { uid: 'platform-admin', isAdmin: true }, users: undefined },
+    ),
+    { uid: 'platform-admin', admin: true, role: 'admin', platformAdminDirectoryChecked: true }, 'lf_id_ws-b_0009',
+  );
+  assert.deepEqual(result, { status: 'workspace', workspaceId: 'ws-b' });
 });

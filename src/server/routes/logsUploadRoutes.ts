@@ -13,6 +13,7 @@ import crypto from "crypto";
 import { parseImportedAmount } from '../../lib/importAmount';
 import { civilDateParts } from '../../lib/calendarDate';
 import { validateUploadedFile } from "../utils/fileValidation";
+import { isWorkspaceNotFoundError } from "../reports/readScope";
 
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
 export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContext): void {
@@ -30,8 +31,11 @@ export function registerLogsUploadRoutes(app: express.Express, ctx: ServerContex
 
       res.json(filtered);
     } catch (err) {
-      if (errorMessage(err) === "NOT_FOUND" || errorMessage(err).includes("NOT_FOUND")) return res.json([]);
-      if (isForbidden(errorMessage(err))) return sendError(res, "Forbidden workspace access", 403);
+      const message = errorMessage(err);
+      if (isWorkspaceNotFoundError(message) || /^(?:Unauthorized: (?:You are not a member of this workspace|API key is scoped strictly to workspace)|Workspace not found\.?$)/i.test(message.trim())) {
+        return sendError(res, "Workspace not found", 404);
+      }
+      if (isForbidden(message)) return sendError(res, "Forbidden workspace access", 403);
       console.error("[Logs] could not be read:", err);
       sendError(res, "Could not read the logs", 500);
     }

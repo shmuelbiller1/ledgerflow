@@ -67,6 +67,24 @@ describe('a connection’s limits hold on the step itself, not only on its name'
     assert.doesNotMatch(String(deleting), /undefined|null|\[object/, 'no internal words reach the person');
   });
 
+  test('a generic record save is authorized by the collection and template it writes', () => {
+    const save = (collection: string, data: Record<string, unknown> = {}) => ({ collection, data });
+    for (const [collection, work] of [
+      ['purchaseOrders', 'purchases'], ['estimates', 'sales'], ['inventory', 'stock'],
+      ['projects', 'projects'], ['loans', 'payments'], ['assets', 'entries'], ['taxRates', 'entries'],
+    ] as const) {
+      assert.equal(partnerMayPrepare('record.save', ['details'], save(collection)), false, collection);
+      assert.equal(partnerMayPrepare('record.save', [work], save(collection)), true, collection);
+      assert.match(String(partnerStepRefusal('record.save', save(collection), ['details'])), /outside.*permitted work/);
+    }
+    const invoiceRule = { type: 'invoice', invoiceTemplate: { items: [] } };
+    assert.equal(partnerMayPrepare('record.save', ['sales'], save('recurring', invoiceRule)), true);
+    assert.equal(partnerMayPrepare('record.save', ['details'], save('recurring', invoiceRule)), false);
+    assert.equal(partnerMayPrepare('record.save', ['entries'], save('recurring', { type: 'bill', billTemplate: {} })), false);
+    assert.equal(partnerMayPrepare('record.save', ['details'], save('recurring')), false, 'an unclear template fails closed');
+    assert.equal(partnerMayPrepare('record.save', undefined, save('not-a-collection')), true, 'schema validation remains the final collection gate');
+  });
+
   test('nothing else a connection may prepare is narrowed by this', () => {
     for (const command of ['journal.create', 'payment.receive', 'customer.create', 'autorule.create', 'reconciliations.bankline', 'record.save']) {
       assert.equal(partnerMayPrepare(command), true, command);

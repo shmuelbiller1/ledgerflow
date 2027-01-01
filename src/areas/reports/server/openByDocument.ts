@@ -8,25 +8,32 @@ import { loadAgingSettlements, loadCreditOpenSettlements } from '../../../server
 import { documentVoidDates } from '../../../server/reports/documentVoidDates';
 import { toBaseCents } from '../../../server/reports/partyReports';
 import { loadWorkspaceCollection, type ReportComputeContext } from '../../../server/services/registeredReportCore';
-import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../../types';
+import type { Bill, ChartAccount, CreditNote, Customer, Invoice, Payment, Transaction, Vendor, VendorCredit } from '../../../types';
+import { resolveAccountRole } from '../../../lib/accountUtils';
+import { unappliedPaymentCredits } from '../../accounting/public';
 import { documentLabelShares } from './documentLabelShares';
 import { documentLabelsOrRefusal, effectiveDocDate } from './reportLabels';
 import { paidBack, settledLabels } from './settledLabels';
 
 export interface OpenDocument { doc: Invoice | Bill; date: string; partyId: string; /** what falls due when, `days` late (0 or less: not yet) */ parts: Array<{ days: number; cents: number }>; openCents: number }
 export interface OpenCredit { credit: CreditNote | VendorCredit; date: string; openCents: number }
+export interface UnappliedCredit { paymentId: string; partyId: string; partyName: string; cents: number }
 
 /** Amounts are in the books' currency; with a label, only the part under it. */
 export async function openByDocument(ctx: ReportComputeContext, side: 'ar' | 'ap', params: { asOfDate?: string; labels?: string }) {
   const isAr = side === 'ar', docType = isAr ? 'invoice' : 'bill';
   const { workspaceId, baseCurrency, timezone } = ctx.scope;
   const asOfIso = params.asOfDate ?? getDateInTimezoneISO(new Date(), timezone);
-  const [docs, parties, settlements, voidDates, creditDocs] = await Promise.all([
+  const [docs, parties, settlements, voidDates, creditDocs, chart, payments, allocations, transactions] = await Promise.all([
     loadWorkspaceCollection<Invoice | Bill>(ctx.db, isAr ? 'invoices' : 'bills', workspaceId),
     loadWorkspaceCollection<Customer | Vendor>(ctx.db, isAr ? 'customers' : 'vendors', workspaceId),
     loadAgingSettlements(ctx.db, workspaceId, docType, baseCurrency),
     documentVoidDates(ctx.db, workspaceId, docType),
     loadWorkspaceCollection<CreditNote | VendorCredit>(ctx.db, isAr ? 'creditNotes' : 'vendorCredits', workspaceId),
+    loadWorkspaceCollection<ChartAccount>(ctx.db, 'chartAccounts', workspaceId),
+    loadWorkspaceCollection<Payment>(ctx.db, 'payments', workspaceId),
+    loadWorkspaceCollection<Record<string, unknown>>(ctx.db, 'paymentAllocations', workspaceId),
+    loadWorkspaceCollection<Transaction>(ctx.db, 'transactions', workspaceId),
   ]);
   const creditEvents = await loadCreditOpenSettlements(ctx.db, workspaceId, isAr ? 'customer' : 'vendor', creditDocs);
   const labels = await documentLabelsOrRefusal(ctx, params.labels);
@@ -75,5 +82,13 @@ export async function openByDocument(ctx: ReportComputeContext, side: 'ar' | 'ap
   const names = new Map(parties.map(p => [p.id, p.name || p.id]));
   /** The customer (supplier) as recorded, else as the document names it. */
   const partyName = (id: string, doc: Record<string, unknown>) => names.get(id) || String(doc[isAr ? 'customerName' : 'vendorName'] || doc.entityName || id);
-  return { asOfIso, labels, documents, credits, partyName, hasDocuments: docs.length > 0 };
+
+  // TB-3 + TB-24: unapplied customer (vendor) money held on the control accounts is a credit per party, not an old invoice.
+  // A label filter covers documents only, so these unlabelled credits are left out of a labelled view.
+  const control = new Set(chart.filter(account => resolveAccountRole(account) === side).map(account => account.id));
+  const unappliedCredits: UnappliedCredit[] = labels ? [] : unappliedPaymentCredits({
+    side, baseCurrency, asOf: asOfIso, controlAccountIds: control, payments,
+    transactions, allocations: allocations as never,
+  }).map(row => ({ ...row, partyName: names.get(row.partyId) || row.partyId }));
+  return { asOfIso, labels, documents, credits, unappliedCredits, partyName, hasDocuments: docs.length > 0 };
 }

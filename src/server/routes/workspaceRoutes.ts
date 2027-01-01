@@ -433,7 +433,7 @@ workspaceRouter.patch('/:workspaceId/roles/:uid', requireWorkspaceRole(['owner']
 /**
  * Invites Endpoints
  */
-workspaceRouter.get('/:workspaceId/invites', requireWorkspaceRole(['owner', 'accountant']), async (req, res) => {
+workspaceRouter.get('/:workspaceId/invites', requireWorkspaceRole(['owner']), async (req, res) => {
   const { workspaceId } = req.params as Record<string, string>;
   try {
     const db = getDb();

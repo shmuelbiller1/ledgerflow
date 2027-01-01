@@ -3377,7 +3377,7 @@
   "bookTools.trace.note": "הרישומים, התשלומים והזיכויים של המסמך, בדיוק כמו שמציע מסך המסמך; כלום לא השתנה",
   "bookTools.check.note": "אותם ממצאים שמציע דוח הבריאות, מאותה קריאה על אותם הספרים",
   "bookTools.cash.ledgerUnavailable": "לא ניתן לקרוא את יתרת המזומנים מספרי החשבונות: {reason}",
-  "bookTools.cash.note": "כל חשבונית וחשבון פתוח מתוכנן למועד פירעונו, וכל חוזר מתוכנן להופעתו הבאה; אף דבר לא נרשם",
+  "bookTools.cash.note": "כל חשבונית, חשבון ספק, תעודת זיכוי לקוח וזיכוי ספק פתוחים מתוכננים למועד פירעונם, וכל חוזר מתוכנן להופעתו הבאה; אף דבר לא נרשם",
   "bookTools.cash.overflow": "הצפת ערך כספי: הסכום המומר {amount} חורג מגבולות המספר השלם הבטוח עבור העסקה {id}",
   "bookTools.bank.note": "המלצה “ברורה” היא אותה תשובה שנותן עמוד הבנק; אף דבר לא נרשם",
   "bookTools.bank.severalDocuments": "יותר ממסמך פתוח אחד הוא באותו סכום ובאותו מטבע",
@@ -3531,5 +3531,9 @@
   "chartAccounts.invalidRegisterId": "מזהה החשבון מכיל תווים לא תקינים",
   "chartAccounts.reservedSystemAccountId": "מזהה החשבון הזה שמור לחשבונות תשלום אוטומטיים; בחרו מזהה אחר או השאירו ריק",
   "onlinePaymentService.couldNotAllocateStripeClearing": "לא ניתן להקצות חשבון סליקת Stripe",
-  "onlinePaymentService.couldNotAllocateCustomerDeposits": "לא ניתן להקצות חשבון מקדמות לקוחות"
+  "onlinePaymentService.couldNotAllocateCustomerDeposits": "לא ניתן להקצות חשבון מקדמות לקוחות",
+  "invoiceInputRefusal.quantityMustBeAboveZero": "כל שורת חשבונית צריכה כמות גדולה מאפס, כי שורה עם כמות 0 מוסיפה 0.00 לחשבונית",
+  "invoiceInputRefusal.negativeQuantityUseCredit": "לשורת חשבונית לא יכולה להיות כמות שלילית. כמות שלילית שייכת לתעודת זיכוי; הזינו כמות גדולה מאפס בחשבונית הזו.",
+  "invoiceInputRefusal.addLineBeforePosting": "הוסיפו לפחות שורה אחת עם תיאור או סכום לפני שליחת החשבונית, או שמרו אותה כטיוטה.",
+  "crudRoutes.invalidCursor": "הסמן אינו תקין"
 }

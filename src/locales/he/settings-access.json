@@ -388,6 +388,8 @@
   "securitySettings.scanQrCodeEnterSetup": "סרקו את קוד ה־QR הזה או הזינו את מפתח ההגדרה באפליקציית האימות, ואז אמתו את הקוד הנוכחי שלה.",
   "securitySettings.serverReturnedInvalidActivityList": "השרת החזיר רשימת פעילות לא תקינה.",
   "securitySettings.sessionRefreshed": "חידוש התחברות",
+  "securitySettings.sessionResumed": "המשך הפעלה קיימת",
+  "securitySettings.workspaceOpened": "פתיחת סביבת עבודה",
   "securitySettings.signed": "התחברות",
   "securitySettings.signedOut": "התנתקות",
   "securitySettings.signManageYourAuthenticators": "התחברו כדי לנהל את אפליקציות האימות שלכם.",

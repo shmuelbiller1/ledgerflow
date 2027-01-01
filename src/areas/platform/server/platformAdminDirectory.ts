@@ -39,10 +39,12 @@ export interface DirectoryAdminUser {
   agentGrantId?: string;
 }
 
-export function isApiKeyIdentity(user: Pick<DirectoryAdminUser, 'developerWorkspaceId' | 'usedApiKeyId'>): boolean {
+export function isApiKeyIdentity(user: object): boolean {
   // Empty markers are still caller-supplied credential state, not proof of a person identity.
   // Treat them as an incomplete key and fail closed instead of silently dropping the restriction.
-  return user.developerWorkspaceId !== undefined || user.usedApiKeyId !== undefined;
+  // `object` also accepts the decoded bearer-token type, which does not declare key markers.
+  const key = user as Partial<DirectoryAdminUser>;
+  return key.developerWorkspaceId !== undefined || key.usedApiKeyId !== undefined;
 }
 
 /**
@@ -91,6 +93,16 @@ export function hasPlatformAdminOverride(user: Pick<DirectoryAdminUser, 'admin' 
  */
 export async function refreshDirectoryAdminAuthority<T extends DirectoryAdminUser>(db: Firestore, user: T, tx?: Pick<Transaction, 'get'>): Promise<T> {
   if (user.platformAdminDirectoryChecked === undefined) return user;
+  if (db.sandboxId) {
+    // lf_sandbox deliberately has no live-directory reads. A draft is authenticated by the
+    // sandbox boundary and is never a live write; live acceptance refreshes this projection.
+    // Do not turn a stale token projection into an admin override inside the draft either.
+    return {
+      ...user,
+      admin: false,
+      ...(user.role === 'admin' ? { role: undefined } : {}),
+    };
+  }
   let current = false;
   let checked: boolean;
   try {

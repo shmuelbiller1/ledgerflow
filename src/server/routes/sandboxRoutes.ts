@@ -2,6 +2,7 @@ import { recordFloSteps } from '../services/floRecordingService';
 import express from 'express';
 import { id200, z } from '../../lib/validation';
 import { assistantAuthenticate, assistantClaims, issueAssistantToken } from '../auth/assistantToken';
+import { personIsSuspended } from '../auth/personSuspension';
 import { requestUser } from '../auth/requestUser';
 import { openSandbox, previewSandboxSelection, reviewSandbox, undoSandboxStep } from '../commands/sandboxReview';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
@@ -156,6 +157,7 @@ export async function readableSandbox(live: Firestore, req: express.Request) {
   if (!await ownsOpenSandbox(live.pool, { id: scope.sandboxId, workspaceId: scope.workspaceId, personId: user.uid })) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
   const workspace = (await live.collection('workspaces').doc(scope.workspaceId).get()).data();
   if (!workspace || !isWorkspaceMemberData(workspace, { uid: user.uid }, scope.workspaceId)) throw new CommandRefusal('You are not a member of these books', 403, 'FORBIDDEN');
+  if (await personIsSuspended(live, user.uid)) throw new CommandRefusal('This person has been suspended by the platform team', 403, 'ACCOUNT_SUSPENDED');
   if (workspace.requireTwoStep === true && user.aal !== 'aal2') throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   const books = live.forSandbox(scope.sandboxId);
   return { ...scope, user, workspace, books };
@@ -169,6 +171,7 @@ export async function readableLiveBooks(live: Firestore, req: express.Request): 
   if (user.usedApiKeyId || user.developerWorkspaceId || user.assistantSandboxId) throw new CommandRefusal('Only a signed-in person can ask about these books', 403, 'PERSON_ONLY');
   const workspace = (await live.collection('workspaces').doc(workspaceId).get()).data();
   if (!workspace || !isWorkspaceMemberData(workspace, { uid: user.uid }, workspaceId)) throw new CommandRefusal('You are not a member of these books', 403, 'FORBIDDEN');
+  if (await personIsSuspended(live, user.uid)) throw new CommandRefusal('This person has been suspended by the platform team', 403, 'ACCOUNT_SUSPENDED');
   if (workspace.requireTwoStep === true && user.aal !== 'aal2') throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   return { workspaceId, sandboxId: '', workspace, user: { ...user, admin: false }, books: live };
 }

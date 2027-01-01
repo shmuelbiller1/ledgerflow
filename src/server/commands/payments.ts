@@ -12,6 +12,7 @@ import {
   applyUnappliedPayment, createPaymentInTransaction, paymentRefusalStatus, paymentRequestHash, type CreatePaymentPayload,
 } from '../services/paymentService';
 import { voidPayment } from '../services/paymentVoidService';
+import { refreshPaymentContactBalances } from './contactBalances';
 import { applyCredit, autoApplyCredits, refundCredit } from '../services/creditService';
 import { createDeposit } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
@@ -170,6 +171,11 @@ export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput
       const message = error instanceof Error ? error.message : String(error);
       throw Object.assign(new Error(message), { status: paymentRefusalStatus(message) });
     }
+    // The stored contact balance must agree with the invoices the payment just settled, as it does after an invoice save.
+    // A sandbox draft cannot queue callbacks: the accepted replay refreshes the live balance after its commit.
+    if (!ctx.db.sandboxId) ctx.afterCommit(async () => {
+      await refreshPaymentContactBalances(ctx.db, ctx.workspaceId, result.payment as unknown as Record<string, unknown>);
+    });
     return result;
   },
   preview: previewPayment,
@@ -242,7 +248,12 @@ export const paymentCreditApplyCommand: CommandDefinition<typeof creditApplyInpu
   resolveDate: todayInWorkspace,
   async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
-    return applyCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, operationId: ctx.operationId }, tx);
+    const result = await applyCredit(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, operationId: ctx.operationId }, tx);
+    // A credit application changes the document's open balance without creating a payment row.
+    if (!ctx.db.sandboxId) ctx.afterCommit(() => refreshPaymentContactBalances(ctx.db, ctx.workspaceId, {
+      allocations: [{ documentId: input.documentId, documentType: input.kind === 'vendor' ? 'bill' : 'invoice' }],
+    }));
+    return result;
   },
   async preview(ctx, input) {
     const creditCollection = input.kind === 'vendor' ? 'vendorCredits' : 'creditNotes';
@@ -359,6 +370,13 @@ export const paymentCreditsAutoApplyCommand: CommandDefinition<typeof creditAuto
         },
       }, { db: ctx.db, tx });
     }
+    // Each application settles an open document; refresh every affected contact after the transaction commits.
+    if (!ctx.db.sandboxId && result.applications.length) ctx.afterCommit(() => refreshPaymentContactBalances(ctx.db, ctx.workspaceId, {
+      allocations: result.applications.map(application => ({
+        documentId: application.documentId,
+        documentType: input.kind === 'vendor' ? 'bill' as const : 'invoice' as const,
+      })),
+    }));
     return result;
   },
   async preview(_ctx, input) {
@@ -438,10 +456,14 @@ export const paymentApplyCommand: CommandDefinition<typeof applyInput, Awaited<R
   resolveDate: todayInWorkspace,
   async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, date, ...rest } = input;
-    return applyUnappliedPayment(ctx.db, {
+    const result = await applyUnappliedPayment(ctx.db, {
       ...rest, date: date || ctx.effectiveDate || todayInWorkspace(ctx),
       workspaceId: ctx.workspaceId, uid: ctx.actor, operationId: ctx.operationId,
     }, tx);
+    // Applying an advance settles its documents later than the original payment. Refresh the parties on
+    // those documents after commit, including older payments that have no direct customerId/vendorId.
+    if (!ctx.db.sandboxId) ctx.afterCommit(() => refreshPaymentContactBalances(ctx.db, ctx.workspaceId, { allocations: input.allocations }));
+    return result;
   },
   async preview(ctx, input) {
     const total = input.allocations.reduce((sum, allocation) => sum + allocation.amountCents, 0);
@@ -484,7 +506,13 @@ export const paymentVoidCommand: CommandDefinition<typeof voidInput, Awaited<Ret
   dated: 'date', checksOwnWorlds: true,
   async handler(ctx, tx, input) {
     const { workspaceId: _bodyWorkspaceId, returnedByBank, ...rest } = input;
-    return voidPayment(ctx.db, { ...rest, returned: returnedByBank, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
+    const payment = (await tx.get(ctx.db.collection('payments').doc(input.paymentId))).data();
+    const result = await voidPayment(ctx.db, { ...rest, returned: returnedByBank, workspaceId: ctx.workspaceId, uid: ctx.actor }, tx);
+    // Reopened documents change what the contact still owes; refresh the stored total after the void commits.
+    if (!ctx.db.sandboxId) ctx.afterCommit(async () => {
+      await refreshPaymentContactBalances(ctx.db, ctx.workspaceId, payment);
+    });
+    return result;
   },
   async preview(ctx, input) {
     return {

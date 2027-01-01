@@ -16,10 +16,11 @@
 import crypto from 'node:crypto';
 import type express from 'express';
 import { z } from 'zod';
-import { isWorkspaceMemberData, type DocumentReference, type Firestore, type Transaction } from '../db/firestore';
+import { isWorkspaceMemberData, type Firestore, type Transaction } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { meetsTwoStep, type RequestUser } from './requestUser';
+import { personIsSuspended } from './personSuspension';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
 import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from '../../areas/platform/server/agentGrantRefusals';
 import { recordConnectAiEvent } from '../../areas/connect-ai/server/funnel';
@@ -115,6 +116,8 @@ export interface AgentGrantRecord extends PartnerAbilityChoices {
   codeUsedAt: string | null;
   refreshHash: string | null;
   refreshExpiresAt: string | null;
+  /** Hashes of refresh tokens already rotated in this grant's token family; reuse revokes the grant. */
+  usedRefreshHashes?: string[];
   openSandboxId?: string | null;
   openSandboxClaim?: { id: string; at: string } | null;
   usage: AgentGrantUsage;
@@ -359,7 +362,7 @@ export async function consentAgentGrant(
       expiresAt, createdAt: previous?.createdAt ?? at, updatedAt: at, revokedAt: null, revokedBy: null,
       tokenVersion, codeHash: codeHash(code), codeChallenge: input.codeChallenge ?? null,
       codeChallengeMethod: input.codeChallenge ? 'S256' : null, codeExpiresAt, codeUsedAt: null,
-      refreshHash: null, refreshExpiresAt: null, openSandboxId: previous?.openSandboxId ?? null,
+      refreshHash: null, refreshExpiresAt: null, usedRefreshHashes: [], openSandboxId: previous?.openSandboxId ?? null,
       usage: emptyUsage(new Date(now)), lastAccessAt: previous?.lastAccessAt ?? null, lastError: null,
       // Allowing the app again without work requests also stops the work it had scheduled.
       schedules: (previous?.schedules ?? []).map(schedule => operations.includes('work.request') ? schedule : { ...schedule, enabled: false, updatedAt: at }), workRequests: previous?.workRequests ?? [],
@@ -415,6 +418,21 @@ export async function listAgentGrants(db: Firestore, workspaceId: string, now = 
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.clientId.localeCompare(b.clientId)));
 }
 
+function revokedGrantRecord(grant: AgentGrantRecord, at: string, revokedBy: string | null): AgentGrantRecord {
+  return {
+    ...grant, status: 'revoked', revokedAt: at, revokedBy, updatedAt: at,
+    tokenVersion: grant.tokenVersion + 1, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
+    codeExpiresAt: null, codeUsedAt: grant.codeUsedAt ?? null, refreshHash: null, refreshExpiresAt: null,
+    usedRefreshHashes: [],
+    ...(grant.keyHash ? { keyHash: null, revokedKeyHash: grant.keyHash } : {}),
+    ...(grant.recordAlone ? { recordAlone: { ...grant.recordAlone, enabled: false } } : {}),
+    ...(grant.throughApp ? { throughApp: { ...grant.throughApp, enabled: false } } : {}),
+    schedules: (grant.schedules ?? []).map(schedule => ({ ...schedule, enabled: false, updatedAt: at })),
+    workRequests: (grant.workRequests ?? []).map(request => request.status === 'requested' || request.status === 'in_progress'
+      ? { ...request, status: 'cancelled', updatedAt: at } : request),
+  };
+}
+
 export async function revokeAgentGrant(
   db: Firestore,
   workspaceId: string,
@@ -431,17 +449,7 @@ export async function revokeAgentGrant(
     const grant = snap.data() as AgentGrantRecord | undefined;
     if (!grant || grant.workspaceId !== workspaceId) throw new AgentGrantRefused('Connected app not found', 404, 'NOT_FOUND');
     if (grant.revokedAt) { revoked = grant; return; }
-    const nextRevoked: AgentGrantRecord = {
-      ...grant, status: 'revoked', revokedAt: at, revokedBy: actor.uid, updatedAt: at,
-      tokenVersion: grant.tokenVersion + 1, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
-      codeExpiresAt: null, codeUsedAt: grant.codeUsedAt ?? null, refreshHash: null, refreshExpiresAt: null,
-      ...(grant.keyHash ? { keyHash: null, revokedKeyHash: grant.keyHash } : {}),
-      ...(grant.recordAlone ? { recordAlone: { ...grant.recordAlone, enabled: false } } : {}),
-      ...(grant.throughApp ? { throughApp: { ...grant.throughApp, enabled: false } } : {}),
-      schedules: (grant.schedules ?? []).map(schedule => ({ ...schedule, enabled: false, updatedAt: at })),
-      workRequests: (grant.workRequests ?? []).map(request => request.status === 'requested' || request.status === 'in_progress'
-        ? { ...request, status: 'cancelled', updatedAt: at } : request),
-    };
+    const nextRevoked = revokedGrantRecord(grant, at, actor.uid);
     revoked = nextRevoked;
     tx.set(grantRef, nextRevoked, { merge: false });
     await writeServerAuditLog({
@@ -466,37 +474,7 @@ function grantIdFromCredential(value: string | undefined): string | undefined {
   return dot > 0 ? value.slice(0, dot) : undefined;
 }
 type TokenGrantRecord = AgentGrantRecord;
-
-async function issueTokensForGrant(db: Firestore, grantRef: DocumentReference,
-  grant: AgentGrantRecord, now: number, scope: PartnerOperation[],
-  expected: { refreshHash?: string | null; requireRefresh?: boolean } = {}): Promise<PartnerTokenResponse> {
-  const refreshToken = `${grant.id}.${randomToken(32)}`;
-  const refreshExpiresAt = new Date(now + PARTNER_REFRESH_TTL_SECONDS * 1000).toISOString();
-  const updatedAt = new Date(now).toISOString();
-  await db.runTransaction(async tx => {
-    const fresh = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
-    if (!fresh || grantEffectiveStatus(fresh, now) !== 'active') {
-      throw new AgentGrantRefused('This grant is no longer active', 401, 'AGENT_GRANT_REVOKED');
-    }
-    // Bind issuance to the same consent version and (for refresh) the same refresh credential that
-    // was validated before the transaction. Re-consent or another rotation must not be overwritten.
-    if (fresh.tokenVersion !== grant.tokenVersion) {
-      throw new AgentGrantRefused('This grant changed; obtain a new consent code', 401, 'INVALID_GRANT');
-    }
-    if (expected.requireRefresh && fresh.refreshHash !== expected.refreshHash) {
-      throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
-    }
-    tx.set(grantRef, { ...fresh, refreshHash: secretDigest(refreshToken), refreshExpiresAt, updatedAt }, { merge: false });
-  });
-  const access = issueAgentAccessToken({
-    grantId: grant.id, clientId: grant.clientId, personId: grant.personId, workspaceId: grant.workspaceId,
-    tokenVersion: grant.tokenVersion, scope,
-  }, now);
-  return {
-    token_type: 'Bearer', access_token: access.token, expires_in: access.expiresIn, refresh_token: refreshToken,
-    scope: scope.join(' '), grant_id: grant.id, workspace_id: grant.workspaceId, contract_version: PARTNER_CONTRACT_VERSION,
-  };
-}
+const MAX_USED_REFRESH_HASHES = 200;
 
 /** Exchange a one-time consent code (and PKCE verifier when the grant requires one) for tokens. */
 export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchangeInput, now = Date.now()): Promise<PartnerTokenResponse> {
@@ -515,7 +493,7 @@ export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchange
     throw new AgentGrantRefused('The authorization code is invalid', 400, 'INVALID_GRANT');
   }
   // RFC 6749 section 4.1.3: the code belongs to the address it was sent to.
-  if (input.redirectUri !== undefined && pre.redirectUri && pre.redirectUri !== input.redirectUri) {
+  if (pre.redirectUri && pre.redirectUri !== input.redirectUri) {
     throw new AgentGrantRefused('The redirect address does not match the one that was approved', 400, 'INVALID_GRANT');
   }
   if (pre.oauthFlow === 'authorization_code_pkce') {
@@ -533,6 +511,10 @@ export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchange
     const freshStatus = grantEffectiveStatus(fresh, now);
     if (freshStatus === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
     if (freshStatus === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
+    // Re-check against the freshly read grant: a concurrent re-consent must not bind this code to a different address.
+    if (fresh.redirectUri && fresh.redirectUri !== input.redirectUri) {
+      throw new AgentGrantRefused('The redirect address does not match the one that was approved', 400, 'INVALID_GRANT');
+    }
     if (!input.code || !fresh.codeHash || fresh.codeUsedAt || !fresh.codeExpiresAt || Date.parse(fresh.codeExpiresAt) <= now) {
       throw new AgentGrantRefused('The authorization code is invalid, expired or already used', 400, 'INVALID_GRANT');
     }
@@ -550,7 +532,7 @@ export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchange
     issuedFrom = fresh;
     tx.set(grantRef, {
       ...fresh, codeUsedAt: updatedAt, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
-      refreshHash: secretDigest(refreshToken), refreshExpiresAt, updatedAt,
+      refreshHash: secretDigest(refreshToken), refreshExpiresAt, usedRefreshHashes: [], updatedAt,
     }, { merge: false });
   });
   const grant = issuedFrom!;
@@ -574,16 +556,51 @@ export async function refreshAgentGrantToken(db: Firestore, input: { grantId?: s
   const grantId = input.grantId || grantIdFromCredential(input.refreshToken);
   if (!grantId) throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
   const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
-  const grant = (await grantRef.get()).data() as AgentGrantRecord | undefined;
-  if (!grant || (input.clientId !== undefined && grant.clientId !== input.clientId)) throw new AgentGrantRefused('Unknown grant or client', 401, 'INVALID_GRANT');
-  const status = grantEffectiveStatus(grant, now);
-  if (status === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
-  if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
-  if (!grant.refreshHash || !grant.refreshExpiresAt || Date.parse(grant.refreshExpiresAt) <= now
-    || !input.refreshToken || !refreshTokenMatches(input.refreshToken, grant.refreshHash)) {
-    throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
-  }
-  return issueTokensForGrant(db, grantRef, grant, now, grant.operations, { requireRefresh: true, refreshHash: grant.refreshHash });
+  const at = new Date(now).toISOString();
+  let nextRefreshToken = '';
+  let issuedFrom: AgentGrantRecord | undefined;
+  const outcome = await db.runTransaction(async tx => {
+    const fresh = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
+    if (!fresh || (input.clientId !== undefined && fresh.clientId !== input.clientId)) throw new AgentGrantRefused('Unknown grant or client', 401, 'INVALID_GRANT');
+    const status = grantEffectiveStatus(fresh, now);
+    if (status === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
+    if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
+    if (!input.refreshToken) throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
+    const matchesCurrent = Boolean(fresh.refreshHash && refreshTokenMatches(input.refreshToken, fresh.refreshHash));
+    if (!matchesCurrent) {
+      const reused = (fresh.usedRefreshHashes ?? []).some(hash => refreshTokenMatches(input.refreshToken, hash));
+      if (reused) {
+        // Reuse of a rotated token means theft or replay: revoke the grant and its whole token family.
+        // The write must commit, so return an outcome and throw after the transaction instead of rolling it back.
+        tx.set(grantRef, revokedGrantRecord(fresh, at, null), { merge: false });
+        return 'reused' as const;
+      }
+      throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
+    }
+    if (!fresh.refreshExpiresAt || Date.parse(fresh.refreshExpiresAt) <= now) {
+      throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
+    }
+    nextRefreshToken = `${fresh.id}.${randomToken(32)}`;
+    issuedFrom = fresh;
+    const usedRefreshHashes = [...(fresh.usedRefreshHashes ?? []), fresh.refreshHash!].slice(-MAX_USED_REFRESH_HASHES);
+    tx.set(grantRef, {
+      ...fresh,
+      refreshHash: secretDigest(nextRefreshToken),
+      refreshExpiresAt: new Date(now + PARTNER_REFRESH_TTL_SECONDS * 1000).toISOString(),
+      usedRefreshHashes, updatedAt: at,
+    }, { merge: false });
+    return 'issued' as const;
+  });
+  if (outcome === 'reused') throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
+  const grant = issuedFrom!;
+  const access = issueAgentAccessToken({
+    grantId: grant.id, clientId: grant.clientId, personId: grant.personId, workspaceId: grant.workspaceId,
+    tokenVersion: grant.tokenVersion, scope: grant.operations,
+  }, now);
+  return {
+    token_type: 'Bearer', access_token: access.token, expires_in: access.expiresIn, refresh_token: nextRefreshToken,
+    scope: grant.operations.join(' '), grant_id: grant.id, workspace_id: grant.workspaceId, contract_version: PARTNER_CONTRACT_VERSION,
+  };
 }
 
 // ── Live resolution and authorization used by every request, cache hit and job ─────────────────
@@ -604,6 +621,9 @@ export async function assertAgentGrantUsable(
     throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
   }
   if (grantEffectiveStatus(grant, now) !== 'active') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
+  if (await personIsSuspended(db, input.personId, tx)) {
+    throw new AgentGrantRefused('This person has been suspended by the platform team', 403, 'ACCOUNT_SUSPENDED');
+  }
   return grant;
 }
 

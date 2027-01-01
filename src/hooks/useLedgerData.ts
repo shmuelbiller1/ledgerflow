@@ -52,6 +52,11 @@ export function useLedgerData() {
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const setCurrentWorkspaceId = useAuthStore(s => s.setCurrentWorkspaceId);
   const setUserProfile = useAuthStore(s => s.setUserProfile);
+
+  useEffect(() => {
+    useDataNeedsStore.setState({ loaderActive: true });
+    return () => { useDataNeedsStore.setState({ loaderActive: false }); };
+  }, []);
   
   // The sample has its own local transport and no authenticated identity/subscriptions.
   useEffect(() => {
@@ -184,13 +189,13 @@ export function useLedgerData() {
   useEffect(() => {
     if (!userUid || !currentWorkspaceId) return;
 
-    // Login Audit (server-authoritative: writes both loginAudits and workspace auditLogs USER_LOGIN)
-    const sessionLoginKey = `login_logged_${currentWorkspaceId}_${userUid}`;
+    // Workspace open (server-authoritative: writes loginAudits workspace_opened and workspace auditLogs WORKSPACE_OPENED)
+    const sessionLoginKey = `workspace_opened_${currentWorkspaceId}_${userUid}`;
     if (!sessionStorage.getItem(sessionLoginKey)) {
       sessionStorage.setItem(sessionLoginKey, 'true');
-      // fire and forget: an audit line that cannot be written must never hold up the sign-in
-      void runCommand({ path: '/api/v1/auth/audit', method: 'POST', body: { event: 'login', workspaceId: currentWorkspaceId } })
-        .catch(err => console.error('Failed to write login audit:', err));
+      // fire and forget: an audit line that cannot be written must never hold up the screen
+      void runCommand({ path: '/api/v1/auth/audit', method: 'POST', body: { event: 'workspace_opened', workspaceId: currentWorkspaceId } })
+        .catch(err => console.error('Failed to write workspace open audit:', err));
     }
 
     // Clear data immediately to prevent ghosting between workspaces

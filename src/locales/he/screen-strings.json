@@ -78,6 +78,7 @@
   "sales.status.pending": "ממתינה",
   "sales.status.overdue": "באיחור",
   "sales.status.paid": "שולמה",
+  "sales.status.partially_paid": "שולם חלקית",
   "sales.status.void": "בוטלה",
   "sales.status.written_off": "נמחקה כחוב אבוד",
   "sales.status.rejected": "נדחתה",

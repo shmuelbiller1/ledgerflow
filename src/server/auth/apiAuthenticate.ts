@@ -20,9 +20,20 @@ import { BRAND_NAME } from '../../config/brand';
  * workspace API key, whatever scopes the key carries. The `account.*` commands are the same doors.
  */
 export function isPersonOnlyPath(path: string): boolean {
-  const clean = path.toLowerCase().split('?')[0].replace(/\/$/, '');
+  const [rawPath = '', query = ''] = path.split('?');
+  const clean = rawPath.toLowerCase().replace(/\/$/, '');
   if (/^\/api\/v1\/(auth|account)(\/|$)/.test(clean)) return true;
   if (/^\/api\/v1\/billing\/(checkout|portal|verify-session|status)(\/|$)/.test(clean)) return true;
+  // These reads contain employee bank/pay data, private correspondence, invite secrets, or a
+  // complete workspace backup. A workspace key's read:workspaces scope is not person authority.
+  // CSV is deliberately different: it contains only transaction rows and remains key-readable.
+  if (/^\/api(?:\/v1)?\/workspaces\/[^/]+\/export$/.test(clean)) {
+    const format = new URLSearchParams(query).get('format')?.trim().toLowerCase();
+    return format !== 'csv';
+  }
+  if (/\/payslips(?:\/|$)/.test(clean)) return true;
+  if (/\/(?:email-inbox|inbox)(?:\/|$)/.test(clean)) return true;
+  if (/^\/api\/v1\/workspaces\/[^/]+\/invites$/.test(clean)) return true;
   const match = /\/commands\/([^/]+)/.exec(clean);
   if (!match) return false;
   let name = match[1];

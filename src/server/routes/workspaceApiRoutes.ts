@@ -23,6 +23,7 @@ import { z } from '../../lib/validation';
 import { sanitizeCsvCell } from '../../lib/csv';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { workspaceMemberIds, workspaceRoleMap } from '../../lib/workspaceMembership';
+import { isApiKeyIdentity } from '../../areas/platform/server/platformAdminDirectory';
 
 const AuditVerifyQuerySchema = z.object({
   asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -38,11 +39,17 @@ function apiCommandError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>
 export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerContext): void {
   app.get("/api/v1/workspaces", apiAuthenticate, async (req: express.Request, res: express.Response) => {
     try {
-      const uid = (req as AuthenticatedRequest).user.uid;
+      const user = (req as AuthenticatedRequest).user;
+      const uid = user.uid;
+      if (isApiKeyIdentity(user) && !user.developerWorkspaceId) {
+        return sendError(res, 'Forbidden: an API key must name its workspace', 403);
+      }
       const db = getDb();
       // AUP-10: a failed lookup is an error (the outer catch answers 500), never an empty success
       const ownedWSQuery = await db.collection("workspaces").where("uid", "==", uid).get();
-      const ownedWorkspaces: Array<Record<string, unknown>> = ownedWSQuery.docs.map(doc => ({
+      const ownedWorkspaces: Array<Record<string, unknown>> = ownedWSQuery.docs
+        .filter(doc => !isApiKeyIdentity(user) || doc.id === user.developerWorkspaceId)
+        .map(doc => ({
           id: doc.id,
           name: doc.data().name || "Unnamed Workspace",
           // the workspace's own; "" when it has none, so the list never shows a book as dollars by guess
