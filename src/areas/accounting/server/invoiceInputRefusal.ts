@@ -1,8 +1,11 @@
 import type { Firestore } from '../../../server/db/firestore';
 import {
-  dueBeforeIssueProblem, impossibleDateProblem, invoiceLineQuantityIssue, invoiceStatusPosts, meaningfulInvoiceLines,
+  dueBeforeIssueProblem, impossibleDateProblem, invoiceStatusPosts,
   missingPartyProblem, revenueAccountProblem, unknownCurrencyProblem,
 } from '../domain/entryInputGuards';
+import {
+  INVOICE_LINE_ZERO_MESSAGE, INVOICE_POSTING_NO_LINE_MESSAGE, invoiceLineProblem,
+} from '../domain/invoiceLineRules';
 import { isOpeningBalanceEquity } from '../../../lib/openingBalances';
 import { resolveAccountRole } from '../../../lib/accountUtils';
 
@@ -63,25 +66,18 @@ export async function invoiceInputRefusal(
     // an invoice line names the account its revenue goes to; the posting quietly moves it to Sales when that account
     // is not a sales account, so a bank account there was a sale nobody could find. The posting's own rule, said out loud.
     const rows = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>;
-    // APW-14: an ordinary invoice line needs a positive quantity. Zero adds 0.00 to the invoice; a negative quantity is
-    // a return or credit and belongs on a credit note. A draft with no lines stays allowed; posting it does not.
+    // APW-14: the shared invoice line rule. A quantity of 0 is refused; a negative quantity is a return or credit and stays
+    // allowed. A draft with no lines stays allowed; posting it needs at least one line with a real amount.
     const posts = invoiceStatusPosts(data.status);
     if (asked('lines', 'items', 'quantity') || (asked('status') && posts)) {
-      for (const row of rows) {
-        const issue = invoiceLineQuantityIssue(row.quantity);
-        if (issue === 'zero') {
-          throw new InvoiceInputRefusal('Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0.00 to the invoice', 400, 'INVALID_INPUT', { line: String(row.description || '') });
-        }
-        if (issue === 'negative') {
-          throw new InvoiceInputRefusal('An invoice line cannot have a negative quantity. A negative quantity goes to a credit note; enter a quantity greater than zero on this invoice.', 400, 'INVALID_INPUT', { line: String(row.description || '') });
-        }
+      const problem = invoiceLineProblem(rows);
+      if (problem?.code === 'zero-quantity') {
+        const row = rows[problem.lineIndex];
+        throw new InvoiceInputRefusal(INVOICE_LINE_ZERO_MESSAGE, 400, 'INVALID_INPUT', { line: String(row?.description || '') });
       }
     }
-    // A header-only legacy/imported invoice (or one whose line field is not part of the parsed schema) can still carry
-    // its amount in the document header; refuse only when there is neither a meaningful line nor an amount.
-    const hasHeaderAmount = ['amountCents', 'lineSumCents'].some(key => Number.isFinite(Number(data[key])) && Number(data[key]) !== 0);
-    if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents') && !hasHeaderAmount && !meaningfulInvoiceLines(rows)) {
-      throw new InvoiceInputRefusal('Add at least one line with a description or an amount before posting this invoice, or save it as a draft.', 400, 'INVALID_INPUT');
+    if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents') && invoiceLineProblem(rows, { posting: true })?.code === 'no-meaningful-line') {
+      throw new InvoiceInputRefusal(INVOICE_POSTING_NO_LINE_MESSAGE, 400, 'INVALID_INPUT');
     }
     for (const row of asked('lines', 'items', 'revenueAccountId') ? rows : []) {
       const accountId = typeof row.accountId === 'string' ? row.accountId : '';

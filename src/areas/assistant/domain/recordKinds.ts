@@ -6,6 +6,7 @@
 import { addDaysYMD } from '../../../lib/calendarDate';
 import { PLAIN_RECORD_SERVER_KEYS } from '../../../lib/plainRecords';
 import { effectiveRate, type TaxComponent } from '../../tax/public';
+import { INVOICE_LINE_ZERO_MESSAGE, invoiceLineProblem } from '../../accounting/public';
 import { z } from '../../../lib/validation';
 import type { Loan } from '../../../lib/loans';
 import type { FixedAsset, PurchaseOrder, RecurringTransaction, TaxRate } from '../../../types';
@@ -117,14 +118,10 @@ function scheduleProblem(data: Data, isNew: boolean): string | undefined {
     if (!copy) continue;
     if (onlyLines(copy) && total(copy[own] as Lines) !== copy.amountCents) return `${name}.amountCents: the ${own} add up to ${total(copy[own] as Lines)}`;
     if (data.amountCents !== undefined && data.amountCents !== copy.amountCents) return `amountCents: ${name} says ${String(copy.amountCents)}`;
-    // APW-14: recurring invoice lines follow the same quantity rule as the invoice screen and server command.
+    // APW-14: recurring invoice lines follow the same shared rule as the invoice screen and server command.
     if (name === 'invoiceTemplate') {
-      for (const [index, line] of ((copy.items as Array<{ quantity?: unknown }> | undefined) ?? []).entries()) {
-        if (line.quantity === undefined || line.quantity === null || line.quantity === '') continue;
-        const quantity = Number(line.quantity);
-        if (quantity === 0) return `invoiceTemplate.items.${index}.quantity: each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0.00 to the invoice`;
-        if (quantity < 0) return `invoiceTemplate.items.${index}.quantity: an invoice line cannot have a negative quantity; a negative quantity goes to a credit note`;
-      }
+      const problem = invoiceLineProblem((copy.items as unknown[] | undefined) ?? []);
+      if (problem?.code === 'zero-quantity') return `invoiceTemplate.items.${problem.lineIndex}.quantity: ${INVOICE_LINE_ZERO_MESSAGE}`;
     }
   }
   if (!isNew) return undefined;

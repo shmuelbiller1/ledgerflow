@@ -64,8 +64,8 @@ describe('a record an assistant prepares', () => {
     assert.match(save('recurring', { ...invoice, amountCents: 1 })!, /invoiceTemplate says 12000/);
     assert.match(save('recurring', { ...invoice, amountCents: 1, invoiceTemplate: { ...invoice.invoiceTemplate, amountCents: 1 } })!, /items add up to 12000/);
     assert.equal(save('recurring', { ...invoice, amountCents: 14400, invoiceTemplate: { ...invoice.invoiceTemplate, amountCents: 14400, taxAmountCents: 2400 } }), undefined);
-    assert.match(save('recurring', { ...invoice, invoiceTemplate: { ...invoice.invoiceTemplate, items: [{ description: 'Care plan', quantity: 0, rateCents: 12000, amountCents: 12000 }] } })!, /quantity: each invoice line needs a quantity greater than zero/);
-    assert.match(save('recurring', { ...invoice, invoiceTemplate: { ...invoice.invoiceTemplate, items: [{ description: 'Care plan', quantity: -1, rateCents: 12000, amountCents: 12000 }] } })!, /quantity: an invoice line cannot have a negative quantity; a negative quantity goes to a credit note/);
+    assert.match(save('recurring', { ...invoice, invoiceTemplate: { ...invoice.invoiceTemplate, items: [{ description: 'Care plan', quantity: 0, rateCents: 12000, amountCents: 12000 }] } })!, /quantity: Each invoice line needs a quantity other than 0/);
+    assert.equal(save('recurring', { ...invoice, invoiceTemplate: { ...invoice.invoiceTemplate, items: [{ description: 'Care plan', quantity: -1, rateCents: 12000, amountCents: 12000 }] } }), undefined, 'a negative quantity is a return or credit');
     assert.match(save('recurring', { ...invoice, nextOccurrence: '2026-02-31' })!, /no such day/);
     assert.match(save('recurring', { ...invoice, endDate: '2026-03-01' })!, /before the first day/);
     assert.match(save('recurring', { status: 'paused' }, { id: 'r1' })!, /isActive false/);

@@ -359,8 +359,12 @@ test('a free line stays free: on a copied invoice, and when 0 is typed over the 
   change('Item / Description', 'Desk');
   change('Rate (USD)', '0');
   set('inv-currency', 'EUR'); typeRate('1.25');
+  fireEvent.click(screen.getByText('Add Item'));
+  fireEvent.change(screen.getAllByLabelText('Item / Description')[1], { target: { value: 'Other work' } });
+  fireEvent.change(screen.getAllByLabelText(/^Rate/)[1], { target: { value: '10' } });
   await press('Save & Close');
-  assert.equal(saved[1]?.amountCents, 0);
+  assert.deepEqual((saved[1]?.items as Array<{ amountCents: number }> | undefined)?.map(line => line.amountCents), [0, 1_000]);
+  assert.equal(saved[1]?.amountCents, 1_000, 'the free line stays free while the priced line carries the invoice');
 });
 
 test('an item picked before the customer takes that customer\'s own price', async () => {
@@ -405,8 +409,14 @@ test('a price typed on a saved draft, 0 too, is still the person\'s own when it 
     draft = stored(draft, saved[0]);
     reopen(draft);
     set('inv-currency', 'EUR'); typeRate('1.25');
+    // A single zero-price line cannot post; add a priced line so the zero-rate line can stay free on the invoice.
+    if (own === '0') {
+      fireEvent.click(screen.getByText('Add Item'));
+      fireEvent.change(screen.getAllByLabelText('Item / Description')[1], { target: { value: 'Extra work' } });
+      fireEvent.change(screen.getAllByLabelText(/^Rate/)[1], { target: { value: '1' } });
+    }
     await press('Save & Close');
-    assert.equal(saved[0]?.amountCents, Number(own) * 100);
+    assert.equal(saved[0]?.amountCents, own === '0' ? 100 : Number(own) * 100);
   }
 });
 

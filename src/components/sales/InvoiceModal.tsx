@@ -30,6 +30,7 @@ import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../areas/tax/domain/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown as percentShown, taxPercentStored as percentStored, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
+import { invoiceLineProblem } from '../../areas/accounting/domain/invoiceLineRules';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import DocumentLineEditor, { type InvoiceEditorLine } from '../common/DocumentLineEditor';
@@ -311,14 +312,15 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError('inv-customer', t('invoiceModal.pleaseSelectCustomer'));
       return;
     }
-    const zeroQuantityLine = items.findIndex(item => Number(item.quantity) === 0);
-    if (zeroQuantityLine >= 0) {
-      showFieldError(`inv-item-qty-${zeroQuantityLine}`, t('invoiceModal.quantityMustBeAboveZero'));
+    // APW-14: the shared invoice line rule, defined once in accounting/domain and used by every door.
+    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
+    const lineProblem = invoiceLineProblem(items, { posting: postingStatus });
+    if (lineProblem?.code === 'zero-quantity') {
+      showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.quantityMustNotBeZero'));
       return;
     }
-    const negativeQuantityLine = items.findIndex(item => Number(item.quantity) < 0);
-    if (negativeQuantityLine >= 0) {
-      showFieldError(`inv-item-qty-${negativeQuantityLine}`, t('invoiceModal.negativeQuantityUseCredit'));
+    if (lineProblem?.code === 'no-meaningful-line') {
+      showFieldError(items.length ? 'inv-item-desc-0' : 'inv-items', t('invoiceModal.addLineBeforePosting'));
       return;
     }
     // APW-04: payment, credit, write-off and reversal records own the paid/partially paid status. An edit keeps it
@@ -331,12 +333,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     }
     if ((invoice.depositCents || 0) > totals.amountCents) {
       showFieldError('inv-deposit', t('invoiceModal.depositCantBeMoreThan'));
-      return;
-    }
-    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
-    const meaningfulLine = items.some(item => Boolean(item.description.trim() || item.itemId || Number(item.rateCents) !== 0 || Number(item.amountCents) !== 0));
-    if (postingStatus && !meaningfulLine) {
-      showFieldError('inv-item-desc-0', t('invoiceModal.addLineBeforePosting'));
       return;
     }
     if (receipt && !paidIntoId) {
@@ -591,6 +587,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 </button>
               ) : undefined}
             />
+            {fieldError('inv-items')}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
