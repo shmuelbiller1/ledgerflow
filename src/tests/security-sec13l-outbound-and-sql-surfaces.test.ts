@@ -74,7 +74,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/lib/fetchWithTimeout.ts': 1,
   'src/lib/runCommand.ts': 1,
   // the page's own files on its own address, for an open tab after an update
-  'src/lib/versionFiles.ts': 4,
+  'src/lib/versionFiles.ts': 3,
   'src/server/auth/supabaseAuth.ts': 2,
   'src/server/integrations/inboundWebhookGateway.ts': 1,
   'src/server/integrations/mcpAdapter.ts': 2,
