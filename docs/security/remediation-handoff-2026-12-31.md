@@ -1,14 +1,50 @@
 # Security remediation checkpoint — 2026-12-31
 
+## Continuation update — local database verification (after `865488225`)
+
+This section records work performed after the original checkpoint. The sections below are the original
+handoff and finding register; their status labels are historical and must not be treated as current.
+
+- Starting HEAD was `865488225e2c739d2e86b181460ad8ddbedf76c6`; PR #2148 was open, draft, and
+  mergeable when inspected. The continuation changes are test-fixture corrections plus one auth
+  comment correction; they do not weaken the invite/deletion compatibility contract.
+- A fresh disposable PostgreSQL 19 database, `lf_test_handoff_865488`, was created on the existing
+  embedded instance and connected through `127.0.0.1:55432`. No production or Supabase database URL was
+  used. `npm run db:test-setup` exited 0 and applied the plain-Postgres stub and all migrations,
+  including `20270101000000_auditlog_writer_read.sql` (RC-12).
+- `npm run test:rules` exited 0 with `ALL RLS TESTS PASSED` against that migrated database.
+- The first 12-file focused PostgreSQL run executed database-gated tests and finished with 75 passed,
+  4 failed, and 0 skipped. The failures were stale fixtures: positive auth tests had no `auth.users`
+  rows, the email-confirmation assertion ignored the intentional five-second cache, and the PostgreSQL
+  payout test lacked the newly required `integrationConnections` row.
+- Corrected `src/tests/supabase-auth.test.ts` to create/clean up live auth fixture rows and to advance
+  past the email-confirmation cache window. Corrected the PostgreSQL payout fixture in
+  `src/tests/s5-942-payout-run-idempotency.test.ts` to seed and clean up `integrationConnections`.
+  Corrected the misleading missing-row comment in `src/server/auth/supabaseAuth.ts` only.
+- The two affected suites then passed 18/18. The complete 12-file focused set then passed **89/89**
+  tests with **0 failed and 0 skipped** (`/tmp/lf-handoff-db-focused-2.log`). The migration and RLS
+  logs are `/tmp/lf-handoff-setup.log` and `/tmp/lf-handoff-rls.log`.
+- Not completed in this continuation: a final typecheck/lint result, full coverage, full Playwright,
+  UI review, and CI/SonarCloud verification of the new continuation commit. The last typecheck command
+  was interrupted by the user and has no result; its leftover process was stopped. Earlier CI run
+  `53087697928` for `865488225` had SonarCloud and the draft Playwright smoke check passing, but the
+  lint/database-rules job failed in “Test source and CI utilities” and the production-build job failed
+  in “Performance budgets (built bundle)”; other jobs were still running at the last inspection. Do
+  not carry those results forward to the new HEAD without checking them.
+- Next agent: review this continuation commit, rerun typecheck/lint, full coverage and Playwright, then
+  inspect the new post-push CI/SonarCloud checks and review the UI if feasible. Reuse the loopback test
+  database only after confirming it is still the disposable instance; never apply migrations to an
+  unconfirmed or production database.
+
 ## What this checkpoint is
 
 This is a continuation handoff, **not** a claim that every security finding is fixed.
 
 - Branch: `arena/0e6ec153-ledgerflow` (the existing PR branch, PR #2148).
 - Branch base recorded for this session: `2783561aa40124c565256680e79c8f1e0f1cc061`.
-- HEAD before this checkpoint: `0426ea8a8827871d1dd81f065d5df8221bb6ea1f`.
+- HEAD before the original checkpoint: `0426ea8a8827871d1dd81f065d5df8221bb6ea1f`.
 - The checkpoint includes the current dirty tree, including the pre-existing dirty work, so that work is not discarded. Use the commit diff to separate earlier changes from the active remediation edits described below.
-- No review replies were sent. No database/RLS verification was possible in this environment because `LF_TEST_DATABASE_URL` is unset.
+- No review replies were sent. At the original checkpoint, database/RLS verification was not possible because `LF_TEST_DATABASE_URL` was unset; the continuation update above records the later local verification.
 
 ## Active remediation in this checkpoint
 

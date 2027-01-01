@@ -130,7 +130,7 @@ export const BANNED_TTL_MS = 5_000;
 const bannedCache = new Map<string, { banned: boolean; until: number }>();
 
 /**
- * Whether the auth provider has this account suspended (banned). Missing rows are not banned.
+ * Whether the auth provider has this account suspended (banned). Missing or deleted rows are refused.
  *
  * Fail-closed by design (AI #1 audit, 13 Dec): a database outage must never open the door.
  *  - No database configured at all (middleware-boundary environments) → there is no directory to
