@@ -35,7 +35,7 @@ describe('Invoice dialog', () => {
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes('/next-number')) {
         numberRequests += 1;
-        return Response.json({ number: 'INV-100' });
+        return Response.json({ number: `INV-${99 + numberRequests}` });
       }
       return fallback(input, init);
     }) as typeof fetch;
@@ -226,10 +226,34 @@ describe('Invoice dialog', () => {
   test('a new invoice shows a provisional number and reserves the real one only at save', async () => {
     const abandoned = setup();
     assert.equal(input('Invoice Number').value, 'INV-…');
+    assert.ok(screen.getByText(/Next free number, not saved yet/i));
     assert.equal(numberRequests, 0, 'opening and closing the form reserves no number');
     cleanup();
     assert.equal(abandoned.length, 0);
 
+    const saved = setup();
+    assert.equal(input('Invoice Number').value, 'INV-…');
+    assert.ok(screen.getByText(/Next free number, not saved yet/i));
+    assert.equal(numberRequests, 0);
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(numberRequests, 1, 'the API is asked for the real number only when saving');
+    assert.equal(saved[0].number, 'INV-100');
+    assert.equal(input('Invoice Number').value, 'INV-100');
+    assert.equal(screen.queryByText(/Next free number, not saved yet/i), null, 'the saved number is final');
+  });
+
+  test('opening and closing the form five times uses no number, then saving one invoice uses one number', async () => {
+    for (let i = 0; i < 5; i++) {
+      const abandoned = setup();
+      assert.equal(input('Invoice Number').value, 'INV-…');
+      assert.equal(numberRequests, 0, `opening ${i + 1} reserves no number`);
+      cleanup();
+      assert.equal(abandoned.length, 0);
+    }
     const saved = setup();
     assert.equal(input('Invoice Number').value, 'INV-…');
     assert.equal(numberRequests, 0);
@@ -238,8 +262,62 @@ describe('Invoice dialog', () => {
     type(input(/^Rate/), '100');
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     await waitFor(() => assert.equal(saved.length, 1));
-    assert.equal(numberRequests, 1);
+    assert.equal(numberRequests, 1, 'only the saved invoice used a number');
     assert.equal(saved[0].number, 'INV-100');
+  });
+
+  test('repeated openings show the same provisional number, and two saves in a row take consecutive numbers', async () => {
+    for (let i = 0; i < 2; i++) {
+      setup();
+      assert.equal(input('Invoice Number').value, 'INV-…');
+      cleanup();
+    }
+    assert.equal(numberRequests, 0);
+    const first = setup();
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(first.length, 1));
+    assert.equal(first[0].number, 'INV-100');
+    assert.equal(numberRequests, 1);
+    cleanup();
+    setup();
+    assert.equal(input('Invoice Number').value, 'INV-…', 'the next form still shows the same provisional number');
+    cleanup();
+    const secondSaved = setup();
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(secondSaved.length, 1));
+    assert.equal(secondSaved[0].number, 'INV-101', 'the two saved invoices use consecutive numbers');
+    assert.equal(numberRequests, 2);
+  });
+
+  test('a number taken by another save is refused plainly, the form offers the next free number, and can save with it', async () => {
+    const saved: Partial<Invoice>[] = [];
+    let attempts = 0;
+    render(<InvoiceModal isOpen onClose={() => {}} onSave={inv => {
+      attempts += 1;
+      if (attempts === 1) {
+        // the save error handler wraps the server sentence in a JSON support envelope
+        throw new Error(JSON.stringify({ error: 'Invoice number INV-100 is already used by another invoice. Save this invoice with the next free number, INV-101.', authInfo: {} }));
+      }
+      saved.push(inv);
+    }} customers={customers} accounts={accounts} />);
+    type(input('Customer'), 'Acme Ltd');
+    type(input('Item / Description'), 'Design');
+    type(input(/^Rate/), '100');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(input('Invoice Number').value, 'INV-101'));
+    assert.equal(document.getElementById('inv-number-error')?.textContent, 'Invoice number INV-100 is already used by another invoice. Save this invoice with the next free number, INV-101.');
+    assert.equal(saved.length, 0);
+    assert.equal(numberRequests, 1);
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(saved[0].number, 'INV-101');
+    assert.equal(numberRequests, 1, 'the retry uses the offered number without reserving another');
   });
 
   test('a refused save keeps the reserved number and a retry reuses it', async () => {

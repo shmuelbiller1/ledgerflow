@@ -3,7 +3,7 @@
  *
  *   1. a date that is not a day on the calendar ("2026-02-31");
  *   2. a currency that is not a currency ("XYZ");
- *   3. an invoice number already used by a live invoice — a warning, so the save goes on;
+ *   3. an invoice number already used by a live invoice — refused on a new invoice with the next free number (an edit still warns);
  *   4. an invoice due before it was issued;
  *   5. invoice revenue on a bank account (the posting used to move it to Sales without saying so);
  *   6. an entry of nothing (every line zero);
@@ -95,24 +95,30 @@ describe('TB-14 the inputs that are refused', () => {
     assert.match(onInvoice.message, /"XYZ" is not a currency/);
   });
 
-  test('an invoice number already used by a live invoice is said out loud, and the save goes on', async () => {
+  test('an invoice number already used by a live invoice is refused on a new invoice with the next free number', async () => {
     const h = await harness();
     const first = await h.run(OWNER, 'invoice.create', { invoice: invoice() });
     assert.equal(first.status, 200);
-    const again = await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-03-11' }) });
-    assert.equal(again.status, 200, 'the number is a warning, not a refusal');
-    const body = await again.json() as { data?: { numberRepeated?: { documentId: string; number: string }; documentCurrency?: string } };
-    assert.equal(body.data?.numberRepeated?.number, 'INV-1');
-    // the reviewer's preview draws the warning beside the amounts, and draws them only with a currency: a document
-    // whose only warning is a repeated number still carries it (codex review), even with matching totals and prices
-    assert.equal(body.data?.documentCurrency, TEST_CURRENCY);
-    assert.ok(body.data?.numberRepeated?.documentId, 'the warning names the invoice that already has it');
     const firstBody = await first.clone().json().catch(() => ({})) as { data?: { documentId?: string } };
-    assert.equal(body.data?.numberRepeated?.documentId, firstBody.data?.documentId);
+    const again = await refusal(await h.run(OWNER, 'invoice.create', { invoice: invoice({ date: '2026-03-11' }) }));
+    assert.equal(again.status, 409, 'a new invoice may not take a number another live invoice has');
+    assert.equal(again.code, 'NUMBER_TAKEN');
+    assert.match(again.message, /INV-1 is already used by another invoice/);
+    assert.match(again.message, /next free number, INV-\d{4}-\d{4}/);
+    const nextFree = /next free number, ([^\s.;,]+)/.exec(again.message)?.[1];
+    assert.ok(nextFree, 'the refusal names the next free number');
+    const savedAgain = await h.run(OWNER, 'invoice.create', { invoice: invoice({ number: nextFree, date: '2026-03-11' }) });
+    assert.equal(savedAgain.status, 200, JSON.stringify(await savedAgain.clone().json()));
+    const secondBody = await savedAgain.clone().json().catch(() => ({})) as { data?: { documentId?: string } };
+    // editing an existing invoice to a repeated number still warns and saves, keeping the book's imported duplicates
+    const edited = await h.run(OWNER, 'invoice.update', { id: String(secondBody.data?.documentId), data: { number: 'INV-1' } });
+    assert.equal(edited.status, 200);
+    const editedBody = await edited.json() as { data?: { numberRepeated?: { documentId: string; number: string } } };
+    assert.equal(editedBody.data?.numberRepeated?.number, 'INV-1');
+    assert.equal(editedBody.data?.numberRepeated?.documentId, String(firstBody.data?.documentId));
     // the invoice that already holds the number is not warned about itself when it is saved again
     const kept = await h.run(OWNER, 'invoice.update', { id: String(firstBody.data?.documentId), data: { notes: 'checked' } });
     assert.equal(kept.status, 200);
-    // the invoice being saved keeps its own number: the warning (if any) names another document, never itself
     const keptBody = await kept.json() as { data?: { numberRepeated?: { documentId: string } } };
     assert.notEqual(keptBody.data?.numberRepeated?.documentId, String(firstBody.data?.documentId));
   });

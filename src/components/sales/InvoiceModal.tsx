@@ -109,6 +109,37 @@ function createInvoiceFormState(initialInvoice?: Partial<Invoice>): Partial<Invo
   };
 }
 
+/** The next free number a conflict refusal offers, so the form can be saved again with one click. */
+function nextFreeInvoiceNumberFromRefusal(err: unknown): string | undefined {
+  const recordOf = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+  const record = recordOf(err);
+  const details = recordOf(record?.details);
+  const body = recordOf(record?.body);
+  const bodyDetails = recordOf(body?.details);
+  const bodyInnerDetails = recordOf(bodyDetails?.details);
+  const nestedError = recordOf(record?.error);
+  const nestedErrorBody = recordOf(nestedError?.body);
+  const nestedErrorDetails = recordOf(nestedError?.details);
+  for (const candidate of [record?.nextNumber, details?.nextNumber, body?.nextNumber, bodyDetails?.nextNumber, bodyInnerDetails?.nextNumber, nestedError?.nextNumber, nestedErrorBody?.nextNumber, nestedErrorDetails?.nextNumber]) {
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
+  }
+  const message = typeof record?.message === 'string' ? record.message : err instanceof Error ? err.message : '';
+  const match = /next free (?:invoice )?number(?:,| is)?\s*([^\s.;,]+)/i.exec(message);
+  return match?.[1];
+}
+
+/** The server's sentence, unwrapped from the JSON envelope the save error handler adds for support. */
+function plainRefusalMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (raw.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as { error?: unknown };
+      if (typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error;
+    } catch { /* keep the raw message */ }
+  }
+  return raw || salesWords.t('invoiceModalOptionsAndFooter.numberTaken');
+}
+
 /** Modal form for creating or editing a customer invoice or sales receipt and its line-level dimension labels. */
 /** The custom rate is a percent above 1 and a fraction from 0 to 1 (how customRateCode reads it):
  *  show it as the percent it charges, and store a typed 1% or less as its fraction. */
@@ -442,7 +473,17 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       draft.clear();
       setDirty(false); // the invoice is saved: nothing unsaved to protect, and no leave-site prompt after
       return true;
-    } catch (err) { console.warn('Invoice not saved (PREV-5: the save said why; the draft stays open):', err); return false; }
+    } catch (err) {
+      console.warn('Invoice not saved (PREV-5: the save said why; the draft stays open):', err);
+      // If another save took this number first, put the server's plain explanation under the field and offer the next
+      // free number in the field, so the same form can be saved again without going back to the start.
+      const nextFree = nextFreeInvoiceNumberFromRefusal(err);
+      if (nextFree) {
+        setInvoice(prev => ({ ...prev, number: nextFree }));
+        setFieldErrors(prev => ({ ...prev, 'inv-number': plainRefusalMessage(err) }));
+      }
+      return false;
+    }
     finally { submitLock.current = false; setIsSubmitting(false); }
   };
 

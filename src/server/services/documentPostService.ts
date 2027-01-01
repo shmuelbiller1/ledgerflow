@@ -33,10 +33,13 @@ import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSour
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
+import { formatTzDate } from '../../lib/calendarDate';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
 import { INVOICE_COGS_TYPE } from '../../services/invoiceCogs';
 import { unitCostMicroCentsOf } from '../../lib/averageCost';
+import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
+import { peekNextNumberInTransaction } from './numberingService';
 import {
   assertPaymentStateMutationAllowed,
   assertWorkspaceScope,
@@ -616,6 +619,25 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
   const beforeWrite: BeforeWrite = async (t, state) => {
+    // A new invoice may not take a number another live invoice already has. Two people who saw the same provisional
+    // number and save at once are settled here: the first saves, the second is refused plainly with the next free number.
+    if (collection === 'invoices' && guardAction === 'create' && !state.existingEntity && typeof document.number === 'string' && document.number.trim()) {
+      const wanted = document.number.trim();
+      const existingInvoices = (await t.get(db.collection('invoices').where('workspaceId', '==', workspaceId))).docs
+        .map(d => ({ ...(d.data() || {}), id: d.id } as Record<string, unknown>));
+      const clash = repeatedNumberWarning(wanted, existingInvoices.map(other => ({ id: String(other.id), number: other.number, status: other.status })), docId);
+      if (clash) {
+        const nextNumber = await peekNextNumberInTransaction(db, t, workspaceId, 'invoice', formatTzDate(new Date()));
+        const message = `Invoice number ${wanted} is already used by another invoice. Save this invoice with the next free number, ${nextNumber}.`;
+        throw new BulkRefusal(409, {
+          error: message,
+          code: 'NUMBER_TAKEN',
+          nextNumber,
+          documentId: clash.documentId,
+          details: { number: wanted, nextNumber, documentId: clash.documentId },
+        }, 'NUMBER_TAKEN');
+      }
+    }
     if (changedSinceOpened(input.opened, state.existingEntity, sanitizedData).length > 0) {
       throw new BulkRefusal(409, { error: `Somebody changed this ${NAMES[collection]} after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours.` });
     }

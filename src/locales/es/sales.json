@@ -149,7 +149,7 @@
   "invoiceModalOptionsAndFooter.included": "{name} {rate} % (incluido)",
   "invoiceModalOptionsAndFooter.invoiceFromUs": "Factura nuestra",
   "invoiceModalOptionsAndFooter.invoiceNumber": "Número de factura",
-  "invoiceModalOptionsAndFooter.numberAssignedOnSave": "El número final se asigna al guardar la factura.",
+  "invoiceModalOptionsAndFooter.numberAssignedOnSave": "Siguiente número libre, aún no guardado. El número final se asigna al guardar la factura.",
   "invoiceModalOptionsAndFooter.invoiceTotals": "Totales de la factura",
   "invoiceModalOptionsAndFooter.invoiceType": "Tipo de factura",
   "invoiceModalOptionsAndFooter.messageCustomer": "Mensaje para el cliente...",
