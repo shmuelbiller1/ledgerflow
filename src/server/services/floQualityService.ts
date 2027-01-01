@@ -32,6 +32,7 @@ import type {
 } from '../../lib/floQuality/types';
 import type { FloQualityWriteInput } from '../../lib/floQuality/types';
 import { BASE_LANGUAGE, isLanguage, type Language } from '../../locales/config';
+import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 
 export const FLO_COLLECTIONS = {
   executions: 'floExecutions',
@@ -103,8 +104,8 @@ const ROLE_NAMES: ReadonlySet<string> = new Set(['owner', 'accountant', 'bookkee
 export async function workspaceQualitySettings(db: Firestore, workspaceId: string, uid: string): Promise<WorkspaceQualitySettings> {
   const snap = await db.collection('workspaces').doc(workspaceId).get();
   const workspace = (snap.data() ?? {}) as Record<string, unknown>;
-  const roles = (workspace.roles ?? {}) as Record<string, unknown>;
-  const role = workspace.uid === uid ? 'owner' : (ROLE_NAMES.has(String(roles[uid])) ? String(roles[uid]) as WorkspaceRole : 'viewer');
+  const candidate = workspaceRole(workspace, uid);
+  const role = ROLE_NAMES.has(candidate) ? candidate as WorkspaceRole : 'viewer';
   const policy = workspace.floContentSharing === 'managers' || workspace.floContentSharing === 'off' ? workspace.floContentSharing : 'members';
   return {
     role,

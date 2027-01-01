@@ -5,7 +5,7 @@ import { writeAuditLogStrict } from '../http/serverKit';
 import type { PlatformGrantActor, PlatformGrantRecord } from '../../lib/entitlements';
 import { deriveScopedOperationKey, executeIdempotent, requestPayloadHash } from '../utils/idempotency';
 import { addressOf, grantFromDoc, WAITING_PREFIX, waitingRowOf } from './platformGrantRecords';
-import { stagePlatformGrant, type CreateGrantInput, type CreateGrantResult } from './platformGrantService';
+import { assertPlatformGrantActorAuthority, stageRecordedWaitingGrant, type CreateGrantInput, type CreateGrantResult } from './platformGrantService';
 
 /**
  * Access given to an email address that has no account yet (owner, 24 Dec). The row waits in `platformGrants` with the
@@ -30,9 +30,16 @@ export type WaitingGrantInput = Omit<CreateGrantInput, 'uid' | 'workspaceIds' | 
 /** The same request sent again after a lost answer gets the first answer, whatever happened to the access since. */
 function once<T>(db: Firestore, actor: PlatformGrantActor, operationType: string, operationId: string | undefined, request: Record<string, unknown>, work: (t: Transaction) => Promise<T>): Promise<T> {
   const id = operationId?.trim();
-  if (!id) return db.runTransaction(work);
+  const authorizedWork = async (t: Transaction): Promise<T> => {
+    await assertPlatformGrantActorAuthority(db, actor, t);
+    return work(t);
+  };
+  if (!id) return db.runTransaction(authorizedWork);
   return executeIdempotent(deriveScopedOperationKey('system', operationType, id),
-    { actor: actor.uid, workspaceId: 'system', operationType, db, payloadHash: requestPayloadHash(request) }, work);
+    {
+      actor: actor.uid, workspaceId: 'system', operationType, db, payloadHash: requestPayloadHash(request),
+      shouldReplay: async t => { await assertPlatformGrantActorAuthority(db, actor, t); return true; },
+    }, authorizedWork);
 }
 
 export async function createWaitingGrant(db: Firestore, actor: PlatformGrantActor, input: WaitingGrantInput): Promise<PlatformGrantRecord> {
@@ -50,7 +57,7 @@ export async function createWaitingGrant(db: Firestore, actor: PlatformGrantActo
     const row = {
       id: ref.id, generation: randomBytes(6).toString('hex'), uid: '', email, kind: input.kind, ...(input.kind === 'complimentary' ? { level: input.level } : {}), scope: 'all_owned_workspaces' as const,
       reason: input.reason, ...(input.purpose ? { purpose: input.purpose } : {}), ...(input.aiCredits !== undefined ? { aiCredits: input.aiCredits } : {}),
-      grantedBy: actor, grantedAt: new Date().toISOString(), status: 'waiting' as const,
+      grantedBy: { uid: actor.uid, email: actor.email }, grantedAt: new Date().toISOString(), status: 'waiting' as const,
       ...(input.durationDays ? { durationDays: input.durationDays, expiresAt: null } : { expiresAt: input.expiresAt ?? null }),
     };
     const grant = grantFromDoc(ref.id, row);
@@ -69,7 +76,7 @@ export async function cancelWaitingGrant(db: Firestore, actor: PlatformGrantActo
     if (!snap.exists || grantFromDoc(snap.id, snap.data() || {}).id !== id) throw refuse(409, 'This access is no longer waiting: it was claimed or given again. Reload the list first');
     const grant = grantFromDoc(snap.id, snap.data() || {});
     if (grant.status !== 'waiting') throw refuse(409, `This grant is already ${grant.status}`);
-    const ended = { status: 'revoked' as const, revokedAt: new Date().toISOString(), revokedBy: actor, revokeReason: reason };
+    const ended = { status: 'revoked' as const, revokedAt: new Date().toISOString(), revokedBy: { uid: actor.uid, email: actor.email }, revokeReason: reason };
     t.update(ref, ended);
     await writeAuditLogStrict(actor.uid, actor.email, 'PLATFORM_GRANT_REVOKED', `Cancelled the ${grant.kind} grant waiting for ${grant.email}: ${reason}`, 'system', { grant }, { ...grant, ...ended }, t);
     return { ...grant, ...ended };
@@ -110,8 +117,10 @@ export async function claimWaitingGrant(db: Firestore, t: Transaction, person: {
   const expiresAt = waiting.durationDays ? new Date(now.getTime() + waiting.durationDays * 86_400_000).toISOString() : waiting.expiresAt ?? null;
   // a fixed end that has passed while it waited gives nothing
   if (!stillWaits(waiting, now)) { t.update(ref, { status: 'expired', updatedAt: now.toISOString() }); return null; }
-  // which also takes the waiting row away
-  return stagePlatformGrant(db, t, waiting.grantedBy, {
+  // The waiting row is the recorded authorization. Its creation already required a live admin;
+  // the verified recipient and still-waiting status were checked above. Do not re-authorize the
+  // deferred write with the original admin's marker-less identity or a later token snapshot.
+  return stageRecordedWaitingGrant(db, t, waiting.grantedBy, {
     uid: person.uid, email: addressOf(person.email), kind: waiting.kind, level: waiting.level, purpose: waiting.purpose, aiCredits: waiting.aiCredits, reason: waiting.reason, expiresAt,
   }, 'all_owned_workspaces', waiting.reason);
 }

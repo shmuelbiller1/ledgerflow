@@ -1,4 +1,5 @@
-import { workspaceRole } from './periodLock';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../areas/platform/domain/workspaceRoster';
 
 import { BRAND_NAME } from '../config/brand';
 import { appShared } from '../locales/areas/app-shared';
@@ -71,23 +72,8 @@ export function wantsNotification(prefs: NotificationPrefs | null | undefined, t
   return prefs?.[type] !== false;
 }
 
-interface WorkspaceMembership {
-  uid?: unknown;
-  members?: unknown;
-  roles?: unknown;
-  admins?: unknown;
-}
-
-export function workspaceMemberIds(workspace: WorkspaceMembership): string[] {
-  const ids = new Set<string>();
-  if (typeof workspace.uid === 'string' && workspace.uid) ids.add(workspace.uid);
-  if (Array.isArray(workspace.members)) workspace.members.forEach(m => typeof m === 'string' && m && ids.add(m));
-  if (workspace.roles && typeof workspace.roles === 'object') Object.keys(workspace.roles).forEach(m => ids.add(m));
-  if (workspace.admins && typeof workspace.admins === 'object') {
-    Object.entries(workspace.admins).forEach(([m, on]) => on === true && ids.add(m));
-  }
-  return [...ids];
-}
+export { workspaceMemberIds };
+import type { WorkspaceMembership } from '../areas/platform/domain/workspaceMembership';
 
 export function typesForRole(role: string): NotificationType[] {
   return NOTIFICATION_TYPE_KEYS.filter(t => (NOTIFICATION_TYPES[t].roles as readonly string[]).includes(role));

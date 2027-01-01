@@ -100,6 +100,9 @@ test('SEC-NEW-02: malformed, primitive, and oversized JSON bodies return JSON wi
 
 test('SEC-NEW-05: periodLock and requireLedgerWriter reject non-string or slash-containing workspaceId with 400 JSON instead of 500', async () => {
   const app = express();
+  const { limiter, apiLimiter } = createAppRateLimiters();
+  app.use('/api/', limiter);
+  app.use('/api/v1', apiLimiter);
   applyJsonBodyParser(app);
   app.use((req, _res, next) => {
     (req as express.Request & { user?: { uid: string } }).user = { uid: 'user_test_1' };

@@ -4,6 +4,7 @@ import { commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost
   type DocumentPostInput, type DocumentPostResult, type PreparedDocumentRequest } from '../services/documentPostService';
 import { requestPayloadHash } from '../utils/idempotency';
 import type { CommandContext, CommandDefinition } from './types';
+import { CommandRefusal } from '../utils/commandExecutor';
 
 export const postedDocumentType = z.enum(['invoices', 'bills', 'creditNotes', 'vendorCredits']);
 export const legacyDocumentBody = z.object({
@@ -34,7 +35,16 @@ export const documentPostCommand: CommandDefinition<typeof inputSchema, Document
     const { postingDay: _day, ...hashed } = input;
     return requestPayloadHash(hashed);
   },
-  prepare: (ctx, input) => prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input)),
+  async authorizeInput(ctx, input) {
+    // The document id is the mutation target, including when preparation returns a legacy stored
+    // result. Read it through the commit transaction when one is available.
+    const ref = ctx.db.collection(input.collection).doc(input.docId);
+    const snapshot = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
+    if (snapshot.exists && snapshot.data()?.workspaceId !== ctx.workspaceId) {
+      throw new CommandRefusal(`Forbidden: Entity ${input.docId} does not belong to authorized workspace.`, 403, 'WORKSPACE_MISMATCH');
+    }
+  },
+  prepare: (ctx, input) => prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input), ctx.transaction),
   async handler(ctx, tx) {
     const prepared = ctx.prepared as PreparedDocumentRequest;
     return 'replay' in prepared ? prepared.replay : commitPreparedDocumentPost(ctx.db, ctx.user, prepared.plan, { transaction: tx, afterCommit: ctx.afterCommit });
@@ -64,5 +74,5 @@ export const documentPostCommand: CommandDefinition<typeof inputSchema, Document
 /** No new caller can supply a legacy shared retry key in command input. */
 export function documentPostWithLegacyKey(idempotencyKey: string | undefined): typeof documentPostCommand {
   if (!idempotencyKey) return documentPostCommand;
-  return { ...documentPostCommand, prepare: (ctx, input) => prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input, idempotencyKey)) };
+  return { ...documentPostCommand, prepare: (ctx, input) => prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input, idempotencyKey), ctx.transaction) };
 }

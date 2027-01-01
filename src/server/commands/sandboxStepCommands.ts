@@ -253,7 +253,9 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   const date = resolveCommandDate(command, base, input);
   if (date) assertCommandCommitAccess(command, workspace, user, workspaceId, date, commandWorlds(command, input, workspace));
   const ctx = { ...base, effectiveDate: date };
-  const prepared = await command.prepare?.(ctx, input);
+  // Preparation and the later replay must read the same transaction snapshot. In particular,
+  // directory authority cannot fall back to the raw pool while a command stage is active.
+  const prepared = await command.prepare?.({ ...ctx, transaction: tx }, input);
   const { result, summary } = await handlePreparedCommand(command, { ...ctx, prepared, afterCommit(callback) {
     commandStageReader(db, undefined, tx);
     afterCommit(callback);

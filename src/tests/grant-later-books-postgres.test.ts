@@ -21,10 +21,18 @@ describe('free access and books opened later (PostgreSQL)', { skip: !hasDb && 'n
   const books = async (id: string) => (await db.collection('workspaces').doc(id).get()).data() as Record<string, unknown>;
   const free = async (id: string) => workspaceBillingBypassed(db, await books(id), id);
 
-  before(async () => { env = useLiveApiEnv('grant-later-books'); db = (await import('../server/db/firestore')).getDb(); await open(ids[0]); await open(ids[1]); });
+  before(async () => {
+    env = useLiveApiEnv('grant-later-books'); db = (await import('../server/db/firestore')).getDb();
+    const now = new Date().toISOString();
+    await db.collection('users').doc(actor.uid).set({ uid: actor.uid, email: actor.email, role: 'admin', updatedAt: now });
+    await db.collection('admins').doc(actor.uid).set({ uid: actor.uid, email: actor.email, isAdmin: true, updatedAt: now });
+    await open(ids[0]); await open(ids[1]);
+  });
   after(async () => {
     if (db) {
       await db.pool.query('delete from public.workspaces where id = any($1::text[])', [ids]);
+      await db.pool.query('delete from public.admins where id = $1', [actor.uid]);
+      await db.pool.query('delete from public.users where id = $1', [actor.uid]);
       await db.pool.query(`delete from public."platformGrants" where data->>'uid' = $1`, [uid]);
       await db.pool.query(`delete from public."auditLogs" where data->>'uid' = $1`, [actor.uid]);
       await db.pool.query(`delete from public."idempotencyKeys" where id like $1`, [`%${tag}%`]);

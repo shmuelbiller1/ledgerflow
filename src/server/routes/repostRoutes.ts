@@ -32,7 +32,7 @@ repostRouter.post('/', requireWorkspaceRole(['owner', 'accountant']), async (req
     const user = requestUser(req);
     const dryRun = body.dryRun === true || req.query.dryRun === '1' || req.query.dryRun === 'true';
     const result = await runRepost(getDb(), {
-      workspaceId: body.workspaceId, user: { uid: user.uid, email: user.email, admin: user.admin },
+      workspaceId: body.workspaceId, user,
       runId: body.runId || `run-${crypto.randomBytes(8).toString('hex')}`, dryRun, strictLock: body.strictLock, keys: body.keys, kinds: body.kinds,
     });
     if (result.posted > 0) evictReportCaches(body.workspaceId);

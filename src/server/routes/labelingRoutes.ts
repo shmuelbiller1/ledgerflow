@@ -113,7 +113,8 @@ export function registerLabelingRoutes(app: express.Express, _ctx: ServerContext
         finalWorkspaceId = "sandbox_labeling";
       } else {
         // Only members may use a workspace's accounts and rules; parse amounts in its minor unit.
-        await assertWorkspaceAccess(db, finalWorkspaceId, (req as AuthenticatedRequest).user).catch(() => { throw Object.assign(new Error("Not a member of this workspace"), { status: 403 }); });
+        const authReq = req as AuthenticatedRequest;
+        authReq.user = (await assertWorkspaceAccess(db, finalWorkspaceId, authReq.user).catch(() => { throw Object.assign(new Error("Not a member of this workspace"), { status: 403 }); })).user;
         const workspace = await db.collection('workspaces').doc(finalWorkspaceId).get();
         const storedCurrency = workspace.data()?.currency;
         if (typeof storedCurrency === 'string' && storedCurrency.trim()) workspaceCurrency = storedCurrency.trim().toUpperCase();

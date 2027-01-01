@@ -25,9 +25,7 @@ import { forgetRecentAdminViews } from '../server/services/adminViewLog';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
-test('the directory routes register exactly one mounted entry point', () => {
-  assert.equal(typeof registerAdminDirectoryRoutes, 'function');
-});
+test('the directory routes register exactly one mounted entry point', () => { assert.equal(typeof registerAdminDirectoryRoutes, 'function'); });
 
 test('grant route contracts accept every offered plan and enforce scope, reasons and operation ids', () => {
   for (const level of ['full', 'growth', 'pro'] as const) {
@@ -654,7 +652,9 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     try {
       const refused = await api('GET', '/api/v1/admin/users', adminToken);
       assert.equal(refused.status, 403, 'the directory has the final word, not the claim');
-      assert.match((refused.json as { message?: string }).message || '', /removed|revoked/i);
+      assert.match((refused.json as { message?: string }).message || '', /admin privileges|required|removed|revoked/i);
+      const crossTenant = await api('GET', `/api/v1/transactions?workspaceId=${wsStranger}`, adminToken);
+      assert.equal(crossTenant.status, 403, 'revoking the directory grant also removes the cross-tenant admin override');
     } finally {
       await db.collection('admins').doc(adminUid).set({ uid: adminUid, email: adminEmail, isAdmin: true, updatedAt: new Date().toISOString() });
       await db.collection('users').doc(adminUid).set({ role: 'admin' }, { merge: true });

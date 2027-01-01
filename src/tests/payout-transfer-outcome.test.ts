@@ -34,7 +34,7 @@ class Processor {
   accountError?: Error;
   beforeAnswer?: () => Promise<void>;
   stripe = { transfers: {
-    create: async (params: Record<string, unknown>, options: { idempotencyKey: string }) => {
+    create: async (params: Record<string, unknown>, options: { idempotencyKey: string; stripeAccount?: string }) => {
       this.calls++;
       const step = this.next.shift();
       await this.beforeAnswer?.();
@@ -59,6 +59,7 @@ function books(currency = 'USD') {
   const db = new MemoryDb();
   const at = '2026-11-15T10:00:00.000Z';
   db.seed(`workspaces/${WS}`, { id: WS, uid: UID, members: [UID], roles: { [UID]: 'owner' }, currency, baseCurrency: currency, plan: 'pro', bypassBilling: true, createdAt: at });
+  db.seed('integrationConnections/conn_stripe_payout', { id: 'conn_stripe_payout', workspaceId: WS, provider: 'stripe', displayName: 'Stripe', externalAccountId: 'acct_workspace', status: 'connected', scopes: [], credentialsEncrypted: null, credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null, metadata: {}, createdBy: UID, createdAt: at, updatedAt: at });
   db.seed('chartAccounts/cash', { id: 'cash', workspaceId: WS, name: 'Bank', type: 'asset', category: 'Cash', code: '1010', currency, status: 'active', isActive: true });
   db.seed('chartAccounts/ap', { id: 'ap', workspaceId: WS, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency, status: 'active', isActive: true });
   for (const v of ['v1', 'v2']) {
@@ -68,16 +69,22 @@ function books(currency = 'USD') {
   return db;
 }
 
-type Answer = { completed: Array<{ vendorId: string; payoutReference: string }>; failed: Array<{ vendorId: string; code?: string; message: string }> };
-async function run(db: MemoryDb, processor: Processor, items: Array<[vendor: string, operationId: string]>): Promise<Answer> {
+type Answer = {
+  completed: Array<{ vendorId: string; payoutReference: string }>;
+  failed: Array<{ vendorId: string; code?: string; message: string }>;
+  status: string;
+  httpStatus: number;
+};
+async function run(db: MemoryDb, processor: { stripe: Stripe }, items: Array<[vendor: string, operationId: string]>, user: { uid: string; aal?: string } = { uid: UID, aal: 'aal2' }): Promise<Answer> {
   let answer: unknown;
-  const res = { status() { return this; }, json(body: unknown) { answer = body; return this; } };
+  let httpStatus = 200;
+  const res = { status(code: number) { httpStatus = code; return this; }, json(body: unknown) { answer = body; return this; } };
   await handlePayoutRun({
-    user: { uid: UID }, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: items.map(([v, operationId]) => ({
+    user, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: items.map(([v, operationId]) => ({
       vendorId: v, vendorName: `Vendor ${v}`, amountCents: AMOUNT, operationId, allocations: [{ documentId: `bill_${v}`, documentType: 'bill', amountCents: AMOUNT }],
     })) },
   } as unknown as express.Request, res as unknown as express.Response, { db: db as unknown as Firestore, stripe: processor.stripe });
-  return answer as Answer;
+  return { ...(answer as Omit<Answer, 'httpStatus'>), httpStatus };
 }
 const live = (db: MemoryDb) => db as unknown as Firestore;
 const payments = (db: MemoryDb) => db.entries('payments').map(p => p.data as Record<string, unknown> & { payoutTransfer: PayoutTransfer });
@@ -108,6 +115,134 @@ for (const [currency, sent] of [['USD', AMOUNT], ['JPY', AMOUNT], ['KWD', AMOUNT
   });
 }
 
+test('payout batch responses distinguish completed, partial, refused, and unconfirmed outcomes', async () => {
+  const completedDb = books(); const completedBank = new Processor();
+  const completed = await run(completedDb, completedBank, [['v1', 'status-ok-1'], ['v2', 'status-ok-2']]);
+  assert.equal(completed.httpStatus, 200);
+  assert.equal(completed.status, 'success');
+
+  const partialDb = books(); const partialBank = new Processor(); partialBank.next = [refusal()];
+  const partial = await run(partialDb, partialBank, [['v1', 'status-part-1'], ['v2', 'status-part-2']]);
+  assert.equal(partial.httpStatus, 207);
+  assert.equal(partial.status, 'partial');
+  assert.equal(partial.completed.length, 1);
+  assert.equal(partial.failed.length, 1);
+
+  const refusedDb = books(); const refusedBank = new Processor(); refusedBank.next = [refusal(), refusal()];
+  const refused = await run(refusedDb, refusedBank, [['v1', 'status-no-1'], ['v2', 'status-no-2']]);
+  assert.equal(refused.httpStatus, 422);
+  assert.equal(refused.status, 'error');
+  assert.equal(refused.completed.length, 0);
+
+  const uncertainDb = books(); const uncertainBank = new Processor(); uncertainBank.next = [silence()];
+  const uncertain = await run(uncertainDb, uncertainBank, [['v1', 'status-unknown-1']]);
+  assert.equal(uncertain.httpStatus, 502);
+  assert.equal(uncertain.status, 'error');
+  assert.equal(uncertain.failed[0].code, 'PAYOUT_UNCONFIRMED');
+});
+
+test('a definitely voided payout is a 409 rather than a successful empty batch', async () => {
+  const db = books(); const bank = new Processor(); bank.next = [refusal()];
+  await run(db, bank, [['v1', 'status-void-1']]);
+  const again = await run(db, bank, [['v1', 'status-void-1']]);
+  assert.equal(again.failed[0].code, 'PAYOUT_VOIDED');
+  assert.equal(again.httpStatus, 409);
+  assert.equal(again.status, 'error');
+  assert.equal(again.completed.length, 0);
+});
+
+test('a vendor payout uses the workspace connected account balance and is refused without one', async () => {
+  const db = books(); const bank = new Processor();
+  const seen: Array<{ idempotencyKey?: string; stripeAccount?: string }> = [];
+  const stripe = { transfers: {
+    create: async (_params: Record<string, unknown>, options: { idempotencyKey: string; stripeAccount?: string }) => {
+      seen.push(options);
+      return { id: `tr_${seen.length}` };
+    },
+    list: bank.stripe.transfers.list,
+  } } as unknown as Stripe;
+  let answer: unknown;
+  const res = { status() { return this; }, json(body: unknown) { answer = body; return this; } };
+  await handlePayoutRun({
+    user: { uid: UID, aal: 'aal2' },
+    body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: 'funded-op', allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
+  } as unknown as express.Request, res as unknown as express.Response, { db: db as unknown as Firestore, stripe });
+  assert.equal((answer as { completed: unknown[] }).completed.length, 1);
+  assert.equal(seen[0].stripeAccount, 'acct_workspace', 'the transfer is drawn from the workspace connected account');
+
+  const noConnection = books();
+  noConnection.seed('integrationConnections/conn_stripe_payout', { ...noConnection.read('integrationConnections/conn_stripe_payout')!, status: 'disconnected' });
+  const blockedBank = new Processor();
+  let blocked: unknown;
+  await handlePayoutRun({
+    user: { uid: UID, aal: 'aal2' },
+    body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: 'unfunded-op', allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
+  } as unknown as express.Request, { status() { return this; }, json(body: unknown) { blocked = body; return this; } } as unknown as express.Response, { db: noConnection as unknown as Firestore, stripe: blockedBank.stripe });
+  assert.equal((blocked as { failed: Array<{ code?: string }> }).failed[0].code, 'PAYOUT_REFUSED');
+  assert.equal(blockedBank.calls, 0, 'no platform-balance transfer is attempted');
+});
+
+test('payout-run requires fresh two-step verification for owner and accountant, and refuses API keys', async () => {
+  const db = books(); const bank = new Processor();
+  const ws = db.read(`workspaces/${WS}`)!;
+  db.seed(`workspaces/${WS}`, {
+    ...ws, members: [UID, 'accountant-1'], roles: { [UID]: 'owner', 'accountant-1': 'accountant' },
+  });
+  for (const [label, user] of [
+    ['owner without aal2', { uid: UID, aal: 'aal1' }],
+    ['accountant without aal2', { uid: 'accountant-1', aal: 'aal1' }],
+    ['owner API key', { uid: UID, aal: 'aal2', developerWorkspaceId: WS }],
+    ['accountant API key', { uid: 'accountant-1', aal: 'aal2', developerWorkspaceId: WS, usedApiKeyId: 'key-1' }],
+  ] as const) {
+    let status = 200; let body: unknown;
+    await handlePayoutRun({
+      user, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: `blocked-${label}`, allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
+    } as unknown as express.Request, { status(code: number) { status = code; return this; }, json(value: unknown) { body = value; return this; } } as unknown as express.Response, { db: db as unknown as Firestore, stripe: bank.stripe });
+    assert.equal(status, 403, label);
+    assert.equal((body as { code?: string }).code, 'TWO_STEP_REQUIRED', label);
+  }
+  assert.equal(bank.calls, 0);
+  assert.equal(db.entries('payments').length, 0);
+});
+
+test('payout-run allows an accountant with two-step sign-in', async () => {
+  const db = books(); const bank = new Processor();
+  const ws = db.read(`workspaces/${WS}`)!;
+  db.seed(`workspaces/${WS}`, {
+    ...ws, members: [UID, 'accountant-1'], roles: { [UID]: 'owner', 'accountant-1': 'accountant' },
+  });
+  const answer = await run(db, bank, [['v1', 'accountant-op']], { uid: 'accountant-1', aal: 'aal2' });
+  assert.equal(answer.httpStatus, 200);
+  assert.equal(answer.completed.length, 1);
+  assert.equal(bank.calls, 1, 'the accountant sends the transfer');
+  assert.equal(payments(db).length, 1, 'the accountant records the payment');
+});
+
+test('payout-run refuses a bookkeeper, a viewer, and a platform admin who is not a member even with two-step sign-in', async () => {
+  for (const [label, user, expectedCode] of [
+    ['bookkeeper', { uid: 'bookkeeper-1', aal: 'aal2' }, 'ROLE_REQUIRED'],
+    ['viewer', { uid: 'viewer-1', aal: 'aal2' }, 'ROLE_REQUIRED'],
+    ['platform admin', { uid: 'admin-1', aal: 'aal2', admin: true, platformAdminDirectoryChecked: true }, undefined],
+  ] as const) {
+    const db = books(); const bank = new Processor();
+    const ws = db.read(`workspaces/${WS}`)!;
+    const inWorkspace = label !== 'platform admin';
+    db.seed(`workspaces/${WS}`, {
+      ...ws, members: inWorkspace ? [UID, user.uid] : [UID],
+      roles: inWorkspace ? { [UID]: 'owner', [user.uid]: label === 'bookkeeper' ? 'bookkeeper' : 'viewer' } : { [UID]: 'owner' },
+    });
+    let status = 200; let body: unknown;
+    await handlePayoutRun({
+      user,
+      body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: `blocked-${label}`, allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
+    } as unknown as express.Request, { status(code: number) { status = code; return this; }, json(value: unknown) { body = value; return this; } } as unknown as express.Response, { db: db as unknown as Firestore, stripe: bank.stripe });
+    assert.equal(status, 403, label);
+    if (expectedCode) assert.equal((body as { code?: string }).code, expectedCode, label);
+    assert.equal(bank.calls, 0, `${label} sends no transfer`);
+    assert.equal(db.entries('payments').length, 0, `${label} writes no payment`);
+  }
+});
+
 test('each completed vendor payout writes its own audit row once, including through settlement', async () => {
   const db = books(); const bank = new Processor();
   const result = await run(db, bank, [['v1', 'op-a'], ['v2', 'op-b']]);
@@ -127,6 +262,31 @@ test('each completed vendor payout writes its own audit row once, including thro
   // A repeated request replays the stored payment without writing a second per-payment row.
   assert.equal((await run(db, bank, [['v1', 'op-a'], ['v2', 'op-b']])).completed.length, 2);
   assert.equal(payoutAudits(db).length, 2, 'replays add no per-payment audit row');
+});
+
+test('a missing target in a later payout refuses the whole batch before any write or transfer', async () => {
+  const missingVendorDb = books();
+  const missingVendorBank = new Processor();
+  const missingVendor = await run(missingVendorDb, missingVendorBank, [
+    ['v1', 'missing-vendor-first'],
+    ['missing-vendor', 'missing-vendor-second'],
+  ]);
+  assert.equal(missingVendor.httpStatus, 404, JSON.stringify(missingVendor));
+  assert.equal(missingVendorDb.entries('payments').length, 0);
+  assert.equal(missingVendorBank.calls, 0);
+  assert.equal(paid(missingVendorDb), 0);
+
+  const missingBillDb = books();
+  const missingBillBank = new Processor();
+  await missingBillDb.collection('bills').doc('bill_v2').delete();
+  const missingBill = await run(missingBillDb, missingBillBank, [
+    ['v1', 'missing-bill-first'],
+    ['v2', 'missing-bill-second'],
+  ]);
+  assert.equal(missingBill.httpStatus, 404, JSON.stringify(missingBill));
+  assert.equal(missingBillDb.entries('payments').length, 0);
+  assert.equal(missingBillBank.calls, 0);
+  assert.equal(paid(missingBillDb), 0);
 });
 
 test('LB-02: a payout whose payment was voided sends nothing when it is run again', async () => {
@@ -275,6 +435,60 @@ test('a server that stopped before sending: the daily check opens the bill again
   age(db, 5);
   assert.equal((await settleUnconfirmedPayouts(live(db), bank.stripe)).undone, 1);
   assert.equal(paid(db), 0);
+});
+
+/** A processor fixture that scopes transfers to one Stripe account, like Stripe does. */
+class AccountScopedProcessor {
+  calls: Array<{ account?: string; key: string; params: Record<string, unknown> }> = [];
+  sent: Array<{ id: string; account?: string; key: string; params: Record<string, unknown>; metadata?: Record<string, unknown> }> = [];
+  stripe = { transfers: {
+    create: async (params: Record<string, unknown>, options: { idempotencyKey: string; stripeAccount?: string }) => {
+      this.calls.push({ account: options.stripeAccount, key: options.idempotencyKey, params });
+      const row = { id: `tr_${this.sent.length + 1}`, account: options.stripeAccount, key: options.idempotencyKey, params, metadata: params.metadata as Record<string, unknown> };
+      this.sent.push(row);
+      return { id: row.id };
+    },
+    list: (query: { destination: string }, options?: { stripeAccount?: string }) => {
+      const account = options?.stripeAccount;
+      const sent = this.sent;
+      return (async function* rows() {
+        for (const row of sent) if (row.account === account && row.params.destination === query.destination) yield { id: row.id, metadata: row.metadata };
+      })();
+    },
+  }, accounts: { retrieve: async (id: string) => ({ id }) } } as unknown as Stripe;
+}
+
+test('a pre-upgrade sending payout with no funding account makes no provider call and stays pending reconciliation', async () => {
+  const db = books();
+  const initial = new Processor();
+  await run(db, initial, [['v1', 'op-pre']]);
+  const [{ id, data }] = db.entries('payments');
+  const stored = data as Record<string, unknown> & { payoutTransfer: PayoutTransfer };
+  const { sourceAccountId: _funding, ...attempted } = stored.payoutTransfer;
+  const old = new Date(Date.now() - 5 * HOUR).toISOString();
+  db.seed(`payments/${id}`, {
+    ...stored, reference: '', referenceNumber: '', memo: 'Processor ACH payout (pob_old)',
+    payoutTransfer: { ...attempted, state: 'sending', firstAttemptAt: old, lastAttemptAt: old },
+  });
+  const bank = new AccountScopedProcessor();
+  const metadata = { operationId: attempted.operationId, workspaceId: WS };
+  bank.sent.push({
+    id: 'tr_platform', account: undefined, key: 'platform-key',
+    params: { destination: 'acct_v1', metadata }, metadata,
+  });
+  const retry = await run(db, bank, [['v1', 'op-pre']]);
+  assert.equal(retry.failed[0].code, 'PAYOUT_UNCONFIRMED');
+  assert.equal(bank.calls.length, 0, 'no second transfer is created on any account');
+  assert.equal(bank.sent.length, 1, 'only the original platform transfer exists');
+  assert.equal(paid(db), AMOUNT);
+  assert.notEqual(payments(db)[0].status, 'void');
+  const afterRetry = payments(db)[0].payoutTransfer;
+  assert.equal(afterRetry.state, 'sending');
+  assert.equal(afterRetry.sourceAccountId, undefined, 'the connected account is not guessed for an old attempt');
+  age(db, 5);
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 1 });
+  assert.equal(paid(db), AMOUNT);
+  assert.notEqual(payments(db)[0].status, 'void');
 });
 
 test('LB-03: books with no currency are refused before anything is saved or sent', async () => {

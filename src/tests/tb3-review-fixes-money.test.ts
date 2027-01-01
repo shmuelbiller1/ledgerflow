@@ -22,10 +22,18 @@ import { computeStatement } from '../server/reports/computeReports';
 import { runCheckBooks } from '../areas/reports/server/checkBooksTool';
 import type { BooksToolsContext } from '../areas/reports/server/booksTools';
 import type { Workspace } from '../types';
-import { isBankAccount } from '../lib/accountUtils';
+import { holdsMoney, isBankAccount } from '../lib/accountUtils';
 
 const NO_EUR_RATE = 'No exchange rate for EUR is known for this account, so the whole statement stays in USD, the books\' currency.';
 const nativeFetch = globalThis.fetch;
+
+test('the default chart does not mistake a bank-fee expense for a money account', () => {
+  const operating = { code: '1010', name: 'Operating Account', type: 'asset', category: 'Cash' };
+  const fees = { code: '6800', name: 'Bank Fees', type: 'expense', category: 'Fees' };
+  assert.equal(holdsMoney(operating as never), true);
+  assert.equal(holdsMoney(fees as never), false);
+  assert.equal(isBankAccount(fees as never), false, 'the name fallback cannot promote an expense to a bank');
+});
 
 describe('TB-3 statement note in the screen', () => {
   test('a EUR customer with a USD invoice shows USD 100.00 and the no-rate note in StatementView', () => {
@@ -161,7 +169,7 @@ describe('TB-3 money cases on real PostgreSQL', { skip: !process.env.LF_TEST_DAT
     const c = monthEnd;
     const chart = await c.rows('chartAccounts');
     const expenseCode = String(chart.find(a => a.type === 'expense')!.code);
-    const bankCode = String(chart.find(a => isBankAccount(a as never))!.code);
+    const bankCode = String(chart.find(a => holdsMoney(a as never))!.code);
     await c.entry('2026-05-10', 'Bank fee', [[bankCode, -5_000], [expenseCode, 5_000]]);
     await put(c, 'recurring', 'rent', { description: 'Studio rent', isActive: true, lastErrorCode: 'CARD_DECLINED', type: 'bill', frequency: 'monthly', nextOccurrence: '2026-05-01', amountCents: 10_000, template: {} });
     const list = async () => c.get('/api/v1/reports/registry/month-end-checklist', { asOfDate: '2026-05-15' });
@@ -187,7 +195,7 @@ describe('TB-3 money cases on real PostgreSQL', { skip: !process.env.LF_TEST_DAT
     const c = monthEnd;
     const chart = await c.rows('chartAccounts');
     const expenseCode = String(chart.find(a => a.type === 'expense')!.code);
-    const bankCode = String(chart.find(a => isBankAccount(a as never))!.code);
+    const bankCode = String(chart.find(a => holdsMoney(a as never))!.code);
     // A corrupt row saved outside the normal commands (the database's double-entry trigger would refuse it).
     const broken = {
       workspaceId: c.id, date: '2026-06-10', description: 'Hand entry', status: 'posted', currency: 'USD', totalAmountCents: 5_000,

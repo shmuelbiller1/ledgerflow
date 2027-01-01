@@ -32,6 +32,12 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
         return res.status(400).send('Webhook Error: Invalid signature');
       }
 
+      // Connected-account events belong to the signed-account webhook gateway (/api/webhooks/stripe).
+      // The platform endpoint must not accept them under the platform account's authority.
+      if (typeof event.account === 'string' && event.account.trim()) {
+        return res.status(400).send('Webhook Error: Connected-account events use the workspace webhook endpoint');
+      }
+
       const eventId = event.id;
       const db = getDb();
       const eventRef = db.collection('stripeProcessedEvents').doc(eventId);
@@ -42,6 +48,15 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
         
         // --- 1. A customer paid an invoice through its payment link (K-11) ---
         if (session.metadata?.invoiceId) {
+          // The signature proves the platform sent this event; the stored invoice proves which
+          // workspace the signed metadata belongs to. A mismatch books nothing.
+          const invoiceId = String(session.metadata.invoiceId);
+          const invoice = (await db.collection('invoices').doc(invoiceId).get()).data();
+          const signedWorkspaceId = typeof session.metadata?.workspaceId === 'string' ? session.metadata.workspaceId : undefined;
+          if (invoice && signedWorkspaceId && invoice.workspaceId !== signedWorkspaceId) {
+            await eventRef.set({ id: eventId, type: event.type, outcome: 'invoice_workspace_mismatch', processedAt: FieldValue.serverTimestamp() });
+            return res.status(400).send('Webhook Error: The paid invoice does not belong to the signed workspace');
+          }
           const outcome = await recordStripeInvoicePayment(db, eventId, event.type, session);
           if (outcome.status === 'already_processed') {
             logger.info('Stripe webhook event already processed, skipping replay', { eventId });
@@ -74,6 +89,10 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               const sessionClaimed = claim.exists;
               if (claim.data()?.second) return { second: true };
               const wsSnap = await t.get(wsRef);
+              if (!wsSnap.exists) {
+                t.set(eventRef, { id: eventId, type: event.type, outcome: 'workspace_not_found', workspaceId, processedAt: FieldValue.serverTimestamp() });
+                return { notFound: true };
+              }
               const wsData = wsSnap.data() || {};
               const currentSubId = wsData.stripeSubscriptionId;
               const incomingSubId = stripeId(session.subscription);
@@ -121,7 +140,10 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               return { success: true };
             });
 
-            let subResult: { alreadyProcessed?: boolean; success?: boolean; held?: string; second?: boolean } = await grant();
+            let subResult: { alreadyProcessed?: boolean; success?: boolean; held?: string; second?: boolean; notFound?: boolean } = await grant();
+            if (subResult.notFound) {
+              return res.status(400).send('Webhook Error: The signed workspace was not found');
+            }
             if (subResult.held) {
               // two checkout tabs were both paid (#1513 LB-05): the plan already charging stays, the second is refunded.
               // If the one held has ended without its notice arriving, the new one takes its place.

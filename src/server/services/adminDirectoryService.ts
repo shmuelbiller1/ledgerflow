@@ -5,6 +5,8 @@ import { workspaceOwnerUids } from './platformGrantService';
 import { resolveEffectiveEntitlement, platformGrantActive, grantPlanLevel, type PlatformGrantRecord } from '../../lib/entitlements';
 import type { EffectiveEntitlement } from '../../lib/entitlements';
 import type { PlanId } from '../../lib/plans';
+import { isWorkspaceMember, workspaceRole } from '../../areas/platform/domain/workspaceMembership';
+import { workspacesForPerson } from './workspaceOwners';
 
 /**
  * The read side of the one admin directory (#1335 B1/B2/C1, E1/E2/E8/E9).
@@ -451,12 +453,11 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
  * No transactions, bank/tax data or private customer documents (B2/D4).
  */
 export async function directoryUserDetail(db: Firestore, uid: string): Promise<DirectoryUserDetail | null> {
-  const [profileSnap, admins, grantsSnap, joinedSnap, ownedSnap, summaries] = await Promise.all([
+  const [profileSnap, admins, grantsSnap, personWorkspaces, summaries] = await Promise.all([
     db.collection('users').doc(uid).get(),
     listPlatformAdmins(db),
     db.collection('platformGrants').where('uid', '==', uid).get(),
-    db.collection('workspaces').where('members', 'array-contains', uid).get(),
-    db.collection('workspaces').where('uid', '==', uid).get(),
+    workspacesForPerson(db, uid),
     authSummaries(db, [uid]),
   ]);
   const profileExists = profileSnap.exists;
@@ -482,8 +483,9 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
 
   // every workspace the person belongs to (member or owner), one row each (E8)
   const wsById = new Map<string, { data: Record<string, unknown>; relationship: 'owner' | 'member' }>();
-  for (const d of joinedSnap.docs) wsById.set(d.id, { data: d.data() || {}, relationship: 'member' });
-  for (const d of ownedSnap.docs) wsById.set(d.id, { data: d.data() || {}, relationship: 'owner' });
+  for (const workspace of personWorkspaces) {
+    wsById.set(workspace.id, { data: workspace.data(), relationship: workspaceRole(workspace.data(), uid) === 'owner' ? 'owner' : 'member' });
+  }
 
   // The resolver (A3) needs the GRANTS OF EACH WORKSPACE'S OWNER: the target's own for their
   // workspaces, and every co-creator's — `workspaceOwnerUids` is the SAME ownership definition
@@ -512,11 +514,11 @@ export async function directoryUserDetail(db: Firestore, uid: string): Promise<D
   const drift: DirectoryDrift[] = [];
   for (const [id, entry] of wsById) {
     const data = entry.data;
-    const roles = data.roles as Record<string, unknown> | undefined;
-    const relationship: 'owner' | 'member' = data.uid === uid || roles?.[uid] === 'owner' ? 'owner' : 'member';
+    const currentRole = workspaceRole(data, uid);
+    const relationship: 'owner' | 'member' = currentRole === 'owner' ? 'owner' : 'member';
     entry.relationship = relationship;
     const ownerUid = str(data.uid) || '';
-    const role = relationship === 'owner' ? 'owner' : null;
+    const role = currentRole === 'viewer' && !isWorkspaceMember(data, uid) ? null : currentRole;
     const grantId = str(data.bypassBillingGrantId);
     const flag = data.bypassBilling === true;
     const until = iso(data.bypassBillingUntil);

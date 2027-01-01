@@ -1,4 +1,5 @@
 import { booksCurrency } from '../../lib/bookCurrency';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
 import { optionalBool, positiveNumber, optionalText, nonempty, optionalIsoDayShape, optionalText500, z } from '../../lib/validation';
 import { changedByBoth, workspaceMissing } from './sharedRefusals';
@@ -241,7 +242,7 @@ export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevalu
   async handler(ctx, tx, input: PeriodFxRevaluationInput) {
     return revaluateForeignBalances(ctx.db, {
       workspaceId: ctx.workspaceId,
-      user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+      user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
       ...input,
       dryRun: false,
     }, tx);
@@ -249,7 +250,7 @@ export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevalu
   async preview(ctx, input) {
     const plan = await revaluateForeignBalances(ctx.db, {
       workspaceId: ctx.workspaceId,
-      user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+      user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
       ...input,
       dryRun: true,
     });
@@ -288,7 +289,7 @@ export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRe
   async handler(ctx, tx, input: PeriodFxRevaluationUndoInput) {
     return undoRevaluation(ctx.db, {
       workspaceId: ctx.workspaceId,
-      user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+      user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
       date: input.date || '',
     }, tx);
   },

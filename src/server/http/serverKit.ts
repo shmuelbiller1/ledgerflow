@@ -17,6 +17,7 @@ import { SecurityService } from "../../services/securityService";
 import { assertWorkspaceAccess, getDb } from "../db/firestore";
 import type { DocumentData, Transaction } from "../db/firestore";
 import { verifyIdToken } from "../auth/supabaseAuth";
+import { hasPlatformAdminOverride, isDirectoryPlatformAdmin, refreshDirectoryAdminAuthority } from "../../areas/platform/server/platformAdminDirectory";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
 import { ZodError } from "zod";
 import { logApiError, logSafe, logSafeFields, logSafeMessage } from '../utils/logSafe';
@@ -272,14 +273,15 @@ export async function authorizeWorkspace(req: AuthenticatedRequest, workspaceId:
   }
 
   try {
-    const { data } = await assertWorkspaceAccess(db, workspaceId, req.user);
+    const { data, user: currentUser } = await assertWorkspaceAccess(db, workspaceId, req.user);
+    // Continue with the identity that actually passed the directory and membership checks.
+    req.user = currentUser;
     
     // Administrative Policy Enforcement & Access Matrix Checks
   const url = req.originalUrl || req.url || "";
     const isBillingOrMetadataRoute = url.includes("/billing/status") || url.includes("/billing/record-compute");
-    const isSystemAdmin = req.user?.admin === true;
 
-    if (!isSystemAdmin && !isBillingOrMetadataRoute) {
+    if (!isBillingOrMetadataRoute) {
       // 1. Account Freeze enforcement (concurrentUserLimit = 0 denotes administratively frozen account)
       if (data?.concurrentUserLimit === 0) {
         throw new Error(`FORBIDDEN: This workspace is administratively suspended/frozen by Systems Administration. Please contact ${BRAND.supportEmail}.`);
@@ -351,28 +353,14 @@ export const authenticate = async (req: express.Request, res: express.Response, 
 
   try {
     const decodedToken = await verifyIdToken(idToken) as AuthUser;
-    
-    if (decodedToken.admin === true || decodedToken.role === 'admin') {
-      decodedToken.admin = true;
-    } else {
-      // Check if user has admin role in Firestore users collection
-      try {
-        const userDoc = await getDb().collection("users").doc(decodedToken.uid).get();
-        if (userDoc.exists && userDoc.data()?.role === 'admin') {
-          decodedToken.admin = true;
-          decodedToken.role = 'admin';
-        }
-      } catch {
-        // Fallback silently if DB read restricted
-      }
-    }
+    const effectiveUser = await refreshDirectoryAdminAuthority(getDb(), decodedToken as AuthUser);
 
-    const isAnonymous = decodedToken.firebase?.sign_in_provider === 'anonymous';
-    if (!decodedToken.email_verified && !isAnonymous && !decodedToken.admin) {
+    const isAnonymous = effectiveUser.firebase?.sign_in_provider === 'anonymous';
+    if (!effectiveUser.email_verified && !isAnonymous && !hasPlatformAdminOverride(effectiveUser)) {
       return sendError(res, "Access Denied: Please verify your email address.", 403);
     }
 
-    (req as AuthenticatedRequest).user = decodedToken;
+    (req as AuthenticatedRequest).user = effectiveUser;
     next();
   } catch (error) {
     sendError(res, "Unauthorized: Invalid token", 401, error);
@@ -392,7 +380,7 @@ export const optionalAuthenticate = async (req: express.Request, res: express.Re
   const idToken = authHeader.split("Bearer ")[1];
   try {
     const decodedToken = await verifyIdToken(idToken) as AuthUser;
-    (req as AuthenticatedRequest).user = decodedToken;
+    (req as AuthenticatedRequest).user = await refreshDirectoryAdminAuthority(getDb(), decodedToken as AuthUser);
   } catch {
     // Non-blocking: unauthenticated telemetry fallback
   }
@@ -407,33 +395,45 @@ export const optionalAuthenticate = async (req: express.Request, res: express.Re
  */
 export const requireAdmin = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
   const user = (req as AuthenticatedRequest).user;
-  const claimsAdmin = Boolean(
-    user && (
-      user.admin === true ||
-      user.role === 'admin'
-    )
-  );
-  if (!claimsAdmin) {
+  if (!user?.uid || user.usedApiKeyId || user.developerWorkspaceId) {
     return res.status(403).json({ status: "error", message: "Forbidden: Admin privileges required." });
   }
-  // the same sources the pool accepts — with none of them set there is no directory to consult, so
-  // refuse: an admin route that cannot verify admin rights must not run. Production always has
-  // DATABASE_URL, so the directory check is the normal path.
+  // A successful directory read is authoritative in both directions. In particular, a revoked
+  // admin remains a 403 even if the process later loses its database configuration.
+  if (user.platformAdminDirectoryChecked === true && !hasPlatformAdminOverride(user)) {
+    return res.status(403).json({
+      status: "error",
+      message: "Your platform admin rights were removed. Sign in again to refresh this session.",
+    });
+  }
+  // The same sources the pool accepts — with none of them set there is no directory to consult, so
+  // refuse: an admin route that cannot verify admin rights must not run. Preserve the old 403 for a
+  // known non-admin, while a claim that merely asks for admin receives the unavailable 503. The
+  // claim is only used to choose the error here, never to grant access.
   const configuredDbUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_DB_URL || '';
   if (!configuredDbUrl.startsWith('postgres')) {
-    return res.status(503).json({
-      status: "error",
-      message: "Admin verification is unavailable right now; try again.",
-    });
+    const appMetadata = user.app_metadata as Record<string, unknown> | undefined;
+    const adminClaimHint = user.admin === true || user.role === 'admin'
+      || appMetadata?.admin === true || appMetadata?.role === 'admin';
+    if (adminClaimHint) {
+      return res.status(503).json({
+        status: "error",
+        message: "Admin verification is unavailable right now; try again.",
+      });
+    }
+    return res.status(403).json({ status: "error", message: "Forbidden: Admin privileges required." });
   }
   try {
     const db = getDb();
-    const [adminDoc, profileDoc] = await Promise.all([
-      db.collection("admins").doc(user.uid).get(),
-      db.collection("users").doc(user.uid).get(),
-    ]);
-    const directoryAdmin = (adminDoc.exists && adminDoc.data()?.isAdmin === true)
-      || (profileDoc.exists && profileDoc.data()?.role === "admin");
+    // The directory is the final word in both directions. Do not use a stale JWT claim as a
+    // fast-path rejection (which would hide a newly granted admin), or as a fast-path acceptance.
+    const directoryAdmin = await isDirectoryPlatformAdmin(db, user.uid);
+    (req as AuthenticatedRequest).user = {
+      ...user,
+      admin: directoryAdmin || undefined,
+      role: directoryAdmin ? 'admin' : user.role === 'admin' ? undefined : user.role,
+      platformAdminDirectoryChecked: true,
+    };
     if (directoryAdmin) return next();
     return res.status(403).json({
       status: "error",

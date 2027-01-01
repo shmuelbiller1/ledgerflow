@@ -6,6 +6,8 @@ import { BRAND_NAME } from '../../../config/brand';
 import { BASE_LANGUAGE, isRtl, type Language } from '../../../locales/config';
 import { emailsWords } from '../../../locales/both/emails';
 import { emailFrame, emailParagraph, escapeEmailHtml } from '../../../lib/emailFrame';
+import { workspaceMemberIds } from '../domain/workspaceRoster';
+import { roleInWorkspace } from '../../../server/middleware/requireLedgerWriter';
 
 /**
  * Security news by email: a new device, a new password, two-step sign-in switched off, and a new
@@ -40,13 +42,7 @@ export function securityEmailBody(
 }
 
 function ownerUids(workspace: Record<string, unknown>): string[] {
-  const ids = new Set<string>();
-  if (typeof workspace.uid === 'string' && workspace.uid) ids.add(workspace.uid);
-  const roles = workspace.roles && typeof workspace.roles === 'object' ? workspace.roles as Record<string, unknown> : {};
-  for (const [uid, role] of Object.entries(roles)) {
-    if (role === 'owner') ids.add(uid);
-  }
-  return [...ids];
+  return workspaceMemberIds(workspace).filter(uid => roleInWorkspace(workspace, uid) === 'owner');
 }
 
 /**

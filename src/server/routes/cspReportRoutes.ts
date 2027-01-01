@@ -2,6 +2,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { authenticate, handleApiError, requireAdmin, type AuthenticatedRequest } from '../http/serverKit';
 import { writeServerAuditLog } from '../services/auditLogService';
+import { requireAdminStepUp } from '../services/adminStepUpService';
 import { CSP_REPORT_PATH, cspRollout } from '../http/contentSecurityPolicy';
 import { cspViolationSummary, parseCspReport, recordCspViolation, restoreCspViolations, takeCspViolations } from '../http/cspViolations';
 
@@ -72,7 +73,7 @@ export function registerCspReportRoutes(app: express.Express): void {
     res.json({ rollout: cspRollout(), ...cspViolationSummary() });
   });
 
-  app.delete(`${CSP_REPORT_PATH}/summary`, summaryLimiter, authenticate, requireAdmin, async (req, res) => {
+  app.delete(`${CSP_REPORT_PATH}/summary`, summaryLimiter, authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     // #943: clearing the evidence is an admin action, recorded first; if it cannot be recorded, nothing is cleared
     const user = (req as AuthenticatedRequest).user;
     // take the batch first: reports arriving during the write are kept, and the record lists exactly what was removed

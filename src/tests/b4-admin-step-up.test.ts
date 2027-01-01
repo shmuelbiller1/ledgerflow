@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ADMIN_STEP_UP_MAX_AGE_SEC, adminStepUpState } from '../server/services/adminStepUpService';
+import { ADMIN_STEP_UP_MAX_AGE_SEC, adminStepUpState, hasFreshPlatformAdminOverride } from '../server/services/adminStepUpService';
 import { requireAdmin } from '../server/http/serverKit';
 
 const now = Date.parse('2026-12-21T12:00:00.000Z');
@@ -77,6 +77,18 @@ test('B4: every sensitive admin write route is wired to requireAdminStepUp', () 
   assert.match(systemAuth, /requireAdminStepUp\(req, res, next\)/);
 });
 
+test('B4: break-glass workspace writes require a fresh AAL2 person session; stale admins lose the override', () => {
+  const admin = (over: Record<string, unknown> = {}) => ({
+    uid: 'admin-1', admin: true, role: 'admin', platformAdminDirectoryChecked: true, aal: 'aal2',
+    auth_time: Math.floor(Date.now() / 1000), ...over,
+  });
+  assert.equal(hasFreshPlatformAdminOverride(admin()), true);
+  assert.equal(hasFreshPlatformAdminOverride(admin({ aal: 'aal1' })), false, 'password-only admin');
+  assert.equal(hasFreshPlatformAdminOverride(admin({ auth_time: Math.floor(Date.now() / 1000) - ADMIN_STEP_UP_MAX_AGE_SEC - 5 })), false, 'stale admin');
+  assert.equal(hasFreshPlatformAdminOverride(admin({ platformAdminDirectoryChecked: false })), false, 'revoked/unavailable directory');
+  assert.equal(hasFreshPlatformAdminOverride(admin({ developerWorkspaceId: 'ws-key' })), false, 'API key');
+});
+
 test('requireAdmin refuses when no database is configured to verify the admin directory', async () => {
   const keys = ['DATABASE_URL', 'POSTGRES_URL', 'SUPABASE_DB_URL'] as const;
   const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]));
@@ -109,5 +121,18 @@ test('B4: Flo admin routes that open or read customer content require step-up (o
     "app.get('/api/v1/admin/flo/feedback/:feedbackId/content', authenticate, requireAdmin, requireAdminStepUp",
     "app.post('/api/v1/admin/flo/emergency', authenticate, requireAdmin, requireAdminStepUp",
     "app.post('/api/v1/admin/flo/emergency/:grantId/approve', authenticate, requireAdmin, requireAdminStepUp",
+    "app.post('/api/v1/admin/flo/emergency/:grantId/revoke', authenticate, requireAdmin, requireAdminStepUp",
+    "app.post('/api/v1/admin/flo/opportunities/:id/decision', authenticate, requireAdmin, requireAdminStepUp",
+    "app.post('/api/v1/admin/flo/opportunities/:id/regression', authenticate, requireAdmin, requireAdminStepUp",
   ]) assert.ok(source.includes(route), `missing step-up: ${route}`);
+  const csp = fs.readFileSync(path.join(process.cwd(), 'src/server/routes/cspReportRoutes.ts'), 'utf8');
+  assert.ok(csp.includes('app.delete(`${CSP_REPORT_PATH}/summary`, summaryLimiter, authenticate, requireAdmin, requireAdminStepUp'), 'missing step-up: CSP reset');
+  const giveAccess = fs.readFileSync(path.join(process.cwd(), 'src/server/routes/giveAccessRoutes.ts'), 'utf8');
+  assert.ok(giveAccess.includes('app.post("/api/v1/admin/give-access", authenticate, requireAdmin, requireAdminStepUp'), 'missing step-up: give-access');
+  const directory = fs.readFileSync(path.join(process.cwd(), 'src/server/routes/adminDirectoryRoutes.ts'), 'utf8');
+  assert.ok(directory.includes("app.post('/api/v1/admin/platform-grants/preview', authenticate, requireAdmin, requireAdminStepUp"), 'missing step-up: grant preview');
+  const adminRoutes = fs.readFileSync(path.join(process.cwd(), 'src/server/routes/adminRoutes.ts'), 'utf8');
+  assert.ok(adminRoutes.includes('app.post("/api/v1/admin/workspace-defaults/preview", authenticate, requireAdmin, requireAdminStepUp'), 'missing step-up: workspace defaults preview');
+  const operations = fs.readFileSync(path.join(process.cwd(), 'src/server/routes/adminOperationsRoutes.ts'), 'utf8');
+  assert.ok(operations.includes("router.post('/cohort/reset/preview', requireSupportCapability('cohort.reset'), requireAdminStepUp"), 'missing step-up: cohort reset preview');
 });

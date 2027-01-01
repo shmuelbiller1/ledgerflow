@@ -97,6 +97,8 @@
   "emailService.source": "מקור",
   "emailService.signatureDetails": "חתימה ופרטים",
   "emailService.noErrors": "לא נרשמו שגיאות בתקופה זו.",
+  "emailService.errorDigestSignature": "חתימה {fingerprint}",
+  "emailService.errorDigestSignatureRedacted": "חתימת שגיאה הוסתרה",
   "emailService.errorDigestFooter": "התראה אוטומטית זו נוצרה על ידי {product} Telemetry.",
   "securityEmail.newDevice.subject": "התחברות חדשה לחשבון {product} שלך",
   "securityEmail.newDevice.body": "מכשיר חדש התחבר לחשבון {product} שלך.\nכתובת IP: {ip}\nזמן: {time}\nאם זה לא היית אתה, פתח את ההגדרות, ואז אבטחה, התנתק ממכשירים אחרים ושנה את הסיסמה. אין לשתף את הסיסמה עם אף אחד.",

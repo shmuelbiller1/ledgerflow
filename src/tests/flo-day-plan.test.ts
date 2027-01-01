@@ -132,7 +132,8 @@ test('HTTP live assistant checks membership and filters day-plan bank lines befo
     pool: { query, connect: async () => ({ query, release: () => {} }) },
     tableSource: (table: string) => `"${table}"`,
     collection: (name: string) => name === 'workspaces' ? { doc: (id: string) => ({ get: async () => ({ exists: id === 'w', data: () => id === 'w' ? workspace : undefined }) }) }
-      : name === 'billingLedgerTraces' ? { doc: () => ({ set: async () => {} }) } : book.collection(name),
+      : name === 'billingLedgerTraces' ? { doc: () => ({ set: async () => {} }) }
+        : name === 'users' ? { doc: () => ({ get: async () => ({ exists: false, data: () => undefined }) }) } : book.collection(name),
   } as unknown as Firestore;
   let calls: Array<Record<string, unknown>> = [];
   const app = express(); app.use(express.json());
