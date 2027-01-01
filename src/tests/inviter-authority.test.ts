@@ -47,8 +47,11 @@ test('workspace invite acceptance rechecks the inviter current ownership', async
   );
 });
 
-test('workspace invite acceptance keeps the legacy exception for rows with no recorded inviter', async () => {
-  await assert.doesNotReject(() => preview(null, true));
+test('workspace invite acceptance refuses rows with no recorded inviter (Q1)', async () => {
+  await assert.rejects(
+    () => preview(null, true),
+    (error: unknown) => (error as { code?: string }).code === 'INVITER_NOT_AUTHORIZED',
+  );
 });
 
 function staffInvitation(token: string): AdminInvitation {

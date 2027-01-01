@@ -37,15 +37,18 @@ export interface ProvisionedApiKey {
   rateLimitPerMinute: number;
 }
 
+// Q4 default: a key lives at most 365 days; a request for no expiry uses that 365-day life.
+const API_KEY_MAX_LIFE_DAYS = 365;
 const expiryFor = (expiration: unknown): string => {
-  if (!expiration || expiration === 'never') return 'never';
   const at = new Date();
   if (expiration === '1h') at.setHours(at.getHours() + 1);
   else if (expiration === '24h') at.setHours(at.getHours() + 24);
   else if (expiration === '30d') at.setDate(at.getDate() + 30);
   else if (expiration === '90d') at.setDate(at.getDate() + 90);
-  else return 'never';
-  return at.toISOString();
+  else at.setDate(at.getDate() + API_KEY_MAX_LIFE_DAYS);
+  const max = new Date();
+  max.setDate(max.getDate() + API_KEY_MAX_LIFE_DAYS);
+  return (at.getTime() > max.getTime() ? max : at).toISOString();
 };
 
 export const apiKeyProvisionInput = z.object({

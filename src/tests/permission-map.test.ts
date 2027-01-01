@@ -83,26 +83,30 @@ describe('pinned action list', () => {
 });
 
 describe('rulebook and catalogs', () => {
-  test('the rulebook has 16 rules, all at warn in phase 0', () => {
+  test('the rulebook has 16 rules, all at warn in phase 1', () => {
     const policy = readJson<PermissionPolicy>('docs/security/permission-policy.json');
     assert.equal(policy.rules.length, 16);
-    assert.equal(policy.phase, 0);
-    for (const rule of policy.rules) assert.equal(rule.severity, 'warn', `${rule.id} must be warn in phase 0`);
+    assert.equal(policy.phase, 1);
+    for (const rule of policy.rules) assert.equal(rule.severity, 'warn', `${rule.id} must be warn in phase 1`);
   });
 
-  test('rulebook findings are warnings only in phase 0, and effects are optional at warn', async () => {
+  test('rulebook findings stay warnings in phase 1 and every command and money action declares effects', async () => {
     const policy = readJson<PermissionPolicy>('docs/security/permission-policy.json');
     const invariants = readJson<InvariantCatalog>('docs/security/invariants.json');
     const registry = parseSensitiveFieldRegistry(readJson<unknown>('docs/security/sensitive-fields.json'));
     const baseline = loadCommittedBaseline();
+    const actions = allDeclaredActions();
     const findings = evaluateRulebook({
-      actions: allDeclaredActions(), registry, invariants, policy, baseline,
+      actions, registry, invariants, policy, baseline,
     });
     const summary = rulebookSummary(findings);
     assert.equal(summary.error, 0);
     assert.ok(summary.warn > 0);
     assert.ok(findings.every(finding => finding.severity === 'warn'));
+    const commandIds = new Set(baseline.doors.filter(door => door.kind === 'command').flatMap(door => door.actions));
     const missingEffects = findings.filter(finding => finding.ruleId === 'effects-declared');
+    const requiredMissing = missingEffects.filter(finding => commandIds.has(finding.actionId ?? '') || actions.find(action => action.id === finding.actionId)?.effect === 'money_out');
+    assert.deepEqual(requiredMissing, [], 'commands and money actions must declare effects in phase 1');
     assert.ok(missingEffects.some(finding => finding.actionId === 'vendor.bank_details.read'));
   });
 

@@ -9124,7 +9124,8 @@
         "command": "vendor.update",
         "roles": [
           "owner",
-          "accountant"
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "high",
@@ -13338,7 +13339,7 @@
       "kind": "command",
       "operation": "apikey.provision",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13363,7 +13364,7 @@
       "kind": "command",
       "operation": "apikey.rename",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13388,7 +13389,7 @@
       "kind": "command",
       "operation": "apikey.revoke",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13413,7 +13414,7 @@
       "kind": "command",
       "operation": "apikey.revokepersonal",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -13441,7 +13442,7 @@
       "kind": "command",
       "operation": "user.aikeyremove",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -13469,7 +13470,7 @@
       "kind": "command",
       "operation": "user.aikeyset",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16206,7 +16207,7 @@
       "kind": "command",
       "operation": "invite.accept",
       "source": "src/server/commands/invites.ts",
-      "fingerprint": "5dabf9e3bad9cd74c8078dc7cb872bb4f137abdd9aad745df5b587cdf4259702",
+      "fingerprint": "de944dcbc7dbfdce45c2ce38a65d3b5c8f070954f9c7d1f5a665ca4b8975898a",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -18112,7 +18113,7 @@
       "kind": "command",
       "operation": "vendor.create",
       "source": "src/server/commands/vendors.ts",
-      "fingerprint": "d93ebfe72b5996ef276b4bce5f44cce07fa8c289a69f8ac559c82d8faa70621c",
+      "fingerprint": "6c90a48d79e9237399d7548a8c4a7de3a4c6a23f8da0115d5920c0862c5c7263",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18139,12 +18140,13 @@
       "kind": "command",
       "operation": "vendor.update",
       "source": "src/server/commands/vendors.ts",
-      "fingerprint": "d93ebfe72b5996ef276b4bce5f44cce07fa8c289a69f8ac559c82d8faa70621c",
+      "fingerprint": "6c90a48d79e9237399d7548a8c4a7de3a4c6a23f8da0115d5920c0862c5c7263",
       "policy": "command-workspace",
       "details": {
         "roles": [
           "owner",
-          "accountant"
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "high",

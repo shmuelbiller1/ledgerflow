@@ -125,7 +125,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     const ws = await workspace(t, owner.uid, { maxSeats: 1 });
     const invite = generateInviteToken(ws.id, invited.email, 'accountant');
     const ref = db.collection('invites').doc(invite.id);
-    await ref.create({ ...invite });
+    await ref.create({ ...invite, invitedByUid: owner.uid });
     const path = `/api/v1/invites/${invite.token}/accept`;
     assert.equal((await post(path, undefined, {})).status, 401);
     assert.equal((await post(path, unverified.token, {})).status, 403);
@@ -152,7 +152,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     for (const invited of [owner, admin, listed]) {
       const invite = generateInviteToken(ws.id, invited.email, 'accountant');
       const ref = db.collection('invites').doc(invite.id);
-      await ref.create({ ...invite });
+      await ref.create({ ...invite, invitedByUid: owner.uid });
       const accepted = await post(`/api/v1/invites/${invite.token}/accept`, invited.token, {});
       const isListed = invited.uid === listed.uid;
       assert.equal(accepted.status, isListed ? 200 : 402, JSON.stringify(accepted));

@@ -27,7 +27,9 @@
       "id": "command:account.importarchive",
       "kind": "command",
       "surface": "account.importarchive",
-      "actions": [],
+      "actions": [
+        "account.importarchive"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -45,13 +47,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:account.makerecoverycodes",
       "kind": "command",
       "surface": "account.makerecoverycodes",
-      "actions": [],
+      "actions": [
+        "account.makerecoverycodes"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -72,13 +76,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:account.merge",
       "kind": "command",
       "surface": "account.merge",
-      "actions": [],
+      "actions": [
+        "account.merge"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -97,13 +103,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:account.mergepreview",
       "kind": "command",
       "surface": "account.mergepreview",
-      "actions": [],
+      "actions": [
+        "account.mergepreview"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -122,13 +130,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:account.setnotificationemail",
       "kind": "command",
       "surface": "account.setnotificationemail",
-      "actions": [],
+      "actions": [
+        "account.setnotificationemail"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -149,13 +159,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:account.userecoverycode",
       "kind": "command",
       "surface": "account.userecoverycode",
-      "actions": [],
+      "actions": [
+        "account.userecoverycode"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -176,13 +188,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:alerts.update",
       "kind": "command",
       "surface": "alerts.update",
-      "actions": [],
+      "actions": [
+        "alerts.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -201,13 +215,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:apikey.provision",
       "kind": "command",
       "surface": "apikey.provision",
-      "actions": [],
+      "actions": [
+        "apikey.provision"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -226,13 +242,15 @@
         "recentSignInSec": 1800,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:apikey.rename",
       "kind": "command",
       "surface": "apikey.rename",
-      "actions": [],
+      "actions": [
+        "apikey.rename"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -250,13 +268,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:apikey.revoke",
       "kind": "command",
       "surface": "apikey.revoke",
-      "actions": [],
+      "actions": [
+        "apikey.revoke"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -274,13 +294,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:apikey.revokepersonal",
       "kind": "command",
       "surface": "apikey.revokepersonal",
-      "actions": [],
+      "actions": [
+        "apikey.revokepersonal"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -301,13 +323,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:asset.costaddition",
       "kind": "command",
       "surface": "asset.costaddition",
-      "actions": [],
+      "actions": [
+        "asset.costaddition"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -326,13 +350,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:asset.dispose",
       "kind": "command",
       "surface": "asset.dispose",
-      "actions": [],
+      "actions": [
+        "asset.dispose"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -352,13 +378,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:asset.placeservice",
       "kind": "command",
       "surface": "asset.placeservice",
-      "actions": [],
+      "actions": [
+        "asset.placeservice"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -378,13 +406,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:asset.transfer",
       "kind": "command",
       "surface": "asset.transfer",
-      "actions": [],
+      "actions": [
+        "asset.transfer"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -404,13 +434,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:asset.undispose",
       "kind": "command",
       "surface": "asset.undispose",
-      "actions": [],
+      "actions": [
+        "asset.undispose"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -430,13 +462,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:asset.undoplaceservice",
       "kind": "command",
       "surface": "asset.undoplaceservice",
-      "actions": [],
+      "actions": [
+        "asset.undoplaceservice"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -456,13 +490,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:asset.undotransfer",
       "kind": "command",
       "surface": "asset.undotransfer",
-      "actions": [],
+      "actions": [
+        "asset.undotransfer"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -482,13 +518,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:assistant.deletechat",
       "kind": "command",
       "surface": "assistant.deletechat",
-      "actions": [],
+      "actions": [
+        "assistant.deletechat"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -509,13 +547,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:assistant.forgetmemory",
       "kind": "command",
       "surface": "assistant.forgetmemory",
-      "actions": [],
+      "actions": [
+        "assistant.forgetmemory"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -536,13 +576,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:assistant.forgetremembered",
       "kind": "command",
       "surface": "assistant.forgetremembered",
-      "actions": [],
+      "actions": [
+        "assistant.forgetremembered"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -562,13 +604,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:assistant.makerule",
       "kind": "command",
       "surface": "assistant.makerule",
-      "actions": [],
+      "actions": [
+        "assistant.makerule"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -588,13 +632,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:assistant.renamechat",
       "kind": "command",
       "surface": "assistant.renamechat",
-      "actions": [],
+      "actions": [
+        "assistant.renamechat"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -615,13 +661,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:assistant.setmemory",
       "kind": "command",
       "surface": "assistant.setmemory",
-      "actions": [],
+      "actions": [
+        "assistant.setmemory"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -642,13 +690,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:audit.deep",
       "kind": "command",
       "surface": "audit.deep",
-      "actions": [],
+      "actions": [
+        "audit.deep"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -668,13 +718,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:auditlog.append",
       "kind": "command",
       "surface": "auditlog.append",
-      "actions": [],
+      "actions": [
+        "auditlog.append"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -694,13 +746,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:autorule.create",
       "kind": "command",
       "surface": "autorule.create",
-      "actions": [],
+      "actions": [
+        "autorule.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -720,13 +774,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:autorule.delete",
       "kind": "command",
       "surface": "autorule.delete",
-      "actions": [],
+      "actions": [
+        "autorule.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -746,13 +802,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:autorule.group",
       "kind": "command",
       "surface": "autorule.group",
-      "actions": [],
+      "actions": [
+        "autorule.group"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -772,13 +830,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:autorule.learn",
       "kind": "command",
       "surface": "autorule.learn",
-      "actions": [],
+      "actions": [
+        "autorule.learn"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -798,13 +858,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:autorule.recordalone",
       "kind": "command",
       "surface": "autorule.recordalone",
-      "actions": [],
+      "actions": [
+        "autorule.recordalone"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -822,13 +884,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:autorule.recordhits",
       "kind": "command",
       "surface": "autorule.recordhits",
-      "actions": [],
+      "actions": [
+        "autorule.recordhits"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -848,13 +912,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:autorule.reset",
       "kind": "command",
       "surface": "autorule.reset",
-      "actions": [],
+      "actions": [
+        "autorule.reset"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -874,13 +940,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:autorule.update",
       "kind": "command",
       "surface": "autorule.update",
-      "actions": [],
+      "actions": [
+        "autorule.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -900,13 +968,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:bank.reconnect",
       "kind": "command",
       "surface": "bank.reconnect",
-      "actions": [],
+      "actions": [
+        "bank.reconnect"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -926,13 +996,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:bill.create",
       "kind": "command",
       "surface": "bill.create",
-      "actions": [],
+      "actions": [
+        "bill.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -953,13 +1025,15 @@
         "dated": "bill.date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:bill.delete",
       "kind": "command",
       "surface": "bill.delete",
-      "actions": [],
+      "actions": [
+        "bill.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -979,13 +1053,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:bill.spread",
       "kind": "command",
       "surface": "bill.spread",
-      "actions": [],
+      "actions": [
+        "bill.spread"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1005,13 +1081,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:bill.spreadundo",
       "kind": "command",
       "surface": "bill.spreadundo",
-      "actions": [],
+      "actions": [
+        "bill.spreadundo"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1031,13 +1109,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:bill.update",
       "kind": "command",
       "surface": "bill.update",
-      "actions": [],
+      "actions": [
+        "bill.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1057,13 +1137,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:billing.recordcompute",
       "kind": "command",
       "surface": "billing.recordcompute",
-      "actions": [],
+      "actions": [
+        "billing.recordcompute"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1083,13 +1165,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:budget.delete",
       "kind": "command",
       "surface": "budget.delete",
-      "actions": [],
+      "actions": [
+        "budget.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1109,13 +1193,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:budget.save",
       "kind": "command",
       "surface": "budget.save",
-      "actions": [],
+      "actions": [
+        "budget.save"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1135,13 +1221,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:chartaccount.create",
       "kind": "command",
       "surface": "chartaccount.create",
-      "actions": [],
+      "actions": [
+        "chartaccount.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1160,13 +1248,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:chartaccount.delete",
       "kind": "command",
       "surface": "chartaccount.delete",
-      "actions": [],
+      "actions": [
+        "chartaccount.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1185,13 +1275,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:chartaccount.register",
       "kind": "command",
       "surface": "chartaccount.register",
-      "actions": [],
+      "actions": [
+        "chartaccount.register"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1211,13 +1303,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:chartaccount.update",
       "kind": "command",
       "surface": "chartaccount.update",
-      "actions": [],
+      "actions": [
+        "chartaccount.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1236,13 +1330,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:consolidation.posteliminations",
       "kind": "command",
       "surface": "consolidation.posteliminations",
-      "actions": [],
+      "actions": [
+        "consolidation.posteliminations"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1262,13 +1358,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:consolidation.postworldeliminations",
       "kind": "command",
       "surface": "consolidation.postworldeliminations",
-      "actions": [],
+      "actions": [
+        "consolidation.postworldeliminations"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1288,13 +1386,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:consolidation.verify",
       "kind": "command",
       "surface": "consolidation.verify",
-      "actions": [],
+      "actions": [
+        "consolidation.verify"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1314,13 +1414,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:contact.delete",
       "kind": "command",
       "surface": "contact.delete",
-      "actions": [],
+      "actions": [
+        "contact.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1340,13 +1442,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:contact.merge",
       "kind": "command",
       "surface": "contact.merge",
-      "actions": [],
+      "actions": [
+        "contact.merge"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1365,13 +1469,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:creditnote.create",
       "kind": "command",
       "surface": "creditnote.create",
-      "actions": [],
+      "actions": [
+        "creditnote.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1392,13 +1498,15 @@
         "dated": "creditNote.date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:creditnote.delete",
       "kind": "command",
       "surface": "creditnote.delete",
-      "actions": [],
+      "actions": [
+        "creditnote.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1418,13 +1526,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:creditnote.update",
       "kind": "command",
       "surface": "creditnote.update",
-      "actions": [],
+      "actions": [
+        "creditnote.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1444,13 +1554,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:crm.dealcreate",
       "kind": "command",
       "surface": "crm.dealcreate",
-      "actions": [],
+      "actions": [
+        "crm.dealcreate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1470,13 +1582,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:crm.dealestimate",
       "kind": "command",
       "surface": "crm.dealestimate",
-      "actions": [],
+      "actions": [
+        "crm.dealestimate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1496,13 +1610,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:crm.dealinvoice",
       "kind": "command",
       "surface": "crm.dealinvoice",
-      "actions": [],
+      "actions": [
+        "crm.dealinvoice"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1522,13 +1638,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:crm.dealremove",
       "kind": "command",
       "surface": "crm.dealremove",
-      "actions": [],
+      "actions": [
+        "crm.dealremove"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1548,13 +1666,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:crm.dealstage",
       "kind": "command",
       "surface": "crm.dealstage",
-      "actions": [],
+      "actions": [
+        "crm.dealstage"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1574,13 +1694,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:crm.dealupdate",
       "kind": "command",
       "surface": "crm.dealupdate",
-      "actions": [],
+      "actions": [
+        "crm.dealupdate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1600,13 +1722,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:crm.leadcreate",
       "kind": "command",
       "surface": "crm.leadcreate",
-      "actions": [],
+      "actions": [
+        "crm.leadcreate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1626,13 +1750,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:crm.leadremove",
       "kind": "command",
       "surface": "crm.leadremove",
-      "actions": [],
+      "actions": [
+        "crm.leadremove"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1652,13 +1778,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:crm.leadupdate",
       "kind": "command",
       "surface": "crm.leadupdate",
-      "actions": [],
+      "actions": [
+        "crm.leadupdate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1678,13 +1806,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:crm.stages",
       "kind": "command",
       "surface": "crm.stages",
-      "actions": [],
+      "actions": [
+        "crm.stages"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1703,13 +1833,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:customer.balance",
       "kind": "command",
       "surface": "customer.balance",
-      "actions": [],
+      "actions": [
+        "customer.balance"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1729,13 +1861,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:customer.create",
       "kind": "command",
       "surface": "customer.create",
-      "actions": [],
+      "actions": [
+        "customer.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1755,13 +1889,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:customer.update",
       "kind": "command",
       "surface": "customer.update",
-      "actions": [],
+      "actions": [
+        "customer.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1781,13 +1917,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:dimensions.migrate",
       "kind": "command",
       "surface": "dimensions.migrate",
-      "actions": [],
+      "actions": [
+        "dimensions.migrate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1807,13 +1945,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:document.post",
       "kind": "command",
       "surface": "document.post",
-      "actions": [],
+      "actions": [
+        "document.post"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1833,13 +1973,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:document.remove",
       "kind": "command",
       "surface": "document.remove",
-      "actions": [],
+      "actions": [
+        "document.remove"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1860,13 +2002,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:document.save",
       "kind": "command",
       "surface": "document.save",
-      "actions": [],
+      "actions": [
+        "document.save"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1886,13 +2030,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:employee.create",
       "kind": "command",
       "surface": "employee.create",
-      "actions": [],
+      "actions": [
+        "employee.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1911,13 +2057,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:employee.update",
       "kind": "command",
       "surface": "employee.update",
-      "actions": [],
+      "actions": [
+        "employee.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1937,13 +2085,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:entrylink.create",
       "kind": "command",
       "surface": "entrylink.create",
-      "actions": [],
+      "actions": [
+        "entrylink.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1963,13 +2113,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:entrylink.remove",
       "kind": "command",
       "surface": "entrylink.remove",
-      "actions": [],
+      "actions": [
+        "entrylink.remove"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -1989,13 +2141,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:estimate.convert",
       "kind": "command",
       "surface": "estimate.convert",
-      "actions": [],
+      "actions": [
+        "estimate.convert"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2016,13 +2170,15 @@
         "dated": "invoice.date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:estimate.dropship",
       "kind": "command",
       "surface": "estimate.dropship",
-      "actions": [],
+      "actions": [
+        "estimate.dropship"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2042,13 +2198,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:estimate.save",
       "kind": "command",
       "surface": "estimate.save",
-      "actions": [],
+      "actions": [
+        "estimate.save"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2068,13 +2226,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:estimate.signlink",
       "kind": "command",
       "surface": "estimate.signlink",
-      "actions": [],
+      "actions": [
+        "estimate.signlink"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2094,13 +2254,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:estimate.status",
       "kind": "command",
       "surface": "estimate.status",
-      "actions": [],
+      "actions": [
+        "estimate.status"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2120,13 +2282,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:groups.closeperiod",
       "kind": "command",
       "surface": "groups.closeperiod",
-      "actions": [],
+      "actions": [
+        "groups.closeperiod"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2147,13 +2311,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:groups.closestatus",
       "kind": "command",
       "surface": "groups.closestatus",
-      "actions": [],
+      "actions": [
+        "groups.closestatus"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2174,13 +2340,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:groups.create",
       "kind": "command",
       "surface": "groups.create",
-      "actions": [],
+      "actions": [
+        "groups.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2201,13 +2369,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:groups.delete",
       "kind": "command",
       "surface": "groups.delete",
-      "actions": [],
+      "actions": [
+        "groups.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2228,13 +2398,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:groups.keeprates",
       "kind": "command",
       "surface": "groups.keeprates",
-      "actions": [],
+      "actions": [
+        "groups.keeprates"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2255,13 +2427,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:groups.setlinemerges",
       "kind": "command",
       "surface": "groups.setlinemerges",
-      "actions": [],
+      "actions": [
+        "groups.setlinemerges"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2282,13 +2456,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:groups.share",
       "kind": "command",
       "surface": "groups.share",
-      "actions": [],
+      "actions": [
+        "groups.share"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2309,13 +2485,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:groups.unshare",
       "kind": "command",
       "surface": "groups.unshare",
-      "actions": [],
+      "actions": [
+        "groups.unshare"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2336,13 +2514,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:groups.update",
       "kind": "command",
       "surface": "groups.update",
-      "actions": [],
+      "actions": [
+        "groups.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2363,13 +2543,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:integration.dismissexception",
       "kind": "command",
       "surface": "integration.dismissexception",
-      "actions": [],
+      "actions": [
+        "integration.dismissexception"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2388,13 +2570,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:integration.gmailconnectrefresh",
       "kind": "command",
       "surface": "integration.gmailconnectrefresh",
-      "actions": [],
+      "actions": [
+        "integration.gmailconnectrefresh"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2413,13 +2597,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:integration.gmailconnectstart",
       "kind": "command",
       "surface": "integration.gmailconnectstart",
-      "actions": [],
+      "actions": [
+        "integration.gmailconnectstart"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2438,13 +2624,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:integration.gmaildisconnect",
       "kind": "command",
       "surface": "integration.gmaildisconnect",
-      "actions": [],
+      "actions": [
+        "integration.gmaildisconnect"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2463,13 +2651,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:integration.retryexception",
       "kind": "command",
       "surface": "integration.retryexception",
-      "actions": [],
+      "actions": [
+        "integration.retryexception"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2488,13 +2678,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:integration.stripeaccounts",
       "kind": "command",
       "surface": "integration.stripeaccounts",
-      "actions": [],
+      "actions": [
+        "integration.stripeaccounts"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2513,13 +2705,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:integration.stripeconnectrefresh",
       "kind": "command",
       "surface": "integration.stripeconnectrefresh",
-      "actions": [],
+      "actions": [
+        "integration.stripeconnectrefresh"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2538,13 +2732,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:integration.stripeconnectstart",
       "kind": "command",
       "surface": "integration.stripeconnectstart",
-      "actions": [],
+      "actions": [
+        "integration.stripeconnectstart"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2562,13 +2758,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:integration.sync",
       "kind": "command",
       "surface": "integration.sync",
-      "actions": [],
+      "actions": [
+        "integration.sync"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2587,13 +2785,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.adjust",
       "kind": "command",
       "surface": "inventory.adjust",
-      "actions": [],
+      "actions": [
+        "inventory.adjust"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2614,13 +2814,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.categoryrename",
       "kind": "command",
       "surface": "inventory.categoryrename",
-      "actions": [],
+      "actions": [
+        "inventory.categoryrename"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2640,13 +2842,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.cogs",
       "kind": "command",
       "surface": "inventory.cogs",
-      "actions": [],
+      "actions": [
+        "inventory.cogs"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2667,13 +2871,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.consignmentmove",
       "kind": "command",
       "surface": "inventory.consignmentmove",
-      "actions": [],
+      "actions": [
+        "inventory.consignmentmove"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2694,13 +2900,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.count",
       "kind": "command",
       "surface": "inventory.count",
-      "actions": [],
+      "actions": [
+        "inventory.count"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2721,13 +2929,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.deliver",
       "kind": "command",
       "surface": "inventory.deliver",
-      "actions": [],
+      "actions": [
+        "inventory.deliver"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2748,13 +2958,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.landedcost",
       "kind": "command",
       "surface": "inventory.landedcost",
-      "actions": [],
+      "actions": [
+        "inventory.landedcost"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2773,13 +2985,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.landedcostundo",
       "kind": "command",
       "surface": "inventory.landedcostundo",
-      "actions": [],
+      "actions": [
+        "inventory.landedcostundo"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2798,13 +3012,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.return",
       "kind": "command",
       "surface": "inventory.return",
-      "actions": [],
+      "actions": [
+        "inventory.return"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2825,13 +3041,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.revalue",
       "kind": "command",
       "surface": "inventory.revalue",
-      "actions": [],
+      "actions": [
+        "inventory.revalue"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2851,13 +3069,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.stockclosing",
       "kind": "command",
       "surface": "inventory.stockclosing",
-      "actions": [],
+      "actions": [
+        "inventory.stockclosing"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2875,13 +3095,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.stockpolicy",
       "kind": "command",
       "surface": "inventory.stockpolicy",
-      "actions": [],
+      "actions": [
+        "inventory.stockpolicy"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2899,13 +3121,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.transfer",
       "kind": "command",
       "surface": "inventory.transfer",
-      "actions": [],
+      "actions": [
+        "inventory.transfer"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2926,13 +3150,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventory.undodelivery",
       "kind": "command",
       "surface": "inventory.undodelivery",
-      "actions": [],
+      "actions": [
+        "inventory.undodelivery"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2953,13 +3179,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventoryitem.delete",
       "kind": "command",
       "surface": "inventoryitem.delete",
-      "actions": [],
+      "actions": [
+        "inventoryitem.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -2979,13 +3207,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventoryitem.field",
       "kind": "command",
       "surface": "inventoryitem.field",
-      "actions": [],
+      "actions": [
+        "inventoryitem.field"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3005,13 +3235,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:inventoryitem.save",
       "kind": "command",
       "surface": "inventoryitem.save",
-      "actions": [],
+      "actions": [
+        "inventoryitem.save"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3031,13 +3263,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:invite.accept",
       "kind": "command",
       "surface": "invite.accept",
-      "actions": [],
+      "actions": [
+        "invite.accept"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3058,13 +3292,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:invoice.create",
       "kind": "command",
       "surface": "invoice.create",
-      "actions": [],
+      "actions": [
+        "invoice.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3085,13 +3321,15 @@
         "dated": "invoice.date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:invoice.delete",
       "kind": "command",
       "surface": "invoice.delete",
-      "actions": [],
+      "actions": [
+        "invoice.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3111,13 +3349,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:invoice.email",
       "kind": "command",
       "surface": "invoice.email",
-      "actions": [],
+      "actions": [
+        "invoice.email"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3137,13 +3377,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:invoice.paylinkrevoke",
       "kind": "command",
       "surface": "invoice.paylinkrevoke",
-      "actions": [],
+      "actions": [
+        "invoice.paylinkrevoke"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3163,13 +3405,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:invoice.spread",
       "kind": "command",
       "surface": "invoice.spread",
-      "actions": [],
+      "actions": [
+        "invoice.spread"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3189,13 +3433,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:invoice.spreadundo",
       "kind": "command",
       "surface": "invoice.spreadundo",
-      "actions": [],
+      "actions": [
+        "invoice.spreadundo"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3215,13 +3461,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:invoice.update",
       "kind": "command",
       "surface": "invoice.update",
-      "actions": [],
+      "actions": [
+        "invoice.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3241,13 +3489,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:invoice.writeoff",
       "kind": "command",
       "surface": "invoice.writeoff",
-      "actions": [],
+      "actions": [
+        "invoice.writeoff"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3266,13 +3516,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:invoice.writeoffreverse",
       "kind": "command",
       "surface": "invoice.writeoffreverse",
-      "actions": [],
+      "actions": [
+        "invoice.writeoffreverse"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3291,13 +3543,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:journal.batchupdate",
       "kind": "command",
       "surface": "journal.batchupdate",
-      "actions": [],
+      "actions": [
+        "journal.batchupdate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3317,13 +3571,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:journal.bulk",
       "kind": "command",
       "surface": "journal.bulk",
-      "actions": [],
+      "actions": [
+        "journal.bulk"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3343,13 +3599,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:journal.create",
       "kind": "command",
       "surface": "journal.create",
-      "actions": [],
+      "actions": [
+        "journal.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3370,13 +3628,15 @@
         "dated": "transaction.date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:journal.delete",
       "kind": "command",
       "surface": "journal.delete",
-      "actions": [],
+      "actions": [
+        "journal.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3396,13 +3656,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:journal.edit",
       "kind": "command",
       "surface": "journal.edit",
-      "actions": [],
+      "actions": [
+        "journal.edit"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3422,13 +3684,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:journal.intercompany",
       "kind": "command",
       "surface": "journal.intercompany",
-      "actions": [],
+      "actions": [
+        "journal.intercompany"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3448,13 +3712,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:journal.recategorize",
       "kind": "command",
       "surface": "journal.recategorize",
-      "actions": [],
+      "actions": [
+        "journal.recategorize"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3474,13 +3740,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:journal.reverse",
       "kind": "command",
       "surface": "journal.reverse",
-      "actions": [],
+      "actions": [
+        "journal.reverse"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3500,13 +3768,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:journaltemplate.remove",
       "kind": "command",
       "surface": "journaltemplate.remove",
-      "actions": [],
+      "actions": [
+        "journaltemplate.remove"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3526,13 +3796,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:journaltemplate.save",
       "kind": "command",
       "surface": "journaltemplate.save",
-      "actions": [],
+      "actions": [
+        "journaltemplate.save"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3552,13 +3824,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:lease.capitalize",
       "kind": "command",
       "surface": "lease.capitalize",
-      "actions": [],
+      "actions": [
+        "lease.capitalize"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3579,13 +3853,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:loan.payment",
       "kind": "command",
       "surface": "loan.payment",
-      "actions": [],
+      "actions": [
+        "loan.payment"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3605,13 +3881,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:notification.read",
       "kind": "command",
       "surface": "notification.read",
-      "actions": [],
+      "actions": [
+        "notification.read"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3629,13 +3907,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:numbering.update",
       "kind": "command",
       "surface": "numbering.update",
-      "actions": [],
+      "actions": [
+        "numbering.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3654,13 +3934,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payment.apply",
       "kind": "command",
       "surface": "payment.apply",
-      "actions": [],
+      "actions": [
+        "payment.apply"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3681,13 +3963,15 @@
         "dated": "date",
         "checksOwnWorlds": true
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payment.creditapply",
       "kind": "command",
       "surface": "payment.creditapply",
-      "actions": [],
+      "actions": [
+        "payment.creditapply"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3708,13 +3992,15 @@
         "dated": "date",
         "checksOwnWorlds": true
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payment.creditrefund",
       "kind": "command",
       "surface": "payment.creditrefund",
-      "actions": [],
+      "actions": [
+        "payment.creditrefund"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3735,13 +4021,15 @@
         "dated": "date",
         "checksOwnWorlds": true
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payment.creditsautoapply",
       "kind": "command",
       "surface": "payment.creditsautoapply",
-      "actions": [],
+      "actions": [
+        "payment.creditsautoapply"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3761,13 +4049,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payment.deposit",
       "kind": "command",
       "surface": "payment.deposit",
-      "actions": [],
+      "actions": [
+        "payment.deposit"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3788,13 +4078,15 @@
         "dated": "date",
         "checksOwnWorlds": true
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payment.receive",
       "kind": "command",
       "surface": "payment.receive",
-      "actions": [],
+      "actions": [
+        "payment.receive"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3815,13 +4107,15 @@
         "dated": "paymentDate",
         "checksOwnWorlds": true
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payment.void",
       "kind": "command",
       "surface": "payment.void",
-      "actions": [],
+      "actions": [
+        "payment.void"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3842,13 +4136,15 @@
         "dated": "date",
         "checksOwnWorlds": true
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payroll.approval",
       "kind": "command",
       "surface": "payroll.approval",
-      "actions": [],
+      "actions": [
+        "payroll.approval"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3866,13 +4162,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payroll.approve",
       "kind": "command",
       "surface": "payroll.approve",
-      "actions": [],
+      "actions": [
+        "payroll.approve"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3891,13 +4189,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payroll.import",
       "kind": "command",
       "surface": "payroll.import",
-      "actions": [],
+      "actions": [
+        "payroll.import"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3916,13 +4216,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payroll.posting",
       "kind": "command",
       "surface": "payroll.posting",
-      "actions": [],
+      "actions": [
+        "payroll.posting"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3940,13 +4242,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payroll.reject",
       "kind": "command",
       "surface": "payroll.reject",
-      "actions": [],
+      "actions": [
+        "payroll.reject"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3965,13 +4269,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payroll.run",
       "kind": "command",
       "surface": "payroll.run",
-      "actions": [],
+      "actions": [
+        "payroll.run"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -3990,13 +4296,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:payroll.undo",
       "kind": "command",
       "surface": "payroll.undo",
-      "actions": [],
+      "actions": [
+        "payroll.undo"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4015,13 +4323,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.balancesrebuild",
       "kind": "command",
       "surface": "period.balancesrebuild",
-      "actions": [],
+      "actions": [
+        "period.balancesrebuild"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4039,13 +4349,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.close",
       "kind": "command",
       "surface": "period.close",
-      "actions": [],
+      "actions": [
+        "period.close"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4064,13 +4376,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.closesteps",
       "kind": "command",
       "surface": "period.closesteps",
-      "actions": [],
+      "actions": [
+        "period.closesteps"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4089,13 +4403,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.depreciation",
       "kind": "command",
       "surface": "period.depreciation",
-      "actions": [],
+      "actions": [
+        "period.depreciation"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4115,13 +4431,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.fxrevaluation",
       "kind": "command",
       "surface": "period.fxrevaluation",
-      "actions": [],
+      "actions": [
+        "period.fxrevaluation"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4140,13 +4458,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.fxrevaluationundo",
       "kind": "command",
       "surface": "period.fxrevaluationundo",
-      "actions": [],
+      "actions": [
+        "period.fxrevaluationundo"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4165,13 +4485,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.relock",
       "kind": "command",
       "surface": "period.relock",
-      "actions": [],
+      "actions": [
+        "period.relock"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4190,13 +4512,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.reopen",
       "kind": "command",
       "surface": "period.reopen",
-      "actions": [],
+      "actions": [
+        "period.reopen"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4215,13 +4539,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.signoff",
       "kind": "command",
       "surface": "period.signoff",
-      "actions": [],
+      "actions": [
+        "period.signoff"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4241,13 +4567,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.unlock",
       "kind": "command",
       "surface": "period.unlock",
-      "actions": [],
+      "actions": [
+        "period.unlock"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4266,13 +4594,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:period.yearclose",
       "kind": "command",
       "surface": "period.yearclose",
-      "actions": [],
+      "actions": [
+        "period.yearclose"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4290,13 +4620,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:portal.linkcreate",
       "kind": "command",
       "surface": "portal.linkcreate",
-      "actions": [],
+      "actions": [
+        "portal.linkcreate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4316,13 +4648,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:portal.linkrevoke",
       "kind": "command",
       "surface": "portal.linkrevoke",
-      "actions": [],
+      "actions": [
+        "portal.linkrevoke"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4342,13 +4676,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:presence.beat",
       "kind": "command",
       "surface": "presence.beat",
-      "actions": [],
+      "actions": [
+        "presence.beat"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4369,13 +4705,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:presence.leave",
       "kind": "command",
       "surface": "presence.leave",
-      "actions": [],
+      "actions": [
+        "presence.leave"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4396,13 +4734,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:project.create",
       "kind": "command",
       "surface": "project.create",
-      "actions": [],
+      "actions": [
+        "project.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4422,13 +4762,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:project.delete",
       "kind": "command",
       "surface": "project.delete",
-      "actions": [],
+      "actions": [
+        "project.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4448,13 +4790,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:project.restore",
       "kind": "command",
       "surface": "project.restore",
-      "actions": [],
+      "actions": [
+        "project.restore"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4474,13 +4818,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:purchaseorder.receive",
       "kind": "command",
       "surface": "purchaseorder.receive",
-      "actions": [],
+      "actions": [
+        "purchaseorder.receive"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4500,13 +4846,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:purchaseorder.undoreceipt",
       "kind": "command",
       "surface": "purchaseorder.undoreceipt",
-      "actions": [],
+      "actions": [
+        "purchaseorder.undoreceipt"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4526,13 +4874,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:query.ask",
       "kind": "command",
       "surface": "query.ask",
-      "actions": [],
+      "actions": [
+        "query.ask"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4553,13 +4903,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:query.close",
       "kind": "command",
       "surface": "query.close",
-      "actions": [],
+      "actions": [
+        "query.close"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4580,13 +4932,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:query.reply",
       "kind": "command",
       "surface": "query.reply",
-      "actions": [],
+      "actions": [
+        "query.reply"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4607,13 +4961,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:reconciliations.bankline",
       "kind": "command",
       "surface": "reconciliations.bankline",
-      "actions": [],
+      "actions": [
+        "reconciliations.bankline"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4633,13 +4989,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:reconciliations.banklinedeposit",
       "kind": "command",
       "surface": "reconciliations.banklinedeposit",
-      "actions": [],
+      "actions": [
+        "reconciliations.banklinedeposit"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4659,13 +5017,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:reconciliations.banklinepay",
       "kind": "command",
       "surface": "reconciliations.banklinepay",
-      "actions": [],
+      "actions": [
+        "reconciliations.banklinepay"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4685,13 +5045,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:reconciliations.banklinesplit",
       "kind": "command",
       "surface": "reconciliations.banklinesplit",
-      "actions": [],
+      "actions": [
+        "reconciliations.banklinesplit"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4711,13 +5073,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:reconciliations.bankrules",
       "kind": "command",
       "surface": "reconciliations.bankrules",
-      "actions": [],
+      "actions": [
+        "reconciliations.bankrules"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4736,13 +5100,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:reconciliations.clear",
       "kind": "command",
       "surface": "reconciliations.clear",
-      "actions": [],
+      "actions": [
+        "reconciliations.clear"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4762,13 +5128,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:reconciliations.complete",
       "kind": "command",
       "surface": "reconciliations.complete",
-      "actions": [],
+      "actions": [
+        "reconciliations.complete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4788,13 +5156,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:reconciliations.reconcile",
       "kind": "command",
       "surface": "reconciliations.reconcile",
-      "actions": [],
+      "actions": [
+        "reconciliations.reconcile"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4814,13 +5184,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:record.delete",
       "kind": "command",
       "surface": "record.delete",
-      "actions": [],
+      "actions": [
+        "record.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4840,13 +5212,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:record.fields",
       "kind": "command",
       "surface": "record.fields",
-      "actions": [],
+      "actions": [
+        "record.fields"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4866,13 +5240,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:record.save",
       "kind": "command",
       "surface": "record.save",
-      "actions": [],
+      "actions": [
+        "record.save"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4892,13 +5268,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:reportschedule.preview",
       "kind": "command",
       "surface": "reportschedule.preview",
-      "actions": [],
+      "actions": [
+        "reportschedule.preview"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4917,13 +5295,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:reportschedule.send",
       "kind": "command",
       "surface": "reportschedule.send",
-      "actions": [],
+      "actions": [
+        "reportschedule.send"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4942,13 +5322,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:revenue.recognize",
       "kind": "command",
       "surface": "revenue.recognize",
-      "actions": [],
+      "actions": [
+        "revenue.recognize"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4969,13 +5351,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:rma.move",
       "kind": "command",
       "surface": "rma.move",
-      "actions": [],
+      "actions": [
+        "rma.move"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -4995,13 +5379,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:rma.request",
       "kind": "command",
       "surface": "rma.request",
-      "actions": [],
+      "actions": [
+        "rma.request"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5021,13 +5407,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:savedlist.allocationrules",
       "kind": "command",
       "surface": "savedlist.allocationrules",
-      "actions": [],
+      "actions": [
+        "savedlist.allocationrules"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5046,13 +5434,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:savedlist.approvaldelegate",
       "kind": "command",
       "surface": "savedlist.approvaldelegate",
-      "actions": [],
+      "actions": [
+        "savedlist.approvaldelegate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5071,13 +5461,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:savedlist.customergroup",
       "kind": "command",
       "surface": "savedlist.customergroup",
-      "actions": [],
+      "actions": [
+        "savedlist.customergroup"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5096,13 +5488,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:savedlist.entityprofiles",
       "kind": "command",
       "surface": "savedlist.entityprofiles",
-      "actions": [],
+      "actions": [
+        "savedlist.entityprofiles"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5121,13 +5515,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:savedlist.facts",
       "kind": "command",
       "surface": "savedlist.facts",
-      "actions": [],
+      "actions": [
+        "savedlist.facts"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5146,13 +5542,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:savedlist.paymenttype",
       "kind": "command",
       "surface": "savedlist.paymenttype",
-      "actions": [],
+      "actions": [
+        "savedlist.paymenttype"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5171,13 +5569,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:savedlist.pricelists",
       "kind": "command",
       "surface": "savedlist.pricelists",
-      "actions": [],
+      "actions": [
+        "savedlist.pricelists"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5196,13 +5596,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:savedlist.roledashboard",
       "kind": "command",
       "surface": "savedlist.roledashboard",
-      "actions": [],
+      "actions": [
+        "savedlist.roledashboard"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5221,13 +5623,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:savedlist.salesreps",
       "kind": "command",
       "surface": "savedlist.salesreps",
-      "actions": [],
+      "actions": [
+        "savedlist.salesreps"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5246,13 +5650,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:savedlist.taxprofiles",
       "kind": "command",
       "surface": "savedlist.taxprofiles",
-      "actions": [],
+      "actions": [
+        "savedlist.taxprofiles"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5271,13 +5677,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:security.twoperson",
       "kind": "command",
       "surface": "security.twoperson",
-      "actions": [],
+      "actions": [
+        "security.twoperson"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5295,13 +5703,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:security.twostep",
       "kind": "command",
       "surface": "security.twostep",
-      "actions": [],
+      "actions": [
+        "security.twostep"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5319,13 +5729,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:seller.meteringpreview",
       "kind": "command",
       "surface": "seller.meteringpreview",
-      "actions": [],
+      "actions": [
+        "seller.meteringpreview"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5343,13 +5755,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:seller.meteringrun",
       "kind": "command",
       "surface": "seller.meteringrun",
-      "actions": [],
+      "actions": [
+        "seller.meteringrun"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5367,13 +5781,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:seller.provisionclient",
       "kind": "command",
       "surface": "seller.provisionclient",
-      "actions": [],
+      "actions": [
+        "seller.provisionclient"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5391,13 +5807,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:seller.saveplan",
       "kind": "command",
       "surface": "seller.saveplan",
-      "actions": [],
+      "actions": [
+        "seller.saveplan"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5415,13 +5833,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:stages.define",
       "kind": "command",
       "surface": "stages.define",
-      "actions": [],
+      "actions": [
+        "stages.define"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5440,13 +5860,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:stages.move",
       "kind": "command",
       "surface": "stages.move",
-      "actions": [],
+      "actions": [
+        "stages.move"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5466,13 +5888,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:support.message",
       "kind": "command",
       "surface": "support.message",
-      "actions": [],
+      "actions": [
+        "support.message"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5493,13 +5917,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:support.platformstatus",
       "kind": "command",
       "surface": "support.platformstatus",
-      "actions": [],
+      "actions": [
+        "support.platformstatus"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5520,13 +5946,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:support.reply",
       "kind": "command",
       "surface": "support.reply",
-      "actions": [],
+      "actions": [
+        "support.reply"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5547,13 +5975,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:support.status",
       "kind": "command",
       "surface": "support.status",
-      "actions": [],
+      "actions": [
+        "support.status"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5572,13 +6002,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:support.tags",
       "kind": "command",
       "surface": "support.tags",
-      "actions": [],
+      "actions": [
+        "support.tags"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5599,13 +6031,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:support.ticket",
       "kind": "command",
       "surface": "support.ticket",
-      "actions": [],
+      "actions": [
+        "support.ticket"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5626,13 +6060,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:tag.change",
       "kind": "command",
       "surface": "tag.change",
-      "actions": [],
+      "actions": [
+        "tag.change"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5652,13 +6088,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:tasks.create",
       "kind": "command",
       "surface": "tasks.create",
-      "actions": [],
+      "actions": [
+        "tasks.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5678,13 +6116,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:tasks.remove",
       "kind": "command",
       "surface": "tasks.remove",
-      "actions": [],
+      "actions": [
+        "tasks.remove"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5705,13 +6145,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:tasks.status",
       "kind": "command",
       "surface": "tasks.status",
-      "actions": [],
+      "actions": [
+        "tasks.status"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5732,13 +6174,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:tax.file",
       "kind": "command",
       "surface": "tax.file",
-      "actions": [],
+      "actions": [
+        "tax.file"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5757,13 +6201,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:time.invoice",
       "kind": "command",
       "surface": "time.invoice",
-      "actions": [],
+      "actions": [
+        "time.invoice"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5783,13 +6229,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:time.log",
       "kind": "command",
       "surface": "time.log",
-      "actions": [],
+      "actions": [
+        "time.log"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5810,13 +6258,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:time.move",
       "kind": "command",
       "surface": "time.move",
-      "actions": [],
+      "actions": [
+        "time.move"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5837,13 +6287,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:time.rates",
       "kind": "command",
       "surface": "time.rates",
-      "actions": [],
+      "actions": [
+        "time.rates"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5862,13 +6314,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:time.remove",
       "kind": "command",
       "surface": "time.remove",
-      "actions": [],
+      "actions": [
+        "time.remove"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5889,13 +6343,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:time.update",
       "kind": "command",
       "surface": "time.update",
-      "actions": [],
+      "actions": [
+        "time.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5916,13 +6372,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:transaction.reset",
       "kind": "command",
       "surface": "transaction.reset",
-      "actions": [],
+      "actions": [
+        "transaction.reset"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5940,13 +6398,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:user.aikeyremove",
       "kind": "command",
       "surface": "user.aikeyremove",
-      "actions": [],
+      "actions": [
+        "user.aikeyremove"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5967,13 +6427,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:user.aikeyset",
       "kind": "command",
       "surface": "user.aikeyset",
-      "actions": [],
+      "actions": [
+        "user.aikeyset"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -5994,13 +6456,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:user.preferences",
       "kind": "command",
       "surface": "user.preferences",
-      "actions": [],
+      "actions": [
+        "user.preferences"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6018,13 +6482,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:user.provision",
       "kind": "command",
       "surface": "user.provision",
-      "actions": [],
+      "actions": [
+        "user.provision"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6042,13 +6508,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:vendor.balance",
       "kind": "command",
       "surface": "vendor.balance",
-      "actions": [],
+      "actions": [
+        "vendor.balance"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6068,13 +6536,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:vendor.create",
       "kind": "command",
       "surface": "vendor.create",
-      "actions": [],
+      "actions": [
+        "vendor.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6094,13 +6564,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:vendor.portallinkcreate",
       "kind": "command",
       "surface": "vendor.portallinkcreate",
-      "actions": [],
+      "actions": [
+        "vendor.portallinkcreate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6119,13 +6591,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:vendor.portallinkrevoke",
       "kind": "command",
       "surface": "vendor.portallinkrevoke",
-      "actions": [],
+      "actions": [
+        "vendor.portallinkrevoke"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6144,7 +6618,7 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:vendor.update",
@@ -6163,7 +6637,8 @@
         "scope": "workspace",
         "roles": [
           "owner",
-          "accountant"
+          "accountant",
+          "bookkeeper"
         ],
         "risk": "high",
         "apiKeyScope": "write:vendors",
@@ -6177,7 +6652,9 @@
       "id": "command:vendorcredit.create",
       "kind": "command",
       "surface": "vendorcredit.create",
-      "actions": [],
+      "actions": [
+        "vendorcredit.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6198,13 +6675,15 @@
         "dated": "vendorCredit.date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:vendorcredit.delete",
       "kind": "command",
       "surface": "vendorcredit.delete",
-      "actions": [],
+      "actions": [
+        "vendorcredit.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6224,13 +6703,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:vendorcredit.update",
       "kind": "command",
       "surface": "vendorcredit.update",
-      "actions": [],
+      "actions": [
+        "vendorcredit.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6250,13 +6731,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:vendorupload.accept",
       "kind": "command",
       "surface": "vendorupload.accept",
-      "actions": [],
+      "actions": [
+        "vendorupload.accept"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6276,13 +6759,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:vendorupload.reject",
       "kind": "command",
       "surface": "vendorupload.reject",
-      "actions": [],
+      "actions": [
+        "vendorupload.reject"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6302,13 +6787,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:warranty.update",
       "kind": "command",
       "surface": "warranty.update",
-      "actions": [],
+      "actions": [
+        "warranty.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6328,13 +6815,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:watches.create",
       "kind": "command",
       "surface": "watches.create",
-      "actions": [],
+      "actions": [
+        "watches.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6355,13 +6844,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:watches.remove",
       "kind": "command",
       "surface": "watches.remove",
-      "actions": [],
+      "actions": [
+        "watches.remove"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6382,13 +6873,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:webhook.create",
       "kind": "command",
       "surface": "webhook.create",
-      "actions": [],
+      "actions": [
+        "webhook.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6406,13 +6899,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:webhook.delete",
       "kind": "command",
       "surface": "webhook.delete",
-      "actions": [],
+      "actions": [
+        "webhook.delete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6430,13 +6925,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:webhook.replay",
       "kind": "command",
       "surface": "webhook.replay",
-      "actions": [],
+      "actions": [
+        "webhook.replay"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6454,13 +6951,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:webhook.rotatesecret",
       "kind": "command",
       "surface": "webhook.rotatesecret",
-      "actions": [],
+      "actions": [
+        "webhook.rotatesecret"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6478,13 +6977,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:webhook.test",
       "kind": "command",
       "surface": "webhook.test",
-      "actions": [],
+      "actions": [
+        "webhook.test"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6502,13 +7003,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:webhook.update",
       "kind": "command",
       "surface": "webhook.update",
-      "actions": [],
+      "actions": [
+        "webhook.update"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6526,13 +7029,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.addmember",
       "kind": "command",
       "surface": "workspace.addmember",
-      "actions": [],
+      "actions": [
+        "workspace.addmember"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6550,13 +7055,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.apicreate",
       "kind": "command",
       "surface": "workspace.apicreate",
-      "actions": [],
+      "actions": [
+        "workspace.apicreate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6574,13 +7081,15 @@
         "apiKeyAllowed": true,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.applytemplate",
       "kind": "command",
       "surface": "workspace.applytemplate",
-      "actions": [],
+      "actions": [
+        "workspace.applytemplate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6599,13 +7108,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.automationstop",
       "kind": "command",
       "surface": "workspace.automationstop",
-      "actions": [],
+      "actions": [
+        "workspace.automationstop"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6623,13 +7134,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.branding",
       "kind": "command",
       "surface": "workspace.branding",
-      "actions": [],
+      "actions": [
+        "workspace.branding"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6648,13 +7161,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.brandingprofiles",
       "kind": "command",
       "surface": "workspace.brandingprofiles",
-      "actions": [],
+      "actions": [
+        "workspace.brandingprofiles"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6673,13 +7188,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.budgetcontrol",
       "kind": "command",
       "surface": "workspace.budgetcontrol",
-      "actions": [],
+      "actions": [
+        "workspace.budgetcontrol"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6697,13 +7214,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.budgeteditors",
       "kind": "command",
       "surface": "workspace.budgeteditors",
-      "actions": [],
+      "actions": [
+        "workspace.budgeteditors"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6721,13 +7240,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.canceldeletion",
       "kind": "command",
       "surface": "workspace.canceldeletion",
-      "actions": [],
+      "actions": [
+        "workspace.canceldeletion"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6745,13 +7266,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.correctcurrency",
       "kind": "command",
       "surface": "workspace.correctcurrency",
-      "actions": [],
+      "actions": [
+        "workspace.correctcurrency"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6769,13 +7292,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.create",
       "kind": "command",
       "surface": "workspace.create",
-      "actions": [],
+      "actions": [
+        "workspace.create"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6793,13 +7318,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.dimensionaxes",
       "kind": "command",
       "surface": "workspace.dimensionaxes",
-      "actions": [],
+      "actions": [
+        "workspace.dimensionaxes"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6818,13 +7345,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.dimensionnode",
       "kind": "command",
       "surface": "workspace.dimensionnode",
-      "actions": [],
+      "actions": [
+        "workspace.dimensionnode"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6844,13 +7373,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.dimensionnodes",
       "kind": "command",
       "surface": "workspace.dimensionnodes",
-      "actions": [],
+      "actions": [
+        "workspace.dimensionnodes"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6870,13 +7401,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.dimensionnodesmigrate",
       "kind": "command",
       "surface": "workspace.dimensionnodesmigrate",
-      "actions": [],
+      "actions": [
+        "workspace.dimensionnodesmigrate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6896,13 +7429,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.importmap",
       "kind": "command",
       "surface": "workspace.importmap",
-      "actions": [],
+      "actions": [
+        "workspace.importmap"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6922,13 +7457,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.importrecords",
       "kind": "command",
       "surface": "workspace.importrecords",
-      "actions": [],
+      "actions": [
+        "workspace.importrecords"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6948,13 +7485,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.invite",
       "kind": "command",
       "surface": "workspace.invite",
-      "actions": [],
+      "actions": [
+        "workspace.invite"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6972,13 +7511,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.modules",
       "kind": "command",
       "surface": "workspace.modules",
-      "actions": [],
+      "actions": [
+        "workspace.modules"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -6997,13 +7538,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.movecurrency",
       "kind": "command",
       "surface": "workspace.movecurrency",
-      "actions": [],
+      "actions": [
+        "workspace.movecurrency"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7021,13 +7564,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.nextnumber",
       "kind": "command",
       "surface": "workspace.nextnumber",
-      "actions": [],
+      "actions": [
+        "workspace.nextnumber"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7047,13 +7592,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.openingbalances",
       "kind": "command",
       "surface": "workspace.openingbalances",
-      "actions": [],
+      "actions": [
+        "workspace.openingbalances"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7073,13 +7620,15 @@
         "dated": "date",
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.removemember",
       "kind": "command",
       "surface": "workspace.removemember",
-      "actions": [],
+      "actions": [
+        "workspace.removemember"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7097,13 +7646,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.reopenmoved",
       "kind": "command",
       "surface": "workspace.reopenmoved",
-      "actions": [],
+      "actions": [
+        "workspace.reopenmoved"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7121,13 +7672,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.restorebackup",
       "kind": "command",
       "surface": "workspace.restorebackup",
-      "actions": [],
+      "actions": [
+        "workspace.restorebackup"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7145,13 +7698,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.restoremaps",
       "kind": "command",
       "surface": "workspace.restoremaps",
-      "actions": [],
+      "actions": [
+        "workspace.restoremaps"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7171,13 +7726,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.retention",
       "kind": "command",
       "surface": "workspace.retention",
-      "actions": [],
+      "actions": [
+        "workspace.retention"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7195,13 +7752,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.revokeinvite",
       "kind": "command",
       "surface": "workspace.revokeinvite",
-      "actions": [],
+      "actions": [
+        "workspace.revokeinvite"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7219,13 +7778,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.savetemplate",
       "kind": "command",
       "surface": "workspace.savetemplate",
-      "actions": [],
+      "actions": [
+        "workspace.savetemplate"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7244,13 +7805,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.scheduledeletion",
       "kind": "command",
       "surface": "workspace.scheduledeletion",
-      "actions": [],
+      "actions": [
+        "workspace.scheduledeletion"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7268,13 +7831,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.scheduledwork",
       "kind": "command",
       "surface": "workspace.scheduledwork",
-      "actions": [],
+      "actions": [
+        "workspace.scheduledwork"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7292,13 +7857,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.settings",
       "kind": "command",
       "surface": "workspace.settings",
-      "actions": [],
+      "actions": [
+        "workspace.settings"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7317,13 +7884,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.setupcomplete",
       "kind": "command",
       "surface": "workspace.setupcomplete",
-      "actions": [],
+      "actions": [
+        "workspace.setupcomplete"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7342,13 +7911,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.setupplan",
       "kind": "command",
       "surface": "workspace.setupplan",
-      "actions": [],
+      "actions": [
+        "workspace.setupplan"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7367,13 +7938,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.setupplananswers",
       "kind": "command",
       "surface": "workspace.setupplananswers",
-      "actions": [],
+      "actions": [
+        "workspace.setupplananswers"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7392,13 +7965,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.standardcosting",
       "kind": "command",
       "surface": "workspace.standardcosting",
-      "actions": [],
+      "actions": [
+        "workspace.standardcosting"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7417,13 +7992,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.undoimport",
       "kind": "command",
       "surface": "workspace.undoimport",
-      "actions": [],
+      "actions": [
+        "workspace.undoimport"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7443,13 +8020,15 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "command:workspace.updaterole",
       "kind": "command",
       "surface": "workspace.updaterole",
-      "actions": [],
+      "actions": [
+        "workspace.updaterole"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
@@ -7467,7 +8046,7 @@
         "apiKeyAllowed": false,
         "checksOwnWorlds": false
       },
-      "classification": "open_question"
+      "classification": "keep"
     },
     {
       "id": "flo:account_mergepreview",

@@ -32,6 +32,7 @@ import { logSafeDetail } from './logSafe';
 import { responseRequestId } from '../http/serverKit';
 import { pendingEntries, QuotaPolicyUnavailable, withMonthlyQuota } from '../quotaMeter';
 import { ZodError, type ZodType } from 'zod';
+import { checkCommandAuthz } from '../../areas/platform/server/authz/commandAuthz';
 
 /**
  * Legacy routes can assemble command input from both the request body and URL parameters. Hash the
@@ -293,6 +294,17 @@ async function commandAccess(
       return { refused: error };
     }
   }
+  try {
+    await checkCommandAuthz(command, user, {
+      db,
+      workspaceId: personScope ? null : workspaceId,
+      role,
+      input: invocation.input,
+      now: Date.now(),
+    });
+  } catch (error) {
+    return { refused: error };
+  }
   return { user, personScope, workspaceId, db, workspace, role };
 }
 
@@ -395,10 +407,7 @@ export async function runRegisteredCommand(
   if ('refused' in access) return errorOutcome(access.refused, command.name);
   const { user, personScope, workspaceId, db, role, workspace } = access;
 
-  const legacySkipsTwoStep = invocation.legacyRoute
-    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge'
-    && command.name !== 'security.twostep' && command.name !== 'security.twoperson';
-  if (command.risk === 'high' && !legacySkipsTwoStep && (user.developerWorkspaceId || user.aal !== 'aal2')) {
+  if (command.risk === 'high' && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
   }
   if (command.recentSignInSec && !signedInWithin(user.auth_time, command.recentSignInSec)) {
@@ -580,6 +589,11 @@ export async function runRegisteredCommand(
       const latestWorkspace = latest.data();
       // The workspace can change after authentication; a verified platform grant must still exist at commit.
       context.role = assertCommandCommitAccess(command, latestWorkspace, committedUser, workspaceId, date, commandWorlds(command, input, latestWorkspace as never));
+      // The permission redesign repeats the same decision inside the write transaction, with the
+      // workspace and identity read again through it; shadow mode records disagreements only.
+      await checkCommandAuthz(command, committedUser, {
+        db, tx, workspaceId, role: context.role, input, now: Date.now(),
+      });
       context.workspace = latestWorkspace || {};
     }
     if (command.authorizeInput) {
@@ -673,10 +687,7 @@ export async function previewCommand(
   if ('refused' in access) return previewErrorOutcome(access.refused, command.name);
   const { user, workspaceId, db, role, workspace } = access;
 
-  const legacySkipsTwoStep = invocation.legacyRoute
-    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge'
-    && command.name !== 'security.twostep' && command.name !== 'security.twoperson';
-  if (command.risk === 'high' && !legacySkipsTwoStep && (user.developerWorkspaceId || user.aal !== 'aal2')) {
+  if (command.risk === 'high' && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
   }
 

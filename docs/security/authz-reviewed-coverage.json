@@ -7000,7 +7000,8 @@
         "command": "vendor.update",
         "roles": [
           "owner",
-          "accountant"
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "high",
@@ -7018,7 +7019,7 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts"
       ],
-      "assertions": "SEC-13(j): [declaration parity + shared sandbox behavior] propose_vendor_update maps 1-to-1 to vendor.update with real input schema; draftableCommands enforces live/issued roles ([owner, accountant]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), highRiskGate requires standalone confirmation as a person with aal2, and live books stay unchanged until person acceptance.",
+      "assertions": "SEC-13(j): [declaration parity + shared sandbox behavior] propose_vendor_update maps 1-to-1 to vendor.update with real input schema; draftableCommands enforces live/issued roles ([owner, accountant, bookkeeper]) and two-step status; shared live PostgreSQL sandbox suite proves assistant tokens cannot commit/accept (401/403), disallowed roles fail (403 ROLE_REQUIRED), highRiskGate requires standalone confirmation as a person with aal2, and live books stay unchanged until person acceptance. Q7 phase 1: bookkeeper may propose ordinary vendor edits; bank details still need owner/accountant with aal2.",
       "reviewedAtRevision": "865488225e2c739d2e86b181460ad8ddbedf76c6",
       "reviewedFingerprint": "a8048d32cc8233da57d286a063d0a529ece354931c0e5fde1fe25a8acd384755",
       "reviewedPolicy": "assistant-proposal",
@@ -10085,7 +10086,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:apikey.provision#1",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10113,7 +10114,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:apikey.rename#1",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10142,7 +10143,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:apikey.revoke#1",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10171,7 +10172,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:apikey.revokepersonal#1",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -10203,7 +10204,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:user.aikeyremove#1",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -10235,7 +10236,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:user.aikeyset#1",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -13660,7 +13661,7 @@
     },
     {
       "id": "command:src/server/commands/invites.ts:invite.accept#1",
-      "fingerprint": "5dabf9e3bad9cd74c8078dc7cb872bb4f137abdd9aad745df5b587cdf4259702",
+      "fingerprint": "de944dcbc7dbfdce45c2ce38a65d3b5c8f070954f9c7d1f5a665ca4b8975898a",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16381,7 +16382,7 @@
     },
     {
       "id": "command:src/server/commands/vendors.ts:vendor.create#1",
-      "fingerprint": "d93ebfe72b5996ef276b4bce5f44cce07fa8c289a69f8ac559c82d8faa70621c",
+      "fingerprint": "6c90a48d79e9237399d7548a8c4a7de3a4c6a23f8da0115d5920c0862c5c7263",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16412,12 +16413,13 @@
     },
     {
       "id": "command:src/server/commands/vendors.ts:vendor.update#1",
-      "fingerprint": "d93ebfe72b5996ef276b4bce5f44cce07fa8c289a69f8ac559c82d8faa70621c",
+      "fingerprint": "6c90a48d79e9237399d7548a8c4a7de3a4c6a23f8da0115d5920c0862c5c7263",
       "policy": "command-workspace",
       "details": {
         "roles": [
           "owner",
-          "accountant"
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "high",
@@ -16435,9 +16437,9 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/bill-record-page.test.tsx"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:vendors, risk: high, peopleOnly: true); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), disallowed roles including bookkeeper ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and API-key/password-only (TWO_STEP_REQUIRED / PERSON_ONLY) on both run and preview, with full MemoryDb snapshot and transaction count unchanged; authorizeInput guards bank details and commands covers vendor profile and bank tests.",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:vendors, risk: high, peopleOnly: true); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), Q7 phase 1: bookkeeper may edit ordinary vendor fields; viewer still fails ROLE_REQUIRED; bank-detail changes still need owner/accountant with aal2, foreign-workspace API key (403 WORKSPACE_SCOPE), and API-key/password-only (TWO_STEP_REQUIRED / PERSON_ONLY) on both run and preview, with full MemoryDb snapshot and transaction count unchanged; authorizeInput guards bank details and commands covers vendor profile and bank tests. Q7 phase 1: bookkeeper ordinary vendor edit allowed; vendor bank details refused for bookkeeper.",
       "reviewedAtRevision": "865488225e2c739d2e86b181460ad8ddbedf76c6",
-      "reviewedFingerprint": "d93ebfe72b5996ef276b4bce5f44cce07fa8c289a69f8ac559c82d8faa70621c",
+      "reviewedFingerprint": "6c90a48d79e9237399d7548a8c4a7de3a4c6a23f8da0115d5920c0862c5c7263",
       "reviewedPolicy": "command-workspace"
     },
     {

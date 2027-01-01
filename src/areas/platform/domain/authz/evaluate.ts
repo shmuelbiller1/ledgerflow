@@ -33,6 +33,8 @@ export interface EvaluationFacts {
   issuerIsOwner?: boolean;
   amountMinor?: number;
   actionFacts?: { ok: boolean; code?: RefusalCode; status?: RefusalStatus; reason?: string };
+  /** Internal: a field-action sub-decision checks the field group without loading a target record. */
+  skipTargetCheck?: boolean;
 }
 
 function onlyPerson(principals: ActionDeclaration['principals']): boolean {
@@ -138,7 +140,7 @@ export function evaluateAction(
   }
 
   // 10. Target: loaded target's workspace equals the decided workspace.
-  if (declaration.target) {
+  if (declaration.target && !facts.skipTargetCheck) {
     if (!req.target) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
     if (decidedWorkspace !== null && req.target.workspaceId !== decidedWorkspace) {
       return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
