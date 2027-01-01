@@ -6,6 +6,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { toast } from 'sonner';
 import { tradeWords } from '../locales/areas/trade-words';
 import { shellWords } from '../locales/areas/shell-words';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 /**
  * Deleting a project, with the ten seconds of regret that makes it safe.
@@ -27,7 +28,7 @@ export async function deleteProjectWithUndo(id: string) {
   function allowed() {
     const state = useAuthStore.getState();
     const workspace = state.workspaces.find(w => w.id === workspaceId);
-    const role = uid && workspace?.roles?.[uid];
+    const role = uid && workspace && workspaceRole(workspace, uid);
     return Boolean(uid && workspaceId && workspaceActor(state)?.uid === uid && guestSession() === sampleSession && state.currentWorkspaceId === workspaceId && (workspace?.uid === uid || role === 'owner' || role === 'accountant' || role === 'bookkeeper'));
   }
   if (!allowed()) throw new Error(tradeWords.t('projectUndo.workspaceReadOnly'));

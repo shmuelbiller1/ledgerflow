@@ -162,7 +162,9 @@
     "20261229234000_vendor_masking_safe_fields.sql",
     "20261230000000_browser_write_grant_cleanup.sql",
     "20261230010000_evidence_link_guard.sql",
-    "20261230020000_credit_note_line_selection.sql"
+    "20261230020000_credit_note_line_selection.sql",
+    "20270101000000_auditlog_writer_read.sql",
+    "20270101010000_workspace_membership.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -326,6 +328,8 @@
     "20261229234000_vendor_masking_safe_fields.sql": "23d25b2d5b3c1b825b2a269c728736c01ae12ea010598c2c1a0b1521a66a6690",
     "20261230000000_browser_write_grant_cleanup.sql": "1571af5ad7bcb06109641f3c5382ae8a34503bdfd0b4763cbe85af10ae573d27",
     "20261230010000_evidence_link_guard.sql": "fe0be51b7fe14ab0870bb259a2ec7f85a580cb9ac4be64dfe4d5163b166495cc",
-    "20261230020000_credit_note_line_selection.sql": "ac1433739aa451931cd0938eca8023c7ba7dfe2fe739f253b6d7d59e53220c6d"
+    "20261230020000_credit_note_line_selection.sql": "ac1433739aa451931cd0938eca8023c7ba7dfe2fe739f253b6d7d59e53220c6d",
+    "20270101000000_auditlog_writer_read.sql": "0a947f4c8aaa28172ac5344d5726000fd899888fb8782b62d33fbe954b787edd",
+    "20270101010000_workspace_membership.sql": "eddf48875f69fc92f1988deeb795a72e56f8d21679590cc923368d777ac9dcd5"
   }
 }

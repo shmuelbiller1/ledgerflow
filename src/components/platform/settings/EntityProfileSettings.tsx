@@ -17,6 +17,7 @@ import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { serverAnswer } from '../../../locales/serverAnswer';
 import { localized } from '../../../locales/config';
+import { workspaceRole } from '../../../areas/platform/domain/workspaceMembership';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 
@@ -152,7 +153,7 @@ function ScopedEntityProfiles() {
     if (!current()) return false;
     if (!fresh.exists()) throw new Error(copy.gone);
     const data = fresh.data(), latest = (data.entityProfiles || {}) as EntityProfiles;
-    const currentRole = data.uid === uid ? 'owner' : data.roles?.[uid];
+    const currentRole = workspaceRole(data, uid);
     if (currentRole !== 'owner' && currentRole !== 'accountant') throw new Error(copy.onlyWriters);
     const storedKeys = Object.keys(latest.labels || {});
     if (entityProfilesProblem(latest, { storedKeys })) throw new Error(copy.staleProfiles);
@@ -165,13 +166,13 @@ function ScopedEntityProfiles() {
     if (setProblem) throw new Error(serverAnswer(setProblem));
     if (!current()) return false;
     const active = useAuthStore.getState(), activeWorkspace = active.getCurrentWorkspace();
-    const activeRole = activeWorkspace?.uid === uid ? 'owner' : activeWorkspace?.roles?.[uid];
+    const activeRole = activeWorkspace ? workspaceRole(activeWorkspace, uid) : undefined;
     if (active.isGuest || (activeRole !== 'owner' && activeRole !== 'accountant')) throw new Error(copy.permissionsChanged);
     const token = await getIdToken();
     if (!current()) return false;
     if (!token) throw new Error(copy.signIn);
     const again = useAuthStore.getState(), againWorkspace = again.getCurrentWorkspace();
-    const againRole = againWorkspace?.uid === uid ? 'owner' : againWorkspace?.roles?.[uid];
+    const againRole = againWorkspace ? workspaceRole(againWorkspace, uid) : undefined;
     if (again.isGuest || (againRole !== 'owner' && againRole !== 'accountant')) throw new Error(copy.permissionsChanged);
     // the revision read above: the server refuses (409) when anyone saved the profiles in between, so no edit is lost
     const result = await runCommand<{ status?: string; profiles?: EntityProfiles }>({

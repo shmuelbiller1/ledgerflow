@@ -1,9 +1,9 @@
 /**
  * TB-7 Data Health findings kept apart to keep dataChecks.ts under the file-size limit:
- * identical duplicate entries, and a bank or savings account below zero.
+ * identical duplicate entries, and a bank, savings or cash account below zero.
  */
 import { isPostable, lineAmount } from '../../../lib/txFilters';
-import { isBankAccount, openingDebitCents } from '../../../lib/accountUtils';
+import { holdsMoney, isBankAccount, openingDebitCents } from '../../../lib/accountUtils';
 import { formatCurrency } from '../../../lib/moneyFormat';
 import { booksShared } from '../../../locales/areas/books-shared';
 import type { DataCheck } from '../../../lib/dataChecks';
@@ -63,7 +63,12 @@ export const bankDuplicateChecks: DataCheck[] = [
     get remedy() { return booksShared.t('dataChecks.negativeBankBalanceRemedy'); },
     run: ({ accounts, transactions, baseCurrency, truncated }) => {
       if ((truncated || []).some(key => key === 'accounts' || key === 'transactions')) return [];
-      const balances = new Map(accounts.filter(isBankAccount).map(a => [a.id, openingDebitCents(a)]));
+      // The ledger validator uses the same money predicate: a bank or cash account can be
+      // overdrawn, but a fee, loan or other non-money account cannot be mistaken for one.
+      // A plain cash drawer ("Cash", "Petty Cash") is not a bank or savings account.
+      const bankOrSavings = (a: Parameters<typeof holdsMoney>[0]) =>
+        holdsMoney(a) && (isBankAccount(a) || !/\bcash\b/i.test(String(a?.name || '')));
+      const balances = new Map(accounts.filter(bankOrSavings).map(a => [a.id, openingDebitCents(a)]));
       if (balances.size === 0) return [];
       for (const tx of transactions) {
         if (!isPostable(tx)) continue;

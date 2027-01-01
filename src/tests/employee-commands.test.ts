@@ -132,7 +132,9 @@ test('a person in another workspace, or a viewer, is refused', async () => {
 test('the commands say what they are not: a pay run does the paying', async () => {
   assert.match(employeeCreateCommand.describe.sentence, /do not use it to pay them/);
   assert.match(employeeUpdateCommand.describe.sentence, /pay run already paid/);
-  assert.equal(employeeCreateCommand.risk, 'normal');
+  assert.equal(employeeCreateCommand.risk, 'high');
+  assert.deepEqual([...employeeCreateCommand.roles], ['owner', 'accountant']);
+  assert.equal(employeeCreateCommand.peopleOnly, true);
   assert.equal(employeeUpdateCommand.inverse?.({ id: 'emp_ana' } as never, { id: 'emp_ana', created: false, fields: [] }), null);
 });
 

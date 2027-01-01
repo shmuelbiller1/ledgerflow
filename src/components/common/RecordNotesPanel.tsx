@@ -32,6 +32,7 @@ import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
 import { screenLocale } from '../../lib/monthTitle';
 import { sendOnEnter } from '../../lib/sendOnEnter';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 
 const COMMENT_THREAD_METADATA_KEY = 'commentThread';
 
@@ -98,9 +99,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
   const authorName = user?.displayName || user?.email || undefined;
 
   const people = useMemo<Mentionable[]>(() => {
-    const uids = new Set<string>();
-    if (workspace?.uid) uids.add(workspace.uid);
-    for (const uid of Object.keys(workspace?.roles || {})) uids.add(uid);
+    const uids = new Set<string>(workspaceMemberIds(workspace));
     if (user?.uid) uids.add(user.uid);
     const list: Mentionable[] = [];
     for (const uid of uids) {

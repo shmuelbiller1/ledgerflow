@@ -5,7 +5,7 @@ import { id200, trimmedText, optionalBool, trimmedNonempty, optionalDict, option
 import { CHANGED_SINCE_OPENED, refuseIfChangedSinceOpened } from '../services/documentChangedMeanwhile';
 import { HttpError } from '../auth/requestUser';
 import { mergeMetadataPatch } from '../../lib/metadataPatch';
-import type { CommandDefinition } from './types';
+import type { CommandContext, CommandDefinition } from './types';
 
 const optionalVendorId = id200.refine(id => !id.includes('/'), 'Vendor id cannot contain a slash').optional();
 const requiredVendorId = id200.refine(id => !id.includes('/'), 'Vendor id cannot contain a slash');
@@ -69,10 +69,22 @@ function assertVendorWorkspace(workspaceId: string, value: string | undefined): 
   if (value && value !== workspaceId) throw new HttpError('Input workspaceId must match the command workspace', 400);
 }
 
+function assertVendorBankAuthority(ctx: Pick<CommandContext, 'user' | 'role'>): void {
+  if (ctx.user.usedApiKeyId || ctx.user.developerWorkspaceId || ctx.user.aal !== 'aal2') {
+    throw new HttpError('Sign in with two-factor authentication to change vendor bank details.', 403);
+  }
+  if (!['owner', 'accountant'].includes(ctx.role)) {
+    throw new HttpError('Only owners and accountants can change vendor bank details.', 403);
+  }
+}
+
 export const vendorCreateCommand: CommandDefinition<typeof vendorCreateInput, VendorResult> = {
   name: 'vendor.create', apiKeyScope: 'write:vendors',
   input: vendorCreateInput,
   roles: WRITERS,
+  async authorizeInput(ctx, input) {
+    if (input.vendor.bankDetails !== undefined) assertVendorBankAuthority(ctx);
+  },
   async handler(ctx, tx, input: VendorCreateInput) {
     const vendor = input.vendor;
     assertVendorWorkspace(ctx.workspaceId, vendor.workspaceId);
@@ -132,9 +144,12 @@ function maskedBank(value: unknown): Record<string, string> | null {
 }
 
 export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, VendorResult> = {
-  name: 'vendor.update', apiKeyScope: 'write:vendors',
+  name: 'vendor.update', apiKeyScope: 'write:vendors', peopleOnly: true,
   input: vendorUpdateInput,
-  roles: WRITERS,
+  roles: ['owner', 'accountant'] as const,
+  async authorizeInput(ctx, input) {
+    if (input.data.bankDetails !== undefined) assertVendorBankAuthority(ctx);
+  },
   async handler(ctx, tx, input: VendorUpdateInput) {
     const ref = ctx.db.collection('vendors').doc(input.id);
     const snapshot = await tx.get(ref);
@@ -189,7 +204,7 @@ export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, Ve
     };
   },
   inverse() { return null; },
-  risk: 'normal',
+  risk: 'high',
   describe: {
     sentence: 'Update a vendor profile without changing its server-managed balance or recording a bill payment.',
     next: [{ command: 'bill.create', label: 'Record a bill' }],

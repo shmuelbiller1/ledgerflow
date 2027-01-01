@@ -19,6 +19,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { TestSignIn } from './helpers/testSignIn';
+import { mintAnonJwt as mintSharedAnonJwt } from './helpers/anonJwt';
 import { registerAdminRoutes } from '../server/routes/adminRoutes';
 import { portalLinkRouter, publicPortalRouter } from '../server/routes/customerPortalRoutes';
 import { invoicePayLinkRouter } from '../areas/sales/server/invoicePayLinkRoutes';
@@ -138,33 +139,12 @@ class QueryableMockDb extends MockTransactionalDb {
 }
 
 const adminFixtureUids: string[] = [];
+const authFixtureUids: string[] = [];
 
 async function mintAnonJwt(uid: string, admin = false): Promise<string> {
-  const configuredDbUrl = process.env.LF_TEST_DATABASE_URL || process.env.DATABASE_URL || '';
-  if (admin && configuredDbUrl.startsWith('postgres')) {
-    // #1335 C2: admin rights are verified against the directory, so the fixture writes the rows a
-    // real administrator has (grant-admin writes users.role + the admins index alongside claims).
-    try {
-      const { getDb } = await import('../server/db/firestore');
-      const now = new Date().toISOString();
-      const db = getDb();
-      await db.collection('users').doc(uid).set({ uid, email: `${uid}@sec13.test`, role: 'admin', updatedAt: now }, { merge: true });
-      await db.collection('admins').doc(uid).set({ uid, email: `${uid}@sec13.test`, isAdmin: true, updatedAt: now }, { merge: true });
-      adminFixtureUids.push(uid);
-    } catch { /* no usable database: the claims fast path is the only path */ }
-  }
-  return new TestSignIn({
-    is_anonymous: true,
-    aal: 'aal2',
-    role: 'authenticated',
-    app_metadata: admin ? { admin: true, role: 'admin', provider: 'anonymous' } : { provider: 'anonymous' },
-  })
-    .setSubject(uid)
-    .setAudience('authenticated')
-    .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
-    .setIssuedAt()
-    .setExpirationTime('1h')
-    .sign();
+  authFixtureUids.push(uid);
+  if (admin) adminFixtureUids.push(uid);
+  return mintSharedAnonJwt(uid, admin);
 }
 
 describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always-run)', () => {
@@ -213,14 +193,17 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
     else process.env.CRON_SECRET = prevCron;
     restoreEnv(savedEnv);
     // the minted admin directories exist only for this suite
-    if (adminFixtureUids.length && (process.env.LF_TEST_DATABASE_URL || '').startsWith('postgres')) {
+    if ((authFixtureUids.length || adminFixtureUids.length) && (process.env.LF_TEST_DATABASE_URL || '').startsWith('postgres')) {
       try {
         const { getDb } = await import('../server/db/firestore');
         const db = getDb();
-        await Promise.all(adminFixtureUids.flatMap(uid => [
-          db.collection('admins').doc(uid).delete(),
-          db.collection('users').doc(uid).delete(),
-        ]));
+        await Promise.all([
+          ...adminFixtureUids.flatMap(uid => [
+            db.collection('admins').doc(uid).delete(),
+            db.collection('users').doc(uid).delete(),
+          ]),
+          ...authFixtureUids.map(uid => db.pool.query('delete from auth.users where id = $1::uuid', [uid])),
+        ]);
       } catch { /* best effort */ }
     }
   });

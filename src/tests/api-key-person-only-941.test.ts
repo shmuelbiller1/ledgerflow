@@ -14,3 +14,26 @@ test('account and sign-in routes are person-only; ledger routes are not', () => 
     assert.equal(isPersonOnlyPath(p), false, p);
   }
 });
+
+test('sensitive workspace reads are person-only, while transaction CSV remains key-readable', () => {
+  for (const p of [
+    '/api/v1/workspaces/ws-1/export',
+    '/api/v1/workspaces/ws-1/export?format=json',
+    '/api/workspaces/ws-1/export',
+    '/api/v1/workspaces/ws-1/invites',
+    '/api/v1/workspaces/ws-1/pay-runs/run-1/payslips/employee-1',
+    '/api/v1/workspaces/ws-1/email-inbox/address',
+    '/api/v1/workspaces/ws-1/email-inbox/conversations',
+    '/api/v1/workspaces/ws-1/email-inbox/conversations/conversation-1',
+    '/api/v1/workspaces/ws-1/email-inbox/messages/message-1/html',
+    // Query names are case-sensitive: the export route only recognizes lowercase `format`.
+    '/API/V1/WORKSPACES/WS-1/EXPORT?FORMAT=CSV',
+  ]) assert.equal(isPersonOnlyPath(p), true, p);
+
+  for (const p of [
+    '/api/v1/workspaces/ws-1/export?format=csv',
+    '/api/v1/workspaces/ws-1/export?format=CSV',
+    '/api/v1/workspaces/ws-1/transactions',
+    '/api/v1/invites/public-invite-token',
+  ]) assert.equal(isPersonOnlyPath(p), false, p);
+});

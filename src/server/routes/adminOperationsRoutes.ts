@@ -149,7 +149,7 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
     res.json({ status: 'success', data: record });
   }));
 
-  router.post('/cohort/reset/preview', requireSupportCapability('cohort.reset'), route(async (req, res) => {
+  router.post('/cohort/reset/preview', requireSupportCapability('cohort.reset'), requireAdminStepUp, route(async (req, res) => {
     const body = ResetPreviewBody.parse(req.body);
     const preview = await previewTesterEnvironmentReset(getDb(), body.uid, body.workspaceId);
     res.json({ status: 'success', data: preview });

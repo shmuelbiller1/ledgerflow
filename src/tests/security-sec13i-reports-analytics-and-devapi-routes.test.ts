@@ -20,7 +20,7 @@ import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { TestSignIn } from './helpers/testSignIn';
+import { mintAnonJwt } from './helpers/anonJwt';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -44,20 +44,6 @@ import {
   type Sec13RouteSpec,
 } from './helpers/sec13RouteMatrix';
 
-async function mintAnonJwt(uid: string): Promise<string> {
-  return new TestSignIn({
-    is_anonymous: true,
-    aal: 'aal2',
-    role: 'authenticated',
-    app_metadata: { provider: 'anonymous' },
-  })
-    .setSubject(uid)
-    .setAudience('authenticated')
-    .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
-    .setIssuedAt()
-    .setExpirationTime('1h')
-    .sign();
-}
 
 const seededAuditJobId = (ws: string) => `job_sec13i_${ws}`;
 

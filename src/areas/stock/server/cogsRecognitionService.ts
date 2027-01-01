@@ -16,8 +16,11 @@ import { ledgerCreate } from '../../../server/services/ledgerDoor';
 import { stockMovesReady, writeStockMoves } from '../../../server/services/stockMoveService';
 import { writeServerAuditLog } from '../../../server/services/auditLogService';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../../lib/bookCurrency';
+import { directoryAuthorityOf, type DirectoryAdminUser } from '../../platform/server';
 import { workspaceIn } from '../../../server/db/oneSaving';
 import { assertPostingOpen, WORLDS_UNKNOWN } from '../../../lib/periodLock';
+
+type CogsActor = DirectoryAdminUser & { developerWorkspaceId?: string };
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
@@ -38,6 +41,8 @@ export interface CogsInput {
   uid: string;
   email?: string;
   admin?: boolean;
+  /** The complete verified caller; flat uid/admin remain for legacy direct callers. */
+  user?: CogsActor;
   wsData: Record<string, unknown>;
   itemId: string;
   quantitySold: number;
@@ -148,7 +153,7 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
       { id: 'line-1', accountId: cogsAcc.id, accountName: cogsAcc.name, amountCents: totalCogsCents, description: `Recognize COGS for ${quantitySold} units of ${itemName}` },
       { id: 'line-2', accountId: inventoryAcc.id, accountName: inventoryAcc.name, amountCents: -totalCogsCents, description: `Reduce inventory asset for ${quantitySold} units of ${itemName}` },
     ],
-  }, { workspaceId, user: { uid: input.uid, admin: input.admin }, wsData: ws }, undefined, t);
+  }, { workspaceId, user: input.user ? { ...directoryAuthorityOf(input.user), uid: input.uid } : { uid: input.uid, admin: input.admin }, wsData: ws }, undefined, t);
 
   await stockMovesReady(db);
   const txRef = db.collection('transactions').doc(validatedTx.id);

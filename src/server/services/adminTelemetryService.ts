@@ -13,6 +13,7 @@ import { resolveEffectiveEntitlement, type EffectiveEntitlement, type PlatformGr
 import { seatLimitFor } from '../../lib/plans';
 import { grantsForOwners } from './platformGrantRecords';
 import { workspaceOwnerUids } from './platformGrantService';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 
 export const WORKSPACE_PAGE = 50;
 const MAX_PAGE = 100;
@@ -118,7 +119,7 @@ export async function buildWorkspaceTelemetry(
         billingBypassed: entitlement.billingBypassed,
         tester: entitlement.tester,
         stillBilled: entitlement.paid.subscribed,
-        seatCount: Array.isArray(data.members) ? new Set(data.members).size : 0,
+        seatCount: workspaceMemberIds(data).length,
         seatLimit: seatLimitFor(entitlement.effectivePlan, data.maxSeats),
         maxSeats: num(data.maxSeats),
         concurrentUserLimit: num(data.concurrentUserLimit),
@@ -162,7 +163,7 @@ export async function workspaceAdminDetail(db: Firestore, workspaceId: string, n
       name: text(data.name) ?? 'Unnamed workspace',
       ...Object.fromEntries(DETAIL_FIELDS.filter(f => data[f] !== undefined).map(f => [f, data[f]])),
       ownerUids: owners,
-      seatCount: Array.isArray(data.members) ? new Set(data.members).size : 0,
+      seatCount: workspaceMemberIds(data).length,
       seatLimit: seatLimitFor(entitlement.effectivePlan, data.maxSeats),
     },
     entitlement: {

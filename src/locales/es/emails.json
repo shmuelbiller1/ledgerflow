@@ -97,6 +97,8 @@
   "emailService.source": "Origen",
   "emailService.signatureDetails": "Firma y detalles",
   "emailService.noErrors": "No se registraron errores durante este período.",
+  "emailService.errorDigestSignature": "Firma {fingerprint}",
+  "emailService.errorDigestSignatureRedacted": "Firma de error anonimizada",
   "emailService.errorDigestFooter": "Esta notificación automática fue generada por {product} Telemetría.",
   "securityEmail.newDevice.subject": "Nuevo inicio de sesión en tu cuenta de {product}",
   "securityEmail.newDevice.body": "Un dispositivo nuevo inició sesión en tu cuenta de {product}.\nDirección IP: {ip}\nHora: {time}\nSi no fuiste tú, abre Ajustes, luego Seguridad, cierra las otras sesiones y cambia tu contraseña. No compartas tu contraseña con nadie.",
