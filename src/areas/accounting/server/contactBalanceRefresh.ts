@@ -243,6 +243,7 @@ export async function prepareCustomerBalanceRefresh(
   // The summary counts issued invoices at their full total less write-offs. The ledger also removes what an
   // invoice-marked-paid posting cleared without a payment record.
   for (const invoice of invoices) {
+    if (invoice.customerId !== customerId) continue;
     if (String(invoice.status || '') === 'draft' || String(invoice.status || '') === 'rejected'
       || String(invoice.status || '') === 'void' || String(invoice.status || '') === 'cancelled') continue;
     // The document's own paid figure can also be marked paid or partly paid without a payment record

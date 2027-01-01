@@ -113,6 +113,29 @@ test('M-1: operational report endpoints compute uncapped aging, party balances, 
     type: 'asset',
     balanceCents: 0,
   });
+  await db.collection('chartAccounts').doc(`${wsId}-acct-ar`).set({
+    workspaceId: wsId,
+    uid,
+    code: '1100',
+    name: 'Accounts Receivable',
+    type: 'asset',
+    balanceCents: 0,
+  });
+  await db.collection('transactions').doc(`${wsId}-tx-journal-late`).set({
+    workspaceId: wsId,
+    uid,
+    date: '2026-04-01',
+    type: 'actual',
+    status: 'completed',
+    description: 'April customer adjustment',
+    currency: 'USD',
+    exchangeRate: 1,
+    metadata: { customerId: `${wsId}-cust-1` },
+    lines: [
+      { accountId: `${wsId}-acct-ar`, amountCents: 2500 },
+      { accountId: `${wsId}-acct-rent`, amountCents: -2500 },
+    ],
+  });
   await db.collection('transactions').doc(`${wsId}-tx-10001`).set({
     workspaceId: wsId,
     uid,
@@ -151,7 +174,9 @@ test('M-1: operational report endpoints compute uncapped aging, party balances, 
     assert.equal(agingBody.provenance.source, 'server');
     assert.equal(agingBody.rows.length, 1);
     assert.equal(agingBody.rows[0].partyName, 'Uncapped Customer');
-    assert.equal(agingBody.rows[0].total, 42500);
+    assert.equal(agingBody.rows[0].total, 42500, 'an April journal does not change the March aging snapshot');
+    const aprilAging = await (await fetch(`${base}/party-aging?workspaceId=${wsId}&side=customer&asOfDate=2026-04-30`)).json();
+    assert.equal(aprilAging.rows[0].total, 45000, 'the journal counts from its own date onward');
 
     // the documents due in some days, both ends included: the server picks them, and what is open is not the face amount
     const due = async (range: string) => { const res = await fetch(`${base}/party-aging?workspaceId=${wsId}&side=customer&asOfDate=2026-01-10&detail=documents${range}`); return { status: res.status, body: await res.json() }; };

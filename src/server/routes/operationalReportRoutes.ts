@@ -87,7 +87,7 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
         documentVoidDates(db, workspaceId, documentType),
         side === 'customer' ? loadCustomerJournalAdjustments(db, workspaceId, baseCurrency) : Promise.resolve([]),
       ]);
-      const adjustments = journals.map(row => ({ partyId: row.customerId, cents: row.amountCents }));
+      const adjustments = journals.filter(row => !row.date || row.date <= asOfDate).map(row => ({ partyId: row.customerId, cents: row.amountCents }));
       const rows = computePartyAging(parties, documents, side, asOfDate, baseCurrency, settlements, voidDates, adjustments);
       const open = detail ? { documents: openDocuments(parties, documents, side, asOfDate, baseCurrency, settlements, voidDates)
         .filter(d => (!dueFrom || d.dueDate >= dueFrom) && (!dueTo || (d.dueDate !== '' && d.dueDate <= dueTo))), ...(dueFrom || dueTo ? { due: { from: dueFrom, to: dueTo } } : {}) } : {};

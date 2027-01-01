@@ -292,10 +292,13 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       : '';
     const reverseBalancePlans: ContactBalancePlan[] = originalCustomer || replacementCustomer
       ? await prepareCustomerBalanceRefreshes(db, t, targetWsId, [
-        ...(originalCustomer ? [{ customerId: originalCustomer, overlay: { transactions: [
-          { id: reversalId, data: validatedReversal as unknown as Record<string, unknown>, customerId: originalCustomer },
-          ...(validatedReplacement && replacementCustomer === originalCustomer ? [{ id: String(validatedReplacement.id), data: validatedReplacement as unknown as Record<string, unknown>, customerId: originalCustomer }] : []),
-        ] } }] : []),
+        ...(originalCustomer ? [{ customerId: originalCustomer, overlay: {
+          creditNotes: refund && origData.metadata?.creditKind === 'customer' ? [{ id: refund.ref.id, data: refund.update, merge: true }] : [],
+          transactions: [
+            { id: reversalId, data: validatedReversal as unknown as Record<string, unknown>, customerId: originalCustomer },
+            ...(validatedReplacement && replacementCustomer === originalCustomer ? [{ id: String(validatedReplacement.id), data: validatedReplacement as unknown as Record<string, unknown>, customerId: originalCustomer }] : []),
+          ],
+        } }] : []),
         ...(replacementCustomer && replacementCustomer !== originalCustomer && validatedReplacement ? [{
           customerId: replacementCustomer,
           overlay: { transactions: [{ id: String(validatedReplacement.id), data: validatedReplacement as unknown as Record<string, unknown>, customerId: replacementCustomer }] },

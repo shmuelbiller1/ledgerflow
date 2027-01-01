@@ -26,7 +26,7 @@ describe('aging screens', () => {
   beforeEach(() => {
     stubFetch(404);
     setComponentWorkspace('owner', 'USD');
-    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills');
+    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills', 'transactions', 'accounts');
     useLedgerStore.setState({
       truncatedCollections: {}, isDataTruncated: false,
       customers: [makeCustomer({ id: 'a', name: 'Acme' }), makeCustomer({ id: 'b', name: 'Bob' })],
@@ -101,7 +101,7 @@ describe('aging screens', () => {
 
   test('a pending or failed invoice read shows an unavailable report, not an authoritative zero', () => {
     useLedgerStore.setState({ invoices: [] });
-    markComponentCollectionsLoaded('customers');
+    markComponentCollectionsLoaded('customers', 'transactions', 'accounts');
     render(<ARAgingReportView />);
     const exportButton = screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement;
     assert.ok(screen.getByText(/Loading documents for this aging report/));
@@ -123,6 +123,16 @@ describe('aging screens', () => {
     assert.equal((screen.getByRole('button', { name: 'Export CSV' }) as HTMLButtonElement).disabled, true);
   });
 
+  test('capped customer journals or chart mark receivables aging incomplete', () => {
+    for (const key of ['transactions', 'chartAccounts'] as const) {
+      useLedgerStore.setState({ truncatedCollections: { [key]: true } });
+      render(<ARAgingReportView />);
+      assert.equal(screen.getByRole('note').getAttribute('data-provenance'), 'incomplete', key);
+      cleanup();
+    }
+    useLedgerStore.setState({ truncatedCollections: {} });
+  });
+
   test('A/P: bills the same way', () => {
     render(<APAgingReportView />);
     const [power] = bodyRows(/Payables aging/);
@@ -136,7 +146,7 @@ for (const { currency, money } of currencyBookCases) {
   test(`${currency} aging displays unpaid minor units and opens the matching document`, () => {
     setComponentWorkspace('owner', currency);
     stubFetch(404);
-    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills');
+    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills', 'transactions', 'accounts');
     useLedgerStore.setState({ customers: [makeCustomer({ id: 'matrix', name: 'Matrix customer' })], vendors: [],
       invoices: [makeInvoice({ id: 'matrix-invoice', customerId: 'matrix', number: 'MATRIX-1', currency,
         amountCents: 13345, amountPaidCents: 1000, status: 'partially_paid', date: ago(10), dueDate: ago(1) })],

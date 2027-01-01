@@ -329,7 +329,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
           them is capped the figures cover what is loaded, and the statement says so. */}
       <CappedCollectionsNote
         testId="statement-capped"
-        keys={['invoices', 'bills', 'payments', 'creditNotes', 'vendorCredits']}
+        keys={['invoices', 'bills', 'payments', 'creditNotes', 'vendorCredits', 'transactions', 'accounts']}
         what={reportText('r.this-statement', 'this statement')}
       />
 

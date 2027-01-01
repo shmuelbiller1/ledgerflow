@@ -148,7 +148,11 @@ export function computeCustomerBalanceSummary(
 
     const openInvoicesCount = custInvoices.filter(inv => inv.status !== 'paid').length;
     // A written-off invoice is no longer owed, as the ledger already says.
-    const totalWrittenOffCents = custInvoices.reduce((sum, inv) => sum + writtenOffBaseCents(inv, base), 0);
+    const totalWrittenOffCents = custInvoices.reduce((sum, inv) => {
+      const offDate = typeof inv.writtenOffAt === 'string' ? inv.writtenOffAt.slice(0, 10) : '';
+      if (offDate && offDate > end) return sum;
+      return sum + writtenOffBaseCents(inv, base);
+    }, 0);
     // A hand-made journal line on Accounts Receivable that names the customer moves what they owe too.
     const totalJournalCents = (journals || []).filter(row => row.customerId === custId && (!row.date || row.date <= end))
       .reduce((sum, row) => sum + (Number(row.amountCents) || 0), 0);

@@ -58,7 +58,7 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   const openRecord = useUIStore(s => s.openRecord);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const currency = useBookCurrency();
-  const keys = isCustomer ? ['customers', 'invoices'] as const : ['vendors', 'bills'] as const;
+  const keys = isCustomer ? ['customers', 'invoices', 'transactions', 'accounts'] as const : ['vendors', 'bills'] as const;
   useLedgerCollections(isCustomer ? 'customers' : 'vendors', isCustomer ? 'invoices' : 'bills', 'transactions', 'accounts');
   const health = useScreenDataHealth(keys);
   const provenance = useBrowserProvenance(keys, false);
@@ -89,7 +89,7 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   const serverRows = useServerOperationalReport<PartyAgingRow[]>(
     docsPartial && !effectiveFilter && Boolean(workspaceId),
     agingUrl,
-    `${workspaceId}:${side}:${today}:${currency}:${collectionStamp(parties, documents)}`,
+    `${workspaceId}:${side}:${today}:${currency}:${isCustomer ? collectionStamp(parties, documents, allTransactions || [], allAccounts || []) : collectionStamp(parties, documents)}`,
     body => (Array.isArray(body.rows) ? (body.rows as PartyAgingRow[]) : undefined),
   );
 

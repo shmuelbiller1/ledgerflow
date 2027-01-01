@@ -343,4 +343,14 @@ test('invoice edit changes the party and an invoice delete removes the balance, 
     afterDeleteBalance = afterDelete?.balanceCents;
   });
   assert.equal(afterDeleteBalance, 0, 'deleting the open invoice clears the balance');
+
+  const paidMoved = { ...invoice({ id: INVOICE, customerId: OTHER_CUSTOMER, customerName: 'Other Co', amountCents: 12000, status: 'paid', amountPaidCents: 12000 }), id: INVOICE };
+  let oldAfterMarkedPaidMove: number | undefined;
+  await db.runTransaction(async tx => {
+    const plan = await prepareCustomerBalanceRefresh(db as never, tx as never, WS, CUSTOMER, {
+      invoices: [{ id: INVOICE, data: paidMoved as unknown as Record<string, unknown>, merge: false }],
+    });
+    oldAfterMarkedPaidMove = plan?.balanceCents;
+  });
+  assert.equal(oldAfterMarkedPaidMove, 0, 'a marked-paid invoice moved to another customer leaves no correction behind');
 });

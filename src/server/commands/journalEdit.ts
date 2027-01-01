@@ -290,7 +290,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       const unposted = settlesUnpostedRefusal(input.id, current, merged as Record<string, unknown>);
       if (unposted) fail(unposted, 409);
       const after = auditSnapshot({ ...current, ...safe } as Partial<Entry>);
-      const next = { ...current, ...safe } as Record<string, unknown>;
+      const next = withDottedMetadata(merged as Record<string, unknown>, safe);
       const balancePlans = await journalBalancePlans(ctx, tx, ws, current, next);
       ledgerUpdateFields(tx, ref, { ...safe, updatedAt: FieldValue.serverTimestamp() });
       stageCustomerBalanceRefresh(tx, balancePlans);
