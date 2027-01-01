@@ -8720,7 +8720,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:createUserWithEmailAndPassword#1",
-      "fingerprint": "b9d3f393e7ea181320456d59b33cc8713745daef9ce48653b6d49cb93cd19420",
+      "fingerprint": "86b784a6022630507c9df17e27092a4a2c07a7c0ee022d9be4fdc47fba386f1f",
       "policy": "browser-rls",
       "details": {},
       "tests": [

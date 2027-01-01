@@ -46,7 +46,7 @@ export async function recordAuthEvent(eventData: AuthAuditEvent, dbOverride?: Fi
   try {
     const readsTwoStep = eventData.event === 'login' || eventData.event === 'session_resumed' || eventData.event === 'workspace_opened';
     const newNet =
-      eventData.event === 'login' || eventData.event === 'session_resumed'
+      eventData.event === 'login' || eventData.event === 'session_resumed' || eventData.event === 'workspace_opened'
         ? await isNewSignInNetwork(db, eventData.uid, ip).catch(() => false)
         : false;
     // SEC-12: a two-step code that was there at the last reading and is gone now. Removing it happens between

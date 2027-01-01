@@ -72,4 +72,36 @@ describe('S-13 new-network sign-in alert', { skip: !url && 'LF_TEST_DATABASE_URL
     await signIn('unknown', '2026-11-22T11:00:00.000Z');
     assert.equal((await notices()).length, before);
   });
+
+  test('a resumed session and a workspace open from a new network alert, and a workspace open is not USER_LOGIN', async () => {
+    // Make sure this account has a known login network without depending on earlier test order.
+    await db.collection('loginAudits').doc(`s13_known_${suffix}`).set({
+      id: `s13_known_${suffix}`, uid, event: 'login', workspaceId, ip: '203.0.113.10', userAgent: 'test', email: '', metadata: {},
+      timestamp: '2026-11-25T08:00:00.000Z',
+    });
+
+    const resumedBefore = (await notices()).length;
+    const resumedId = await recordAuthEvent({
+      uid, event: 'session_resumed', workspaceId, ip: '198.51.100.81', timestamp: '2026-11-25T09:00:00.000Z',
+    }, db);
+    const afterResume = await notices();
+    assert.equal(afterResume.length, resumedBefore + 1, 'a resumed session from a new network alerts');
+    const resumedNotice = afterResume.find(n => /198\.51\.100\.81/.test(String(n.message)));
+    assert.equal(resumedNotice?.kind, 'security.new_sign_in');
+
+    const openedBefore = (await notices()).length;
+    const openedId = await recordAuthEvent({
+      uid, event: 'workspace_opened', workspaceId, ip: '198.51.100.82', timestamp: '2026-11-25T10:00:00.000Z',
+    }, db);
+    const afterOpen = await notices();
+    assert.equal(afterOpen.length, openedBefore + 1, 'opening a workspace from a new network also alerts');
+    const openedNotice = afterOpen.find(n => /198\.51\.100\.82/.test(String(n.message)));
+    assert.equal(openedNotice?.kind, 'security.new_sign_in');
+
+    const audits = (await db.collection('auditLogs').where('workspaceId', '==', workspaceId).get()).docs.map(d => d.data());
+    assert.deepEqual(audits.filter(a => a.details?.loginAuditId === resumedId).map(a => a.action), ['SESSION_RESUMED']);
+    assert.deepEqual(audits.filter(a => a.details?.loginAuditId === openedId).map(a => a.action), ['WORKSPACE_OPENED']);
+    assert.equal(audits.some(a => a.action === 'USER_LOGIN' && a.details?.loginAuditId === openedId), false,
+      'a workspace open must not be counted as a user login');
+  });
 });

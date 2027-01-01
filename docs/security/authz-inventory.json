@@ -10715,7 +10715,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "createUserWithEmailAndPassword",
-      "fingerprint": "b9d3f393e7ea181320456d59b33cc8713745daef9ce48653b6d49cb93cd19420",
+      "fingerprint": "86b784a6022630507c9df17e27092a4a2c07a7c0ee022d9be4fdc47fba386f1f",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -32924,7 +32924,7 @@
       "kind": "outbound-call-candidate",
       "source": "src/lib/db/auth.ts",
       "operation": "getSupabase().auth.setSession",
-      "fingerprint": "58d48a209f48b1d18cdd14accc8de59b9181abb42f6ab05a40191f000e2f80ed",
+      "fingerprint": "71bb79227debce23cd3123709e1519a6a73ac23360f507eaaa0bf1fb71a318a1",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ access_token: body.session.accessToken, refresh_token: body.session.refreshToken, }",

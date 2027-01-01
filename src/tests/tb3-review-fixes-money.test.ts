@@ -10,9 +10,9 @@
  */
 import { stubFetch } from './helpers/dom';
 import assert from 'node:assert/strict';
-import { after, before, describe, test } from 'node:test';
+import { after, before, describe, mock, test } from 'node:test';
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import StatementView from '../components/reporting/StatementView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -21,14 +21,14 @@ import { startCompanies, type Companies, type Company, type Row } from './helper
 import { computeStatement } from '../server/reports/computeReports';
 import { runCheckBooks } from '../areas/reports/server/checkBooksTool';
 import type { BooksToolsContext } from '../areas/reports/server/booksTools';
-import type { Workspace } from '../types';
-import { isBankAccount } from '../lib/accountUtils';
+import type { ChartAccount, Workspace } from '../types';
+import { inChartOrder, isBankAccount } from '../lib/accountUtils';
 
 const NO_EUR_RATE = 'No exchange rate for EUR is known for this account, so the whole statement stays in USD, the books\' currency.';
 const nativeFetch = globalThis.fetch;
 
 describe('TB-3 statement note in the screen', () => {
-  test('a EUR customer with a USD invoice shows USD 100.00 and the no-rate note in StatementView', () => {
+  test('a EUR customer with a USD invoice shows USD 100.00 and the no-rate note in StatementView', async () => {
     stubFetch(404);
     useAuthStore.setState({ currentWorkspaceId: 'w-money', workspaces: [{ id: 'w-money', name: 'Money Books', currency: 'USD', timezone: 'UTC' } as Workspace] });
     useLedgerStore.setState({
@@ -39,6 +39,7 @@ describe('TB-3 statement note in the screen', () => {
     });
     try {
       render(React.createElement(StatementView as React.ComponentType<{ startDate: string; endDate: string }>, { startDate: '2026-06-01', endDate: '2026-06-30' }));
+      await waitFor(() => assert.ok(screen.getByTestId('statement-currency-note')));
       assert.equal(screen.getByTestId('statement-currency-note').textContent, NO_EUR_RATE);
       assert.match(screen.getByText('Ending Outstanding Balance').parentElement!.textContent || '', /\$100\.00/);
       assert.doesNotMatch(screen.getByText('Opening Balance Brought Forward').closest('table')!.textContent || '', /€|EUR 100\.00|EUR 10,000/);
@@ -53,16 +54,26 @@ describe('TB-3 money cases on real PostgreSQL', { skip: !process.env.LF_TEST_DAT
   let app: Companies;
   let statements: Company;
   let monthEnd: Company;
+  let previousTz: string | undefined;
   const salesCode = async (c: Company) => String((await c.rows('chartAccounts')).find(a => a.type === 'income')!.code);
   const put = (c: Company, table: string, suffix: string, data: Row) => app.db.collection(table).doc(`${c.id}_${suffix}`).set({ id: `${c.id}_${suffix}`, workspaceId: c.id, ...data });
 
   before(async () => {
+    // Pin the clock and the zone for the whole suite: no daily pass and no local-date rule can change the findings.
+    previousTz = process.env.TZ;
+    process.env.TZ = 'UTC';
+    mock.timers.enable({ apis: ['Date'], now: new Date('2026-07-01T12:00:00Z') });
     app = await startCompanies('tb3-review-money');
     // The plan allows two companies per owner: one for the statement cases, one for the two old-month close cases.
     statements = await app.company({ name: 'Statement Money Books', kinds: ['service'], currency: 'USD', timezone: 'UTC', labels: {} });
     monthEnd = await app.company({ name: 'Old Month Books', kinds: ['service'], currency: 'USD', timezone: 'UTC', labels: {} });
   });
-  after(async () => { await app?.stop(); });
+  after(async () => {
+    try { await app?.stop(); } finally {
+      mock.timers.reset();
+      if (previousTz === undefined) delete process.env.TZ; else process.env.TZ = previousTz;
+    }
+  });
 
   test('older customer and invoice records: EUR customer saved before with a USD invoice gives USD 100.00 and the note; API and view agree', { timeout: 120_000 }, async () => {
     const c = statements;
@@ -159,11 +170,14 @@ describe('TB-3 money cases on real PostgreSQL', { skip: !process.env.LF_TEST_DAT
 
   test('old month with recurring-problem and negative bank balance needs sign-off, not a block, by the API', { timeout: 120_000 }, async () => {
     const c = monthEnd;
-    const chart = await c.rows('chartAccounts');
-    const expenseCode = String(chart.find(a => a.type === 'expense')!.code);
+    const chart = inChartOrder(await c.rows('chartAccounts') as ChartAccount[]);
+    // isBankAccount matches "Bank Fees" by name in this chart; the expense line must be another account,
+    // and chart order makes the choice the same whatever order the rows come back in.
     const bankCode = String(chart.find(a => isBankAccount(a as never))!.code);
+    const expenseCode = String(chart.find(a => a.type === 'expense' && a.code !== bankCode)!.code);
     await c.entry('2026-05-10', 'Bank fee', [[bankCode, -5_000], [expenseCode, 5_000]]);
-    await put(c, 'recurring', 'rent', { description: 'Studio rent', isActive: true, lastErrorCode: 'CARD_DECLINED', type: 'bill', frequency: 'monthly', nextOccurrence: '2026-05-01', amountCents: 10_000, template: {} });
+    // Not due: a daily recurring job in another test must not pick up this fixture and clear its error.
+    await put(c, 'recurring', 'rent', { description: 'Studio rent', isActive: true, lastErrorCode: 'CARD_DECLINED', type: 'bill', frequency: 'monthly', nextOccurrence: '2099-05-01', amountCents: 10_000, template: {} });
     const list = async () => c.get('/api/v1/reports/registry/month-end-checklist', { asOfDate: '2026-05-15' });
     const first = await list();
     const health = first.rows.find((row: Row) => row.id === 'health')!;
@@ -185,9 +199,9 @@ describe('TB-3 money cases on real PostgreSQL', { skip: !process.env.LF_TEST_DAT
 
   test('an unbalanced entry in an old month still blocks, by the API', { timeout: 120_000 }, async () => {
     const c = monthEnd;
-    const chart = await c.rows('chartAccounts');
-    const expenseCode = String(chart.find(a => a.type === 'expense')!.code);
+    const chart = inChartOrder(await c.rows('chartAccounts') as ChartAccount[]);
     const bankCode = String(chart.find(a => isBankAccount(a as never))!.code);
+    const expenseCode = String(chart.find(a => a.type === 'expense' && a.code !== bankCode)!.code);
     // A corrupt row saved outside the normal commands (the database's double-entry trigger would refuse it).
     const broken = {
       workspaceId: c.id, date: '2026-06-10', description: 'Hand entry', status: 'posted', currency: 'USD', totalAmountCents: 5_000,
