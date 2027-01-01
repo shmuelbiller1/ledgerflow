@@ -48,7 +48,7 @@ const COUNTS: Record<string, number> = {
   'screen-help': 234,
   'reports-shared': 69, // twenty rows went with the made-up scan figures of the old entry checks; no screen names them
   'reports-r11': 40,
-  'reports-more': 561,
+  'reports-more': 563, // two rows added: unexplained cash label and description (TB-9)
   'reports-more2': 510,
   'reports-more3': 458, // three rows added: stock bought to resell, in the use-tax estimate
   'reports-more4': 680,
@@ -72,7 +72,7 @@ const COUNTS: Record<string, number> = {
   'screen-support': 59,
   'screen-transactions-attachments': 21,
   'screen-transactions-drill-down': 32,
-  'screen-transactions-journal-toolbar': 32,
+  'screen-transactions-journal-toolbar': 37, // five rows added: the In/Out totals view switch and its labels
   'screen-transactions-linked-record': 61,
   'screen-transactions-record-notes': 32,
 };
@@ -126,10 +126,10 @@ describe('I18N-2: the folded tables', () => {
   });
 
   test('the arrays the screens import still hold every row, in the order they did', () => {
-    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4202, 'the Reports bundle: the rows it had before the move, and the ones added since'); // +2: tax-by-rate reclaimable caption and In costs column (TB-20)
+    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4204, 'the Reports bundle: the rows it had before the move, and the ones added since'); // +2: tax-by-rate reclaimable caption and In costs column (TB-20); +2: unexplained cash label and description (TB-9)
     assert.equal(SHARED_REPORT_STRINGS.length, 69);
     assert.equal(R11_REPORT_STRINGS.length, 40);
-    assert.equal(MORE_REPORT_STRINGS.length, 3656);
+    assert.equal(MORE_REPORT_STRINGS.length, 3658);
     assert.equal(EVEN_MORE_REPORT_STRINGS.length, 510);
     assert.equal(LAST_REPORT_STRINGS.length, 458);
     assert.equal(FIFTH_REPORT_STRINGS.length, 680);
@@ -142,7 +142,7 @@ describe('I18N-2: the folded tables', () => {
     assert.equal(ONBOARDING_STRINGS.length, 73, 'two rows added for waiting labels (password reset, policy acceptance)');
     assert.equal(SETUP_TRANSLATIONS.length, 159, 'two for sending answers to the connected AI; eleven rows added for the Connect your AI setup step; two for try/still in setup; thirty-one for all plan disclosures; one for repairs not done yet; five for setup review link errors and missing books; ten for the connected-AI check, business-kind proposal and chart-gap notes');
     assert.equal(SCREEN_TEXT_PARTS.length, 14, 'the screens’ text parts');
-    assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 441, 'their rows');
+    assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 446, 'their rows');
     // the shared table is first in the bundle, as it was: a key listed twice kept the first copy
     assert.equal(REPORTS_TRANSLATION_BUNDLE.strings[0].key, SHARED_REPORT_STRINGS[0].key);
     assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.at(-1)?.key, MORE_REPORT_STRINGS.at(-1)?.key);

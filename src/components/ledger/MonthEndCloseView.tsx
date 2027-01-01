@@ -14,11 +14,13 @@ import { collection, doc, getDoc, getDocs, limit, query, where } from '../../lib
 import { formatDate, cn, formatCurrency, getCurrencyFractionDigits, getLocalDateISO } from '../../lib/utils';
 import { downloadWorkbook, createWorkbook } from '../../lib/excelExport';
 import { buildCloseChecklist, postingMismatchesThrough, readyToClose } from '../../lib/closeChecklist';
+import { blocksMonthEndClose } from '../../lib/dataChecks';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
-import type { CloseAgreement, CloseItem, CloseRates } from '../../lib/closeChecklist';
+import type { CloseAgreement, CloseItem, CloseRates, CloseRecord } from '../../lib/closeChecklist';
 import { useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { identityScope } from '../../lib/serverAction';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
+import { useDataCheckFindings } from '../../hooks/useDataCheckFindings';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import CloseReportLink from './CloseReportLink';
 import { monthCloseState, monthEnd, worldLockOf, type PeriodLockSettings } from '../../lib/periodLock';
@@ -103,6 +105,14 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   useLedgerCollections('accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits');
   const dataHealth = useScreenDataHealth(CLOSE_INPUTS);
+  const checkHealth = useDataCheckFindings();
+  const loaderActive = useDataNeedsStore(s => s.loaderActive);
+  // the browser's health check is only trusted once its collections finished loading without a failure.
+  // Without the app's data loader (a mounted screen on its own) missing on-demand lists can never arrive;
+  // the screen then trusts only the close inputs it already waited for and a failed health read still blocks.
+  const healthReady = !checkHealth.failed && (!checkHealth.loading || !loaderActive);
+  const healthFindings = healthReady ? checkHealth.findings.length : 0;
+  const healthBlocking = healthReady ? checkHealth.findings.filter(blocksMonthEndClose).length : 0;
   const loadedWorkspaceId = useDataNeedsStore(s => s.loadedWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   const currentData = isGuest || Boolean(workspaceId && loadedWorkspaceId === workspaceId);
@@ -156,7 +166,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const currentPeriod = periodRead?.month === month ? periodRead : undefined;
   const period = currentPeriod?.period ?? null;
   const periodReady = Boolean(currentPeriod && !currentPeriod.failed);
-  const checklistReady = dataReady && periodReady;
+  const checklistReady = dataReady && periodReady && healthReady;
   const updatePeriod = (fields: Partial<PeriodStatus>) => setPeriodRead(read => {
     if (!read || read.month !== month || read.failed) return read;
     const startDate = `${month}-01`;
@@ -166,7 +176,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
 
   const baseCurrency = useBookCurrency();
   // what was open on a past day needs every settlement since, so the server compares it with the accounts
-  const [agreed, setAgreed] = useState<{ source: object; agreements?: CloseAgreement[]; rates?: CloseRates; failed?: true }>();
+  const [agreed, setAgreed] = useState<{ source: object; agreements?: CloseAgreement[]; rates?: CloseRates; waitingDrafts?: CloseRecord[]; failed?: true }>();
   const [agreementsRetry, setAgreementsRetry] = useState(0);
   // a new object whenever something it was worked out from changes: an answer to an older one is not shown
   const agreementsSource = useMemo(() => [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits], [workspaceId, month, agreementsRetry, transactions, invoices, bills, creditNotes, vendorCredits]);
@@ -175,18 +185,18 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
     let live = true;
     // many changes in a row (posting again in bulk) ask once
     const wait = setTimeout(() => {
-      runCommand<{ metadata?: { agreements?: CloseAgreement[]; rates?: CloseRates } }>({ path: `/api/v1/reports/registry/month-end-checklist?${new URLSearchParams({ workspaceId, asOfDate: monthEnd(month), _read: String(Date.now()) })}` })
-        .then(report => { if (live) setAgreed(Array.isArray(report?.metadata?.agreements) ? { source: agreementsSource, agreements: report.metadata.agreements, rates: report.metadata.rates } : { source: agreementsSource, failed: true }); })
+      runCommand<{ metadata?: { agreements?: CloseAgreement[]; rates?: CloseRates; waitingDrafts?: CloseRecord[] } }>({ path: `/api/v1/reports/registry/month-end-checklist?${new URLSearchParams({ workspaceId, asOfDate: monthEnd(month), _read: String(Date.now()) })}` })
+        .then(report => { if (live) setAgreed(Array.isArray(report?.metadata?.agreements) ? { source: agreementsSource, agreements: report.metadata.agreements, rates: report.metadata.rates, waitingDrafts: Array.isArray(report.metadata.waitingDrafts) ? report.metadata.waitingDrafts : [] } : { source: agreementsSource, failed: true }); })
         .catch(() => { if (live) setAgreed({ source: agreementsSource, failed: true }); });
     }, 400);
     return () => { live = false; clearTimeout(wait); };
   }, [workspaceId, isGuest, dataReady, month, agreementsSource]);
-  const { agreements, rates } = agreed?.source === agreementsSource ? agreed : {};
+  const { agreements, rates, waitingDrafts } = agreed?.source === agreementsSource ? agreed : {};
   // a month is not closed over a difference that is still being looked for
   const comparing = Boolean(workspaceId) && !isGuest && dataReady && agreed?.source !== agreementsSource;
   const items = useMemo(() => buildCloseChecklist({
-    month, baseCurrency, agreements, rates, dimensionNodes, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [], dimensions: workspace?.dimensions,
-  }), [month, baseCurrency, agreements, rates, dimensionNodes, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets, workspace?.dimensions]);
+    month, baseCurrency, agreements, rates, health: { findings: healthFindings, blocking: healthBlocking }, dimensionNodes, transactions: transactions || [], bankLines: bankLines || [], invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], journalEntries: journalEntries || [], assets: assets || [], dimensions: workspace?.dimensions, waitingDrafts: waitingDrafts || [],
+  }), [month, baseCurrency, agreements, rates, healthFindings, healthBlocking, dimensionNodes, transactions, bankLines, invoices, bills, creditNotes, vendorCredits, journalEntries, assets, workspace?.dimensions, waitingDrafts]);
   const mismatches = useMemo(() => postingMismatchesThrough({ invoices: invoices || [], bills: bills || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [], transactions: transactions || [], baseCurrency }, monthEnd(month)), [invoices, bills, creditNotes, vendorCredits, transactions, baseCurrency, month]);
   const stepItems = useMemo(() => closeStepItems(workspace?.closeSteps, month, workspace?.fiscalYearStartMonth || 1), [workspace?.closeSteps, workspace?.fiscalYearStartMonth, month]);
   const signOffs = period?.signOffs || {};
@@ -470,6 +480,8 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <button type="button" className="underline min-h-11" onClick={() => { setPeriodRead(undefined); setPeriodRetry(attempt => attempt + 1); }}>{t('monthEndCloseView.retrySignOffs')}</button>
             </p>}
             {comparing && <p role="status">{t('monthEndCloseView.comparingAccounts')}</p>}
+            {dataReady && checkHealth.loading && <p role="status">{t('monthEndCloseView.healthChecking')}</p>}
+            {dataReady && checkHealth.failed && <p role="alert">{t('monthEndCloseView.healthCheckCouldNotFinish')}</p>}
             {dataReady && agreed?.source === agreementsSource && agreed.failed && <p role="status">{t('monthEndCloseView.couldntCompareAccounts')}{' '}
               <button type="button" className="underline min-h-11" onClick={() => setAgreementsRetry(attempt => attempt + 1)}>{t('monthEndCloseView.compareAgain')}</button>
             </p>}

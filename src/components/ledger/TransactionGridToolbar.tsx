@@ -36,7 +36,9 @@ import { screenLocale } from '../../lib/monthTitle';
 const COMMAND_CENTER_KEYS = 'Ctrl K';
 export function TransactionGridToolbar({ model }: { model: TransactionGridModel }) {
  useArea(ledgerWords); // the column names: drawn again when their language arrives
- const { entryLabels, columnLayout, setColumnWidth, moveColumn, resetColumnLayout, formId, onAction, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, selectedIds, setSelectedIds, toggleSelectAll, accounts, activeView, transactionsWithBalance, stats, totalBalancedSum, activeFilterColumn, setActiveFilterColumn, hiddenColumns, toggleColumnVisibility, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy } = model;
+ const { entryLabels, columnLayout, setColumnWidth, moveColumn, resetColumnLayout, formId, onAction, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, selectedIds, setSelectedIds, toggleSelectAll, accounts, activeView, transactionsWithBalance, stats, effectiveStats, totalsView, setTotalsView, totalBalancedSum, activeFilterColumn, setActiveFilterColumn, hiddenColumns, toggleColumnVisibility, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy } = model;
+ const currentTotalsView = totalsView ?? 'effective';
+ const shownTotals = currentTotalsView === 'all' ? stats : (effectiveStats ?? stats);
 
  const [moreOpen, setMoreOpen] = useState(false);
  type BulkAction = 'lock' | 'unlock' | 'approve' | 'flag' | 'void' | 'suggest';
@@ -95,9 +97,13 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
             placeholder={activeView?.filter?.searchTerm ? journalText('journal.searchInView', 'Search within view... (default: {term})', { term: activeView.filter.searchTerm }) : journalText('journal.searchPlaceholder', 'Search entries… (e.g. > 500, this month, tag:tax)')}
           />
         </div>
-        <div data-testid="filtered-totals-bar" className="hidden md:flex items-center gap-3 px-2 text-xs text-[var(--muted)] shrink-0">
-          <span data-testid="filtered-inflow" className="whitespace-nowrap" title={journalText('journal.moneyIn', 'Money in')}>{journalText('journal.in', 'In:')} <span className="font-semibold text-[var(--pos)] tabular-nums">+{formatCurrency(stats.inflowCents, bookCurrency)}</span></span>
-          <span data-testid="filtered-outflow" className="whitespace-nowrap" title={journalText('journal.moneyOut', 'Money out')}>{journalText('journal.out', 'Out:')} <span className="font-semibold text-[var(--neg)] tabular-nums">-{formatCurrency(stats.outflowCents, bookCurrency)}</span></span>
+        <div data-testid="filtered-totals-bar" className="hidden md:flex flex-wrap items-center gap-3 px-2 text-xs text-[var(--muted)] shrink-0">
+          <div role="radiogroup" aria-label={journalText('journal.totalsView', 'In/Out totals view')} className="inline-flex items-center rounded-lg border border-[var(--line)] bg-[var(--surface)] p-0.5">
+            <button type="button" role="radio" aria-checked={currentTotalsView === 'effective'} title={journalText('journal.totalsEffectiveHint', 'After corrections: reversed entries and their reversals are left out')} onClick={() => setTotalsView?.('effective')} className={cn('option-state min-h-11 md:min-h-0 md:h-8 rounded-md px-2 text-xs font-semibold transition-colors', currentTotalsView === 'effective' ? 'bg-[var(--brass-soft)] text-[var(--brass-text)]' : 'text-[var(--muted)] hover:text-[var(--text)]')}>{journalText('journal.totalsEffective', 'Effective activity')}</button>
+            <button type="button" role="radio" aria-checked={currentTotalsView === 'all'} title={journalText('journal.totalsAllHint', 'Includes reversals and corrected entries')} onClick={() => setTotalsView?.('all')} className={cn('option-state min-h-11 md:min-h-0 md:h-8 rounded-md px-2 text-xs font-semibold transition-colors', currentTotalsView === 'all' ? 'bg-[var(--brass-soft)] text-[var(--brass-text)]' : 'text-[var(--muted)] hover:text-[var(--text)]')}>{journalText('journal.totalsAll', 'All activity')}</button>
+          </div>
+          <span data-testid="filtered-inflow" className="whitespace-nowrap" title={journalText('journal.moneyIn', 'Money in')}>{journalText('journal.in', 'In:')} <span className="font-semibold text-[var(--pos)] tabular-nums">+{formatCurrency(shownTotals.inflowCents, bookCurrency)}</span></span>
+          <span data-testid="filtered-outflow" className="whitespace-nowrap" title={journalText('journal.moneyOut', 'Money out')}>{journalText('journal.out', 'Out:')} <span className="font-semibold text-[var(--neg)] tabular-nums">-{formatCurrency(shownTotals.outflowCents, bookCurrency)}</span></span>
           <span data-testid="matching-records" className="whitespace-nowrap hidden xl:inline">{journalText('journal.entries', 'Entries:')} <span className={cn("font-semibold tabular-nums", stats.discrepancies > 0 ? "text-[var(--neg)]" : "text-[var(--text)]")}>{stats.count.toLocaleString(screenLocale())}</span></span>
           {totalBalancedSum === 0 && transactionsWithBalance.length > 0 && <span data-testid="books-balanced" className="whitespace-nowrap font-semibold text-[var(--pos)]">{journalText('journal.balanced', 'Balanced')}</span>}
         </div>

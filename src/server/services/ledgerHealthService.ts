@@ -1,7 +1,8 @@
 import { booksCurrency } from '../../lib/bookCurrency';
 import { requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
-import { runDataChecks, type CheckContext } from '../../lib/dataChecks';
+import { runDataChecks } from '../../lib/dataChecks';
+import { LEDGER_HEALTH_SOURCES, loadWorkspaceDataChecks, runWorkspaceDataChecks } from '../../areas/accounting/server/workspaceDataChecks';
 import { healthSummary, newSeriousProblems, problemNotice, type LedgerHealth } from '../../lib/ledgerHealth';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -21,28 +22,7 @@ import { booksAtRest } from '../../lib/scheduledWork';
  * serious problems that are new since the last check. Bounded by time so the daily job always
  * finishes; workspaces checked longest ago go first, the rest the next night.
  */
-export const LEDGER_HEALTH_SOURCES = {
-  dimensionNodes: { table: 'dimensionNodes', cap: 10000 },
-  transactions: { table: 'transactions', cap: 20000 },
-  accounts: { table: 'chartAccounts', cap: 2000 },
-  invoices: { table: 'invoices', cap: 10000 },
-  bills: { table: 'bills', cap: 10000 },
-  // what is left unapplied on them is already off the receivable and payable accounts
-  creditNotes: { table: 'creditNotes', cap: 5000 },
-  vendorCredits: { table: 'vendorCredits', cap: 5000 },
-  recurring: { table: 'recurring', cap: 1000 },
-  inventory: { table: 'inventory', cap: 5000 },
-  bankLines: { table: 'bankLines', cap: 10000 },
-  // CB-23: each payment has its entry
-  payments: { table: 'payments', cap: 20000 },
-  reconciliations: { table: 'reconciliations', cap: 1000 },
-  // W-02: the stock history, checked against each item's quantity
-  stockMoves: { table: 'stockMoves', cap: 50000 },
-  // EG-7: the stock closings, checked against the moves they cover
-  stockClosings: { table: 'stockClosings', cap: 200 },
-  // EG-10: the payment ledger, checked against each document's amount paid
-  allocations: { table: 'paymentAllocations', cap: 50000 },
-} as const;
+export { LEDGER_HEALTH_SOURCES, runWorkspaceDataChecks };
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -66,19 +46,13 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
   const ws = (await wsRef.get()).data();
   if (!ws || ws.deletedAt) return null;
   const fingerprint = await booksFingerprint(db, workspaceId);
-  const loaded = await Promise.all(Object.entries(LEDGER_HEALTH_SOURCES).map(async ([key, s]) => {
-    const snap = await db.collection(s.table).where('workspaceId', '==', workspaceId).limit(s.cap).get();
-    return [key, snap.docs.map(d => ({ ...d.data(), id: d.id }))] as const;
-  }));
-  const data = Object.fromEntries(loaded) as unknown as Omit<CheckContext, 'today' | 'baseCurrency'>;
-  // EG-7: a source read up to its cap is partial: the checks over it say so instead of comparing
-  data.truncated = loaded.filter(([key, rows]) => rows.length >= LEDGER_HEALTH_SOURCES[key as keyof typeof LEDGER_HEALTH_SOURCES].cap).map(([key]) => key);
+  const today = formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
+  const data = await loadWorkspaceDataChecks(db, workspaceId, ws, today, booksCurrency(ws));
   // PR-045: the reconciliation drift and the unusual-entry scan compute balances and sums over the
   // (capped, unordered) transactions subset as if it were complete. Skip them when the transactions
   // read is truncated so neither a shifted baseline nor a wrong figure is stored or notified.
-  const transactionsTruncated = data.truncated.includes('transactions');
-  const today = formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
-  const findings = runDataChecks({ ...data, books: ws, today, baseCurrency: booksCurrency(ws), dimensions: Array.isArray(ws.dimensions) ? ws.dimensions : undefined });
+  const transactionsTruncated = (data.truncated || []).includes('transactions');
+  const findings = runDataChecks(data);
   const fresh = newSeriousProblems(findings, ws.ledgerHealth as LedgerHealth | undefined);
   // S-07: a reconciled period whose books moved since (the difference to the statement is kept per reconciliation)
   const kept = ((ws.ledgerHealth as LedgerHealth | undefined)?.reconciled || {}) as Record<string, number>;

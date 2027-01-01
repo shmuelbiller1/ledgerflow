@@ -308,5 +308,7 @@
   "monthEndCloseView.closing": "סוגרים…",
   "monthEndCloseView.recording": "רושמים…",
   "monthEndCloseView.reopening": "פותחים מחדש…",
-  "monthEndCloseView.unlocking": "פותחים נעילה…"
+  "monthEndCloseView.unlocking": "פותחים נעילה…",
+  "monthEndCloseView.healthChecking": "בודק את תקינות הספרים לפני הסגירה…",
+  "monthEndCloseView.healthCheckCouldNotFinish": "בדיקת תקינות הספרים לא הסתיימה. אי אפשר לסגור את החודש עד שהיא תסתיים."
 }

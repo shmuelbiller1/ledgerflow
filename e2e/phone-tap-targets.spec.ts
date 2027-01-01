@@ -1,4 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { mountJourney } from './support/journeyFixture';
 
 /**
@@ -111,5 +112,54 @@ test('a vendor row at 390 px: Archive and Delete measure 44 px and are not clipp
   await expectScrollBoxFits(page, 'purchase-vendors');
   await expect44px(page.getByRole('button', { name: 'Archive Parts Ltd', exact: true }), 'Archive Parts Ltd');
   await expect44px(page.getByRole('button', { name: 'Delete Parts Ltd', exact: true }), 'Delete Parts Ltd');
+  expect(errors).toEqual([]);
+});
+
+test('a PARTIALLY_PAID invoice row at 390 px shows its label and keeps the bin action reachable in the row menu', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: WIDTH, height: 844 });
+  const workspaceId = `tap-targets-partial-${randomUUID()}`;
+  const invoiceNumber = `INV-PARTIAL-${randomUUID().slice(0, 8)}`;
+  const { errors } = await mountJourney(page, {
+    workspaceId,
+    ledger: {
+      customers: [{ id: 'c1', uid: 'journey-user', workspaceId, name: 'Acme Corp', status: 'active', email: 'acme@example.test', phone: '', balanceCents: 20000 }],
+      invoices: [{
+        id: 'inv-partial', uid: 'journey-user', workspaceId, number: invoiceNumber, customerId: 'c1', customerName: 'Acme Corp',
+        date: '2026-04-01', dueDate: '2026-04-30', status: 'partially_paid', currency: 'USD', amountCents: 30000, amountPaidCents: 10000,
+        items: [{ id: 'line-1', description: 'Fictional design', quantity: 1, rateCents: 30000, amountCents: 30000, accountId: 'sales' }],
+      }],
+    },
+    mounts: [{ module: '/src/components/sales/Sales.tsx' }],
+  });
+  await page.getByRole('button', { name: 'Invoices', exact: true }).click();
+  const row = page.getByRole('row').filter({ hasText: invoiceNumber });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText(/partially paid/i);
+  await expect(row).not.toContainText('PARTIALLY_PAID');
+
+  const trigger = row.getByRole('button', { name: `More actions for invoice ${invoiceNumber}` });
+  await expect(trigger).toBeVisible();
+  await trigger.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150);
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: `More actions for invoice ${invoiceNumber}` });
+  await expect(menu).toBeVisible();
+  const bin = menu.getByRole('menuitem', { name: 'Void invoice', exact: true });
+  await expect(bin).toBeVisible();
+  await expect(bin).toBeInViewport({ ratio: 1 });
+  const box = (await bin.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(WIDTH + 1);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(844 + 1);
+  const hit = await bin.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return target === element || element.contains(target);
+  });
+  expect(hit, 'the bin action is reachable, not clipped or covered').toBe(true);
   expect(errors).toEqual([]);
 });

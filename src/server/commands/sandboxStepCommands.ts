@@ -533,12 +533,25 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
         taxAmountCents: line?.taxAmountCents, taxBreakdown: line?.taxBreakdown, taxCodeId: line?.taxCodeId, taxTreatment: line?.taxTreatment, taxRate: line?.taxRate, exchangeRate: line?.exchangeRate };
     }) : [],
   }));
-  const accounts = ledger.flatMap(row => row.lines.flatMap(({ accountId, amountCents, baseAmountCents }) =>
+  const ledgerAccounts = ledger.flatMap(row => row.lines.flatMap(({ accountId, amountCents, baseAmountCents }) =>
     typeof accountId === 'string' && typeof amountCents === 'number'
       ? [{ accountId, amountCents,
           ...(typeof row.currency === 'string' && row.currency ? { currency: row.currency } : {}),
           ...(typeof baseAmountCents === 'number' ? { baseAmountCents } : {}) }]
       : []));
+  // Stock revaluation writes its entry inside the handler and returns the values, not a ledgerTransaction.
+  // Show the two posting lines it would make, so a test run and a review can see them.
+  const revalueAccounts = command === 'inventory.revalue' && saved && typeof saved.valueCents === 'number' ? (() => {
+    const valueCents = Math.round(Number(saved.valueCents));
+    const fields = object(input);
+    const currency = typeof saved.currency === 'string' && saved.currency ? saved.currency : undefined;
+    const rows = [
+      ...(typeof fields?.inventoryAccountId === 'string' ? [{ accountId: fields.inventoryAccountId, amountCents: valueCents, ...(currency ? { currency } : {}) }] : []),
+      ...(typeof fields?.offsetAccountId === 'string' ? [{ accountId: fields.offsetAccountId, amountCents: -valueCents, ...(currency ? { currency } : {}) }] : []),
+    ];
+    return rows.length === 2 ? rows : [];
+  })() : [];
+  const accounts = ledgerAccounts.length ? ledgerAccounts : revalueAccounts;
   // Some commands post nothing at draft time but still decide their own dates and figures: a currency
   // revaluation taken without a date is dated the day it runs and reversed the day after, so a draft reviewed
   // before midnight would post on a day nobody reviewed. Its date, reversal date and lines are part of the

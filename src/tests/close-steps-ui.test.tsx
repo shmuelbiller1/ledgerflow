@@ -55,7 +55,7 @@ describe('Month-End Close: this client\'s own steps', () => {
   const open = (role: 'owner' | 'accountant' | 'bookkeeper', extra: Array<Record<string, unknown>> = []) => {
     const ws = setComponentWorkspace(role);
     useAuthStore.setState({ workspaces: [{ ...ws, closeSteps: steps } as never, ...extra as never[]] });
-    markComponentCollectionsLoaded('accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits');
+    markComponentCollectionsLoaded('accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits', 'customers', 'inventory', 'payments', 'recurring', 'vendors');
     useDataNeedsStore.setState({ loadedWorkspaceId: ws.id });
     render(<MonthEndCloseView />);
     fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-05' } });
@@ -212,8 +212,11 @@ describe('Month-End Close: this client\'s own steps', () => {
     const ws = useAuthStore.getState().workspaces[0];
     act(() => {
       useAuthStore.setState({ workspaces: [{ ...ws, closeSteps: [], dimensions: [{ id: 'world', name: 'Company', isWorld: true }] } as never] });
-      useLedgerStore.setState({ transactions: [{ id: 't1', workspaceId: ws.id, date: '2026-05-04', description: 'Sale', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 0,
-        lines: [{ accountId: 'a', amountCents: 0, dimensions: { world: 'ALPHA' } }] } as never] });
+      useLedgerStore.setState({
+        accounts: [{ id: 'a', workspaceId: ws.id, name: 'Sales', code: '4000', type: 'income', category: '' } as never],
+        transactions: [{ id: 't1', workspaceId: ws.id, date: '2026-05-04', description: 'Sale', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 0,
+          lines: [{ accountId: 'a', amountCents: 0, dimensions: { world: 'ALPHA' } }] } as never],
+      });
     });
     const box = () => screen.queryByRole('checkbox', { name: /^Also everything under ALPHA/ }) as HTMLInputElement | null;
     assert.equal(box(), null, 'no question about it for the whole business');

@@ -79,7 +79,8 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
     await server.refresh(page);
 
     await press(button('Invoices', main));
-    await submit(button('Add Invoice', main), '/next-number');
+    await press(button('Add Invoice', main));
+    await expect(dialog).toBeVisible();
     await typeIn(dialog.locator('#inv-customer'), customerName);
     await press(dialog.locator('summary'));
     await typeIn(dialog.locator('#inv-number'), 'INV-FIRST');
@@ -107,7 +108,8 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
     });
     const invoiceRow = main.getByRole('row').filter({ hasText: 'INV-FIRST' }).first();
     await expect(invoiceRow).toBeVisible();
-    await press(invoiceRow.getByRole('button', { name: 'Preview PDF', exact: true }));
+    await press(invoiceRow.getByRole('button', { name: /More actions for invoice INV-FIRST/ }));
+    await press(page.getByRole('menuitem', { name: 'Preview PDF', exact: true }));
     const preview = page.getByRole('dialog', { name: /Invoice INV-FIRST/ });
     await expect(preview).toBeVisible({ timeout: 30_000 });
     await expect(preview.getByText('invoice_INV-FIRST.pdf')).toBeVisible();
@@ -120,7 +122,8 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
     await page.unroute('**/api/v1/documents/invoice/*/pdf*');
     await server.refresh(page);
 
-    await press(button('Email the invoice', main));
+    await press(invoiceRow.getByRole('button', { name: /More actions for invoice INV-FIRST/ }));
+    await press(page.getByRole('menuitem', { name: 'Email the invoice', exact: true }));
     await expect(dialog.getByLabel('To', { exact: true })).toHaveValue(recipient);
     await expect(dialog.getByLabel('Email', { exact: true })).toHaveValue('invoice');
     await submit(button('Send', dialog), `/emails/invoices/${invoices[0].id}`);

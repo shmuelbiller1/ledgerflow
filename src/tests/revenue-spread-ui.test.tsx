@@ -77,11 +77,20 @@ describe('The invoice list', () => {
     const spread = { ...invoice, id: 'i2', number: 'INV-10', revenueSchedule: { id: 's', amountCents: 12000, months: 12, startMonth: '2026-01', revenueAccountId: 'sales', deferredAccountId: 'def', transactionIds: [], createdAt: '' } };
     useLedgerStore.setState({ accounts, customers: [{ id: 'c1', name: 'Acme' }] as never, invoices: [invoice, spread, { ...invoice, id: 'i3', number: 'INV-11', status: 'draft' }] });
     render(<Sales />);
-    assert.ok(screen.getByRole('button', { name: 'Spread invoice INV-9 over months' }));
-    assert.ok(screen.getByRole('button', { name: 'Undo the spread of invoice INV-10' }));
+    const menuTrigger = (number: string) => screen.getByRole('button', { name: `More actions for invoice ${number}` });
+    const closeMenu = (number: string) => fireEvent.keyDown(screen.getByRole('menu', { name: `More actions for invoice ${number}` }), { key: 'Escape' });
+    fireEvent.click(menuTrigger('INV-9'));
+    assert.ok(screen.getByRole('menuitem', { name: 'Spread' }));
+    closeMenu('INV-9');
+    fireEvent.click(menuTrigger('INV-10'));
+    assert.ok(screen.getByRole('menuitem', { name: 'Undo the spread of invoice INV-10' }));
+    closeMenu('INV-10');
     assert.match(document.body.textContent || '', /Spread over 12 months from Jan 2026 · \d+ of 12 taken/);
-    assert.equal(screen.queryByRole('button', { name: 'Spread invoice INV-11 over months' }), null);
-    fireEvent.click(screen.getByRole('button', { name: 'Spread invoice INV-9 over months' }));
+    fireEvent.click(menuTrigger('INV-11'));
+    assert.equal(screen.queryByRole('menuitem', { name: /Spread/ }), null);
+    closeMenu('INV-11');
+    fireEvent.click(menuTrigger('INV-9'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Spread' }));
     assert.ok(screen.getByRole('dialog', { name: 'Spread over months' }));
   });
 
@@ -90,7 +99,8 @@ describe('The invoice list', () => {
     stubFetchWithBodies(200, []);
     useLedgerStore.setState({ accounts, customers: [] as never, invoices: [invoice] });
     render(<Sales />);
-    assert.equal(screen.queryByRole('button', { name: /Spread invoice/ }), null);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for invoice INV-9' }));
+    assert.equal(screen.queryByRole('menuitem', { name: /Spread/ }), null);
   });
 });
 

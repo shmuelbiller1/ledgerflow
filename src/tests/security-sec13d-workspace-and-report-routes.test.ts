@@ -171,7 +171,7 @@ const SLICE_D_JSON_ROUTES: readonly Sec13RouteSpec[] = [
   { label: 'labelingRoutes POST /api/v1/label-transactions', method: 'POST', path: () => '/api/v1/label-transactions', body: (ws) => ({ workspaceId: ws, transactions: [{ description: 'AWS Cloud', amountCents: -2500 }] }), refusedRole: null },
   { label: 'labelingRoutes POST /api/v1/forensics/anomaly-scan', method: 'POST', path: () => '/api/v1/forensics/anomaly-scan', body: (ws) => ({ workspaceId: ws }), refusedRole: 'viewer', crossWsStatuses: [403], lowRoleStatuses: [403] },
   { label: 'ledgerMatchRoutes POST /api/v1/ledger/match', method: 'POST', path: () => '/api/v1/ledger/match', body: (ws) => ({ workspaceId: ws, descriptions: ['Stripe Payout'] }), refusedRole: 'viewer', crossWsStatuses: [403], lowRoleStatuses: [403] },
-  { label: 'logsUploadRoutes GET /api/v1/logs', method: 'GET', path: (ws) => `/api/v1/logs?workspaceId=${encodeURIComponent(ws)}`, refusedRole: null },
+  { label: 'logsUploadRoutes GET /api/v1/logs', method: 'GET', path: (ws) => `/api/v1/logs?workspaceId=${encodeURIComponent(ws)}`, refusedRole: null, crossWsStatuses: [404] },
 ];
 
 describe('SEC-13(d) Workspace, report & upload routes — signed-out HTTP gate', () => {
@@ -374,6 +374,7 @@ describe(
 
       // Logs, activity feed, labeling, anomaly scan, ledger match, and CSV upload
       assert.equal((await ctx.call('GET', `/api/v1/logs?workspaceId=${encodeURIComponent(ctx.wsA)}`, ctx.tokens.viewerA)).status, 200);
+      assert.equal((await ctx.call('GET', `/api/v1/logs?workspaceId=${encodeURIComponent(`${ctx.wsA}_missing`)}`, ctx.tokens.viewerA)).status, 404, 'logs for a missing workspace return 404');
       assert.equal((await ctx.call('GET', `/api/activity-feed?workspaceId=${encodeURIComponent(ctx.wsA)}`, ctx.tokens.viewerA)).status, 200);
       assert.equal(
         (await ctx.call('POST', '/api/v1/label-transactions', ctx.tokens.viewerA, {

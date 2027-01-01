@@ -19,6 +19,8 @@ interface DataNeedsState {
   loaded: Partial<Record<LedgerKey, boolean>>;
   /** Workspace whose subscriptions produced these loaded flags. */
   loadedWorkspaceId: string | null;
+  /** True while the app's data loader (useLedgerData) is mounted and can finish the asked collections. */
+  loaderActive: boolean;
   /** why a collection couldn't be loaded */
   failed: Partial<Record<LedgerKey, string>>;
   /** automatic retry state for failed collections */
@@ -50,6 +52,7 @@ export const useDataNeedsStore = create<DataNeedsState>((set) => ({
   asked: [],
   loaded: {},
   loadedWorkspaceId: null,
+  loaderActive: false,
   failed: {},
   trouble: {},
   ask: (keys) => set((state) => {

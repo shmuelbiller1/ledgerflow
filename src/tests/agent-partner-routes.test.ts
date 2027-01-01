@@ -9,17 +9,20 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import {
-  insertUser, makeAccount, makeApiKey, makeWorkspace, mintJwt, restoreEnv, saveEnv, setTestEnv, startServer,
-  type CreateApp, type Db,
+  makeApiKey, mintJwt, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db,
 } from './helpers/secHarness';
 import { assertAgentGrantUsable, type AgentRequest } from '../server/auth/agentGrant';
 import { issueAssistantToken } from '../server/auth/assistantToken';
 import { encodeAgentCursor } from '../server/services/agentPartner';
 import { reviewSandbox } from '../server/commands/sandboxReview';
-import { partnerApi as api, partnerErrorCode as errorCode, partnerPkce as pkce, type PartnerApiResult as ApiResult } from './helpers/partnerApi';
+import { partnerApi as api, partnerErrorCode as errorCode } from './helpers/partnerApi';
+import {
+  ALL_OPERATIONS, SECTION_E_EVIDENCE_BODY as evidenceBody, SECTION_E_REPORT_PATH as reportPath,
+  cleanSectionE, consentPartner, exchangePartnerCode, partnerTokenRequest, restartPartnerServer, seedSectionE,
+  type PartnerConsentOptions,
+} from './helpers/partnerSectionE';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
-const ALL_OPERATIONS = ['capabilities.read', 'reports.read', 'evidence.submit', 'bills.propose', 'work.request', 'status.read'];
 
 describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
   const tag = crypto.randomBytes(4).toString('hex');
@@ -41,13 +44,6 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   let sandboxId = '';
   let stepId = '';
   let evidenceId = '';
-  const reportPath = `/api/v1/agent/v1/reports/profit-and-loss?startDate=2026-01-01&endDate=2026-12-31`;
-  const evidenceBody = {
-    source: 'partner-upload',
-    sourceRef: { externalId: 'inv-1001', version: '1', contentHash: crypto.createHash('sha256').update('document-1001').digest('hex') },
-    vendorName: 'Northwind Supplies', invoiceNumber: '1001', date: '2026-03-15', dueDate: '2026-04-15',
-    amountCents: 12500, currency: 'USD', memo: 'Office supplies',
-  };
 
   before(async () => {
     // Keep the daily budgets and waiting notices on one UTC day, even when this file runs across midnight.
@@ -64,23 +60,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     const { getDb } = await import('../server/db/firestore');
     const appModule = await import('../../server');
     db = getDb();
-    for (const [uid, local] of [[owner, 'owner'], [viewer, 'viewer'], [outsider, 'outsider']] as const) {
-      await insertUser(db, uid, `${local}_${tag}@sectione.test`);
-    }
-    await makeWorkspace(db, ws, 'Section E Books', owner, { [owner]: 'owner', [viewer]: 'viewer' });
-    await makeAccount(db, `${ws}_rev`, ws, '4000', 'Services Income', 'revenue', 'Income');
-    await makeAccount(db, `${ws}_exp`, ws, '6000', 'Operating Expense', 'expense', 'Expense');
-    await makeAccount(db, `${ws}_other`, ws, '6100', 'Repairs', 'expense', 'Expense');
-    await makeAccount(db, `${ws}_cash`, ws, '1000', 'Cash', 'asset', 'Cash');
-    await makeAccount(db, `${ws}_ap`, ws, '2000', 'Accounts Payable', 'liability', 'Payables');
-    await db.collection('transactions').doc(`${ws}_tx_income`).set({
-      id: `${ws}_tx_income`, workspaceId: ws, date: '2026-03-10', status: 'completed', description: 'March revenue',
-      lines: [{ accountId: `${ws}_rev`, amountCents: -100000 }, { accountId: `${ws}_cash`, amountCents: 100000 }],
-    });
-    await db.collection('transactions').doc(`${ws}_tx_expense`).set({
-      id: `${ws}_tx_expense`, workspaceId: ws, date: '2026-03-12', status: 'completed', description: 'March expense',
-      lines: [{ accountId: `${ws}_exp`, amountCents: 40000 }, { accountId: `${ws}_cash`, amountCents: -40000 }],
-    });
+    await seedSectionE(db, ws, tag, owner, viewer, outsider);
     ownerToken = await mintJwt(owner, `owner_${tag}@sectione.test`);
     viewerToken = await mintJwt(viewer, `viewer_${tag}@sectione.test`);
     outsiderToken = await mintJwt(outsider, `outsider_${tag}@sectione.test`);
@@ -94,46 +74,18 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     if (savedEnv.PG_POOL_MAX === undefined) delete process.env.PG_POOL_MAX;
     restoreEnv(savedEnv);
-    if (!db) return;
-    for (const table of ['agentEvidence', 'agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'auditLogs', 'workspaces']) {
-      await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => {});
-    }
-    await db.terminate().catch(() => {});
+    await cleanSectionE(db, ws);
   });
 
-  async function consent(clientId: string, options: { operations?: string[] | null; budget?: Record<string, number>; purpose?: string } = {}, token = ownerToken) {
-    const { verifier, challenge } = pkce();
-    const body: Record<string, unknown> = {
-      clientId, clientName: `${clientId} app`, clientVersion: '1.0.0', purpose: options.purpose ?? 'Accounts payable assistant',
-      fields: ['totals'], sources: ['partner-upload'], expiresInDays: 30,
-      codeChallenge: challenge, codeChallengeMethod: 'S256',
-      ...(options.budget ? { budget: options.budget } : {}),
-    };
-    if (options.operations !== null) body.operations = options.operations ?? ALL_OPERATIONS;
-    const res = await api(base, 'POST', `/api/v1/workspaces/${ws}/connected-apps`, token, body);
-    return { res, verifier };
-  }
-
-  // External apps call the token endpoint without a browser CSRF header or cookie.
-  async function tokenRequest(payload: unknown): Promise<ApiResult> {
-    const response = await fetch(`${base}/api/v1/agent/v1/oauth/token`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
-    });
-    const text = await response.text();
-    let json: unknown = {};
-    try { json = text ? JSON.parse(text) : {}; } catch { /* keep the refusal */ }
-    return { status: response.status, headers: response.headers, text, json: (json && typeof json === 'object' ? json : {}) as Record<string, unknown> };
-  }
-
-  async function exchange(grant: string, code: string, verifier: string, clientId = 'partner-sample') {
-    return tokenRequest({ grant_type: 'authorization_code', grant_id: grant, client_id: clientId, code, code_verifier: verifier });
-  }
+  const consent = (clientId: string, options: PartnerConsentOptions = {}, token = ownerToken) =>
+    consentPartner(base, ws, ALL_OPERATIONS, clientId, options, token);
+  const tokenRequest = (payload: unknown) => partnerTokenRequest(base, payload);
+  const exchange = (grant: string, code: string, verifier: string, clientId = 'partner-sample') =>
+    exchangePartnerCode(base, grant, code, verifier, clientId);
 
   /** Fresh app means a fresh per-IP limiter; prior refusal tests must not leak their 4xx count into the next case. */
   async function restartServer(): Promise<void> {
-    if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
-    ({ server } = await startServer(createApp!));
-    base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    ({ server, base } = await restartPartnerServer(server, createApp!));
   }
 
   test('owner consent creates an explicit grant and PKCE exchange issues a short-lived partner token', async () => {
@@ -713,7 +665,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     }
   });
 
-  test('one refresh token can rotate only once under concurrent requests', async () => {
+  test('a refresh token reused under concurrent requests revokes the grant', async () => {
     await restartServer();
     const { res, verifier } = await consent('refresh-race-app');
     assert.equal(res.status, 201, res.text);
@@ -724,16 +676,67 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     const results = await Promise.all(Array.from({ length: 6 }, () => tokenRequest({
       grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-race-app', refresh_token: initial.refresh_token,
     })));
-    assert.deepEqual(results.map(result => result.status).sort((a, b) => a - b), [200, 400, 400, 400, 400, 400], results.map(result => result.text).join(' | '));
+    const statuses = results.map(result => result.status);
+    assert.equal(statuses.filter(status => status === 200).length, 1, results.map(result => result.text).join(' | '));
+    assert.ok(statuses.filter(status => status !== 200).every(status => status === 400 || status === 401),
+      results.map(result => result.text).join(' | '));
     const winner = results.find(result => result.status === 200)!;
     const winnerBody = winner.json as { access_token: string; refresh_token: string };
+    const stored = (await db.collection('agentGrants').doc(body.grant.id).get()).data() as { status?: string; revokedAt?: string | null; refreshHash?: string | null };
+    assert.equal(stored.status, 'revoked', 'a reused token revokes the grant');
+    assert.ok(stored.revokedAt, 'revocation is recorded');
+    assert.equal(stored.refreshHash, null, 'the active refresh token is cleared');
     const caps = await api(base, 'GET', '/api/v1/agent/v1/capabilities', winnerBody.access_token);
-    assert.equal(caps.status, 200, caps.text);
+    assert.equal(caps.status, 401, caps.text);
+    assert.equal(errorCode(caps), 'AGENT_GRANT_REVOKED');
     const rotated = await tokenRequest({ grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-race-app', refresh_token: winnerBody.refresh_token });
-    assert.equal(rotated.status, 200, rotated.text);
+    assert.equal(rotated.status, 401, rotated.text);
+    assert.equal(errorCode(rotated), 'AGENT_GRANT_REVOKED');
     const oldAgain = await tokenRequest({ grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-race-app', refresh_token: initial.refresh_token });
-    assert.equal(oldAgain.status, 400, oldAgain.text);
-    assert.equal(errorCode(oldAgain), 'INVALID_GRANT');
+    assert.equal(oldAgain.status, 401, oldAgain.text);
+    assert.equal(errorCode(oldAgain), 'AGENT_GRANT_REVOKED');
+  });
+
+  test('reusing a rotated refresh token revokes the grant and its whole token family', async () => {
+    await restartServer();
+    const { res, verifier } = await consent('refresh-reuse-app');
+    assert.equal(res.status, 201, res.text);
+    const body = res.json as { grant: { id: string }; authorizationCode: string };
+    const exchanged = await exchange(body.grant.id, body.authorizationCode, verifier, 'refresh-reuse-app');
+    assert.equal(exchanged.status, 200, exchanged.text);
+    const first = exchanged.json as { access_token: string; refresh_token: string };
+    const refreshed = await tokenRequest({
+      grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-reuse-app', refresh_token: first.refresh_token,
+    });
+    assert.equal(refreshed.status, 200, refreshed.text);
+    const rotated = refreshed.json as { access_token: string; refresh_token: string };
+
+    const reused = await tokenRequest({
+      grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-reuse-app', refresh_token: first.refresh_token,
+    });
+    assert.equal(reused.status, 400, reused.text);
+    assert.equal(errorCode(reused), 'INVALID_GRANT');
+    const stored = (await db.collection('agentGrants').doc(body.grant.id).get()).data() as {
+      status?: string; revokedAt?: string | null; refreshHash?: string | null; tokenVersion?: number;
+    };
+    assert.equal(stored.status, 'revoked', 'reuse revokes the grant');
+    assert.ok(stored.revokedAt, 'revocation is recorded');
+    assert.equal(stored.refreshHash, null, 'the active refresh token is cleared');
+    assert.equal(stored.tokenVersion, 2, 'existing access tokens are invalidated');
+
+    const caps = await api(base, 'GET', '/api/v1/agent/v1/capabilities', rotated.access_token);
+    assert.equal(caps.status, 401, caps.text);
+    assert.equal(errorCode(caps), 'AGENT_GRANT_REVOKED');
+    const rotatedAgain = await tokenRequest({
+      grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-reuse-app', refresh_token: rotated.refresh_token,
+    });
+    assert.equal(rotatedAgain.status, 401, rotatedAgain.text);
+    assert.equal(errorCode(rotatedAgain), 'AGENT_GRANT_REVOKED');
+    const oldAgain = await tokenRequest({
+      grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-reuse-app', refresh_token: first.refresh_token,
+    });
+    assert.equal(oldAgain.status, 401, oldAgain.text);
+    assert.equal(errorCode(oldAgain), 'AGENT_GRANT_REVOKED');
   });
 
   test('old refresh tokens cannot outlive a new consent', async () => {
