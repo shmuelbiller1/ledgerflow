@@ -464,9 +464,9 @@ journey('Appwalk APW-04: editing a partly paid invoice is refused with the real 
   ]);
   expect(reply.status()).toBe(409);
   await expect(dialog).toBeVisible();
-  const refusal = page.locator('[data-sonner-toast]').filter({ hasText: /Cannot change the total of a paid or partially paid invoice/i });
+  const refusal = page.locator('[data-sonner-toast]').filter({ hasText: /This invoice has payments or a write-off recorded/i });
   await expect(refusal).toBeVisible();
-  await expect(refusal).toContainText(/Cannot change the total of a paid or partially paid invoice/i);
-  await expect(refusal).toContainText(/Void or unapply payments, credits, or write-offs first/i);
+  await expect(refusal).toContainText(/This invoice has payments or a write-off recorded/i);
+  await expect(refusal).toContainText(/Once money is applied, the total, deposit, lines and status stay as they are\. To change them, void or unapply the payment, credit or write-off first, then try again\./i);
   expect((await server.all('invoices'))[0]).toMatchObject({ amountCents: 30000, amountPaidCents: 10000, status: 'partially_paid' });
 });
