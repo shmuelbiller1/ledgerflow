@@ -36,6 +36,7 @@ export interface EffectsContext {
 const storage = new AsyncLocalStorage<EffectsContext>();
 
 const LEDGER_TABLES = new Set(['transactions', 'journalEntries']);
+const WRITE_PROPS = new Set(['set', 'update', 'create', 'delete']);
 const PORT_NAMES: Record<string, string> = {
   stripe: 'stripe', plaid: 'plaid', email: 'email', quickbooks: 'quickbooks',
   composio: 'composio', llm: 'llm', http: 'webhook_out', fetch: 'webhook_out',
@@ -89,7 +90,11 @@ export function activeEffectsContext(): EffectsContext | undefined {
   return storage.getStore();
 }
 
-async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch, reason: string): Promise<AuthzRefusal> {
+function effectsRefusal(context: EffectsContext, reason: string): AuthzRefusal {
+  return new AuthzRefusal(refusal(context.action, 'effects-exceeded', `effects-exceeded: ${reason}`, 500));
+}
+
+async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch, reason: string): Promise<void> {
   const at = context.now ?? systemRuntime.clock.now();
   const row = {
     kind: 'effects_exceeded',
@@ -106,7 +111,6 @@ async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch
   } catch {
     // A logging failure never hides the refusal or changes the handler's effects.
   }
-  const decision = refusal(context.action, 'effects-exceeded', `effects-exceeded: ${reason}`, 500);
   if (routeEffectsMode() !== 'enforce') {
     try {
       await context.db.collection('authzDecisions').add({
@@ -119,43 +123,40 @@ async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch
       // Shadow recording is best effort, like authzDecisions logging.
     }
   }
-  return new AuthzRefusal(decision);
+}
+
+interface UndeclaredTouch {
+  context: EffectsContext;
+  reason: string;
+  first: boolean;
+}
+
+/** First occurrence of an undeclared touch in the active route context, or undefined when allowed. */
+function undeclaredTouch(touch: EffectTouch): UndeclaredTouch | undefined {
+  const context = storage.getStore();
+  if (!context) return undefined;
+  const reason = effectExceededReason(context.declaration, touch);
+  if (!reason) return undefined;
+  const key = `${touch.kind}:${touch.target}`;
+  context.reported ??= new Set();
+  const first = !context.reported.has(key);
+  if (first) context.reported.add(key);
+  return { context, reason, first };
 }
 
 async function enforceTouch(touch: EffectTouch): Promise<void> {
-  const context = storage.getStore();
-  if (!context) return;
-  const reason = effectExceededReason(context.declaration, touch);
-  if (!reason) return;
-  const key = `${touch.kind}:${touch.target}`;
-  context.reported ??= new Set();
-  if (context.reported.has(key)) {
-    if (routeEffectsMode() === 'enforce') {
-      throw new AuthzRefusal(refusal(context.action, 'effects-exceeded', `effects-exceeded: ${reason}`, 500));
-    }
-    return;
-  }
-  context.reported.add(key);
-  const error = await recordEffectsExceeded(context, touch, reason);
-  if (routeEffectsMode() === 'enforce') throw error;
+  const found = undeclaredTouch(touch);
+  if (!found) return;
+  if (found.first) await recordEffectsExceeded(found.context, touch, found.reason);
+  if (routeEffectsMode() === 'enforce') throw effectsRefusal(found.context, found.reason);
 }
 
 /** Report a touch from a synchronous call site. Throws only in enforce mode. */
 export function reportEffect(touch: EffectTouch): void {
-  const context = storage.getStore();
-  if (!context) return;
-  const reason = effectExceededReason(context.declaration, touch);
-  if (!reason) return;
-  const key = `${touch.kind}:${touch.target}`;
-  context.reported ??= new Set();
-  if (!context.reported.has(key)) {
-    context.reported.add(key);
-    void recordEffectsExceeded(context, touch, reason).catch(() => undefined);
-  }
-  if (routeEffectsMode() === 'enforce') {
-    const decision = refusal(context.action, 'effects-exceeded', `effects-exceeded: ${reason}`, 500);
-    throw new AuthzRefusal(decision);
-  }
+  const found = undeclaredTouch(touch);
+  if (!found) return;
+  if (found.first) void recordEffectsExceeded(found.context, touch, found.reason).catch(() => undefined);
+  if (routeEffectsMode() === 'enforce') throw effectsRefusal(found.context, found.reason);
 }
 
 /** Async touch check for wrappers around database and provider calls. */
@@ -184,105 +185,100 @@ function reportWrites(collection: string, data: unknown): void {
   for (const touch of writeTouches(collection, data)) reportEffect(touch);
 }
 
-function wrapQuery(name: string, query: object): object {
-  return new Proxy(query, {
-    get(target, prop, receiver) {
-      const value = Reflect.get(target, prop, receiver);
-      if (typeof value !== 'function') return value;
-      if (prop === 'get' || prop === 'stream') {
-        return (...args: unknown[]) => {
-          reportEffect({ kind: 'read', target: name });
-          return value.apply(target, args);
-        };
+type ProxyMethod = (value: (...args: unknown[]) => unknown, prop: string, target: object) => ((...args: unknown[]) => unknown) | undefined;
+type ProxyObject = (value: object, prop: string) => object;
+
+/** Proxy a handle so its methods and, optionally, nested objects are wrapped; other values pass through. */
+function methodProxy<T extends object>(target: T, wrapMethod: ProxyMethod, wrapObject?: ProxyObject): T {
+  return new Proxy(target, {
+    get(obj, prop, receiver) {
+      const value = Reflect.get(obj, prop, receiver);
+      if (typeof value === 'function') {
+        const replacement = wrapMethod(value as (...args: unknown[]) => unknown, String(prop), obj);
+        return replacement ?? value.bind(obj);
       }
-      if (prop === 'count') {
-        return (...args: unknown[]) => {
-          const aggregate = value.apply(target, args) as object;
-          return wrapQuery(name, aggregate);
-        };
+      if (wrapObject && value && typeof value === 'object' && !Array.isArray(value)) {
+        return wrapObject(value, String(prop));
       }
-      return (...args: unknown[]) => {
-        const result = value.apply(target, args);
-        return result && typeof result === 'object' ? wrapQuery(name, result as object) : result;
-      };
+      return value;
     },
+  }) as T;
+}
+
+function asyncWriteCall(name: string, target: object, value: (...args: unknown[]) => unknown): (...args: unknown[]) => Promise<unknown> {
+  return async (...args: unknown[]) => {
+    await checkWrites(name, args[0]);
+    return await value.apply(target, args);
+  };
+}
+
+function reportRefWrite(target: object, value: (...args: unknown[]) => unknown, prop: string, args: unknown[]): unknown {
+  const name = collectionOfRef(args[0]);
+  if (name) reportWrites(name, prop === 'set' || prop === 'create' ? args[1] : undefined);
+  return value.apply(target, args);
+}
+
+function readWrapper(name: string, target: object, value: (...args: unknown[]) => unknown, wrap: (result: object) => object) {
+  return (...args: unknown[]) => {
+    const result = value.apply(target, args);
+    return result && typeof result === 'object' ? wrap(result as object) : result;
+  };
+}
+
+function wrapQuery(name: string, query: object): object {
+  return methodProxy(query, (value, prop, target) => {
+    if (prop === 'get' || prop === 'stream') {
+      return (...args: unknown[]) => {
+        reportEffect({ kind: 'read', target: name });
+        return value.apply(target, args);
+      };
+    }
+    if (prop === 'count') return readWrapper(name, target, value, aggregate => wrapQuery(name, aggregate));
+    return readWrapper(name, target, value, result => wrapQuery(name, result));
   });
 }
 
 function wrapDocument(name: string, ref: object): object {
-  return new Proxy(ref, {
-    get(target, prop, receiver) {
-      const value = Reflect.get(target, prop, receiver);
-      if (typeof value !== 'function') return value;
-      if (prop === 'get') {
-        return async (...args: unknown[]) => {
-          await assertRouteEffect({ kind: 'read', target: name });
-          return await (value as (...a: unknown[]) => Promise<unknown>).apply(target, args);
-        };
-      }
-      if (['set', 'update', 'create', 'delete'].includes(String(prop))) {
-        return async (...args: unknown[]) => {
-          await checkWrites(name, args[0]);
-          return await (value as (...a: unknown[]) => Promise<unknown>).apply(target, args);
-        };
-      }
-      return value.bind(target);
-    },
+  return methodProxy(ref, (value, prop, target) => {
+    if (prop === 'get') {
+      return async (...args: unknown[]) => {
+        await assertRouteEffect({ kind: 'read', target: name });
+        return await value.apply(target, args);
+      };
+    }
+    if (WRITE_PROPS.has(prop)) return asyncWriteCall(name, target, value);
+    return undefined;
   });
 }
 
 function wrapCollection(name: string, collection: object): object {
-  return new Proxy(collection, {
-    get(target, prop, receiver) {
-      const value = Reflect.get(target, prop, receiver);
-      if (typeof value !== 'function') return value;
-      if (prop === 'doc') {
-        return (...args: unknown[]) => wrapDocument(name, (value as (...a: unknown[]) => object).apply(target, args));
-      }
-      if (prop === 'add') {
-        return async (...args: unknown[]) => {
-          await checkWrites(name, args[0]);
-          return await (value as (...a: unknown[]) => Promise<unknown>).apply(target, args);
-        };
-      }
-      if (prop === 'get' || prop === 'stream') {
-        return (...args: unknown[]) => {
-          reportEffect({ kind: 'read', target: name });
-          return value.apply(target, args);
-        };
-      }
+  return methodProxy(collection, (value, prop, target) => {
+    if (prop === 'doc') return (...args: unknown[]) => wrapDocument(name, value.apply(target, args) as object);
+    if (prop === 'add') return asyncWriteCall(name, target, value);
+    if (prop === 'get' || prop === 'stream') {
       return (...args: unknown[]) => {
-        const result = value.apply(target, args);
-        return result && typeof result === 'object' ? wrapQuery(name, result as object) : result;
+        reportEffect({ kind: 'read', target: name });
+        return value.apply(target, args);
       };
-    },
+    }
+    return readWrapper(name, target, value, result => wrapQuery(name, result));
   });
 }
 
 function wrapTransaction(tx: object): object {
-  return new Proxy(tx, {
-    get(target, prop, receiver) {
-      const value = Reflect.get(target, prop, receiver);
-      if (typeof value !== 'function') return value;
-      if (prop === 'get' || prop === 'getAll') {
-        return (...args: unknown[]) => {
-          const refs = prop === 'get' ? [args[0]] : args;
-          for (const ref of refs) {
-            const name = collectionOfRef(ref);
-            if (name) reportEffect({ kind: 'read', target: name });
-          }
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      }
-      if (['set', 'update', 'create', 'delete'].includes(String(prop))) {
-        return (...args: unknown[]) => {
-          const name = collectionOfRef(args[0]);
-          if (name) reportWrites(name, prop === 'set' || prop === 'create' ? args[1] : undefined);
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      }
-      return value.bind(target);
-    },
+  return methodProxy(tx, (value, prop, target) => {
+    if (prop === 'get' || prop === 'getAll') {
+      return (...args: unknown[]) => {
+        const refs = prop === 'get' ? [args[0]] : args;
+        for (const ref of refs) {
+          const name = collectionOfRef(ref);
+          if (name) reportEffect({ kind: 'read', target: name });
+        }
+        return value.apply(target, args);
+      };
+    }
+    if (WRITE_PROPS.has(prop)) return (...args: unknown[]) => reportRefWrite(target, value, prop, args);
+    return undefined;
   });
 }
 
@@ -296,20 +292,8 @@ function collectionOfRef(ref: unknown): string | undefined {
 }
 
 function wrapBatch(batch: object): object {
-  return new Proxy(batch, {
-    get(target, prop, receiver) {
-      const value = Reflect.get(target, prop, receiver);
-      if (typeof value !== 'function') return value;
-      if (['set', 'update', 'create', 'delete'].includes(String(prop))) {
-        return (...args: unknown[]) => {
-          const name = collectionOfRef(args[0]);
-          if (name) reportWrites(name, prop === 'set' || prop === 'create' ? args[1] : undefined);
-          return (value as (...a: unknown[]) => unknown).apply(target, args);
-        };
-      }
-      return value.bind(target);
-    },
-  });
+  return methodProxy(batch, (value, prop, target) =>
+    WRITE_PROPS.has(prop) ? (...args: unknown[]) => reportRefWrite(target, value, prop, args) : undefined);
 }
 
 /**
@@ -319,58 +303,43 @@ function wrapBatch(batch: object): object {
 export function guardEffectsDb(db: Firestore): Firestore {
   const context = storage.getStore();
   if (!context || routeEffectsMode() === 'off') return db;
-  return new Proxy(db, {
-    get(target, prop, receiver) {
-      const value = Reflect.get(target, prop, receiver);
-      if (typeof value !== 'function') return value;
-      if (prop === 'collection') {
-        return (name: string) => wrapCollection(name, (value as (name: string) => object).call(target, name));
-      }
-      if (prop === 'getAll') {
-        return async (...args: unknown[]) => {
-          for (const ref of args) {
-            const name = collectionOfRef(ref);
-            if (name) await assertRouteEffect({ kind: 'read', target: name });
-          }
-          return await (value as (...a: unknown[]) => Promise<unknown>).apply(target, args);
-        };
-      }
-      if (prop === 'runTransaction') {
-        return (fn: (tx: object) => Promise<unknown>, options?: unknown) =>
-          (value as (fn: (tx: object) => Promise<unknown>, options?: unknown) => Promise<unknown>).call(
-            target,
-            (tx: object) => fn(wrapTransaction(tx)),
-            options,
-          );
-      }
-      if (prop === 'batch') {
-        return () => wrapBatch((value as () => object).call(target));
-      }
-      return value.bind(target);
-    },
+  return methodProxy(db, (value, prop, target) => {
+    if (prop === 'collection') return ((name: string) => wrapCollection(name, (value as (name: string) => object).call(target, name))) as (...args: unknown[]) => unknown;
+    if (prop === 'getAll') {
+      return async (...args: unknown[]) => {
+        for (const ref of args) {
+          const name = collectionOfRef(ref);
+          if (name) await assertRouteEffect({ kind: 'read', target: name });
+        }
+        return await value.apply(target, args);
+      };
+    }
+    if (prop === 'runTransaction') {
+      return ((fn: (tx: object) => Promise<unknown>, options?: unknown) =>
+        (value as (fn: (tx: object) => Promise<unknown>, options?: unknown) => Promise<unknown>).call(
+          target,
+          (tx: object) => fn(wrapTransaction(tx)),
+          options,
+        )) as (...args: unknown[]) => unknown;
+    }
+    if (prop === 'batch') return () => wrapBatch((value as () => object).call(target));
+    return undefined;
   });
 }
 
 /** Wrap a Stripe client so an outside call or a transfer is checked against the route's effects. */
 export function guardEffectsStripe<T extends object>(stripe: T): T {
   if (!storage.getStore() || routeEffectsMode() === 'off') return stripe;
-  const wrapObject = (target: object, path: string[]): object => new Proxy(target, {
-    get(obj, prop, receiver) {
-      const value = Reflect.get(obj, prop, receiver);
-      if (typeof value !== 'function') {
-        if (value && typeof value === 'object' && !Array.isArray(value)) return wrapObject(value, [...path, String(prop)]);
-        return value;
+  const wrapObject = (target: object, path: string[]): object => methodProxy(target, (value, prop) => {
+    const method = [...path, prop].join('.');
+    return (...args: unknown[]) => {
+      reportEffect({ kind: 'external', target: 'stripe' });
+      if (/transfer/i.test(method) && /create/i.test(method)) {
+        reportEffect({ kind: 'money_out', target: 'stripe' });
       }
-      return (...args: unknown[]) => {
-        const method = [...path, String(prop)].join('.');
-        reportEffect({ kind: 'external', target: 'stripe' });
-        if (/transfer/i.test(method) && /create/i.test(method)) {
-          reportEffect({ kind: 'money_out', target: 'stripe' });
-        }
-        return (value as (...a: unknown[]) => unknown).apply(obj, args);
-      };
-    },
-  });
+      return value.apply(target, args);
+    };
+  }, (value, prop) => wrapObject(value, [...path, prop]));
   return wrapObject(stripe, []) as T;
 }
 

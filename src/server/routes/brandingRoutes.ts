@@ -39,7 +39,10 @@ const handleSaveBranding: express.RequestHandler = async (req, res) => {
   });
 };
 
-brandingRouter.put('/', doorHandler({ action: 'workspace.payment_instructions.set' }, handleSaveBranding));
+brandingRouter.put('/', doorHandler(
+  { action: 'workspace.payment_instructions.set' },
+  (req, res, next) => handleSaveBranding(req, res, next),
+));
 
 brandingRouter.post('/preview', async (req, res) => {
   const parsed = BrandingSchema.safeParse(req.body?.branding);

@@ -26529,13 +26529,13 @@
       "kind": "express-route",
       "source": "src/server/routes/brandingRoutes.ts",
       "operation": "brandingRouter.put '/'",
-      "fingerprint": "7e26fd089099acbefcd35deccfbe6012bea43cc82c9dfa64298d2c30e65e295d",
+      "fingerprint": "cb2471b797bda1ee8834a2d8df43ddddba40874c0ffe6aebcc6313b0d15853e8",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "'/'",
         "middleware": [
-          "doorHandler({ action: 'workspace.payment_instructions.set' }, handleSaveBranding)"
+          "doorHandler( { action: 'workspace.payment_instructions.set' }, (req, res, next) => handleSaveBranding(req, res, next), )"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",

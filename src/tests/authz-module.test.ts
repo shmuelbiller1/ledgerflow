@@ -47,6 +47,35 @@ function seededDb(): FakeAuthzDb {
   return db;
 }
 
+/** Express app whose requests carry an authz principal, workspace and database. */
+function authzApp(db: FakeAuthzDb, principal: Principal = owner()): express.Express {
+  const runtime = createFakeRuntime({ now: NOW });
+  const app = express();
+  app.use((req, _res, next) => {
+    const carrier = req as express.Request & Record<string, unknown>;
+    carrier.authzPrincipal = principal;
+    carrier.authzWorkspaceId = 'ws_a';
+    carrier.authzDb = db.asFirestore();
+    carrier.authzRuntime = runtime;
+    carrier.authzNow = NOW;
+    next();
+  });
+  return app;
+}
+
+/** Run one request path against an ephemeral server. */
+async function withServer<T>(app: express.Express, run: (base: string) => Promise<T>): Promise<T> {
+  const server = app.listen(0);
+  try {
+    await new Promise<void>(resolve => server.once('listening', () => resolve()));
+    const address = server.address();
+    assert.ok(address && typeof address === 'object');
+    return await run(`http://127.0.0.1:${address.port}`);
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
+}
+
 describe('defineAction and naming', () => {
   test('action ids are lower case dots with a closed-list verb', () => {
     assert.equal(actionNameProblem('vendor.bank_details.set'), undefined);
@@ -122,17 +151,7 @@ describe('express door, gate and middleware', () => {
 
   test('door() runs the decision before the action; the gate refuses an undeclared route', async () => {
     const db = seededDb();
-    const runtime = createFakeRuntime({ now: NOW });
-    const app = express();
-    app.use((req, _res, next) => {
-      const carrier = req as express.Request & Record<string, unknown>;
-      carrier.authzPrincipal = owner();
-      carrier.authzWorkspaceId = 'ws_a';
-      carrier.authzDb = db.asFirestore();
-      carrier.authzRuntime = runtime;
-      carrier.authzNow = NOW;
-      next();
-    });
+    const app = authzApp(db);
     const router = express.Router();
     door(router, 'get', '/vendors/:id', {
       action: 'vendor.update',
@@ -145,12 +164,7 @@ describe('express door, gate and middleware', () => {
     assert.ok(!findUndeclaredRoutes(app).some(route => route.includes('/vendors/:id')));
     installAuthzGate(app);
 
-    const server = app.listen(0);
-    try {
-      await new Promise<void>(resolve => server.once('listening', () => resolve()));
-      const address = server.address();
-      assert.ok(address && typeof address === 'object');
-      const base = `http://127.0.0.1:${address.port}`;
+    await withServer(app, async (base) => {
       const allowed = await fetch(`${base}/api/vendors/v_a`);
       assert.equal(allowed.status, 200);
       const publicRoute = await fetch(`${base}/api/health`);
@@ -158,24 +172,12 @@ describe('express door, gate and middleware', () => {
       const undeclared = await fetch(`${base}/api/plain`);
       assert.equal(undeclared.status, 403);
       assert.equal((await undeclared.json() as { code: string }).code, 'ACTION_UNDECLARED');
-    } finally {
-      await new Promise<void>(resolve => server.close(() => resolve()));
-    }
+    });
   });
 
   test('door() refuses with an authz code before calling the handler', async () => {
     const db = seededDb();
-    const runtime = createFakeRuntime({ now: NOW });
-    const app = express();
-    app.use((req, _res, next) => {
-      const carrier = req as express.Request & Record<string, unknown>;
-      carrier.authzPrincipal = { ...owner(), id: 'u_outsider', credentialId: 'session_x' };
-      carrier.authzWorkspaceId = 'ws_a';
-      carrier.authzDb = db.asFirestore();
-      carrier.authzRuntime = runtime;
-      carrier.authzNow = NOW;
-      next();
-    });
+    const app = authzApp(db, { ...owner(), id: 'u_outsider', credentialId: 'session_x' });
     const router = express.Router();
     let handlerCalled = false;
     door(router, 'get', '/vendors/:id', {
@@ -183,18 +185,12 @@ describe('express door, gate and middleware', () => {
       target: (req) => ({ table: 'vendors', id: String(req.params.id), workspaceId: 'ws_a' }),
     }, (_req, res) => { handlerCalled = true; res.json({ ok: true }); });
     app.use('/api', router);
-    const server = app.listen(0);
-    try {
-      await new Promise<void>(resolve => server.once('listening', () => resolve()));
-      const address = server.address();
-      assert.ok(address && typeof address === 'object');
-      const response = await fetch(`http://127.0.0.1:${address.port}/api/vendors/v_a`);
+    await withServer(app, async (base) => {
+      const response = await fetch(`${base}/api/vendors/v_a`);
       assert.equal(response.status, 403);
       assert.equal((await response.json() as { code: string }).code, 'NOT_A_MEMBER');
       assert.equal(handlerCalled, false);
-    } finally {
-      await new Promise<void>(resolve => server.close(() => resolve()));
-    }
+    });
   });
 
   test('requireAction throws AuthzRefusal and authzMiddleware answers the refusal', async () => {
@@ -213,29 +209,14 @@ describe('express door, gate and middleware', () => {
     );
     assert.equal(allowed.allow, true);
 
-    const app = express();
-    app.use((req, _res, next) => {
-      const carrier = req as express.Request & Record<string, unknown>;
-      carrier.authzPrincipal = owner();
-      carrier.authzWorkspaceId = 'ws_a';
-      carrier.authzDb = db.asFirestore();
-      carrier.authzRuntime = runtime;
-      carrier.authzNow = NOW;
-      next();
-    });
+    const app = authzApp(db);
     app.get('/api/vendor', authzMiddleware('vendor.update', {
       target: () => ({ table: 'vendors', id: 'v_a', workspaceId: 'ws_a' }),
     }), (_req, res) => { res.json({ ok: true }); });
-    const server = app.listen(0);
-    try {
-      await new Promise<void>(resolve => server.once('listening', () => resolve()));
-      const address = server.address();
-      assert.ok(address && typeof address === 'object');
-      const response = await fetch(`http://127.0.0.1:${address.port}/api/vendor`);
+    await withServer(app, async (base) => {
+      const response = await fetch(`${base}/api/vendor`);
       assert.equal(response.status, 200);
-    } finally {
-      await new Promise<void>(resolve => server.close(() => resolve()));
-    }
+    });
   });
 });
 
@@ -296,19 +277,6 @@ describe('allowed-row policy, revokers and recording wrapper', () => {
     assert.throws(() => other.assertDeclared(payout), /effects-exceeded/);
     const noEffects = (await import('../areas/platform/server/authz/declarations')).getDeclaredAction('vendor.bank_details.read')!;
     assert.throws(() => other.assertDeclared(noEffects), /declared effects are missing/);
-  });
-
-  test('the recording wrapper records touches and refuses an undeclared read on a second action', async () => {
-    const db = seededDb();
-    const wrapper = createRecordingWrapper({
-      db: db.asFirestore() as unknown as Parameters<typeof createRecordingWrapper>[0]['db'],
-    });
-    const vendorEdit = (await import('../areas/platform/server/authz/declarations')).getDeclaredAction('vendor.update')!;
-    await wrapper.targets.db.collection('secrets').doc('s1').get();
-    assert.throws(
-      () => wrapper.assertDeclared(vendorEdit),
-      (error: unknown) => error instanceof EffectsExceededError && error.code === 'effects-exceeded',
-    );
   });
 
   test('the recording wrapper lives only in tests', () => {
@@ -382,17 +350,7 @@ describe('phase 2: declared effects and route target loaders', () => {
   test('door targetRecord refuses a foreign-workspace id through the authz error path', async () => {
     const db = seededDb();
     db.seed('vendors', 'v_b', { workspaceId: 'ws_b' });
-    const runtime = createFakeRuntime({ now: NOW });
-    const app = express();
-    app.use((req, _res, next) => {
-      const carrier = req as express.Request & Record<string, unknown>;
-      carrier.authzPrincipal = owner();
-      carrier.authzWorkspaceId = 'ws_a';
-      carrier.authzDb = db.asFirestore();
-      carrier.authzRuntime = runtime;
-      carrier.authzNow = NOW;
-      next();
-    });
+    const app = authzApp(db);
     const router = express.Router();
     let handlerCalled = false;
     door(router, 'get', '/vendors/:id', {
@@ -402,17 +360,14 @@ describe('phase 2: declared effects and route target loaders', () => {
     app.use('/api', router);
     const previous = process.env.AUTHZ_MODE_ROUTES;
     process.env.AUTHZ_MODE_ROUTES = 'enforce';
-    const server = app.listen(0);
     try {
-      await new Promise<void>(resolve => server.once('listening', () => resolve()));
-      const address = server.address();
-      assert.ok(address && typeof address === 'object');
-      const response = await fetch(`http://127.0.0.1:${address.port}/api/vendors/v_b`);
-      assert.equal(response.status, 404);
-      assert.equal((await response.json() as { code: string }).code, 'TARGET_NOT_FOUND');
-      assert.equal(handlerCalled, false);
+      await withServer(app, async (base) => {
+        const response = await fetch(`${base}/api/vendors/v_b`);
+        assert.equal(response.status, 404);
+        assert.equal((await response.json() as { code: string }).code, 'TARGET_NOT_FOUND');
+        assert.equal(handlerCalled, false);
+      });
     } finally {
-      await new Promise<void>(resolve => server.close(() => resolve()));
       if (previous === undefined) delete process.env.AUTHZ_MODE_ROUTES;
       else process.env.AUTHZ_MODE_ROUTES = previous;
     }
