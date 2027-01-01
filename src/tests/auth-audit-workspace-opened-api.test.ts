@@ -26,7 +26,7 @@ describe('workspace_opened audit API keeps stolen-session checks', { skip: !url 
     DATABASE_URL: url, SUPABASE_URL: issuer,
     GEMINI_API_KEY: 'test-gemini-not-a-live-key', STRIPE_SECRET_KEY: 'sk_test_auth_audit_mock', CSP_TIGHTEN: 'report-only',
   };
-  const oldEnv = { ...process.env };
+  const savedEnv = Object.fromEntries(Object.keys(secretEnv).map(key => [key, process.env[key]]));
 
   before(async () => {
     Object.assign(process.env, secretEnv);
@@ -36,35 +36,37 @@ describe('workspace_opened audit API keeps stolen-session checks', { skip: !url 
     app.set('trust proxy', 'loopback');
     app.use(express.json());
     registerAuthRoutes(app, context);
-    server = app.listen(0, '127.0.0.1');
+    server = app.listen(0, '127.0.0.1', () => {
+      origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    });
     await new Promise<void>(resolve => server.once('listening', resolve));
-    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
 
   after(async () => {
-    if (server) await new Promise<void>(resolve => server.close(() => resolve()));
-    if (db) await db.terminate();
-    for (const key of Object.keys(secretEnv)) {
-      if (oldEnv[key] === undefined) delete process.env[key];
-      else process.env[key] = oldEnv[key];
+    await new Promise<void>(resolve => (server ? server.close(() => resolve()) : resolve()));
+    await db?.terminate();
+    for (const [key, old] of Object.entries(savedEnv)) {
+      if (old === undefined) delete process.env[key];
+      else process.env[key] = old;
     }
   });
 
   test('a workspace open from a new network and after removing two-step alerts and is not USER_LOGIN', async (t) => {
-    const uid = randomUUID();
-    const email = `${uid.slice(0, 8)}@example.test`;
     const workspaceId = `ai3-auth-${randomUUID()}`;
     const factorId = randomUUID();
-    await db.pool.query('insert into auth.users (id, email, email_confirmed_at) values ($1, $2, $3)', [uid, email, new Date()]);
-    await db.collection('workspaces').doc(workspaceId).set({
+    const uid = randomUUID();
+    const email = `audit-${uid.slice(0, 8)}@example.test`;
+    await db.pool.query('insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())', [uid, email]);
+    await db.collection('workspaces').doc(workspaceId).create({
       id: workspaceId, name: 'AI #3 audit test', uid, members: [uid], roles: { [uid]: 'owner' }, currency: 'USD',
     });
     t.after(async () => {
       await db.pool.query('delete from auth.mfa_factors where user_id = $1', [uid]);
-      await db.pool.query('delete from public."notifications" where workspace_id = $1', [workspaceId]);
-      await db.pool.query('delete from public."auditLogs" where workspace_id = $1', [workspaceId]);
-      await db.pool.query('delete from public."loginAudits" where data->>\'uid\' = $1', [uid]);
-      await db.collection('workspaces').doc(workspaceId).delete().catch(() => undefined);
+      for (const table of ['notifications', 'auditLogs']) {
+        await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [workspaceId]);
+      }
+      await db.pool.query("delete from public.\"loginAudits\" where data->>'uid' = $1", [uid]);
+      await db.collection('workspaces').doc(workspaceId).delete();
       await db.pool.query('delete from auth.users where id = $1', [uid]);
     });
 

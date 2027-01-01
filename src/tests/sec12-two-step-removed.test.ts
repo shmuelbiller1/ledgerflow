@@ -97,35 +97,25 @@ describe('SEC-12 two-step removed alert', { skip: !url && 'LF_TEST_DATABASE_URL 
     assert.equal((await removed()).length, before + 2);
   });
 
-  test('a resumed session is a reading point too: a removed code alerts on resume', async () => {
+  const readWithoutCode = (event: 'session_resumed' | 'workspace_opened', at: string) =>
+    recordAuthEvent({
+      uid, email: 'acct@example.com', event, workspaceId, ip: '203.0.113.10', timestamp: at, authenticator: false,
+    }, db);
+  const expectRemovalAlert = async (event: 'session_resumed' | 'workspace_opened', day: string, noun: string) => {
     const before = (await removed()).length;
-    await signIn('2027-01-01T09:00:00.000Z', true);
+    await signIn(`${day}T09:00:00.000Z`, true);
     assert.equal((await removed()).length, before);
-    await recordAuthEvent({
-      uid, email: 'acct@example.com', event: 'session_resumed', workspaceId, ip: '203.0.113.10',
-      timestamp: '2027-01-01T10:00:00.000Z', authenticator: false,
-    }, db);
-    assert.equal((await removed()).length, before + 2, 'the person and the owner are told when a resumed session has no code');
-    await recordAuthEvent({
-      uid, email: 'acct@example.com', event: 'session_resumed', workspaceId, ip: '203.0.113.10',
-      timestamp: '2027-01-01T11:00:00.000Z', authenticator: false,
-    }, db);
-    assert.equal((await removed()).length, before + 2, 'a later resume with the code still off does not alert twice');
+    await readWithoutCode(event, `${day}T10:00:00.000Z`);
+    assert.equal((await removed()).length, before + 2, `the person and the owner are told when a ${noun} has no code`);
+    await readWithoutCode(event, `${day}T11:00:00.000Z`);
+    assert.equal((await removed()).length, before + 2, `a later ${noun} with the code still off does not alert twice`);
+  };
+
+  test('a resumed session is a reading point too: a removed code alerts on resume', async () => {
+    await expectRemovalAlert('session_resumed', '2027-01-01', 'resumed session');
   });
 
   test('a workspace open is a reading point too: a removed code alerts when a workspace opens', async () => {
-    const before = (await removed()).length;
-    await signIn('2027-01-02T09:00:00.000Z', true);
-    assert.equal((await removed()).length, before);
-    await recordAuthEvent({
-      uid, email: 'acct@example.com', event: 'workspace_opened', workspaceId, ip: '203.0.113.10',
-      timestamp: '2027-01-02T10:00:00.000Z', authenticator: false,
-    }, db);
-    assert.equal((await removed()).length, before + 2, 'the person and the owner are told when a workspace opens with no code');
-    await recordAuthEvent({
-      uid, email: 'acct@example.com', event: 'workspace_opened', workspaceId, ip: '203.0.113.10',
-      timestamp: '2027-01-02T11:00:00.000Z', authenticator: false,
-    }, db);
-    assert.equal((await removed()).length, before + 2, 'a later workspace open with the code still off does not alert twice');
+    await expectRemovalAlert('workspace_opened', '2027-01-02', 'workspace open');
   });
 });
