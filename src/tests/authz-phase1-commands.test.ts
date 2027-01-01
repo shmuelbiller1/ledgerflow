@@ -114,6 +114,7 @@ describe('phase 1 command declarations and runner', () => {
     assert.match(sql, /payoutTransfer/i);
     const manifest = JSON.parse(fs.readFileSync('supabase/migration-checksums.json', 'utf8')) as { migrations: Record<string, string>; order: string[] };
     assert.ok(manifest.migrations['20270101050000_payment_once_unique.sql']);
-    assert.equal(manifest.order.at(-1), '20270101050000_payment_once_unique.sql');
+    assert.ok(manifest.order.includes('20270101050000_payment_once_unique.sql'));
+    assert.deepEqual(manifest.order, [...manifest.order].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
   });
 });
