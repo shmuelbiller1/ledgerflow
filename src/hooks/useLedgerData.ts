@@ -51,6 +51,11 @@ export function useLedgerData() {
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const setCurrentWorkspaceId = useAuthStore(s => s.setCurrentWorkspaceId);
   const setUserProfile = useAuthStore(s => s.setUserProfile);
+
+  useEffect(() => {
+    useDataNeedsStore.setState({ loaderActive: true });
+    return () => { useDataNeedsStore.setState({ loaderActive: false }); };
+  }, []);
   
   // The sample has its own local transport and no authenticated identity/subscriptions.
   useEffect(() => {

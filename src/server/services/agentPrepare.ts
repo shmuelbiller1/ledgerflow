@@ -636,10 +636,9 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     await vendorsOfSteps(db, context, sent);
     await filesOfSteps(db, context, sent);
     await accountsOfSteps(db, context, sent);
-    // beside the work that already waits from this app, as the real call would be
-    const waiting = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).find(row => row.id === live.openSandboxId);
-    const trySandboxId = waiting?.id ?? randomUUID();
-    const tried = await trySteps(grantRequest, { workspaceId: context.workspaceId, sandboxId: trySandboxId }, batch(`try_${randomUUID()}`), db).catch(error => { throw asRefusal(error); });
+    // TB-26: a try-out reads the saved books only. A draft that waits for review is not posted work, so it never
+    // shares the open draft's overlay (a waiting stock revaluation must not look like the item's posted cost).
+    const tried = await trySteps(grantRequest, { workspaceId: context.workspaceId, sandboxId: randomUUID() }, batch(`try_${randomUUID()}`), db).catch(error => { throw asRefusal(error); });
     // A try-out rolls its sandbox back, so there is no draft chart left to read after the steps run.
     return { triedOut: true, steps: await withLearned(db, context, tried, await stepsView(db, context, tried, true)) };
   }

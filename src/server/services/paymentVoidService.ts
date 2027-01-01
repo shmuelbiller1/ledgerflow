@@ -11,7 +11,7 @@ import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { lineAmount } from '../../lib/txFilters';
 import type { TransactionLine } from '../../types';
 import { assertPostingOpen, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
-import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
+import { FieldValue, type DocumentData, type DocumentReference, type Firestore, type Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
 import { allocationLedgerReady, liveStoredRowsOf, liveStoredRowsOfSource, reverseAllocation } from './allocationLedger';
@@ -171,9 +171,11 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       const paid = Math.max(0, (Number(normalized.amountPaidCents) || 0) - cents);
       const overdue = doc.dueDate && String(doc.dueDate).slice(0, 10) < today;
       // a document that is not issued (void, draft, cancelled, rejected…) keeps its status: only the settled amounts go
+      const prePayment = paid === 0 && typeof doc.prePaymentStatus === 'string' && ISSUED_STATUSES.has(doc.prePaymentStatus)
+        ? doc.prePaymentStatus : null;
       const status = !ISSUED_STATUSES.has(String(doc.status)) ? String(doc.status)
         : paid > 0 ? settledStatus(normalized, paid)
-        : overdue ? 'overdue' : documentType === 'invoice' ? 'sent' : 'approved';
+        : prePayment ?? (overdue ? 'overdue' : documentType === 'invoice' ? 'sent' : 'approved');
       const docRate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
       const reversedBase = clearedBaseByDoc.get(documentId) ?? (books ? convertMinorUnits(cents, docRate, String(doc.currency || books), books) : 0);
       docUpdates.push({ ref, documentId, amountPaidCents: paid, status, updates: {
@@ -184,6 +186,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
         // the write-off's own base figure now stands on its own field, out of the settled base above
         ...(folded ? { paidExcludesWriteOff: true, ...(books ? { writtenOffBaseCents: authoritativeWoBase } : {}) } : {}),
         status,
+        ...(paid === 0 ? { prePaymentStatus: FieldValue.delete() } : {}),
         updatedAt: new Date().toISOString(),
       } });
     }

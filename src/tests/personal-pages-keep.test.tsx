@@ -36,7 +36,9 @@ function SavePageProbe({ page, replaces }: { page: OwnPage; replaces?: string })
   return <button type="button" onClick={() => { const saved = api.save(page, replaces); (window as unknown as { __saveResult?: unknown }).__saveResult = saved; }}>Probe save page</button>;
 }
 
-test('a page with a shop choice is saved, read back as written, and compares each shop with last year', async () => {
+test('a page with a shop choice is saved, read back as written, and compares each shop with last year', async t => {
+
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-27T12:00:00Z') }); // the expected years are written out: this year 2026, last year 2025
   setUp();
   const asked = stubReports();
   const recipe = shopRecipe();
@@ -103,7 +105,9 @@ test('with AI turned off a kept page opens, changes its choice and refreshes, as
   assert.equal(asked.filter(a => /assistant|flo|ai/i.test(a.url)).length, 0);
 });
 
-test('the inspect action opens the entries behind an account figure, or shows the server refusal', async () => {
+test('the inspect action opens the entries behind an account figure, or shows the server refusal', async t => {
+
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-27T12:00:00Z') }); // the expected years are written out: this year 2026, last year 2025
   setUp(shopRecipe());
   const asked = stubReports();
   render(<OwnPagesView />);

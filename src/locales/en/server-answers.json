@@ -3377,7 +3377,7 @@
   "bookTools.trace.note": "The entries, payments and credits of this document, exactly as the document screen shows them; nothing is changed",
   "bookTools.check.note": "The same findings the health report shows, from the same read over the same books",
   "bookTools.cash.ledgerUnavailable": "The cash balance cannot be read from the ledger: {reason}",
-  "bookTools.cash.note": "Every open invoice and bill is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted",
+  "bookTools.cash.note": "Every open invoice, bill, customer credit note and vendor credit is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted",
   "bookTools.cash.overflow": "Monetary overflow: Converted FX amount {amount} exceeds safe integer bounds for transaction {id}",
   "bookTools.bank.note": "A “clear” suggestion is the same answer the bank page gives; nothing is recorded",
   "bookTools.bank.severalDocuments": "More than one open document has the same amount and currency",
@@ -3535,5 +3535,11 @@
   "invoiceInputRefusal.quantityMustBeAboveZero": "Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0.00 to the invoice",
   "invoiceInputRefusal.negativeQuantityUseCredit": "An invoice line cannot have a negative quantity. A negative quantity goes to a credit note; enter a quantity greater than zero on this invoice",
   "invoiceInputRefusal.addLineBeforePosting": "Add at least one line with a description or an amount before posting this invoice, or save it as a draft",
-  "crudRoutes.invalidCursor": "Invalid cursor"
+  "crudRoutes.invalidCursor": "Invalid cursor",
+  "paymentService.amountWholeNumber": "The payment amount must be a whole number of cents above zero",
+  "paymentService.allocationAmountWholeNumber": "Each payment allocation must be a whole number of cents above zero",
+  "cogsRecognitionService.quantityWholeNumber": "The quantity sold must be a whole number above zero",
+  "cogsRecognitionService.recordedCogs": "Recorded COGS for {quantitySold} units of {itemName} ({ws}) on {date}",
+  "correctCurrency.movedTo": "the business already moved to another home currency",
+  "paymentRoutes.payoutNoExchangeRate": "The payout payment has no exchange rate for its currency"
 }

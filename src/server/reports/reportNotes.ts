@@ -6,7 +6,7 @@ export const ROUTE_NOTES: Readonly<Record<string, string>> = {
   'reports GET /pl': 'Alias of /profit-and-loss.',
   'reports GET /balance-sheet': 'asOfDate is the same as endDate (both must agree when both are given).',
   'reports GET /trial-balance': 'endDate is the same as asOfDate (both must agree when both are given).',
-  'reports GET /cash-flow': 'openingCashCents/closingCashCents: with a label filter, from labelled cash lines since the beginning, without the cash accounts\' own opening balances. An unlabelled bank line for lines both inside and outside the filter cannot be attributed: refused (LABEL_UNSUPPORTED, naming the entries).',
+  'reports GET /cash-flow': 'openingCashCents/closingCashCents: with a label filter, from labelled cash lines since the beginning, without the cash accounts\' own opening balances. Cash the filter cannot attribute (an unlabelled bank line for lines both inside and outside it, or cash-only lines that do not net to zero) is shown on the Unexplained cash line, with the entry count in labelScope.note; the rest of the report is still shown.',
   'reports GET /budget-vs-actual': 'One calendar month. Budgets are per account, so label filters are refused.',
   'reports GET /budget-vs-actual/explain': 'The same budget-vs-actual reader with period, basis, currency, exact totals, missing-budget accounts and paged source lines (including unbudgeted account lines). dimensionId attributes actuals by any configured label (dimensionId=entity uses the Company / World / Entity axis); value narrows that attribution. Budgets stay at account level.',
   'reports GET /aging': 'Open documents today, by days overdue (type=ar|ap).',

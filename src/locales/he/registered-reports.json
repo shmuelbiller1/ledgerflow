@@ -148,6 +148,7 @@
   "openDocuments.bill": "חשבון ספק",
   "openDocuments.creditNote": "הודעת זיכוי",
   "openDocuments.vendorCredit": "זיכוי מספק",
+  "openDocuments.unappliedPayment": "תשלום לא משויך",
   "salesByProduct.title": "מכירות לפי מוצר",
   "salesByProduct.product": "מוצר",
   "salesByProduct.sku": "מק״ט",

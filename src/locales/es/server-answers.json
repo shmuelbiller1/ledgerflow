@@ -3377,7 +3377,7 @@
   "bookTools.trace.note": "Los asientos, pagos y créditos del documento, exactamente como lo muestra la pantalla del documento; nada cambia",
   "bookTools.check.note": "Los mismos hallazgos que muestra el informe de salud, de la misma lectura sobre los mismos libros",
   "bookTools.cash.ledgerUnavailable": "No se puede leer el saldo de caja del libro mayor: {reason}",
-  "bookTools.cash.note": "Cada factura y cada factura de proveedor abiertas se esperan el día de su vencimiento, y cada regla recurrente en sus próximas ocurrencias; nada se registra",
+  "bookTools.cash.note": "Cada factura, factura de proveedor, nota de crédito de cliente y crédito de proveedor abiertos se esperan el día de su vencimiento, y cada regla recurrente en sus próximas ocurrencias; nada se registra",
   "bookTools.cash.overflow": "Desbordamiento monetario: el importe convertido {amount} supera los límites de entero seguro para la transacción {id}",
   "bookTools.bank.note": "Una sugerencia “clara” es la misma respuesta que da la página del banco; nada se registra",
   "bookTools.bank.severalDocuments": "Hay más de un documento abierto con el mismo importe y moneda",
@@ -3535,5 +3535,11 @@
   "invoiceInputRefusal.quantityMustBeAboveZero": "Cada línea de la factura necesita una cantidad mayor que cero, porque una línea con cantidad 0 añade 0.00 a la factura",
   "invoiceInputRefusal.negativeQuantityUseCredit": "Una línea de factura no puede tener una cantidad negativa. Una cantidad negativa va a una nota de crédito; escribe una cantidad mayor que cero en esta factura.",
   "invoiceInputRefusal.addLineBeforePosting": "Añade al menos una línea con una descripción o un importe antes de emitir esta factura, o guárdala como borrador.",
-  "crudRoutes.invalidCursor": "Cursor no válido"
+  "crudRoutes.invalidCursor": "Cursor no válido",
+  "paymentService.amountWholeNumber": "El importe del pago debe ser un número entero de centavos mayor que cero",
+  "paymentService.allocationAmountWholeNumber": "Cada asignación de pago debe ser un número entero de centavos mayor que cero",
+  "cogsRecognitionService.quantityWholeNumber": "La cantidad vendida debe ser un número entero mayor que cero",
+  "cogsRecognitionService.recordedCogs": "Se registró el costo de ventas de {quantitySold} unidades de {itemName} ({ws}) el {date}",
+  "correctCurrency.movedTo": "el negocio ya pasó a otra moneda principal",
+  "paymentRoutes.payoutNoExchangeRate": "El pago de este desembolso no tiene tipo de cambio para su moneda"
 }

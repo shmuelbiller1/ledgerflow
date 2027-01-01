@@ -47,6 +47,8 @@ export interface ServerCashFlowData {
   operating: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
   investing: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
   financing: { total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
+  unexplained?: { name: string; total: number; inflow: number; outflow: number; items: Array<{ name: string; amount: number }> };
+  unexplainedCashCents?: number;
   netChange: number;
 }
 

@@ -41,7 +41,7 @@ describe('Closing a month: one clear approval', () => {
   const open = (steps: CloseStep[] = [], extra: Partial<Workspace> = {}) => {
     const ws = setComponentWorkspace('owner');
     useAuthStore.setState({ workspaces: [{ ...ws, closeSteps: steps, ...extra } as never] });
-    markComponentCollectionsLoaded('accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits');
+    markComponentCollectionsLoaded('accounts', 'assets', 'bankLines', 'bills', 'creditNotes', 'invoices', 'journalEntries', 'transactions', 'vendorCredits', 'customers', 'inventory', 'payments', 'recurring', 'vendors');
     useDataNeedsStore.setState({ loadedWorkspaceId: ws.id });
     render(<MonthEndCloseView />);
     fireEvent.change(screen.getByLabelText('Month'), { target: { value: '2026-05' } });
