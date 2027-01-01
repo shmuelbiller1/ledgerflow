@@ -12,8 +12,20 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2027-01-01 (F-3 company balance questions added).
 
+
+## 1 Jan — F-3 company balances and automatic due to / due from (design note)
+
+F-3 is design only until AI #1 reviews `docs/design/F-3-company-balances.md`. Each question has the safe default that can be built without another answer.
+
+- [ ] **Automatic due lines for every workspace?** Safe default: yes, for every new entry with a Company gap once one active asset and one active liability account marked between companies exist. If they are missing or several match, the post is refused and the account names are shown; no account is created and the first match is never picked; no workspace switch is needed.
+- [ ] **Where do the two due accounts come from?** Safe default: exactly one active asset marked between companies is Due From, and exactly one active liability marked between companies is Due To. Do you want a workspace setting to choose the pair, or standard Due From / Due To accounts created on first need?
+- [ ] **Three or more companies out of balance in one entry?** Safe default: exact equal-and-opposite pairs in company order, one per debtor-creditor match, with no proportional split. Should F-3 instead refuse automatic lines when more than two companies are unbalanced and ask for manual pairs?
+- [ ] **Automatic due lines in a foreign-currency entry?** Safe default: stay in the entry currency, with home-currency amounts that clear each company's gap and no exchange gain/loss line. Should a foreign-currency entry instead require a manual home-currency pair?
+- [ ] **A manual due line already covers part of the gap?** Safe default: keep all manual lines and add only the remaining amount (even as a second line on the same account and company); add nothing when manual lines already balance every company. Should a partial manual line refuse instead?
+- [ ] **Which labels do automatic lines carry?** Safe default: only the Company value; no project, class or Location is guessed. If a strict label policy requires another label on every line, the post is refused and the person adds a manual pair with those labels. Should automatic lines inherit another label from the paired lines?
+- [ ] **Old entries with a company gap when F-3 ships?** Safe default: no old entry is rewritten; Data Health lists them, and TB-7's month-end blocker stays until a person posts a correction or manual pair. Closed periods stay closed. Should old entries be attention-only and not block the month?
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
 
