@@ -169,7 +169,7 @@
     "20270101030000_credit_note_lines_shape_guard.sql",
     "20270101040000_journal_line_vendor.sql",
     "20270101050000_payment_once_unique.sql",
-    "20270101060000_authz_audit_tables.sql"
+    "20270101060000_permission_audit_tables.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -340,6 +340,6 @@
     "20270101030000_credit_note_lines_shape_guard.sql": "3c6cc54ecab8a2a4b5cdafd0fe067c4e1f9fb966c83a6b5f582e2d96b9fb2cad",
     "20270101040000_journal_line_vendor.sql": "4bb50e017155b8ca737260d00c04fd268022d6be9e127806ce2e43f725ca4f0e",
     "20270101050000_payment_once_unique.sql": "bb00400bf1bd4516a700923a6120e1bfe46ce492227a0d28177399a071166b42",
-    "20270101060000_authz_audit_tables.sql": "23d069bd12189e73e7ce478ee5bac2a1bb1df261b8f64d6f0b29a6237873f3ea"
+    "20270101060000_permission_audit_tables.sql": "23d069bd12189e73e7ce478ee5bac2a1bb1df261b8f64d6f0b29a6237873f3ea"
   }
 }
