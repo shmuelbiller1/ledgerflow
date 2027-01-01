@@ -14,7 +14,7 @@ import { stateWord } from '../../lib/stateWord';
  * list to type in (filters by name, Hebrew too), the most recently opened first, each with your
  * role; arrows move, Enter opens, Escape closes. Opening one remembers it as recent.
  */
-export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSelect: (id: string) => void; onNewWorkspace?: () => void }) {
+export default function WorkspaceSwitcher({ onSelect, onNewWorkspace, compact = false }: { onSelect: (id: string) => void; onNewWorkspace?: () => void; compact?: boolean }) {
   const t = useArea(layoutWords);
   const workspaces = useAuthStore(s => s.workspaces);
   const currentId = useAuthStore(s => s.currentWorkspaceId);
@@ -55,6 +55,13 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
   };
 
   if (!showChoice) {
+    if (compact) return (
+      <div className="min-w-0" aria-label={t('workspaceSwitcher.currentWorkspace')}>
+        <span className="inline-flex min-h-9 max-w-full items-center rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2.5 text-sm font-semibold text-[var(--text)]">
+          <span className="truncate"><bdi>{current?.name || `${BRAND_NAME}`}</bdi></span>
+        </span>
+      </div>
+    );
     return <div className="w-full space-y-1">
       <div className="w-full min-h-11 flex items-center gap-3 rounded-lg" aria-label={t('workspaceSwitcher.currentWorkspace')}>
         <span className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] shrink-0 shadow-sm">
@@ -75,17 +82,28 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
   return (
     <div ref={rootRef} className="w-full relative">
       <button ref={triggerRef} type="button" aria-haspopup="listbox" aria-expanded={open} aria-controls="workspace-switcher-list" onClick={() => { setOpen(o => !o); setActive(0); }}
-        className="w-full min-h-11 flex items-center gap-3 text-start rounded-lg">
-        <span className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] shrink-0 shadow-sm">
-          <Compass aria-hidden="true" size={18} />
-        </span>
-        <span className="flex-1 overflow-hidden">
-          <span className="flex items-center justify-between">
-            <span className="text-sm font-bold text-[var(--text)] tracking-tight leading-none truncate"><bdi>{current?.name || `${BRAND_NAME}`}</bdi></span>
-            <ChevronDown aria-hidden="true" size={14} className="text-[var(--faint)]" />
-          </span>
-          <span className="block text-xs font-mono text-[var(--faint)] mt-1 truncate uppercase tracking-wider">{t('workspaceSwitcher.workspace')}<span className="sr-only">{t('workspaceSwitcher.switch')}</span></span>
-        </span>
+        className={compact
+          ? "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2.5 text-sm font-semibold text-[var(--text)]"
+          : "w-full min-h-11 flex items-center gap-3 text-start rounded-lg"}>
+        {compact ? (
+          <>
+            <span className="truncate"><bdi>{current?.name || `${BRAND_NAME}`}</bdi></span>
+            <ChevronDown aria-hidden="true" size={14} className="shrink-0 text-[var(--faint)]" />
+          </>
+        ) : (
+          <>
+            <span className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] shrink-0 shadow-sm">
+              <Compass aria-hidden="true" size={18} />
+            </span>
+            <span className="flex-1 overflow-hidden">
+              <span className="flex items-center justify-between">
+                <span className="text-sm font-bold text-[var(--text)] tracking-tight leading-none truncate"><bdi>{current?.name || `${BRAND_NAME}`}</bdi></span>
+                <ChevronDown aria-hidden="true" size={14} className="text-[var(--faint)]" />
+              </span>
+              <span className="block text-xs font-mono text-[var(--faint)] mt-1 truncate uppercase tracking-wider">{t('workspaceSwitcher.workspace')}<span className="sr-only">{t('workspaceSwitcher.switch')}</span></span>
+            </span>
+          </>
+        )}
       </button>
       {open && (
         <div className="absolute top-full start-0 mt-1 w-72 max-w-[90vw] bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-xl z-50 p-2 space-y-1">

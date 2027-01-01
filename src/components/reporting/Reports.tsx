@@ -22,6 +22,8 @@ import { getCachedReport, setCachedReport } from '../../lib/reportCache';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import ReportTotalExplainer from './ReportTotalExplainer';
 import ReportPicker from './ReportPicker';
+import OwnPagesView from './OwnPagesView';
+import { useFirstPageTrialOpen } from '../../areas/reports/ui/useFirstPageTrialOpen';
 import PrintLayoutControl from './PrintLayoutControl';
 import ReportPeriodHeading from './ReportPeriodHeading';
 import { ReadingCurrencyNote, ReadingCurrencyPicker } from './ReadingCurrencyBar';
@@ -86,6 +88,7 @@ const Reports = React.memo(() => {
   const { handleAction: onAction } = useCommandDispatcher();
   usePerformanceTrace("Reports");
   const activeTab = useUIStore(state => state.activeReportTab || 'pnl');
+  const firstPageTrial = useFirstPageTrialOpen();
   const setActiveTab = useUIStore(state => state.setActiveReportTab);
   const reportPeriodRequest = useUIStore(state => state.reportPeriodRequest);
   const clearReportPeriodRequest = useUIStore(state => state.clearReportPeriodRequest);
@@ -336,6 +339,15 @@ const Reports = React.memo(() => {
     });
     return map;
   }, [accounts]);
+
+  // The trial first page stands alone with its own slim header: no Reports heading, picker or exports footer above it.
+  if (activeTab === 'my-pages' && firstPageTrial) {
+    return (
+      <div className="w-full max-w-[1100px] mx-auto px-4 sm:px-6 py-5 sm:py-7" data-print-root data-testid="first-page-trial-wrap">
+        <OwnPagesView />
+      </div>
+    );
+  }
 
   return (
     <div className="sentence-case-controls w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6 space-y-6" data-print-root>
