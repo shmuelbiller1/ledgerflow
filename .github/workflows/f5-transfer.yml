@@ -1,5 +1,7 @@
 name: f5-transfer
 on:
+  push:
+    branches: [ai21/f5-design-note]
   workflow_dispatch:
 permissions:
   contents: write
