@@ -1,6 +1,5 @@
-import { chosenCashFlowSection, chosenKind } from '../../accounting/public';
+import { chosenCashFlowSection, chosenKind, isCashFlowCashAccount } from '../../accounting/public';
 import { isPostable, lineAmount, isTransactionInDateRange } from "../../../lib/txFilters";
-import { isCashFlowCashAccount } from "../../accounting/domain/accountClassification";
 import type { Transaction, ChartAccount, TransactionLine } from "../../../types";
 import { isUnexplainedCashLine, markUnexplainedCashLine, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../../lib/labelExpression";
 import { accountLabel, accountText, CATEGORY_LABEL, type CashFlowCategoryLine, type CashFlowLine, type CashFlowLineCategory, type CashFlowSectionKey, type CashFlowSectionResult } from '../domain/cashFlow';
