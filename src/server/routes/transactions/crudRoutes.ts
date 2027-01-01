@@ -30,6 +30,7 @@ import { stripServerOwnedEntryFields, unpostedRefusalEntry } from '../../service
 import { asManualJournal } from '../../journalEntryClass';
 import { refuseEntryFromBilledFile } from '../../services/billSourceGuard';
 import { settlesUnpostedRefusal } from '../../../areas/banking/server/reconciliationAudit';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../../areas/accounting/server/contactBalanceRefresh';
 import { mayPostEntries } from '../../http/ledgerWriter';
 import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../../areas/platform/server/platformAdminDirectory';
 import { hasFreshPlatformAdminOverride } from '../../services/adminStepUpService';
@@ -318,6 +319,11 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         clearDeleteAfter = docData.deleteAfter != null;
       }
 
+      const balancePlans: ContactBalancePlan[] = typeof validatedTx.metadata?.customerId === 'string' && validatedTx.metadata.customerId
+        ? await prepareCustomerBalanceRefreshes(db, t, validatedTx.workspaceId, [{
+          customerId: validatedTx.metadata.customerId,
+          overlay: { transactions: [{ id: validatedTx.id, data: validatedTx as unknown as Record<string, unknown> }] },
+        }], wsNow) : [];
       // QT1: a gated journal create stamps the entry, so the API quota counts what it saved
       ledgerCreate(t, txRef, asManualJournal({
         ...validatedTx,
@@ -353,7 +359,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
           date: validatedTx.date,
         },
       }, { db, tx: t });
-
+      stageCustomerBalanceRefresh(t, balancePlans);
       return validatedTx;
     }, () => (budgetWarnings.length > 0 ? { budgetWarnings } : {}),
       // ID-01 (audit PR #1002): a headerless retry of the same journal must replay, not post twice
@@ -402,6 +408,10 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         if (unposted) throw new HttpError(`Entry ${index}: ${unposted}`, 409);
         if ((await t.get(db.collection('transactions').doc(id))).exists) throw new HttpError(`Entry ${index}: an entry with the id ${id} already exists`, 409);
       }
+      const batchBalancePlans = await prepareCustomerBalanceRefreshes(db, t, workspaceId,
+        prepared.flatMap(entry => typeof entry.metadata?.customerId === 'string' && entry.metadata.customerId
+          ? [{ customerId: entry.metadata.customerId, overlay: { transactions: [{ id: entry.id, data: entry as unknown as Record<string, unknown> }] } }]
+          : []), wsData);
       for (const tx of prepared) {
         ledgerCreate(t, db.collection('transactions').doc(tx.id), asManualJournal({ ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
       }
@@ -417,6 +427,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
           count: prepared.length,
         },
       }, { db, tx: t });
+      stageCustomerBalanceRefresh(t, batchBalancePlans);
       return { created: prepared.length, ids: prepared.map(tx => tx.id) };
     }, undefined, { capacity: 'transactions' });
   });

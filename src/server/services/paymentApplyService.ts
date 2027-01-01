@@ -20,6 +20,7 @@ import {
   type AllocationSide,
 } from './allocationLedger';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
   const code = bookCurrencyFrom(workspace);
@@ -213,6 +214,42 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       ) as unknown as Record<string, unknown>;
     }
 
+    const applyCustomers = new Set<string>();
+    if (received) {
+      if (typeof partyId === 'string' && partyId) applyCustomers.add(partyId);
+      for (const doc of allocDocs) if (doc.partyId) applyCustomers.add(doc.partyId);
+    }
+    const applyInvoices = docUpdates
+      .filter(update => String((update.ref as { path?: string }).path || '').startsWith('invoices/'))
+      .map(update => ({
+        id: String((update.ref as { id?: string }).id || String((update.ref as { path?: string }).path || '').split('/').at(-1) || ''),
+        data: update.updates,
+        merge: true,
+      }));
+    const nextAllocations = [...(payment.allocations || []), ...allocations];
+    const linkedCents = nextAllocations.reduce((sum, allocation) => sum + (Number((allocation as { amountCents?: unknown }).amountCents) || 0), 0);
+    // An older advance can have no customer/vendor field; only the allocations link it to a party.
+    const legacyUnlinked = received ? !payment.customerId : !payment.vendorId;
+    const applyBalancePlans: ContactBalancePlan[] = applyCustomers.size > 0
+      ? await prepareCustomerBalanceRefreshes(db, tx, workspaceId, [...applyCustomers].map(customerKey => ({
+        customerId: customerKey,
+        overlay: {
+          payments: [{
+            id: paymentId,
+            data: {
+              ...(payment as Record<string, unknown>),
+              ...(legacyUnlinked ? { amountCents: linkedCents } : {}),
+              allocations: nextAllocations,
+              unappliedCents: unapplied - total,
+              unappliedBaseCents: heldBase - releasedBase,
+            },
+            merge: true,
+          }],
+          invoices: applyInvoices,
+          ...(ledgerReady ? { settlements: { payments: [{ sourceId: paymentId, date, cents: total, cleared: clearedBase }] } } : {}),
+        },
+      })), wsData) : [];
+
     for (const u of docUpdates) tx.update(u.ref, u.updates);
     tx.update(paymentRef, {
       allocations: [...(payment.allocations || []), ...allocations],
@@ -221,6 +258,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       updatedAt: new Date().toISOString(),
     });
     if (ledgerTx) ledgerCreate(tx, db.collection('transactions').doc(String(ledgerTx.id)), { ...ledgerTx, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    stageCustomerBalanceRefresh(tx, applyBalancePlans);
     const result = applyResult(paymentId, total, unapplied - total, (ledgerTx?.id as string) || null, paymentCurrency);
     if (ledgerReady) {
       // EG-2: one advance_application row per allocation, dated the application date, at the advance's rate

@@ -15,6 +15,7 @@ import { addedUp, linesOfParts } from './paymentOffsetLines';
 import { documentOpen, settlingRate, takeFrom } from './openAmounts';
 import { baseOf, partsToKeep, withTotal } from '../../lib/openParts';
 import { allocationLedgerReady, liveStoredRowsOf, recordAllocation, reverseAllocation } from './allocationLedger';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 
 /**
  * Bad debt (K-19). Writing off an invoice posts DR Bad Debt Expense, CR Accounts Receivable for
@@ -127,6 +128,20 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
       ]).map(line => ({ ...line, accountName: accounts.find(a => a.id === line.accountId)?.name, description })),
     }));
 
+    const writeOffBalancePlans: ContactBalancePlan[] = invoice.customerId
+      ? await prepareCustomerBalanceRefreshes(db, t, input.workspaceId, [{
+        customerId: String(invoice.customerId),
+        overlay: {
+          invoices: [{
+            id: input.invoiceId,
+            data: {
+              status: 'paid', writtenOffCents: dueCents, paidExcludesWriteOff: true,
+              writtenOffBaseCents: baseCents, writeOffTransactionId: ledgerTx.id, writtenOffAt: date,
+            },
+            merge: true,
+          }],
+        },
+      }], workspace) : [];
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     const now = new Date().toISOString();
     t.update(ref, {
@@ -157,6 +172,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'INVOICE_WRITTEN_OFF', entityType: 'invoice', entityId: input.invoiceId,
       details: { description, amountCents: dueCents, baseCents, transactionId: ledgerTx.id },
     }, { db, tx: t });
+    stageCustomerBalanceRefresh(t, writeOffBalancePlans);
     const amountPaidCents = documentPaidCents(invoice);
     return {
       invoiceId: input.invoiceId, transactionId: ledgerTx.id, writtenOffCents: dueCents, baseCents,
@@ -199,8 +215,6 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
       lines,
     });
 
-    ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-    ledgerMark(t, db.collection('transactions').doc(String(invoice.writeOffTransactionId)), { reversalEventId: ledgerTx.id, updatedAt: new Date().toISOString() });
     const paid = documentPaidCents(invoice);
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     const books = bookCurrency(workspace);
@@ -211,6 +225,25 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
       || Math.abs(Number(original.totalAmountCents) || 0)
       || convertMinorUnits(writtenOff, docRate, String(invoice.currency || books), books);
     const folded = writtenOffFoldedIntoPaid(invoice);
+    const reverseBalancePlans: ContactBalancePlan[] = invoice.customerId
+      ? await prepareCustomerBalanceRefreshes(db, t, input.workspaceId, [{
+        customerId: String(invoice.customerId),
+        overlay: {
+          invoices: [{
+            id: input.invoiceId,
+            data: {
+              status: paid > 0 ? 'partially_paid' : invoice.dueDate && String(invoice.dueDate) < today ? 'overdue' : 'sent',
+              amountPaidCents: paid,
+              settledByRecordsCents: documentSettledByRecordsCents(invoice),
+              paidExcludesWriteOff: true, writtenOffBaseCents: 0, writtenOffCents: 0,
+              writeOffTransactionId: null, writeOffReversalTransactionId: ledgerTx.id,
+            },
+            merge: true,
+          }],
+        },
+      }], workspace) : [];
+    ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    ledgerMark(t, db.collection('transactions').doc(String(invoice.writeOffTransactionId)), { reversalEventId: ledgerTx.id, updatedAt: new Date().toISOString() });
     t.update(ref, {
       status: paid > 0 ? 'partially_paid' : invoice.dueDate && String(invoice.dueDate) < today ? 'overdue' : 'sent',
       amountPaidCents: paid,
@@ -230,6 +263,7 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'INVOICE_WRITE_OFF_REVERSED', entityType: 'invoice', entityId: input.invoiceId,
       details: { description, amountCents: writtenOff, transactionId: ledgerTx.id },
     }, { db, tx: t });
+    stageCustomerBalanceRefresh(t, reverseBalancePlans);
     return { invoiceId: input.invoiceId, transactionId: ledgerTx.id, reopenedCents: writtenOff };
   });
 }
