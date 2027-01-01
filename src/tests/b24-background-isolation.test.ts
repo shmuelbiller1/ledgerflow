@@ -1,13 +1,15 @@
 /**
- * B-24: background loop isolation. A slow job gets only its share of the call's time budget; a
- * timed-out or failing job does not stop the jobs after it; jobs skipped for time are recorded and
- * run first on the next call; and the registry keeps the main order.
+ * B-24: background loop isolation. Jobs always run in the fixed registry order. Each job gets the
+ * time that is left inside the call budget, less a small reserve for each job still waiting; a
+ * slow job no longer cuts off work that fits in the budget. A timed-out or failing job does not
+ * stop the jobs after it; started work stays registered with the platform waitUntil hook; jobs
+ * never started are recorded and logged; and the registry keeps the main order.
  */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import type { Firestore } from '../server/db/firestore';
 import {
-  BACKGROUND_JOBS, CRON_CALL_LIMIT_MS, JOB_RUN_BUDGET_MS, MIN_JOB_TIME_MS, jobsFor, runCron,
+  BACKGROUND_JOBS, CRON_CALL_LIMIT_MS, JOB_RESERVE_MS, JOB_RUN_BUDGET_MS, MIN_JOB_TIME_MS, jobsFor, runCron,
 } from '../server/jobs/jobRegistry';
 import { MemoryDb } from './helpers/commandTestUtils';
 
@@ -63,33 +65,87 @@ function captureConsole() {
 }
 
 describe('B-24 background job isolation', () => {
-  test('a slow job gets its share of the budget, times out, and the next job runs and is recorded', async () => {
+  test('a job that never returns is reported as not finished, stays registered, and the next job runs inside the limit', async () => {
     const mem = new MemoryDb();
     const db = mem as unknown as Firestore;
     const clock = fakeClock();
     const logs = captureConsole();
     const ran: string[] = [];
+    const waitUntilTasks: Promise<unknown>[] = [];
+    const contextKey = Symbol.for('@vercel/request-context');
+    const previousContext = (globalThis as Record<symbol, unknown>)[contextKey];
+    (globalThis as Record<symbol, unknown>)[contextKey] = {
+      get: () => ({ waitUntil: (task: Promise<unknown>) => { waitUntilTasks.push(task); } }),
+    };
+    let releaseSlow: (() => void) | undefined;
+    let slowFinished = false;
     try {
-      assert.ok(JOB_RUN_BUDGET_MS <= CRON_CALL_LIMIT_MS, 'the job budget fits inside the platform call limit');
+      assert.ok(JOB_RUN_BUDGET_MS < CRON_CALL_LIMIT_MS, 'the job budget leaves time for the run record and answer');
       assert.ok(MIN_JOB_TIME_MS > 0);
+      assert.ok(JOB_RESERVE_MS > 0);
       const outcome = await runCron('daily', {
-        db,
-        now: clock.now, wait: clock.wait,
+        db, now: clock.now, wait: clock.wait,
         jobs: [
-          { id: 'slowJob', cron: 'daily', run: () => { ran.push('slowJob'); return new Promise<void>(() => {}); } },
+          {
+            id: 'slowJob', cron: 'daily', run: async () => {
+              ran.push('slowJob');
+              await new Promise<void>(resolve => { releaseSlow = resolve; });
+              slowFinished = true;
+            },
+          },
           { id: 'nextJob', cron: 'daily', run: async () => { ran.push('nextJob'); } },
         ],
       });
       assert.deepEqual(ran, ['slowJob', 'nextJob'], 'the next job runs after the share of time runs out');
-      assert.equal(clock.delays[0], JOB_RUN_BUDGET_MS / 2, 'the first job gets half of the call budget, not an hour');
+      assert.equal(clock.delays[0], JOB_RUN_BUDGET_MS - JOB_RESERVE_MS, 'the first job gets the budget left after the reserve for the job still waiting');
+      assert.equal(clock.delays[1], JOB_RESERVE_MS, 'the next job gets the time kept for it');
       assert.equal(outcome.failed, true);
       assert.equal(outcome.results.slowJob, 'timed out: slowJob');
+      assert.notEqual(outcome.results.slowJob, 'ok', 'a job that hits the deadline is reported as not finished');
       assert.equal(outcome.results.nextJob, 'ok');
       assert.ok(logs.errors.some(line => line.includes('[Cron] slowJob timed out after')), 'the timeout is logged with the job name');
+      assert.ok(clock.now() <= CRON_CALL_LIMIT_MS, 'the run ends inside the platform call limit');
       const saved = mem.read('jobRuns/daily_latest');
       assert.deepEqual(saved?.results, { slowJob: 'timed out: slowJob', nextJob: 'ok' }, 'the call record says what ran and what timed out');
+      assert.equal(slowFinished, false, 'the slow job is still running when the call ends');
+      assert.ok(waitUntilTasks.length >= 2, 'every started job is registered with the platform waitUntil hook');
+      releaseSlow?.();
+      releaseSlow = undefined;
+      await Promise.all(waitUntilTasks);
+      assert.equal(slowFinished, true, 'the registered work can finish after the call returns');
     } finally {
+      releaseSlow?.();
+      if (previousContext === undefined) delete (globalThis as Record<symbol, unknown>)[contextKey];
+      else (globalThis as Record<symbol, unknown>)[contextKey] = previousContext;
       clock.restore();
+      logs.restore();
+    }
+  });
+
+  test('one 3-second job and all the others instant: every job is done in about 3 seconds, not the whole 50-second budget', async () => {
+    const mem = new MemoryDb();
+    const db = mem as unknown as Firestore;
+    const logs = captureConsole();
+    const daily = jobsFor('daily');
+    const ran: string[] = [];
+    const jobs = daily.map((job, index) => ({
+      ...job,
+      run: async () => {
+        ran.push(job.id);
+        if (index === 0) await new Promise<void>(resolve => setTimeout(resolve, 3_000));
+      },
+    }));
+    try {
+      const startedAt = Date.now();
+      const outcome = await runCron('daily', { db, jobs });
+      const elapsed = Date.now() - startedAt;
+      assert.deepEqual(ran, daily.map(job => job.id), 'every job runs in the fixed registry order');
+      assert.equal(outcome.failed, false);
+      assert.deepEqual(outcome.results, Object.fromEntries(daily.map(job => [job.id, 'ok'])), 'every job is done and none is reported as timed out');
+      assert.equal(logs.errors.some(line => line.includes('timed out')), false, 'no job times out');
+      assert.ok(elapsed >= 2_500, `the run waits for the 3-second job (${elapsed}ms)`);
+      assert.ok(elapsed < 10_000, `the run takes about 3 seconds, not the 50-second budget (${elapsed}ms)`);
+    } finally {
       logs.restore();
     }
   });
@@ -125,43 +181,47 @@ describe('B-24 background job isolation', () => {
     }
   });
 
-  test('jobs skipped for time are recorded, start the next call, and the order stays stable', async () => {
+  test('jobs that never start are recorded and logged, and the next call still starts at the fixed first job', async () => {
     const mem = new MemoryDb();
     const db = mem as unknown as Firestore;
     const clock = fakeClock();
     const logs = captureConsole();
     const ran: string[] = [];
     const jobs = ['a', 'b', 'c'].map(id => ({ id, cron: 'daily', run: async () => { ran.push(id); } }));
+    let releaseA: (() => void) | undefined;
     try {
       // The first job times out, and the timer fires after the whole call budget has passed.
       clock.setExtra(JOB_RUN_BUDGET_MS);
       const first = await runCron('daily', {
         db, now: clock.now, wait: clock.wait,
-        jobs: [{ id: 'a', cron: 'daily', run: () => { ran.push('a'); return new Promise<void>(() => {}); } }, jobs[1], jobs[2]],
+        jobs: [
+          { id: 'a', cron: 'daily', run: async () => { ran.push('a'); await new Promise<void>(resolve => { releaseA = resolve; }); } },
+          jobs[1], jobs[2],
+        ],
       });
-      assert.deepEqual(ran, ['a'], 'after time ran out the remaining jobs are skipped, not started');
+      assert.deepEqual(ran, ['a'], 'after time ran out the remaining jobs are never started');
       assert.equal(first.results.a, 'timed out: a');
-      assert.equal(first.results.b, 'skipped: no time left');
-      assert.equal(first.results.c, 'skipped: no time left');
+      assert.equal(first.results.b, 'not started: no time left');
+      assert.equal(first.results.c, 'not started: no time left');
       assert.equal(first.failed, true);
-      assert.ok(logs.warns.some(line => line.includes('[Cron] b skipped: no time left')));
-      assert.deepEqual(mem.read('jobRuns/daily_latest')?.results, { a: 'timed out: a', b: 'skipped: no time left', c: 'skipped: no time left' }, 'the record shows which jobs were skipped for time');
-      assert.equal(mem.read('jobRuns/cursor_daily')?.nextIndex, 1, 'the cursor points at the first skipped job');
+      assert.ok(logs.warns.some(line => line.includes('[Cron] b not started: no time left')));
+      assert.ok(logs.warns.some(line => line.includes('[Cron] c not started: no time left')));
+      assert.deepEqual(mem.read('jobRuns/daily_latest')?.results, { a: 'timed out: a', b: 'not started: no time left', c: 'not started: no time left' }, 'the record shows which jobs never started');
+      assert.equal(mem.read('jobRuns/cursor_daily'), undefined, 'no rotation cursor is kept');
+      releaseA?.();
+      releaseA = undefined;
+      await new Promise(resolve => setImmediate(resolve));
 
-      // Next call starts with the skipped jobs, then finishes the pass.
+      // Next call uses the fixed registry order, not a rotation from the job that did not start.
       clock.reset();
       ran.length = 0;
       const second = await runCron('daily', { db, now: clock.now, wait: clock.wait, jobs });
-      assert.deepEqual(ran, ['b', 'c', 'a'], 'the skipped jobs run first on the next call');
+      assert.deepEqual(ran, ['a', 'b', 'c'], 'the next call still starts at the fixed first job');
       assert.equal(second.failed, false);
-      assert.equal(mem.read('jobRuns/cursor_daily')?.nextIndex, 0, 'a complete pass sends the cursor back to the start');
-
-      // A call with no time pressure keeps the registry order.
-      ran.length = 0;
-      const third = await runCron('daily', { db, now: clock.now, wait: clock.wait, jobs });
-      assert.deepEqual(ran, ['a', 'b', 'c'], 'the order is stable after a complete pass');
-      assert.equal(third.failed, false);
+      assert.deepEqual(second.results, { a: 'ok', b: 'ok', c: 'ok' });
+      assert.equal(mem.read('jobRuns/cursor_daily'), undefined, 'a complete pass writes no cursor');
     } finally {
+      releaseA?.();
       clock.restore();
       logs.restore();
     }
