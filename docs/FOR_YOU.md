@@ -14,9 +14,9 @@ removed from this list.
 
 Last updated: 2026-12-31 (Daily job time limit question added; Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
-## 31 Dec — Daily job time limit (#2146)
+## 31 Dec — Daily job time limit and rotation (#2146)
 
-- [ ] **Confirm the per-job time limit for the daily cron jobs, and any job that must never be cut.** In `src/server/jobs/jobRegistry.ts`, `runCron` stops waiting for one job after `JOB_TIME_LIMIT_MS` and starts the next job. It does not cancel the job's work already started; a timed-out job can still be changing books while the next job runs. **Safe default used now:** one hour (`60 * 60_000` ms) for every daily job. Tell me if the value should change, or if a job must never be cut.
+- [ ] **Confirm the daily job time budget and any job that must never be cut.** The platform gives the cron call 60 seconds (`vercel.json`). `runCron` in `src/server/jobs/jobRegistry.ts` keeps 10 seconds for the run record and the answer, and shares the remaining 50 seconds equally among the jobs still waiting in that call. A job skipped for time has its outcome recorded and the queue starts from it on the next call. A job that times out is not cancelled; its work already started can still be running while the next job runs. **Safe default used now:** a 50 second job budget, an equal share per remaining job, and a rotation record in the existing `jobRuns/cursor_<cron>` document. Tell me if a job must never be cut or if the budget should change.
 
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
