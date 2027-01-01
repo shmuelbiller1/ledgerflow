@@ -75,7 +75,7 @@ type Answer = {
   status: string;
   httpStatus: number;
 };
-async function run(db: MemoryDb, processor: Processor, items: Array<[vendor: string, operationId: string]>, user: { uid: string; aal?: string } = { uid: UID, aal: 'aal2' }): Promise<Answer> {
+async function run(db: MemoryDb, processor: { stripe: Stripe }, items: Array<[vendor: string, operationId: string]>, user: { uid: string; aal?: string } = { uid: UID, aal: 'aal2' }): Promise<Answer> {
   let answer: unknown;
   let httpStatus = 200;
   const res = { status(code: number) { httpStatus = code; return this; }, json(body: unknown) { answer = body; return this; } };
@@ -435,6 +435,60 @@ test('a server that stopped before sending: the daily check opens the bill again
   age(db, 5);
   assert.equal((await settleUnconfirmedPayouts(live(db), bank.stripe)).undone, 1);
   assert.equal(paid(db), 0);
+});
+
+/** A processor fixture that scopes transfers to one Stripe account, like Stripe does. */
+class AccountScopedProcessor {
+  calls: Array<{ account?: string; key: string; params: Record<string, unknown> }> = [];
+  sent: Array<{ id: string; account?: string; key: string; params: Record<string, unknown>; metadata?: Record<string, unknown> }> = [];
+  stripe = { transfers: {
+    create: async (params: Record<string, unknown>, options: { idempotencyKey: string; stripeAccount?: string }) => {
+      this.calls.push({ account: options.stripeAccount, key: options.idempotencyKey, params });
+      const row = { id: `tr_${this.sent.length + 1}`, account: options.stripeAccount, key: options.idempotencyKey, params, metadata: params.metadata as Record<string, unknown> };
+      this.sent.push(row);
+      return { id: row.id };
+    },
+    list: (query: { destination: string }, options?: { stripeAccount?: string }) => {
+      const account = options?.stripeAccount;
+      const sent = this.sent;
+      return (async function* rows() {
+        for (const row of sent) if (row.account === account && row.params.destination === query.destination) yield { id: row.id, metadata: row.metadata };
+      })();
+    },
+  }, accounts: { retrieve: async (id: string) => ({ id }) } } as unknown as Stripe;
+}
+
+test('a pre-upgrade sending payout with no funding account makes no provider call and stays pending reconciliation', async () => {
+  const db = books();
+  const initial = new Processor();
+  await run(db, initial, [['v1', 'op-pre']]);
+  const [{ id, data }] = db.entries('payments');
+  const stored = data as Record<string, unknown> & { payoutTransfer: PayoutTransfer };
+  const { sourceAccountId: _funding, ...attempted } = stored.payoutTransfer;
+  const old = new Date(Date.now() - 5 * HOUR).toISOString();
+  db.seed(`payments/${id}`, {
+    ...stored, reference: '', referenceNumber: '', memo: 'Processor ACH payout (pob_old)',
+    payoutTransfer: { ...attempted, state: 'sending', firstAttemptAt: old, lastAttemptAt: old },
+  });
+  const bank = new AccountScopedProcessor();
+  const metadata = { operationId: attempted.operationId, workspaceId: WS };
+  bank.sent.push({
+    id: 'tr_platform', account: undefined, key: 'platform-key',
+    params: { destination: 'acct_v1', metadata }, metadata,
+  });
+  const retry = await run(db, bank, [['v1', 'op-pre']]);
+  assert.equal(retry.failed[0].code, 'PAYOUT_UNCONFIRMED');
+  assert.equal(bank.calls.length, 0, 'no second transfer is created on any account');
+  assert.equal(bank.sent.length, 1, 'only the original platform transfer exists');
+  assert.equal(paid(db), AMOUNT);
+  assert.notEqual(payments(db)[0].status, 'void');
+  const afterRetry = payments(db)[0].payoutTransfer;
+  assert.equal(afterRetry.state, 'sending');
+  assert.equal(afterRetry.sourceAccountId, undefined, 'the connected account is not guessed for an old attempt');
+  age(db, 5);
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 1 });
+  assert.equal(paid(db), AMOUNT);
+  assert.notEqual(payments(db)[0].status, 'void');
 });
 
 test('LB-03: books with no currency are refused before anything is saved or sent', async () => {

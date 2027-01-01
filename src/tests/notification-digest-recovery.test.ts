@@ -562,6 +562,44 @@ describe('notification digest recovery', () => {
     assert.doesNotMatch(String(mail[1].text), /Role 0/);
   });
 
+  test('a 48-hour-old ambiguous Resend digest makes no provider call and stays pending reconciliation', async () => {
+    const { db, uid, workspaceId } = fixture();
+    addNotices(db, workspaceId, uid, 1, 'Old ambiguous', 0, at(1));
+    const attempts: MailMessage[] = [];
+    setMailTransportForTests(async message => {
+      attempts.push(message);
+      throw new Error('connection lost after the provider call');
+    });
+
+    assert.equal(await runNotificationDigest(live(db), new Date(at(2))), 0);
+    assert.equal(attempts.length, 1);
+    const pendingId = db.read(`users/${uid}`)?.notificationDigestDeliveryId;
+    assert.equal(typeof pendingId, 'string');
+    assert.equal(db.read(`emailEvents/${pendingId}`)?.deliveryStatus, 'ambiguous');
+    db.seed(`emailEvents/${pendingId}`, {
+      ...db.read(`emailEvents/${pendingId}`)!,
+      provider: 'resend',
+    });
+
+    const previousKey = process.env.RESEND_API_KEY;
+    try {
+      await withMockedResend(async requests => {
+        process.env.RESEND_API_KEY = 'test-only-resend-key';
+        setMailTransportForTests(null);
+        assert.equal(await runNotificationDigest(live(db), new Date(at(4))), 0);
+        assert.equal(attempts.length, 1, 'no provider call after the retention window');
+        assert.equal(requests.length, 0);
+        assert.equal(db.read(`users/${uid}`)?.notificationDigestDeliveryId, pendingId);
+        assert.equal(db.read(`emailEvents/${pendingId}`)?.deliveryStatus, 'ambiguous');
+        assert.equal(db.read(`emailEvents/${pendingId}`)?.firstAttemptAt, at(2), 'the first attempt time is saved');
+      });
+    } finally {
+      if (previousKey === undefined) delete process.env.RESEND_API_KEY;
+      else process.env.RESEND_API_KEY = previousKey;
+      setMailTransportForTests(null);
+    }
+  });
+
   test('a known-unsent retry is cancelled when its notice kind is opted out', async () => {
     const { db, uid, workspaceId } = fixture();
     addNotices(db, workspaceId, uid, 1, 'Retry preference', 0, at(1));
@@ -625,7 +663,7 @@ describe('notification digest recovery', () => {
       await withMockedResend(async requests => {
         process.env.RESEND_API_KEY = 'test-only-resend-key';
         setMailTransportForTests(null);
-        assert.equal(await runNotificationDigest(live(db), new Date(at(3))), 0);
+        assert.equal(await runNotificationDigest(live(db), new Date(at(2, 3_600_000))), 0);
         assert.equal(requests.length, 0, 'an uncertain attempt is not blindly resent after opt-out');
         assert.equal(db.read(`users/${uid}`)?.notificationDigestDeliveryId, pendingId);
         assert.equal(db.read(`emailEvents/${pendingId}`)?.deliveryStatus, 'ambiguous');
@@ -634,7 +672,7 @@ describe('notification digest recovery', () => {
           ...db.read(`users/${uid}`)!,
           notificationPrefs: { 'invoice.overdue': true },
         });
-        assert.equal(await runNotificationDigest(live(db), new Date(at(4))), 1);
+        assert.equal(await runNotificationDigest(live(db), new Date(at(2, 2 * 3_600_000))), 1);
         assert.equal(requests.length, 1);
         const headers = requests[0].headers as Record<string, string>;
         assert.equal(headers['idempotency-key'] || headers['Idempotency-Key'], attempts[0].idempotencyKey);

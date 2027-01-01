@@ -376,8 +376,13 @@ async function deliverDigest(
   const knownUnsent = delivery.status === 'prepared' || delivery.status === 'failed';
   const uncertain = delivery.status === 'sending' || delivery.status === 'ambiguous';
   if (delivery.status === 'sent' || (!isRetry && !knownUnsent)) return 0;
+  // Resend keeps idempotency keys for 24 hours only. An older uncertain attempt may be sent again
+  // by the provider, so it stays pending reconciliation instead of risking a duplicate digest.
+  const firstAttempt = delivery.firstAttemptAt || delivery.startedAt;
+  const attemptAge = now.getTime() - Date.parse(firstAttempt);
   const idempotentUncertainRetry = uncertain && delivery.provider === 'resend' && provider === 'resend'
-    && mailProviderHonorsIdempotency(provider);
+    && mailProviderHonorsIdempotency(provider)
+    && Number.isFinite(attemptAge) && attemptAge >= 0 && attemptAge < 24 * 3_600_000;
 
   // A saved payload is never an authorization grant, including when Resend can deduplicate the
   // retry. Re-read the exact rows and current preferences before any further provider call.
@@ -643,6 +648,7 @@ async function sendNewDigest(db: Firestore, uid: string, person: Record<string, 
     status: 'prepared',
     idempotencyKey,
     startedAt: now.toISOString(),
+    firstAttemptAt: now.toISOString(),
     email: payload,
     checkpoint,
     workspaceIds: [...new Set(includedRows.map(row => row.workspace_id).filter(Boolean))],

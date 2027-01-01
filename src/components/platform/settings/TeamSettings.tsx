@@ -86,7 +86,8 @@ function ScopedTeamSettings() {
       const [membersData, rolesData, invitesData, billingResult] = await Promise.all([
         request(`/api/v1/workspaces/${workspaceId}/members`),
         request(`/api/v1/workspaces/${workspaceId}/roles`),
-        canManage || role === 'accountant' ? request(`/api/v1/workspaces/${workspaceId}/invites`) : Promise.resolve({ invites: [] }),
+        // invitations are owner-only: skip the request for other roles and never let a refusal hide the team list
+        canManage ? request(`/api/v1/workspaces/${workspaceId}/invites`).catch(() => ({ invites: [] })) : Promise.resolve({ invites: [] }),
         // #1335 B7: the billing endpoint reports the effective policy (grants, bypass, plan) the
         // same way enforcement resolves it; it answers a flat object, so it goes through runCommand.
         // A failure here must not take the team data down: the effective policy falls back to null.
@@ -144,7 +145,7 @@ function ScopedTeamSettings() {
     } finally {
       if (isCurrent() && mine === newestRead.current) { reading.current = false; setLoading(false); setListShown(true); }
     }
-  }, [request, workspaceId, canManage, role, isCurrent, signedIn]);
+  }, [request, workspaceId, canManage, isCurrent, signedIn]);
 
   useEffect(() => {
     const scheduled = setTimeout(() => { void fetchTeamData(); }, 0);

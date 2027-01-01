@@ -43,6 +43,41 @@ test('an accountant cannot change invoice payment details, while ordinary brandi
   }
 });
 
+test('an accountant can save unchanged payment instructions with a footer change', async () => {
+  const h = await harness();
+  try {
+    const saved = await h.run(ACCOUNTANT, 'workspace.branding', {
+      branding: { footer: 'New footer', howToPay: { text: 'Pay by bank transfer' } },
+    });
+    assert.equal(saved.status, 200, await saved.text());
+    const stored = h.db.read(`workspaces/${WS}`)!.branding as { footer?: string; howToPay?: { text?: string } };
+    assert.equal(stored.footer, 'New footer');
+    assert.equal(stored.howToPay?.text, 'Pay by bank transfer');
+
+    const profile = await h.run(ACCOUNTANT, 'workspace.brandingprofiles', {
+      label: 'property:invoice',
+      branding: { howToPay: { text: 'Pay by bank transfer' }, footer: 'Label footer' },
+      expected: { howToPay: { text: 'Pay by bank transfer' } },
+    });
+    assert.equal(profile.status, 200, await profile.text());
+    const storedProfile = (h.db.read(`workspaces/${WS}`)!.brandingProfiles as { labels?: Record<string, { footer?: string; howToPay?: { text?: string } }> }).labels?.['property:invoice'];
+    assert.equal(storedProfile?.footer, 'Label footer');
+    assert.equal(storedProfile?.howToPay?.text, 'Pay by bank transfer');
+
+    const changed = await h.run(ACCOUNTANT, 'workspace.brandingprofiles', {
+      label: 'property:invoice',
+      branding: { howToPay: { text: 'Pay to another account' }, footer: 'Label footer' },
+      expected: { footer: 'Label footer', howToPay: { text: 'Pay by bank transfer' } },
+    });
+    assert.equal(changed.status, 403);
+    assert.equal(((await changed.json()) as { code?: string }).code, 'ROLE_REQUIRED');
+    const after = (h.db.read(`workspaces/${WS}`)!.brandingProfiles as { labels?: Record<string, { howToPay?: { text?: string } }> }).labels?.['property:invoice'];
+    assert.equal(after?.howToPay?.text, 'Pay by bank transfer');
+  } finally {
+    await h.close();
+  }
+});
+
 test('an accountant cannot change a label’s payment details', async () => {
   const h = await harness();
   try {

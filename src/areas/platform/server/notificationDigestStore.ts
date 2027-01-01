@@ -44,6 +44,8 @@ export type DigestDelivery = {
   idempotencyKey: string;
   provider?: string;
   startedAt: string;
+  /** When the first provider attempt began; bounds safe idempotent retries to the provider's key retention. */
+  firstAttemptAt?: string;
   completedAt?: string;
   email: { to: string; subject: string; html: string; text: string };
   checkpoint: DigestCheckpoint;
@@ -496,6 +498,7 @@ export async function readDigestDelivery(db: Firestore, uid: string, id: string)
     idempotencyKey: raw.idempotencyKey,
     ...(typeof raw.provider === 'string' ? { provider: raw.provider } : {}),
     startedAt: typeof raw.startedAt === 'string' ? raw.startedAt : '',
+    ...(validDigestTimestamp(raw.firstAttemptAt) ? { firstAttemptAt: raw.firstAttemptAt } : {}),
     ...(typeof raw.completedAt === 'string' ? { completedAt: raw.completedAt } : {}),
     email: { to: email.to, subject: email.subject, html: email.html, text: email.text },
     checkpoint,

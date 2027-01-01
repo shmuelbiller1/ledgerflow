@@ -171,7 +171,11 @@ export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Se
     const now = new Date().toISOString();
     // A refused transfer is known not to exist, so its next try is a first one.
     const firstAttemptAt = before.state === 'sending' && before.firstAttemptAt ? before.firstAttemptAt : now;
-    const transfer: PayoutTransfer = { ...before, state: 'sending', ...(before.sourceAccountId || fundingAccount ? { sourceAccountId: before.sourceAccountId || fundingAccount! } : {}), firstAttemptAt, lastAttemptAt: now };
+    // A payout already handed to the processor without a funding account was sent from the platform balance.
+    // Keep that context (or leave it unconfirmed) instead of guessing the connected account for an old attempt.
+    const inferredFunding = before.state === 'sending' ? undefined : fundingAccount;
+    const sourceAccountId = before.sourceAccountId || inferredFunding || undefined;
+    const transfer: PayoutTransfer = { ...before, state: 'sending', ...(sourceAccountId ? { sourceAccountId } : {}), firstAttemptAt, lastAttemptAt: now };
     tx.update(ref, { payoutTransfer: transfer });
     return { payment, before, transfer };
   });
@@ -248,10 +252,12 @@ export async function settleUnconfirmedPayouts(db: Firestore, stripe: Stripe, no
     if (!(now - at > SETTLE_AFTER_MS)) continue;
     const workspaceId = String(payment.workspaceId);
     try {
-      const sourceAccountId = transfer.sourceAccountId || await connectedFundingAccount(db, workspaceId);
+      // Never infer a funding account for a payout already attempted: an old sending payout with no
+      // sourceAccountId went from the platform balance and stays pending reconciliation.
+      const sourceAccountId = transfer.sourceAccountId;
       if (transfer.state === 'sending' && !sourceAccountId) {
         result.left++;
-        console.error('[payouts] cannot check a payout without its connected funding account:', doc.id);
+        console.error('[payouts] cannot check a payout without its original funding account:', doc.id);
         continue;
       }
       const found = transfer.state === 'sending' ? await earlierTransfer(stripe, workspaceId, transfer, sourceAccountId!) : null;
