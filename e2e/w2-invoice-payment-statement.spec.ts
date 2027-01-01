@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
 import { measure, mountScreen, type FixtureUser, type MountOptions } from './helpers/browserMount';
+import { getLocalDateISO } from '../src/lib/calendarDate';
 
 test.use({ timezoneId: 'UTC', reducedMotion: 'reduce' });
 
@@ -12,18 +13,21 @@ test.use({ timezoneId: 'UTC', reducedMotion: 'reduce' });
  * is a browser test of the screens users reach — not of a live database.
  *
  * Worked figures, checked against independently computed numbers:
- * - Invoice INV-001: $1,180.00 (118000 cents), sent 2026-10-10, due 2026-10-20
- * - Payment: $600.00 (60000 cents) received 2026-10-15, allocated to INV-001
- * - Statement for 2026-10-01 … 2026-10-31: opening 0, ending 1180.00 − 600.00 = $580.00 (58000)
+ * - Invoice INV-001: $1,180.00 (118000 cents), sent October 10, due October 20
+ * - Payment: $600.00 (60000 cents) received October 15, allocated to INV-001
+ * - Statement for October 1 … October 31: opening 0, ending 1180.00 − 600.00 = $580.00 (58000)
  *
+ * The dates are October of the current year, so the worked figures hold on any day.
  * The store seed is plain data, so every figure below is visible in this file rather than hidden
  * inside a render script.
  */
 
+const YEAR = getLocalDateISO().slice(0, 4);
+const OCTOBER = (day: number) => `${YEAR}-10-${String(day).padStart(2, '0')}`;
 const WORKSPACE = 'w2-browser';
 const USER: FixtureUser = { uid: 'w2-user', email: 'w2@example.test', displayName: 'W2 Owner' };
 const COMPANY = { id: WORKSPACE, name: 'W2 Test Co', currency: 'USD' };
-const STATEMENT_PERIOD = { startDate: '2026-10-01', endDate: '2026-10-31' };
+const STATEMENT_PERIOD = { startDate: OCTOBER(1), endDate: OCTOBER(31) };
 
 const CREDITORS = [
   { id: 'cust-001', workspaceId: WORKSPACE, uid: USER.uid, name: 'Test Customer', email: 'customer@test.com' },
@@ -36,8 +40,8 @@ const INVOICES = [
     number: 'INV-001',
     customerId: 'cust-001',
     customerName: 'Test Customer',
-    date: '2026-10-10',
-    dueDate: '2026-10-20',
+    date: OCTOBER(10),
+    dueDate: OCTOBER(20),
     status: 'sent',
     amountCents: 118000,
     amountPaidCents: 60000,
@@ -50,7 +54,7 @@ const PAYMENTS = [
     workspaceId: WORKSPACE,
     uid: USER.uid,
     amountCents: 60000,
-    date: '2026-10-15',
+    date: OCTOBER(15),
     direction: 'received',
     status: 'posted',
     contactId: 'cust-001',
@@ -92,10 +96,10 @@ const salesOptions = (requests: MountOptions['requests']): MountOptions & { fixt
   // The screen may try to create an invoice or a payment; answer with what a server would return.
   api: ({ url, method }) => {
     if (method === 'POST' && url.includes('/invoices')) {
-      return { id: 'inv-001', number: 'INV-001', status: 'sent', amountCents: 118000, amountPaidCents: 0, date: '2026-10-10', dueDate: '2026-10-20', currency: 'USD' };
+      return { id: 'inv-001', number: 'INV-001', status: 'sent', amountCents: 118000, amountPaidCents: 0, date: OCTOBER(10), dueDate: OCTOBER(20), currency: 'USD' };
     }
     if (method === 'POST' && url.includes('/payments')) {
-      return { data: { id: 'pay-001', amountCents: 60000, date: '2026-10-15', transactionId: 'txn-001' } };
+      return { data: { id: 'pay-001', amountCents: 60000, date: OCTOBER(15), transactionId: 'txn-001' } };
     }
     return {};
   },
@@ -107,6 +111,7 @@ const statementOptions = (): MountOptions & { fixture: string; heading: string; 
   title: 'W2 Statement',
   user: USER,
   screen: '/src/components/reporting/StatementView.tsx',
+  props: { startDate: STATEMENT_PERIOD.startDate, endDate: STATEMENT_PERIOD.endDate },
   workspace: COMPANY,
   collections: {
     customers: CREDITORS,
