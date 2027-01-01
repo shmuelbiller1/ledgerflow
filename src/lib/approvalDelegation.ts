@@ -4,7 +4,8 @@
  * The person approves as if they were an approver; every decision still records who made it. Saved
  * on the workspace by the server (`approvalDelegates`, src/server/services/approvalDelegateService.ts).
  */
-import { workspaceRole } from './periodLock';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../areas/platform/domain/workspaceRoster';
 import { addDaysYMD } from './fiscalCalendar';
 import { formatTzDate } from './calendarDate';
 import { tradeShared } from '../locales/areas/trade-shared';
@@ -29,13 +30,7 @@ export function approvesInPlace(
   today: string,
 ): ApprovalDelegate | undefined {
   if (!uid || !Array.isArray(workspace?.approvalDelegates)) return undefined;
-  const currentMembers = new Set<string>(Array.isArray(workspace.members)
-    ? workspace.members.filter((member): member is string => typeof member === 'string')
-    : []);
-  if (typeof workspace.uid === 'string') currentMembers.add(workspace.uid);
-  if (workspace.roles && typeof workspace.roles === 'object' && !Array.isArray(workspace.roles)) {
-    Object.keys(workspace.roles).forEach(member => currentMembers.add(member));
-  }
+  const currentMembers = new Set(workspaceMemberIds(workspace));
 
   for (const candidate of workspace.approvalDelegates) {
     if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) continue;
@@ -54,8 +49,7 @@ export function delegationProblem(workspace: { uid?: string; members?: unknown; 
   if (role !== 'owner' && role !== 'accountant') return tradeShared.t('approvalDelegation.onlyOwnersAccountantsApproveSo');
   if (typeof input.to !== 'string' || !input.to) return tradeShared.t('approvalDelegation.chooseWhoApprovesYourPlace');
   if (input.to === from) return tradeShared.t('approvalDelegation.chooseSomeoneElse');
-  const people = [...(Array.isArray(workspace.members) ? workspace.members.map(String) : []), ...(workspace.uid ? [workspace.uid] : [])];
-  if (!people.includes(input.to)) return tradeShared.t('approvalDelegation.personNotWorkspace');
+  if (!workspaceMemberIds(workspace).includes(input.to)) return tradeShared.t('approvalDelegation.personNotWorkspace');
   if (workspaceRole(workspace, input.to) === 'viewer') return tradeShared.t('approvalDelegation.viewerCannotApproveChooseBookkeeper');
   if (typeof input.until !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.until) || input.until < today) return tradeShared.t('approvalDelegation.chooseLastDayTodayLater');
   if (input.until > addDaysYMD(today, MAX_DELEGATION_DAYS)) return tradeShared.t('approvalDelegation.daysMost', { maxDelegationDays: MAX_DELEGATION_DAYS });

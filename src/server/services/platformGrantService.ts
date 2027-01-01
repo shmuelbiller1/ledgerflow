@@ -5,7 +5,6 @@ import { writeAuditLogStrict } from '../http/serverKit';
 import { deriveScopedOperationKey, executeIdempotent, requestPayloadHash } from '../utils/idempotency';
 import {
   platformGrantActive,
-  platformGrantCoversWorkspace,
   grantPlanLevel,
   type PlatformGrantActor,
   type PlatformGrantKind,
@@ -16,6 +15,30 @@ import {
 import { sortLongestFirst, mirrorForOutcome } from './platformGrantMirror';
 import { aiCreditsMirrorUpdate, validateGrantAiCredits } from './platformGrantCredits';
 import { grantFromDoc, readQuery, waitingRowOf } from './platformGrantRecords';
+import { actorForRecord } from '../../areas/platform/server/platformGrantQueries';
+import {
+  activeCoveringGrants,
+  assertPlatformGrantActorAuthority,
+  coveredWorkspaces,
+  grantsForUser,
+  ownedWorkspaces,
+  workspaceOwnerUids,
+} from '../../areas/platform/server/platformGrantQueries';
+export {
+  activeCoveringGrant,
+  activeCoveringGrants,
+  activeGrantsForUser,
+  assertPlatformGrantActorAuthority,
+  coveredWorkspaces,
+  grantsForUser,
+  ownerBillingBypassed,
+  ownedWorkspaces,
+  workspaceBillingBypassed,
+  workspaceGrantState,
+  workspaceOwnerUids,
+  workspaceOwnerUids as workspaceOwnerUidsForGrant,
+} from '../../areas/platform/server/platformGrantQueries';
+export type { OwnedWorkspace } from '../../areas/platform/server/platformGrantQueries';
 export { mirrorForOutcome } from './platformGrantMirror';
 
 /**
@@ -37,168 +60,6 @@ const GRANT_ID_PREFIX = 'grant_';
 
 function httpError(status: number, message: string): Error {
   return Object.assign(new Error(message), { status });
-}
-
-/** Every grant record of one person, newest first. */
-export async function grantsForUser(db: Firestore, uid: string, t?: Transaction): Promise<PlatformGrantRecord[]> {
-  const snap = await readQuery(db, db.collection('platformGrants').where('uid', '==', uid), t);
-  return snap.docs
-    .map(d => grantFromDoc(d.id, d.data() || {}))
-    .sort((a, b) => (b.grantedAt || '').localeCompare(a.grantedAt || ''));
-}
-
-/** The grants that currently decide access for one person (active and unexpired). */
-export async function activeGrantsForUser(db: Firestore, uid: string, now = new Date(), t?: Transaction): Promise<PlatformGrantRecord[]> {
-  const all = await grantsForUser(db, uid, t);
-  return all.filter(g => platformGrantActive(g, now));
-}
-
-/**
- * THE ownership policy, defined once (review P1): a workspace belongs to its creator plus every
- * co-owner recorded in `roles`. Grant creation (`ownedWorkspaces`), grant enforcement
- * (`workspaceBillingBypassed`) and every mirror write must all use this same definition, so a
- * grant to a co-owner is honoured by the capacity gates exactly as a grant to the creator.
- */
-export function workspaceOwnerUids(wsData: Record<string, unknown>): string[] {
-  const uids = new Set<string>();
-  const uid = typeof wsData.uid === 'string' ? wsData.uid : '';
-  if (uid) uids.add(uid);
-  const roles = wsData.roles as Record<string, unknown> | undefined;
-  if (roles && typeof roles === 'object') {
-    for (const [u, role] of Object.entries(roles)) if (role === 'owner' && u) uids.add(u);
-  }
-  return [...uids];
-}
-
-/**
- * Do the workspaces of this owner currently bypass billing? One indexed read of the person's
- * grants — the enforcement-side half of the resolver (A3.4), used by the capacity gates so a
- * workspace created after the grant is still covered (A4).
- */
-export async function ownerBillingBypassed(db: Firestore, ownerUid: string, now = new Date()): Promise<boolean> {
-  if (!ownerUid) return false;
-  const snap = await db.collection('platformGrants')
-    .where('uid', '==', ownerUid)
-    .where('status', '==', 'active')
-    .get();
-  return snap.docs.some(d => platformGrantActive(grantFromDoc(d.id, d.data() || {}), now));
-}
-
-/**
- * Every active grant of any current owner that covers this workspace, longest-lasting first —
- * the query half of the resolver (A3.4/A4). `ownerUids` must come from `workspaceOwnerUids`
- * (review P1: same ownership definition on both sides). Scope is checked against the workspace,
- * so a selected-workspace grant only covers the workspaces it names.
- */
-export async function activeCoveringGrants(
-  db: Firestore,
-  ownerUids: string | string[],
-  workspaceId: string,
-  now = new Date(),
-  t?: Transaction,
-): Promise<PlatformGrantRecord[]> {
-  const uids = [...new Set((Array.isArray(ownerUids) ? ownerUids : [ownerUids]).filter(Boolean))];
-  if (!uids.length) return [];
-  const snaps = await Promise.all(uids.map(uid => readQuery(db, db.collection('platformGrants')
-    .where('uid', '==', uid)
-    .where('status', '==', 'active'), t)));
-  return snaps
-    .flatMap(snap => snap.docs.map(d => grantFromDoc(d.id, d.data() || {})))
-    .filter(g => platformGrantCoversWorkspace(g, { uid: g.uid, id: workspaceId }, now))
-    .sort((a, b) => {
-      const ax = a.expiresAt ? Date.parse(a.expiresAt) : Number.POSITIVE_INFINITY;
-      const bx = b.expiresAt ? Date.parse(b.expiresAt) : Number.POSITIVE_INFINITY;
-      return bx - ax || (b.grantedAt || '').localeCompare(a.grantedAt || '');
-    });
-}
-
-/** The single grant that currently decides access, if any (the longest-lasting covering grant). */
-export async function activeCoveringGrant(
-  db: Firestore,
-  ownerUids: string | string[],
-  workspaceId: string,
-  now = new Date(),
-  t?: Transaction,
-): Promise<PlatformGrantRecord | null> {
-  const covering = await activeCoveringGrants(db, ownerUids, workspaceId, now, t);
-  return covering[0] || null;
-}
-
-/**
- * The one enforcement state: the bypass answer together with the covering grants it was decided
- * from, so a caller that also needs the plan meter (capacity gates, assistant usage) pays for ONE
- * grants query instead of two (review P1: expiry must end the granted allowances, not only the
- * bypass).
- */
-export async function workspaceGrantState(
-  db: Firestore,
-  wsData: Record<string, unknown>,
-  workspaceId?: string,
-  now = new Date(),
-  t?: Transaction,
- ): Promise<{ bypassed: boolean; covering: PlatformGrantRecord[]; tester: boolean }> {
-  const untilRaw = typeof wsData.bypassBillingUntil === 'string' ? wsData.bypassBillingUntil : '';
-  const until = untilRaw ? Date.parse(untilRaw) : null;
-  const flagFresh = wsData.bypassBilling === true && (until === null || (Number.isFinite(until) && until > now.getTime()));
-  const grantId = typeof wsData.bypassBillingGrantId === 'string' ? wsData.bypassBillingGrantId : '';
-  // A preserved legacy bypass is independent of any grant (review P2): it must answer in the LIVE
-  // enforcement path the moment an overlaid grant expires, not only after the daily sweep clears
-  // the mirror — the original indefinite access was never removed.
-  const legacyPreserved = wsData.legacyBypassBilling === true;
-  if (flagFresh && !grantId) return { bypassed: true, covering: [], tester: false };
-  // Same ownership definition as grant creation (review P1): creator AND co-owners.
-  const owners = workspaceOwnerUids(wsData);
-  if (!owners.length) return { bypassed: legacyPreserved, covering: [], tester: false };
-  const covering = await activeCoveringGrants(db, owners, workspaceId || String(wsData.id || ''), now, t);
-  return { bypassed: legacyPreserved || covering.length > 0, covering, tester: covering.some(grant => grant.kind === 'tester') };
-}
-
-/**
- * THE enforcement answer to "does this workspace bypass billing?" (A3: frontend, backend and gates
- * agree). Fast path: the legacy `bypassBilling` flag with no grant behind it is trusted exactly as
- * today (existing rows keep working). Otherwise the owner's active covering grant decides — so a
- * revoked or expired grant stops bypassing even if a mirror write was missed, and a workspace
- * created after the grant is covered (A4).
- */
-export async function workspaceBillingBypassed(
-  db: Firestore,
-  wsData: Record<string, unknown>,
-  workspaceId?: string,
-  now = new Date(),
-  t?: Transaction,
-): Promise<boolean> {
-  return (await workspaceGrantState(db, wsData, workspaceId, now, t)).bypassed;
-}
-
-export type OwnedWorkspace = { id: string; ref: ReturnType<ReturnType<Firestore['collection']>['doc']>; data: () => Record<string, unknown> };
-
-/**
- * Workspaces a person owns: created by them, or co-owned through `roles` (same rule as ACC-1).
- * Reads go through `t` when called inside a transaction.
- */
-export async function ownedWorkspaces(db: Firestore, uid: string, t?: Transaction): Promise<OwnedWorkspace[]> {
-  const [created, joined] = await Promise.all([
-    readQuery(db, db.collection('workspaces').where('uid', '==', uid), t),
-    readQuery(db, db.collection('workspaces').where('members', 'array-contains', uid), t),
-  ]);
-  const byId = new Map(created.docs.map(d => [d.id, d as unknown as OwnedWorkspace]));
-  for (const d of joined.docs) {
-    const roles = (d.data() || {}).roles as Record<string, unknown> | undefined;
-    if (roles?.[uid] === 'owner') byId.set(d.id, d as unknown as OwnedWorkspace);
-  }
-  return [...byId.values()];
-}
-
-export function coveredWorkspaces(
-  owned: OwnedWorkspace[],
-  scope: PlatformGrantScope,
-  workspaceIds: string[] | undefined,
-): { covered: OwnedWorkspace[]; rejected: string[] } {
-  if (scope === 'all_owned_workspaces') return { covered: owned, rejected: [] };
-  const wanted = new Set((workspaceIds || []).map(String));
-  const ownedIds = new Set(owned.map(w => w.id));
-  const rejected = [...wanted].filter(id => !ownedIds.has(id));
-  return { covered: owned.filter(w => wanted.has(w.id)), rejected };
 }
 
 
@@ -307,7 +168,10 @@ export async function createPlatformGrant(
     })).digest('hex');
     return executeIdempotent(
       deriveScopedOperationKey('system', 'PLATFORM_GRANT_CREATE', operationId),
-      { actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_GRANT_CREATE', payloadHash, db },
+      {
+        actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_GRANT_CREATE', payloadHash, db,
+        shouldReplay: async t => { await assertPlatformGrantActorAuthority(db, actor, t); return true; },
+      },
       t => stagePlatformGrant(db, t, actor, input, scope, reason),
     );
   }
@@ -315,18 +179,21 @@ export async function createPlatformGrant(
 }
 
 /**
- * The transaction body of `createPlatformGrant`, exposed so a route can run it inside
- * `executeIdempotent` while the plain entry point wraps it directly — one reviewed write path
- * (C1), with or without a stable operation id.
+ * The transaction body shared by live grants and the already-authorized waiting-grant claim.
+ * `verifyAuthority` is true for a live administrator mutation. A waiting row is different: its
+ * creation was authorized in `waitingGrants.once`, and claiming it must not require the original
+ * administrator's current session or directory grant to still be present.
  */
-export async function stagePlatformGrant(
+async function stagePlatformGrantRecord(
   db: Firestore,
   t: Transaction,
   actor: PlatformGrantActor,
   input: CreateGrantInput,
   scope: PlatformGrantScope,
   reason: string,
+  verifyAuthority: boolean,
 ): Promise<CreateGrantResult> {
+  if (verifyAuthority) await assertPlatformGrantActorAuthority(db, actor, t);
   const now = new Date();
   const nowIso = now.toISOString();
   const aiCredits = validateGrantAiCredits(input.aiCredits);
@@ -344,7 +211,7 @@ export async function stagePlatformGrant(
     reason,
     ...(input.purpose ? { purpose: String(input.purpose) } : {}),
     ...(aiCredits !== undefined ? { aiCredits } : {}),
-    grantedBy: actor,
+    grantedBy: actorForRecord(actor),
     grantedAt: nowIso,
     expiresAt: input.expiresAt ?? null,
     status: 'active',
@@ -430,6 +297,33 @@ export async function stagePlatformGrant(
   return result;
 }
 
+/** The normal live-admin transaction body, including authority and replay checks. */
+export async function stagePlatformGrant(
+  db: Firestore,
+  t: Transaction,
+  actor: PlatformGrantActor,
+  input: CreateGrantInput,
+  scope: PlatformGrantScope,
+  reason: string,
+): Promise<CreateGrantResult> {
+  return stagePlatformGrantRecord(db, t, actor, input, scope, reason, true);
+}
+
+/**
+ * Claim a waiting row after its recorded administrator authorization, verified recipient and
+ * waiting status have been checked. This is deliberately not a general admin-write bypass.
+ */
+export async function stageRecordedWaitingGrant(
+  db: Firestore,
+  t: Transaction,
+  actor: PlatformGrantActor,
+  input: CreateGrantInput,
+  scope: PlatformGrantScope,
+  reason: string,
+): Promise<CreateGrantResult> {
+  return stagePlatformGrantRecord(db, t, actor, input, scope, reason, false);
+}
+
 export interface RevokeGrantResult {
   grant: PlatformGrantRecord;
   workspaces: { id: string; name: string }[];
@@ -457,6 +351,7 @@ async function endGrant(
 ): Promise<RevokeGrantResult | null> {
   const nowIso = now.toISOString();
   const mutation = async (t: Transaction): Promise<RevokeGrantResult | null> => {
+    if (actor) await assertPlatformGrantActorAuthority(db, actor, t);
     // reads first: the grant, the owned set, the remaining active grants, then the workspace rows
     const ref = db.collection('platformGrants').doc(grantId);
     const snap = await t.get(ref);
@@ -492,7 +387,7 @@ async function endGrant(
     const update: Record<string, unknown> = { status: mode, updatedAt: nowIso };
     if (mode === 'revoked') {
       update.revokedAt = nowIso;
-      update.revokedBy = actor;
+      update.revokedBy = actor ? actorForRecord(actor) : null;
       update.revokeReason = reason;
     }
     t.update(ref, update);
@@ -501,7 +396,7 @@ async function endGrant(
     const after: PlatformGrantRecord = {
       ...grant,
       status: mode,
-      ...(mode === 'revoked' ? { revokedAt: nowIso, revokedBy: actor, revokeReason: reason } : {}),
+      ...(mode === 'revoked' ? { revokedAt: nowIso, revokedBy: actor ? actorForRecord(actor) : null, revokeReason: reason } : {}),
     };
     const endedPlan = grant.kind === 'complimentary' ? grantPlanLevel(grant.level) : null;
 
@@ -536,6 +431,7 @@ async function endGrant(
       {
         actor: actor?.uid || 'system', workspaceId: 'system', operationType, db,
         payloadHash: requestPayloadHash({ grantId, mode, reason }),
+        shouldReplay: async t => { if (actor) await assertPlatformGrantActorAuthority(db, actor, t); return true; },
       },
       mutation,
     );
@@ -571,6 +467,7 @@ export async function extendPlatformGrant(
   const reasonSuffix = reason && String(reason).trim() ? ` (${String(reason).trim()})` : '';
   const now = new Date();
   const mutation = async (t: Transaction): Promise<PlatformGrantRecord> => {
+    await assertPlatformGrantActorAuthority(db, actor, t);
     // The future-date rule applies to new executions only: a committed extension replayed after
     // its requested expiry has passed must still return its recorded success (review P2).
     const end = expiresAt ? Date.parse(expiresAt) : null;
@@ -626,6 +523,7 @@ export async function extendPlatformGrant(
       {
         actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_GRANT_EXTEND', db,
         payloadHash: requestPayloadHash({ grantId, expiresAt, reason: reason?.trim() || null }),
+        shouldReplay: async t => { await assertPlatformGrantActorAuthority(db, actor, t); return true; },
       },
       mutation,
     );
@@ -650,6 +548,7 @@ export async function applyPlanOverride(
   const now = new Date();
   const nowIso = now.toISOString();
   const mutation = async (t: Transaction) => {
+    await assertPlatformGrantActorAuthority(db, actor, t);
     // reads first: the person's grants, their owned workspaces, then the workspace rows
     const grantsSnap = await readQuery(db, db.collection('platformGrants').where('uid', '==', target.uid), t);
     const active = grantsSnap.docs
@@ -669,7 +568,7 @@ export async function applyPlanOverride(
 
     for (const g of active) {
       t.update(db.collection('platformGrants').doc(g.id), {
-        status: 'revoked', revokedAt: nowIso, revokedBy: actor, revokeReason: reason, updatedAt: nowIso,
+        status: 'revoked', revokedAt: nowIso, revokedBy: actorForRecord(actor), revokeReason: reason, updatedAt: nowIso,
       });
       await writeAuditLogStrict(actor.uid, actor.email, 'PLATFORM_GRANT_REVOKED',
         `Revoked ${g.kind} grant ${g.id} for ${target.email}: ${reason}`, 'system',
@@ -712,6 +611,7 @@ export async function applyPlanOverride(
       {
         actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_PLAN_OVERRIDE', db,
         payloadHash: requestPayloadHash({ uid: target.uid, fields, reason }),
+        shouldReplay: async t => { await assertPlatformGrantActorAuthority(db, actor, t); return true; },
       },
       mutation,
     );

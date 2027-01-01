@@ -5,6 +5,7 @@ import { currentIdentity, useAuthStore } from '../../../stores/useAuthStore';
 import { RowTable } from '../../ui/RowTable';
 import { useArea } from '../../../locales/useArea';
 import { floQuality } from '../../../locales/areas/flo-quality';
+import { workspaceRole } from '../../../areas/platform/domain/workspaceMembership';
 
 interface Turn { at: string; path: string; model: string | null; steps: number; chargedCredits: number | null; ok: boolean }
 
@@ -48,7 +49,7 @@ function RecentTurns({ workspaceId, identity, role }: { workspaceId: string; ide
     const current = () => {
       const state = useAuthStore.getState();
       const workspace = state.workspaces.find(w => w.id === workspaceId);
-      const actualRole = workspace?.uid === state.user?.uid ? 'owner' : workspace?.roles?.[state.user?.uid || ''];
+      const actualRole = workspace && state.user ? workspaceRole(workspace, state.user.uid) : undefined;
       return live && state.currentWorkspaceId === workspaceId && currentIdentity() === identity && !state.isGuest && !state.user?.isAnonymous && actualRole === role;
     };
     runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/usage/assistant-turns?limit=20`, signal: controller.signal, parse: body => parseTurns(body, floQuality.t('The assistant usage response was incomplete.')) })

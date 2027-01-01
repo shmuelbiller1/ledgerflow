@@ -71,6 +71,7 @@ test('onboarding mail, notice digest, seller metering, and outbox sweep all skip
 
       const noticeRows = wsExtras.map(([label]) => ({
         workspace_id: `dig_${label}`,
+        kind: 'invoice.overdue',
         title: `Alert ${label}`,
         message: `Body ${label}`,
         created: '2026-12-02T06:00:00.000Z',

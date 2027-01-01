@@ -33,8 +33,11 @@ export interface AccessReviewData {
 interface TeamState {
   status: 'loading' | 'ready' | 'error';
   members: string[];
+  /** False when the workspace predates the members array and roles are the legacy fallback. */
+  membersPresent: boolean;
   ownerUid: string;
   roles: Record<string, string>;
+  admins: Record<string, boolean>;
   memberSecurity?: Record<string, MemberSecurityOverride>;
   error: string;
 }
@@ -48,7 +51,7 @@ export function useAccessReview(workspaceId: string): AccessReviewData {
   const auditFailed = useDataNeedsStore(s => s.failed.auditLogs);
   const auditLogs = useLedgerStore(s => s.auditLogs || []);
   const auditTruncated = useLedgerStore(s => Boolean(s.truncatedCollections?.auditLogs));
-  const [team, setTeam] = useState<TeamState>({ status: 'loading', members: [], ownerUid: '', roles: {}, error: '' });
+  const [team, setTeam] = useState<TeamState>({ status: 'loading', members: [], membersPresent: false, ownerUid: '', roles: {}, admins: {}, error: '' });
   const [selfTwoStep, setSelfTwoStep] = useState<boolean | null>(null);
   const teamGenRef = useRef(0);
   const selfGenRef = useRef(0);
@@ -75,8 +78,12 @@ export function useAccessReview(workspaceId: string): AccessReviewData {
       setTeam({
         status: 'ready',
         members: Array.isArray(members.members) ? members.members : [],
+        membersPresent: members.membersPresent === true || (members.membersPresent === undefined && Array.isArray(members.members)),
         ownerUid: String(members.ownerUid || roles.ownerUid || workspace?.uid || ''),
         roles: { ...(roles.roles || {}), ...(members.roles || {}) },
+        admins: members.admins && typeof members.admins === 'object' && !Array.isArray(members.admins)
+          ? members.admins as Record<string, boolean>
+          : {},
         memberSecurity,
         error: '',
       });
@@ -126,8 +133,9 @@ export function useAccessReview(workspaceId: string): AccessReviewData {
 
   const rows = useMemo(() => accessReviewRows({
     ownerUid: team.ownerUid,
-    members: team.members,
+    members: team.membersPresent ? team.members : undefined,
     roles: team.roles,
+    admins: team.admins,
     requireTwoStep: workspace?.requireTwoStep === true,
     auditLogs,
     selfUid: user?.uid,

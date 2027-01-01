@@ -11,6 +11,7 @@ import { seatLimitFor, type PlanId } from '../../lib/plans';
 import { resolveEffectiveEntitlement, type EffectiveEntitlement } from '../../lib/entitlements';
 import { workspaceGrantState, workspaceOwnerUids } from './platformGrantService';
 import type { Firestore, Transaction } from '../db/firestore';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 
 export interface WorkspaceSeatPolicy {
   effective: EffectiveEntitlement;
@@ -65,7 +66,7 @@ export async function resolveWorkspaceSeatPolicy(
     grantState.covering,
     now,
   );
-  const members = Array.isArray(wsData.members) ? wsData.members.map(String) : [];
+  const members = workspaceMemberIds(wsData);
   const pendingInvites = await pendingInviteSeats(
     db,
     workspaceId,
@@ -77,7 +78,7 @@ export async function resolveWorkspaceSeatPolicy(
     effective,
     effectivePlan: effective.effectivePlan,
     maxSeats: seatLimitFor(effective.effectivePlan, wsData.maxSeats),
-    usedSeats: new Set([...members, String(wsData.uid || 'owner')]).size + pendingInvites,
+    usedSeats: new Set(members).size + pendingInvites,
     pendingInvites,
     bypassed: grantState.bypassed,
   };

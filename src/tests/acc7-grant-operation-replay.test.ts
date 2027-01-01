@@ -22,11 +22,16 @@ describe('ACC-7: grant operation replay', { skip: !hasDb && 'needs LF_TEST_DATAB
     prevEnv = useLiveApiEnv('acc7-grant-replay');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
+    const now = new Date().toISOString();
+    await db.collection('users').doc(actor.uid).set({ uid: actor.uid, email: actor.email, role: 'admin', updatedAt: now });
+    await db.collection('admins').doc(actor.uid).set({ uid: actor.uid, email: actor.email, isAdmin: true, updatedAt: now });
   });
 
   after(async () => {
     if (db) {
       await db.pool.query('delete from public."workspaces" where id = any($1::text[])', [wsIds]);
+      await db.pool.query('delete from public.admins where id = $1', [actor.uid]);
+      await db.pool.query('delete from public.users where id = $1', [actor.uid]);
       await db.pool.query(`delete from public."platformGrants" where data->>'uid' = any($1::text[])`, [grantUids]);
       await db.pool.query('delete from public."auditLogs" where workspace_id = any($1::text[])', [wsIds]);
       await db.pool.query(`delete from public."auditLogs" where workspace_id = 'system' and data->>'uid' = $1`, [actor.uid]);

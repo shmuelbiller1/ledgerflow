@@ -60,6 +60,22 @@ const SuspendBody = z.object({ reason: reasonField });
 const RevokeSessionsBody = z.object({ reason: reasonField });
 const operationIdField = z.string().trim().min(8).max(64).optional();
 
+/** Preserve the verified caller's directory state for transaction-time admin checks. */
+function adminActor(req: AuthenticatedRequest) {
+  const user = req.user;
+  return {
+    uid: user.uid,
+    email: user.email || '',
+    admin: user.admin,
+    role: user.role,
+    platformAdminDirectoryChecked: user.platformAdminDirectoryChecked,
+    developerWorkspaceId: user.developerWorkspaceId,
+    usedApiKeyId: user.usedApiKeyId,
+    assistantSandboxId: user.assistantSandboxId,
+    agentGrantId: user.agentGrantId,
+  };
+}
+
 const GrantFieldsBase = z.object({
   email: z.string().trim().toLowerCase().email().optional(),
   uid: z.string().trim().optional(),
@@ -209,7 +225,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
       const authReq = req as AuthenticatedRequest;
       const result = await reconcileAdminIdentity(getDb(),
-        { uid: authReq.user.uid, email: authReq.user.email || '' }, userId);
+        adminActor(authReq), userId);
       res.json({ status: 'success', data: result });
     } catch (err) {
       handleApiError(res, err);
@@ -226,7 +242,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const authReq = req as AuthenticatedRequest;
       const target = await resolveTarget(userId);
       const result = await suspendPlatformUser(getDb(),
-        { uid: authReq.user.uid, email: authReq.user.email || '' }, target, body.reason);
+        adminActor(authReq), target, body.reason);
       res.json({ status: 'success', data: result });
     } catch (err) {
       handleApiError(res, err);
@@ -240,7 +256,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const authReq = req as AuthenticatedRequest;
       const target = await resolveTarget(userId);
       const result = await reactivatePlatformUser(getDb(),
-        { uid: authReq.user.uid, email: authReq.user.email || '' }, target);
+        adminActor(authReq), target);
       res.json({ status: 'success', data: result });
     } catch (err) {
       handleApiError(res, err);
@@ -287,7 +303,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
   });
 
   // B3: read-only before/after preview of a proposed grant (no writes, no audit row).
-  app.post('/api/v1/admin/platform-grants/preview', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/platform-grants/preview', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const body = GrantPreviewBody.parse(req.body);
       const target = body.uid
@@ -365,7 +381,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         confirmedWorkspaceIds = preview.workspaces.map(w => w.id);
       }
       if (noAccountYet) {
-        const grant = await createWaitingGrant(db, { uid: authReq.user.uid, email: authReq.user.email || '' },
+        const grant = await createWaitingGrant(db, adminActor(authReq),
           { ...previewInput, reason: body.reason, purpose: body.purpose, ...(operationId ? { operationId } : {}) });
         const claimed = await claimIfAccountMade(db, target.email);
         if (claimed) return res.json({ status: 'success', data: claimed });
@@ -373,7 +389,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       }
 
       const result = await createPlatformGrant(db,
-        { uid: authReq.user.uid, email: authReq.user.email || '' },
+        adminActor(authReq),
         {
           uid: target.uid,
           email: target.email || '',
@@ -405,11 +421,11 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const body = GrantRevokeBody.parse(req.body);
       const authReq = req as AuthenticatedRequest;
       if (isWaitingGrantId(grantId)) {
-        const grant = await cancelWaitingGrant(getDb(), { uid: authReq.user.uid, email: authReq.user.email || '' }, grantId, body.reason, extractCanonicalOperationId(req));
+        const grant = await cancelWaitingGrant(getDb(), adminActor(authReq), grantId, body.reason, extractCanonicalOperationId(req));
         return res.json({ status: 'success', data: { grant, workspaces: [], stillBypassed: [] } });
       }
       const result = await revokePlatformGrant(getDb(),
-        { uid: authReq.user.uid, email: authReq.user.email || '' }, grantId, body.reason,
+        adminActor(authReq), grantId, body.reason,
         extractCanonicalOperationId(req));
       res.json({ status: 'success', data: result });
     } catch (err) {
@@ -423,7 +439,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(grantId)) return sendError(res, 'Invalid grant id', 400);
       const body = GrantExtendBody.parse(req.body);
       const authReq = req as AuthenticatedRequest;
-      const actor = { uid: authReq.user.uid, email: authReq.user.email || '' };
+      const actor = adminActor(authReq);
       const operationId = extractCanonicalOperationId(req);
       const result = body.expiresAt === undefined
         ? await setGrantLaterBooks(getDb(), actor, grantId, body.laterBooks === true, body.reason, operationId)
@@ -445,7 +461,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (!target) return sendError(res, 'No account uses this email', 404);
       const plan = body.level === 'none' ? 'free' : body.level;
       const result = await applyPlanOverride(getDb(),
-        { uid: authReq.user.uid, email: authReq.user.email || '' }, target,
+        adminActor(authReq), target,
         { bypassBilling: false, plan }, body.reason, extractCanonicalOperationId(req));
       res.json({ status: 'success', data: result });
     } catch (err) {

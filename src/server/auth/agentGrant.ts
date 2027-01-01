@@ -20,6 +20,7 @@ import { isWorkspaceMemberData, type Firestore, type Transaction } from '../db/f
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { meetsTwoStep, type RequestUser } from './requestUser';
+import { personIsSuspended } from '../../areas/platform/server/personSuspension';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
 import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from '../../areas/platform/server/agentGrantRefusals';
 import { recordConnectAiEvent } from '../../areas/connect-ai/server/funnel';
@@ -620,6 +621,9 @@ export async function assertAgentGrantUsable(
     throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
   }
   if (grantEffectiveStatus(grant, now) !== 'active') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
+  if (await personIsSuspended(db, input.personId, tx)) {
+    throw new AgentGrantRefused('This person has been suspended by the platform team', 403, 'ACCOUNT_SUSPENDED');
+  }
   return grant;
 }
 

@@ -1,6 +1,6 @@
 import type { Bill } from '../../../types';
 import { approvesInPlace, workspaceToday } from '../../../lib/approvalDelegation';
-import { workspaceRole } from '../../../lib/periodLock';
+import { workspaceMemberIds, workspaceRole } from '../../platform/public';
 import { billBookCents, billLimitFor, type BillApprovalRecord } from '../../../lib/billApproval';
 
 type WorkspaceLike = { uid?: unknown; members?: unknown; roles?: unknown; approvalDelegates?: unknown; timezone?: unknown } | null | undefined;
@@ -11,12 +11,7 @@ export function approverUids(workspace: WorkspaceLike, nowIso: string): string[]
   const today = workspaceToday(workspace, nowIso);
   const people = new Set<string>();
   if (typeof workspace.uid === 'string' && workspace.uid) people.add(workspace.uid);
-  if (Array.isArray(workspace.members)) {
-    for (const member of workspace.members) if (typeof member === 'string' && member) people.add(member);
-  }
-  if (workspace.roles && typeof workspace.roles === 'object' && !Array.isArray(workspace.roles)) {
-    for (const member of Object.keys(workspace.roles)) people.add(member);
-  }
+  for (const member of workspaceMemberIds(workspace)) people.add(member);
   const approvers: string[] = [];
   for (const who of people) {
     const role = workspaceRole(workspace as Parameters<typeof workspaceRole>[0], who);

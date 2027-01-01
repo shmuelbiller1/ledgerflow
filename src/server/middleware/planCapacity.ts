@@ -11,6 +11,7 @@ import { paymentVolumeUsage, type PaymentVolumeUsage } from '../services/payment
 import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import { effectiveGrantAiCredits } from '../services/platformGrantCredits';
 import { pendingInviteSeats, resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 
 export type MeteredResource =
   | 'entities'
@@ -419,10 +420,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
 
   const assistant = (await assistantUsage(db, workspaceId, ws))!;
   const pendingInvites = await pendingInviteSeats(db, workspaceId, query => query.get());
-  const memberSet = new Set<string>([
-    ...(Array.isArray(ws.members) ? ws.members.map(String) : []),
-    String(ws.uid || 'owner'),
-  ]);
+  const memberSet = new Set(workspaceMemberIds(ws));
 
   return {
     plan,

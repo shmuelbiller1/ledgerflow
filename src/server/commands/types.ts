@@ -75,6 +75,8 @@ export interface CommandContext {
   effectiveDate?: string;
   user: RequestUser;
   db: Firestore;
+  /** The active transaction during commit/replay authorization; admission and previews omit it. */
+  transaction?: Transaction;
   workspace: Record<string, unknown>;
   /** Returned by the command's read-only prepare hook before the transaction opens. */
   prepared?: unknown;

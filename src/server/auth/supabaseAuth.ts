@@ -16,6 +16,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import type { JWTPayload, JWTVerifyGetKey } from 'jose';
 import { SUPABASE_PROJECT as supabaseConfig } from '../../config/supabaseProject';
 import { getDb, type Transaction } from '../db/firestore';
+import { isDirectoryPlatformAdmin } from '../../areas/platform/server/platformAdminDirectory';
 import { trimEndChar } from '../../lib/textShape';
 
 // Same as firebase-admin's DecodedIdToken: routes read extra claims directly.
@@ -28,6 +29,8 @@ export interface DecodedIdToken {
   email_verified: boolean;
   admin?: boolean;
   role?: string;
+  /** True only when the effective admin decision came from a successful directory read. */
+  platformAdminDirectoryChecked?: boolean;
   aud: string;
   iss: string;
   iat: number;
@@ -70,17 +73,20 @@ function signingKeys(issuer: string): JWTVerifyGetKey {
   return remoteKeys.keys;
 }
 
-// Once confirmed, an email stays confirmed: remember it for the life of the process.
-const confirmedUsers = new Set<string>();
+// Confirmed email is remembered briefly only; an auth-row change must not stay hidden for the process lifetime.
+export const EMAIL_CONFIRMED_TTL_MS = 5_000;
+const confirmedCache = new Map<string, { confirmed: boolean; until: number }>();
 
 async function isEmailConfirmed(uid: string): Promise<boolean> {
-  if (confirmedUsers.has(uid)) return true;
+  const hit = confirmedCache.get(uid);
+  if (hit && hit.until > Date.now()) return hit.confirmed;
   const result = await getDb().pool.query<{ confirmed: boolean }>(
-    'select email_confirmed_at is not null as confirmed from auth.users where id = $1::uuid',
+    'select email_confirmed_at is not null as confirmed from auth.users where id = $1::uuid and deleted_at is null',
     [uid],
   );
   const confirmed = result.rows[0]?.confirmed === true;
-  if (confirmed) confirmedUsers.add(uid);
+  if (confirmedCache.size > 10_000) confirmedCache.clear();
+  confirmedCache.set(uid, { confirmed, until: Date.now() + EMAIL_CONFIRMED_TTL_MS });
   return confirmed;
 }
 
@@ -124,7 +130,7 @@ export const BANNED_TTL_MS = 5_000;
 const bannedCache = new Map<string, { banned: boolean; until: number }>();
 
 /**
- * Whether the auth provider has this account suspended (banned). Missing rows are not banned.
+ * Whether the auth provider has this account suspended (banned). Missing or deleted rows are refused.
  *
  * Fail-closed by design (AI #1 audit, 13 Dec): a database outage must never open the door.
  *  - No database configured at all (middleware-boundary environments) → there is no directory to
@@ -142,7 +148,8 @@ export async function authUserBanned(uid: string): Promise<boolean> {
     const result = await getDb().pool.query<{ banned: boolean }>(
       'select coalesce(banned_until > now(), false) as banned from auth.users where id = $1::uuid and deleted_at is null',
       [uid]);
-    const banned = result.rows[0]?.banned === true;
+    // A valid signed token whose auth row is missing or deleted is not a live account: fail closed.
+    const banned = result.rows.length === 0 || result.rows[0]?.banned === true;
     if (bannedCache.size > 10_000) bannedCache.clear();
     bannedCache.set(uid, { banned, until: Date.now() + BANNED_TTL_MS });
     return banned;
@@ -206,8 +213,16 @@ export async function workspacesRequiringTwoStep(uid: string): Promise<Array<{ i
   const { rows } = await db.pool.query<{ id: string; name: string }>(
     `select id, coalesce(data->>'name', '') as name from ${db.tableSource('workspaces')}
       where (data->>'requireTwoStep') = 'true'
-        and (data->>'uid' = $1 or jsonb_typeof(data->'roles'->$1) = 'string' or (data->'admins'->$1) = 'true'::jsonb
-             or coalesce(data->'members', '[]'::jsonb) ? $1)
+        and (
+          data->>'uid' = $1
+          or (data->'admins'->$1) = 'true'::jsonb
+          or case
+            when jsonb_typeof(data->'members') = 'array' then data->'members' ? $1
+            when jsonb_typeof(data->'roles'->$1) = 'string'
+              then coalesce(data->'roles'->>$1, '') <> ''
+            else false
+          end
+        )
       order by 2`, [uid]);
   if (twoStepCache.size > 10_000) twoStepCache.clear();
   twoStepCache.set(uid, { workspaces: rows, until: Date.now() + TWO_STEP_CACHE_TTL_MS });
@@ -277,7 +292,17 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
   const email = typeof payload.email === 'string' && payload.email ? payload.email : undefined;
   const provider = isAnonymous ? 'anonymous'
     : appMeta.provider === 'email' || !appMeta.provider ? 'password' : `${String(appMeta.provider)}.com`;
-  const isAdmin = appMeta.admin === true || appMeta.role === 'admin';
+  // A signed app_metadata claim is only a hint. The directory decides the effective privilege on
+  // every verification, so revoking a grant also revokes tokens that are still cryptographically valid.
+  let directoryAdmin = false;
+  let directoryChecked = false;
+  try {
+    directoryAdmin = await isDirectoryPlatformAdmin(getDb(), payload.sub);
+    directoryChecked = true;
+  } catch {
+    // No database, or an unavailable directory: never promote from the token claim.
+  }
+  const claimedRole = typeof appMeta.role === 'string' ? appMeta.role : undefined;
   const emailVerified = !isAnonymous && Boolean(email) && await isEmailConfirmed(payload.sub);
 
   return {
@@ -286,8 +311,9 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
     sub: payload.sub,
     email,
     email_verified: emailVerified,
-    admin: isAdmin || undefined,
-    role: typeof appMeta.role === 'string' ? appMeta.role : undefined,
+    admin: directoryAdmin || undefined,
+    role: directoryAdmin ? 'admin' : claimedRole === 'admin' ? undefined : claimedRole,
+    platformAdminDirectoryChecked: directoryChecked,
     aud: 'authenticated',
     iss: issuer,
     iat: payload.iat ?? 0,

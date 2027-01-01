@@ -3867,5 +3867,7 @@
   "GitHub #2151:(Low) Credit note lines from the browser path have no size or shape check (#2129, migration `20261230020000`): the database allows the keys only; the 500 limit is checked in the API. — in #2144, not merged yet": "OPEN-3866",
   "GitHub #2151:(Low) `security.txt` under `npm start` (#2117): `express.static` skips dot folders, so the standalone server answers with the app page. (Read from the code.) — in #2144, not merged yet": "OPEN-3867",
   "GitHub #2151:(Low) `security-reporting.test.ts` compares the expiry with a fixed date (#2117), so an expired file would still pass. Compare with today. — in #2144, not merged yet": "OPEN-3868",
-  "GitHub #2151:(Low) Six browser tests were flaky in the 31 Dec detector run (each passed on other runs): keyboard journey, passkey sign-in, phase9 inbox, guest contrast 390px, Hebrew selection contract, P4.2 estimate. — in #2144, not ": "OPEN-3869"
+  "GitHub #2151:(Low) Six browser tests were flaky in the 31 Dec detector run (each passed on other runs): keyboard journey, passkey sign-in, phase9 inbox, guest contrast 390px, Hebrew selection contract, P4.2 estimate. — in #2144, not ": "OPEN-3869",
+  "docs/FOR_YOU.md:31 Dec — Block 1 older money bugs (#1671, AI #21)": "OPEN-3870",
+  "docs/FOR_YOU.md:1 Jan — PR #2148 security remediation (owner decisions)": "OPEN-3871"
 }

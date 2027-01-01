@@ -45,7 +45,7 @@ function revaluationRoute(dryRun: boolean) {
       const user = requestUser(req);
       const result = await revaluateForeignBalances(getDb(), {
         workspaceId: parsed.workspaceId,
-        user: { uid: user.uid, email: user.email, admin: user.admin },
+        user,
         date: parsed.date,
         rates: parsed.rates,
         dryRun,

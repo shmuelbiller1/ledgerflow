@@ -57,7 +57,18 @@ export type PlatformGrantStatus = 'active' | 'revoked' | 'expired' | 'waiting';
 export type PlatformGrantLevel = 'full' | 'growth' | 'pro';
 export type PlatformGrantScope = 'all_owned_workspaces' | 'selected_workspaces';
 
-export interface PlatformGrantActor { uid: string; email: string }
+export interface PlatformGrantActor {
+  uid: string;
+  email: string;
+  /** Optional request-directory state used only for a fresh admin check; never persisted as authority. */
+  admin?: boolean;
+  role?: string;
+  platformAdminDirectoryChecked?: boolean;
+  developerWorkspaceId?: string;
+  usedApiKeyId?: string;
+  assistantSandboxId?: string;
+  agentGrantId?: string;
+}
 
 export interface PlatformGrantRecord {
   id: string;

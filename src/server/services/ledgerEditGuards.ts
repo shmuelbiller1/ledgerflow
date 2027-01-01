@@ -14,6 +14,7 @@
  * reversing entry, which the books keep. A platform admin keeps the existing override, exactly as the
  * status/cleared locks already do.
  */
+import { isDeepStrictEqual } from 'node:util';
 import type { Transaction } from '../../types';
 import { isPostable } from '../../lib/txFilters';
 import { DOCUMENT_POSTING_TYPES, recordEntry } from '../../lib/recordEntries';
@@ -66,6 +67,8 @@ export const DOCUMENT_LINK_KEYS = ['invoiceId', 'billId', 'paymentId', 'creditNo
 export const SERVER_OWNED_ENTRY_FIELDS = ['reversalEventId', 'parentEventId', 'entryOrigin'] as const;
 /** Metadata marker of server-created consolidation elimination journals; never accepted from a client. */
 export const CONSOLIDATION_ONLY_METADATA_KEY = 'consolidationOnly';
+/** Metadata markers that hide an entry from ordinary reports or the balance trigger; only the server sets them. */
+export const SERVER_OWNED_METADATA_MARKERS = [CONSOLIDATION_ONLY_METADATA_KEY, 'isGhost', 'isYearEndClose'] as const;
 
 function metadataObject(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
@@ -83,13 +86,27 @@ export function isPostedConsolidationEntry(entry: Partial<Transaction> | null | 
   return isPostable({ ...entry, metadata } as Transaction);
 }
 
+
+/** Restore the server-owned metadata markers a raw create sent, for the clearance refusal only. */
+export function unpostedRefusalEntry<T extends object>(raw: Record<string, unknown>, entry: T): T {
+  const rawMetadata = metadataObject(raw.metadata);
+  if (!rawMetadata) return entry;
+  const markers: Record<string, unknown> = {};
+  for (const key of SERVER_OWNED_METADATA_MARKERS) {
+    if (Object.prototype.hasOwnProperty.call(rawMetadata, key)) markers[key] = rawMetadata[key];
+  }
+  if (Object.keys(markers).length === 0) return entry;
+  const entryMetadata = metadataObject((entry as { metadata?: unknown }).metadata);
+  return { ...entry, metadata: { ...(entryMetadata || {}), ...markers } };
+}
+
 export function stripServerOwnedEntryFields<T extends object>(entry: T): T {
   const copy = { ...entry } as Record<string, unknown>;
   for (const key of SERVER_OWNED_ENTRY_FIELDS) delete copy[key];
   const metadata = metadataObject(copy.metadata);
-  if (metadata && Object.prototype.hasOwnProperty.call(metadata, CONSOLIDATION_ONLY_METADATA_KEY)) {
+  if (metadata && SERVER_OWNED_METADATA_MARKERS.some(key => Object.prototype.hasOwnProperty.call(metadata, key))) {
     const nextMetadata = { ...metadata };
-    delete nextMetadata[CONSOLIDATION_ONLY_METADATA_KEY];
+    for (const key of SERVER_OWNED_METADATA_MARKERS) delete nextMetadata[key];
     copy.metadata = nextMetadata;
   }
   return copy as T;
@@ -103,8 +120,13 @@ export function stripServerOwnedEntryFields<T extends object>(entry: T): T {
 export function keepServerOwnedEntryFields<T extends object>(stored: Record<string, unknown>, next: T): T {
   const copy = stripServerOwnedEntryFields(next) as Record<string, unknown>;
   for (const key of SERVER_OWNED_ENTRY_FIELDS) if (stored[key] !== undefined) copy[key] = stored[key];
-  if (hasConsolidationOnlyMarker(stored as Partial<Transaction>)) {
-    copy.metadata = { ...(metadataObject(copy.metadata) || {}), [CONSOLIDATION_ONLY_METADATA_KEY]: true };
+  const storedMetadata = metadataObject((stored as { metadata?: unknown }).metadata);
+  if (storedMetadata) {
+    for (const key of SERVER_OWNED_METADATA_MARKERS) {
+      if (Object.prototype.hasOwnProperty.call(storedMetadata, key)) {
+        copy.metadata = { ...(metadataObject(copy.metadata) || {}), [key]: storedMetadata[key] };
+      }
+    }
   }
   return copy as T;
 }
@@ -115,9 +137,10 @@ export function keepServerOwnedEntryFields<T extends object>(stored: Record<stri
  */
 export function keepServerOwnedPartialUpdate(stored: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
   const next = { ...patch };
-  const keepsEliminationMarker = hasConsolidationOnlyMarker(stored as Partial<Transaction>);
+  const storedMetadata = metadataObject((stored as { metadata?: unknown }).metadata);
+  const keepsMarker = (key: string) => storedMetadata ? Object.prototype.hasOwnProperty.call(storedMetadata, key) : false;
   for (const key of Object.keys(next)) {
-    if (key === `metadata.${CONSOLIDATION_ONLY_METADATA_KEY}` || key.startsWith(`metadata.${CONSOLIDATION_ONLY_METADATA_KEY}.`)) delete next[key];
+    if (SERVER_OWNED_METADATA_MARKERS.some(marker => key === `metadata.${marker}` || key.startsWith(`metadata.${marker}.`))) delete next[key];
     // APP-03: a dotted metadata key that walks into prototype machinery is refused, never written.
     if (key.startsWith('metadata.') && key.slice('metadata.'.length).split('.').some(step => step === '__proto__' || step === 'constructor' || step === 'prototype')) delete next[key];
   }
@@ -125,12 +148,14 @@ export function keepServerOwnedPartialUpdate(stored: Record<string, unknown>, pa
     const metadata = metadataObject(next.metadata);
     if (metadata) {
       const copy = { ...metadata };
-      delete copy[CONSOLIDATION_ONLY_METADATA_KEY];
-      if (keepsEliminationMarker) copy[CONSOLIDATION_ONLY_METADATA_KEY] = true;
+      for (const marker of SERVER_OWNED_METADATA_MARKERS) {
+        delete copy[marker];
+        if (keepsMarker(marker)) copy[marker] = storedMetadata![marker];
+      }
       if (Object.keys(copy).length === 0 && Object.keys(metadata).length > 0) delete next.metadata;
       else next.metadata = copy;
-    } else if (keepsEliminationMarker) {
-      // A non-object metadata value cannot erase an elimination journal's stored marker (or its metadata).
+    } else if (SERVER_OWNED_METADATA_MARKERS.some(keepsMarker)) {
+      // A non-object metadata value cannot erase an entry's stored server markers (or its metadata).
       delete next.metadata;
     }
   }
@@ -224,6 +249,36 @@ export function postedDeletionRefusal(
     return 'A posted entry cannot be deleted in place. Post a reversing entry instead.';
   }
   return null;
+}
+
+/** The financial identity of an entry: what a posted row may not have rewritten in place. */
+const POSTED_FINANCIAL_KEYS = ['lines', 'amountCents', 'totalAmountCents', 'date', 'currency', 'exchangeRate', 'baseAmountCents', 'homeAmountCents', 'type'] as const;
+
+/** A full edit of a posted entry may change notes or description, but not its ledger content. */
+export function postedEntryRewriteRefusal(
+  stored: Partial<Transaction> | null | undefined,
+  next: Partial<Transaction> | null | undefined,
+  admin = false,
+  recordedCorrection = false,
+): string | null {
+  if (!stored || !next || admin || recordedCorrection || !isPostedEntry(stored)) return null;
+  const before = stored as Record<string, unknown>;
+  const after = next as Record<string, unknown>;
+  const valueOf = (entry: Record<string, unknown>, key: string): unknown => {
+    const value = entry[key] ?? null;
+    if (key === 'lines' && Array.isArray(value)) {
+      return value.map(line => {
+        if (!line || typeof line !== 'object' || Array.isArray(line)) return line;
+        const copy = { ...(line as Record<string, unknown>) };
+        delete copy.accountName; // display text the validator adds; not part of the ledger content
+        return copy;
+      });
+    }
+    return value;
+  };
+  const changed = POSTED_FINANCIAL_KEYS.some(key => !isDeepStrictEqual(valueOf(before, key), valueOf(after, key)));
+  if (!changed) return null;
+  return 'A posted entry is not rewritten in place. Post a reversing entry and a corrected one instead.';
 }
 
 /** What an audit row records before and after an edit: the figures an auditor asks about first. */

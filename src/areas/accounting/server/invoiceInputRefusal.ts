@@ -1,4 +1,4 @@
-import type { Firestore } from '../../../server/db/firestore';
+import type { Firestore, Transaction as FirestoreTransaction } from '../../../server/db/firestore';
 import {
   dueBeforeIssueProblem, impossibleDateProblem, invoiceLineQuantityIssue, invoiceStatusPosts, meaningfulInvoiceLines,
   missingPartyProblem, revenueAccountProblem, unknownCurrencyProblem,
@@ -31,6 +31,8 @@ export interface InvoiceInputOptions {
   /** Ask whether the customer is in these books. Off at the post door: posting writes no customer, and an invoice
    *  saved before its customer was removed must still be able to post (the save has already asked). */
   parties?: boolean;
+  /** Use the command's open transaction for every authority and target read. */
+  transaction?: FirestoreTransaction;
 }
 
 export async function invoiceInputRefusal(
@@ -40,6 +42,9 @@ export async function invoiceInputRefusal(
   touched?: ReadonlySet<string>,
   options: InvoiceInputOptions = {},
 ): Promise<InvoiceInputRefusal | null> {
+  const read = <T>(target: { get: () => Promise<T> }): Promise<T> => options.transaction
+    ? options.transaction.get(target as never) as unknown as Promise<T>
+    : target.get();
   const asked = (...fields: string[]) => !touched || fields.some(field => touched.has(field));
   try {
     if (asked('currency')) {
@@ -52,7 +57,7 @@ export async function invoiceInputRefusal(
     const due = asked('date', 'dueDate') ? dueBeforeIssueProblem(data.date, data.dueDate) : null;
     if (due) throw new InvoiceInputRefusal(due, 400, 'INVALID_INPUT');
     if (options.parties !== false && asked('customerId') && typeof data.customerId === 'string' && data.customerId) {
-      const customer = await db.collection('customers').doc(data.customerId).get();
+      const customer = await read(db.collection('customers').doc(data.customerId));
       const stored = customer.data() as { workspaceId?: unknown } | undefined;
       // TB-14: a customer that is not in these books. One that exists in *another* set of books is a wrong-object
       // reference — the same refusal a foreign invoice or bill gets (403), so a caller cannot probe other books' ids
@@ -86,7 +91,7 @@ export async function invoiceInputRefusal(
     for (const row of asked('lines', 'items', 'revenueAccountId') ? rows : []) {
       const accountId = typeof row.accountId === 'string' ? row.accountId : '';
       if (!accountId) continue;
-      const account = (await db.collection('chartAccounts').doc(accountId).get()).data() as Record<string, unknown> | undefined;
+      const account = (await read(db.collection('chartAccounts').doc(accountId))).data() as Record<string, unknown> | undefined;
       if (!account || account.workspaceId !== workspaceId) continue;
       const chartAccount = { ...account, id: accountId } as never;
       if (resolveAccountRole(chartAccount) === 'revenue' || isOpeningBalanceEquity(chartAccount)) continue;
@@ -94,7 +99,7 @@ export async function invoiceInputRefusal(
       if (wrong) throw new InvoiceInputRefusal(wrong, 400, 'INVALID_INPUT', { line: String(row.description || accountId), accountId });
     }
     if (asked('revenueAccountId') && typeof data.revenueAccountId === 'string' && data.revenueAccountId) {
-      const account = (await db.collection('chartAccounts').doc(data.revenueAccountId).get()).data() as Record<string, unknown> | undefined;
+      const account = (await read(db.collection('chartAccounts').doc(data.revenueAccountId))).data() as Record<string, unknown> | undefined;
       if (!account || account.workspaceId !== workspaceId) {
         throw new InvoiceInputRefusal('The sales account named on this invoice is not one of these books\' accounts; choose one from the chart', 400, 'INVALID_INPUT');
       }
@@ -120,10 +125,12 @@ export async function billInputRefusal(
   db: Firestore,
   workspaceId: string,
   data: Record<string, unknown>,
+  options: { transaction?: FirestoreTransaction } = {},
 ): Promise<InvoiceInputRefusal | null> {
   if (typeof data.vendorId !== 'string' || !data.vendorId || data.vendorId.startsWith('unverified:')) return null;
   if (typeof data.vendorName === 'string' && data.vendorName.trim()) return null;
-  const vendor = await db.collection('vendors').doc(data.vendorId).get();
+  const ref = db.collection('vendors').doc(data.vendorId);
+  const vendor = options.transaction ? await options.transaction.get(ref) : await ref.get();
   const stored = vendor.data() as { workspaceId?: unknown } | undefined;
   const missing = missingPartyProblem('supplier', data.vendorId, !!stored && stored.workspaceId === workspaceId);
   return missing ? new InvoiceInputRefusal(missing, stored ? 403 : 400, stored ? 'WRONG_WORKSPACE' : 'INVALID_INPUT') : null;

@@ -16,6 +16,8 @@ import { releaseSignUpSlot } from '../../areas/platform/server/registrationSlots
 import { scheduledPurgeAt as purgeDate } from '../../lib/retention';
 import { forgetPerson } from './conversationStore';
 import type { Runner } from '../db/pg/sql';
+import { workspaceMemberIds, workspaceOwnerIds } from '../../areas/platform/domain/workspaceRoster';
+import { workspacesForPerson } from './workspaceOwners';
 
 export interface WorkspaceForDeletion { id: string; data: Record<string, unknown> }
 export interface AccountDeletionPlan {
@@ -24,18 +26,8 @@ export interface AccountDeletionPlan {
   blocked: Array<{ id: string; name: string; otherMembers: number }>;
 }
 
-const ownersOf = (data: Record<string, unknown>): string[] => {
-  const owners = new Set<string>();
-  if (typeof data.uid === 'string') owners.add(data.uid);
-  for (const [uid, role] of Object.entries((data.roles || {}) as Record<string, string>)) if (role === 'owner') owners.add(uid);
-  return [...owners];
-};
-const membersOf = (data: Record<string, unknown>): string[] => {
-  const members = new Set<string>(Array.isArray(data.members) ? (data.members as string[]) : []);
-  if (typeof data.uid === 'string') members.add(data.uid);
-  for (const uid of Object.keys((data.roles || {}) as Record<string, string>)) members.add(uid);
-  return [...members];
-};
+const ownersOf = (data: Record<string, unknown>): string[] => workspaceOwnerIds(data);
+const membersOf = (data: Record<string, unknown>): string[] => workspaceMemberIds(data);
 
 export function planAccountDeletion(uid: string, workspaces: WorkspaceForDeletion[]): AccountDeletionPlan {
   const plan: AccountDeletionPlan = { scheduleDeletion: [], leave: [], blocked: [] };
@@ -54,11 +46,21 @@ export function planAccountDeletion(uid: string, workspaces: WorkspaceForDeletio
 }
 
 /** The workspace without this person: removed from members and roles; ownership moves to another owner. */
-export function withoutMember(uid: string, data: Record<string, unknown>): Record<string, unknown> {
+export function withoutMember(uid: string, data: Record<string, unknown>, email?: string): Record<string, unknown> {
   const roles = { ...((data.roles || {}) as Record<string, string>) };
   delete roles[uid];
-  const members = (Array.isArray(data.members) ? (data.members as string[]) : []).filter(m => m !== uid);
-  const update: Record<string, unknown> = { roles, members };
+  const update: Record<string, unknown> = { roles };
+  // R4: the leaving person's address does not stay on a scheduled report in this workspace.
+  const normalized = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (normalized && Array.isArray(data.scheduledReports)) {
+    update.scheduledReports = (data.scheduledReports as Array<Record<string, unknown>>).map(schedule => {
+      if (!schedule || typeof schedule !== 'object' || !Array.isArray(schedule.recipients)) return schedule;
+      return { ...schedule, recipients: (schedule.recipients as unknown[]).filter(to => typeof to !== 'string' || to.trim().toLowerCase() !== normalized) };
+    });
+  }
+  // Do not turn a legacy row without `members` into an explicit empty list: that would make
+  // every remaining legacy role-only person disappear from the membership rule.
+  if (Array.isArray(data.members)) update.members = (data.members as unknown[]).filter(member => member !== uid);
   if (data.admins && typeof data.admins === 'object' && !Array.isArray(data.admins) && Object.prototype.hasOwnProperty.call(data.admins, uid)) {
     const admins = { ...(data.admins as Record<string, unknown>) };
     delete admins[uid];
@@ -72,7 +74,9 @@ export function withoutMember(uid: string, data: Record<string, unknown>): Recor
     });
   }
   if (data.uid === uid) {
-    const nextOwner = Object.entries(roles).find(([, role]) => role === 'owner')?.[0];
+    // The deletion plan has already established that another current owner exists when this
+    // path is a leave. Choose from that same canonical rule, not from a stale roles key.
+    const nextOwner = workspaceOwnerIds({ ...data, ...update, uid: undefined })[0];
     if (nextOwner) update.uid = nextOwner;
   }
   return update;
@@ -85,14 +89,8 @@ export class AccountDeletionBlocked extends Error {
 }
 
 export async function deleteAccount(db: Firestore, user: { uid: string; email?: string }, deleteSignIn: (uid: string) => Promise<void>): Promise<{ scheduledForDeletion: string[]; left: string[] }> {
-  const seen = new Map<string, WorkspaceForDeletion>();
-  for (const snap of [
-    await db.collection('workspaces').where('uid', '==', user.uid).get(),
-    await db.collection('workspaces').where('members', 'array-contains', user.uid).get(),
-  ]) {
-    snap.docs.forEach(d => seen.set(d.id, { id: d.id, data: d.data() || {} }));
-  }
-  const plan = planAccountDeletion(user.uid, [...seen.values()]);
+  const seen = await workspacesForPerson(db, user.uid);
+  const plan = planAccountDeletion(user.uid, seen.map(workspace => ({ id: workspace.id, data: workspace.data() })));
   if (plan.blocked.length) throw new AccountDeletionBlocked(plan.blocked);
 
   const now = new Date();
@@ -108,7 +106,7 @@ export async function deleteAccount(db: Firestore, user: { uid: string; email?: 
     }, { db });
   }
   for (const ws of plan.leave) {
-    await db.collection('workspaces').doc(ws.id).update({ ...withoutMember(user.uid, ws.data), updatedAt: now.toISOString() });
+    await db.collection('workspaces').doc(ws.id).update({ ...withoutMember(user.uid, ws.data, user.email), updatedAt: now.toISOString() });
     await writeServerAuditLog({
       workspaceId: ws.id, uid: user.uid, email: erasedEmail, action: 'MEMBER_LEFT', entityType: 'workspace', entityId: ws.id,
       details: { description: 'Left the workspace when deleting their account' },
@@ -117,6 +115,9 @@ export async function deleteAccount(db: Firestore, user: { uid: string; email?: 
 
   // personal data
   for (const d of (await db.collection('apiKeys').where('uid', '==', user.uid).get()).docs) await d.ref.delete();
+  // The global directory row is an authority grant, not workspace metadata. Remove it before the
+  // profile so a deleted administrator cannot retain a last-admin check or re-arm admin invitations.
+  await db.collection('admins').doc(user.uid).delete();
   await db.collection('users').doc(user.uid).delete().catch((err) => {
     console.warn('[accountDeletion] Optional users doc cleanup warning:', err instanceof Error ? err.message : String(err));
   });
@@ -141,9 +142,9 @@ export async function deleteAccount(db: Firestore, user: { uid: string; email?: 
     await d.ref.update({ sharedWith: (data.sharedWith as string[]).filter(u => u !== user.uid), sharedEmails: emails });
   }
   // #1025 (S-48): the erased person's email must not linger in pending invites. Invites addressed TO
-  // them are removed (they can never accept). Invites they SENT stay — they are another member's
-  // still-valid path into a workspace that lives on — but the inviter's uid is cleared so the erased
-  // person is no longer named in them (pseudonymised, like the audit rows).
+  // them are removed (they can never accept). Invites they SENT stay for erasure/audit history, but
+  // the inviter's uid is cleared so the erased person is no longer named in them. Acceptance treats
+  // that explicit null as no current inviter authority, so the retained row cannot be used later.
   if (user.email) {
     for (const d of (await db.collection('invites').where('email', '==', user.email).get()).docs) await d.ref.delete();
   }
