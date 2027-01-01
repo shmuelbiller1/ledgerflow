@@ -31,6 +31,7 @@ test('the selection is the unit tests that name a document, not the ones that me
     'src/tests/frontend-control-inventory.test.ts',
     'src/tests/help-pages-coverage.test.ts',
     'src/tests/i1319-addability-docs.test.ts',
+    'src/tests/permission-map.test.ts',
     'src/tests/q1-help-pages-links-and-translations.test.tsx',
     'src/tests/release-gate-table.test.ts',
     'src/tests/report-contract-coverage.test.ts',

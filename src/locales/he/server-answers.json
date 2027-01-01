@@ -3580,5 +3580,21 @@
   "notificationEmailService.digestReceiptDifferentDelivery": "מזהה קבלת תקציר ההתראות שייך למסירה אחרת",
   "commandExecutor.apiKeyNotScopedToWorkspace": "אין הרשאה: מפתח ה-API אינו מוגבל לסביבת העבודה הזו",
   "commandExecutor.workspaceMembershipChangedBeforeReplay": "החברות בסביבת העבודה השתנתה לפני שהפקודה שוחזרה",
-  "commandExecutor.workspaceRoleChangedBeforeReplay": "התפקיד שלך בסביבת העבודה השתנה לפני שהפקודה שוחזרה"
+  "commandExecutor.workspaceRoleChangedBeforeReplay": "התפקיד שלך בסביבת העבודה השתנה לפני שהפקודה שוחזרה",
+  "authorityEnded.revokerNeedsStableId": "למבטל הרשאה נדרש מזהה קבוע",
+  "authorityEnded.revokerRegisteredMoreThanOnce": "מבטל ההרשאה {id} רשום יותר מפעם אחת",
+  "authorityEnded.revokerMustHandleOneChangeKind": "מבטל ההרשאה {id} חייב לטפל בסוג שינוי אחד לפחות",
+  "authorityEnded.endAuthorityRequiresTransaction": "endAuthority דורש טרנזקציה",
+  "decide.requiresClock": "decide() דורש שעון: העבירו ctx.now או ctx.runtime.clock",
+  "decide.authorizationFactsUnreadable": "לא ניתן היה לקרוא את עובדות ההרשאה",
+  "decide.recheckRequiresDecision": "recheckInTransaction דורש החלטה שהוחזרה על ידי decide()",
+  "declarations.actionMalformed": "פעולה מוצהרת אינה תקינה",
+  "declarations.actionDeclaredMoreThanOnce": "הפעולה {id} מוצהרת יותר מפעם אחת",
+  "door.exactlyOneOfActionOrPublic": "door({method} {path}) דורש בדיוק אחד מ-action או public",
+  "door.routeHasNoDeclaredAction": "לנתיב הזה אין פעולה מוצהרת",
+  "modes.mustBeShadowOrEnforce": "{key} חייב להיות \"shadow\" או \"enforce\"",
+  "runtime.requiresClock": "Runtime דורש שעון",
+  "runtime.requiresIdGenerator": "Runtime דורש מחולל מזהים",
+  "runtime.requiresPort": "Runtime דורש את הפורט {port}",
+  "systemRuntime.portNotConfigured": "פורט {port} של Authz אינו מוגדר"
 }
