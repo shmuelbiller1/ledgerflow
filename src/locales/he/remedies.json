@@ -41,5 +41,7 @@
   "errorRemedies.doing.create": "משהו השתבש בשמירה",
   "errorRemedies.doing.update": "משהו השתבש בשמירת השינויים",
   "errorRemedies.doing.delete": "משהו השתבש במחיקה",
-  "errorRemedies.doing.list": "משהו השתבש בטעינה"
+  "errorRemedies.doing.list": "משהו השתבש בטעינה",
+  "errorRemediesCopy.paidDocumentEdit.title": "בחשבונית הזו נרשמו תשלומים או מחיקת חוב",
+  "errorRemediesCopy.paidDocumentEdit.remedy": "אחרי שנרשם כסף, הסכום הכולל, הפיקדון, השורות והסטטוס נשארים כפי שהם. כדי לשנות אותם, בטלו או הסירו קודם את התשלום, הזיכוי או מחיקת החוב, ואז נסו שוב."
 }

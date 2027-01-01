@@ -35,6 +35,8 @@ import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { INVOICE_COGS_TYPE } from '../../services/invoiceCogs';
+import { unitCostMicroCentsOf } from '../../lib/averageCost';
 import {
   assertPaymentStateMutationAllowed,
   assertWorkspaceScope,
@@ -288,6 +290,19 @@ function invoiceJournalUnchanged(existing: Record<string, unknown>, merged: Reco
   if (changed.length === 0) return true;
   return changed.length === 1 && changed[0] === 'items'
     && samePostingValue(withoutItemWording(merged.items), withoutItemWording(existing.items));
+}
+
+/** A sale booked before its purchase has a zero cost entry; saving it again must take the item's cost now. */
+function invoiceCogsNeedsReprice(docId: string, context: LedgerPostContext): boolean {
+  const inventory = new Map((context.inventory || []).map(item => [item.id, item]));
+  return (context.transactions || []).some(tx => {
+    const meta = tx.metadata as { invoiceId?: string; type?: string; standard?: boolean; inventoryItemId?: string; namedCostMicro?: number | null } | undefined;
+    if (meta?.invoiceId !== docId || meta.type !== INVOICE_COGS_TYPE || meta.standard === true) return false;
+    if (Math.abs(Number(tx.totalAmountCents) || 0) !== 0) return false;
+    if (meta.namedCostMicro !== null && meta.namedCostMicro !== undefined) return false;
+    const item = meta.inventoryItemId ? inventory.get(meta.inventoryItemId) : undefined;
+    return Boolean(item && unitCostMicroCentsOf(item) > 0);
+  });
 }
 
 export async function prepareDocumentPost(db: Firestore, user: RequestUser, input: DocumentPostInput): Promise<PreparedDocumentPost> {
@@ -545,7 +560,8 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     else if (collection === 'invoices') {
       const keepsPosting = Boolean(action === 'update' && existing
         && String(document.status ?? '') === String(existing.status ?? '')
-        && invoiceJournalUnchanged(existing, { ...existing, ...sanitizedData }));
+        && invoiceJournalUnchanged(existing, { ...existing, ...sanitizedData })
+        && !invoiceCogsNeedsReprice(docId, context));
       if (keepsPosting) {
         // Only non-journal details changed (for example the due date or line wording): save the record and keep
         // the standing entries as they are, instead of reversing and reposting the same journal.
