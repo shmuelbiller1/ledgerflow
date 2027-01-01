@@ -81,6 +81,28 @@ describe('what a connected app may do', { skip: !process.env.LF_TEST_DATABASE_UR
     assert.equal(rows[0].n, 2);
   });
 
+  test('the MCP tool list shows an ability the owner just added without waiting for a new pass', async () => {
+    const mcp = async (method: string) => {
+      const response = await fetch(`${base}/api/v1/agent/v1/mcp`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${access}`, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'X-LedgerFlow-Request': '1', 'MCP-Protocol-Version': '2025-06-18' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params: {} }),
+      });
+      return { status: response.status, text: await response.text() };
+    };
+    const listed = async () => {
+      const answer = await mcp('tools/list');
+      assert.equal(answer.status, 200, answer.text);
+      return (JSON.parse(answer.text) as { result: { tools: Array<{ name: string }> } }).result.tools.map(tool => tool.name);
+    };
+    assert.equal((await listed()).includes('ledgerflow_list_records'), false);
+    const added = await change({ add: ['books.read'] });
+    assert.equal(added.status, 200, added.text);
+    assert.equal((await listed()).includes('ledgerflow_list_records'), true, 'tools/list follows the owner change with the same pass');
+    const booksAfter = await books(access);
+    assert.equal(booksAfter.status, 200, 'the added read works without renewing the pass');
+  });
+
   test('an old page never gives back what was taken away meanwhile', async () => {
     await change({ add: ['books.read'] });
     await change({ remove: ['books.read'] });

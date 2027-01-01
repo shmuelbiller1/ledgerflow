@@ -126,7 +126,7 @@ describe('Trying out, hours and more reports for a connected app', { skip: !hasD
     assert.equal((await prepare([received], 'goods-came-0002', salesOnly.token)).json.code, 'OPERATION_NOT_GRANTED');
   });
 
-  test('hours, rules and stages can be read; rates, people and other papers cannot', async () => {
+  test('hours, their own rate, rules and stages can be read; people, workspace rates and other papers cannot', async () => {
     const paper = (id: string, data: object) => db.collection('documents').doc(`${ws}_${id}`).set({ workspaceId: ws, ...data });
     await paper('file', { name: 'Lease.pdf', fileUrl: 'https://files.test/x' });
     await paper('timeRates', { kind: 'timeRates', rates: { people: { [owner]: 777100 } } });
@@ -140,19 +140,22 @@ describe('Trying out, hours and more reports for a connected app', { skip: !hasD
     const list = (answer: { json: unknown }) => (answer.json as { result: { records: Array<Record<string, unknown>>; total?: number } }).result;
     assert.deepEqual([list(files).records.map(row => row.id).sort(), list(files).total], [[`${ws}_file`, `${ws}_stage`], 2]);
     const hours = await post('/books/list', { collection: 'timeEntries', orderBy: { field: 'date' } });
-    assert.deepEqual(list(hours).records.map(row => [row.description, row.minutes, row.status]), [['Fitting', 90, 'approved'], ['Painting', 30, 'open']]);
+    assert.deepEqual(list(hours).records.map(row => [row.description, row.minutes, row.status, row.rateCents]), [['Fitting', 90, 'approved', 777200], ['Painting', 30, 'open', undefined]]);
     const rules = await post('/books/list', { collection: 'autoRules' });
     assert.deepEqual(list(rules).records.map(row => row.condition), [{ descriptionContains: 'PAY …7788' }]);
     assert.deepEqual(list(await post('/books/list', { collection: 'recordStages' })).records.map(row => row.stage), ['Checked']);
     const found = await post('/books/search', { text: 'Painting', collections: ['documents', 'timeEntries'] });
     assert.deepEqual((found.json as unknown as { result: { matches: Array<{ collection: string }> } }).result.matches.map(row => row.collection), ['timeEntries']);
     // the whole amounts: four digits alone can stand in a random id too
-    for (const answer of [files, hours, rules, found]) assert.doesNotMatch(answer.text, /\b777[12]00\b|7,?77[12]\.00|777\.[12]00|run-secret|someone-else|watched-secret|rule-secret|4455667788/);
+    for (const answer of [files, hours, rules, found]) assert.doesNotMatch(answer.text, /\b777100\b|7,?77\.00|777\.00|run-secret|someone-else|watched-secret|rule-secret|4455667788/);
     for (const [collection, id] of [['documents', 'timeRates'], ['documents', 'hours'], ['documents', 'watch'], ['timeEntries', 'timeRates'], ['timeEntries', 'file'], ['recordStages', 'hours']]) {
       assert.equal((await post('/books/get', { collection, id: `${ws}_${id}` })).status, 404, `${collection}/${id}`);
     }
     assert.equal((await post('/books/get', { collection: 'timeEntries', id: `${ws}_hours` })).status, 200);
-    for (const field of ['rateCents', 'person', 'paidRunId']) assert.ok((await post('/books/list', { collection: 'timeEntries', where: [{ field, op: '>=', value: 1 }] })).status >= 400, field);
+    const rated = await post('/books/list', { collection: 'timeEntries', where: [{ field: 'rateCents', op: '>=', value: 1 }] });
+    assert.equal(rated.status, 200);
+    assert.ok(list(rated).records.some(row => row.rateCents === 777200), 'the entry rate is readable and filterable');
+    for (const field of ['person', 'paidRunId']) assert.ok((await post('/books/list', { collection: 'timeEntries', where: [{ field, op: '>=', value: 1 }] })).status >= 400, field);
     const { recordCounts } = ((await (await fetch(`${base}/api/v1/agent/v1/capabilities`, { headers: { Authorization: `Bearer ${token}` } })).json()) as { books: { recordCounts: Record<string, number> } }).books;
     assert.deepEqual([recordCounts.documents, recordCounts.timeEntries, recordCounts.autoRules], [2, 2, 1]);
     // the same person as a bookkeeper: other people's hours are gone, as on the Time page

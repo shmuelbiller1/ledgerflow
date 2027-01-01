@@ -3599,5 +3599,18 @@
   "notificationEmailService.digestReceiptDifferentDelivery": "Un id de recibo del resumen pertenece a otra entrega",
   "commandExecutor.apiKeyNotScopedToWorkspace": "Prohibido: La clave de API no está limitada a este espacio de trabajo",
   "commandExecutor.workspaceMembershipChangedBeforeReplay": "La pertenencia al espacio de trabajo cambió antes de que se reprodujera el comando",
-  "commandExecutor.workspaceRoleChangedBeforeReplay": "Tu rol en el espacio de trabajo cambió antes de que se reprodujera el comando"
+  "commandExecutor.workspaceRoleChangedBeforeReplay": "Tu rol en el espacio de trabajo cambió antes de que se reprodujera el comando",
+  "quoteConversion.notLine": "{where} no es una línea",
+  "quoteConversion.extraField": "{where} no es una línea del propio presupuesto: tiene un campo adicional {key}",
+  "quoteConversion.bothRateFields": "{where} no es una línea del propio presupuesto: tiene tanto rateCents como unitPriceCents",
+  "quoteConversion.dropShip": "{where} no es una línea del propio presupuesto: difiere en dropShip",
+  "quoteConversion.id": "{where} no es una línea del propio presupuesto: difiere en id",
+  "quoteConversion.accountId": "{where} no es una línea del propio presupuesto: difiere en accountId",
+  "quoteConversion.missingItemId": "{where} no es una línea del propio presupuesto: falta el campo itemId",
+  "quoteConversion.itemId": "{where} no es una línea del propio presupuesto: difiere en itemId",
+  "quoteConversion.extraItemId": "{where} no es una línea del propio presupuesto: tiene un campo adicional itemId",
+  "quoteConversion.missingField": "{where} no es una línea del propio presupuesto: falta el campo {key}",
+  "quoteConversion.fieldDiffers": "{where} no es una línea del propio presupuesto: difiere en {key}",
+  "quoteConversion.missingRateField": "{where} no es una línea del propio presupuesto: falta el campo {rateField}",
+  "quoteConversion.rateFieldDiffers": "{where} no es una línea del propio presupuesto: difiere en {rateField}"
 }

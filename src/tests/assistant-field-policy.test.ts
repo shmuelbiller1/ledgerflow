@@ -10,6 +10,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import type { Firestore } from '../server/db/firestore';
 import { PERSON_PARTY_POLICIES, applyFieldPolicy, isReadablePath, type FieldPolicy } from '../server/services/assistantFieldPolicy';
+import { partnerPolicyOf } from '../server/services/partnerRecordView';
 import { READ_COLLECTIONS, getRecord, listRecords, searchRecords } from '../server/services/sandboxTools';
 
 const MODEL_OF: Record<keyof typeof PERSON_PARTY_POLICIES, { file: string; name: string }> = {
@@ -149,6 +150,16 @@ describe('#1029 person/party field policies', () => {
     });
     const employee = applyFieldPolicy({ name: 'Lee', ptoTaken: [{ date: '2026-11-03', hours: 8, note: 'surgery' }], salaryCents: 9 }, PERSON_PARTY_POLICIES.employees);
     assert.deepEqual(employee, { name: 'Lee', ptoTaken: [{ date: '2026-11-03', hours: 8 }] });
+  });
+
+  test('a time entry keeps its own rate when read, while person, pay run and workspace rates stay hidden', async () => {
+    const policy = partnerPolicyOf('timeEntries');
+    assert.ok(policy);
+    const row = { id: 't1', workspaceId: 'w', kind: 'timeEntry', date: '2026-12-01', minutes: 60, description: 'Work', billable: true, rateCents: 12500, person: 'u1', paidRunId: 'run-1', workspaceRates: { people: 1 } };
+    assert.deepEqual(applyFieldPolicy(row, policy), { id: 't1', date: '2026-12-01', minutes: 60, description: 'Work', billable: true, rateCents: 12500 });
+    const listed = await listRecords(fakeDb([row]).db, 'w', { collection: 'timeEntries' }, 'partner');
+    assert.equal(listed.records[0].rateCents, 12500, 'the connected assistant reads the entry rate again');
+    for (const hidden of ['person', 'paidRunId', 'workspaceRates']) assert.equal(hidden in listed.records[0], false, hidden);
   });
 
   test('readable paths: only scalar read fields, through nested policies', () => {

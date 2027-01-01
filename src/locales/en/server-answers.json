@@ -3599,5 +3599,18 @@
   "notificationEmailService.digestReceiptDifferentDelivery": "A digest receipt id belongs to a different delivery",
   "commandExecutor.apiKeyNotScopedToWorkspace": "Forbidden: API key is not scoped to this workspace",
   "commandExecutor.workspaceMembershipChangedBeforeReplay": "Workspace membership changed before the command replayed",
-  "commandExecutor.workspaceRoleChangedBeforeReplay": "Your workspace role changed before the command replayed"
+  "commandExecutor.workspaceRoleChangedBeforeReplay": "Your workspace role changed before the command replayed",
+  "quoteConversion.notLine": "{where} is not a line",
+  "quoteConversion.extraField": "{where} is not the quote's own line: has an extra field {key}",
+  "quoteConversion.bothRateFields": "{where} is not the quote's own line: has both rateCents and unitPriceCents",
+  "quoteConversion.dropShip": "{where} is not the quote's own line: differs in dropShip",
+  "quoteConversion.id": "{where} is not the quote's own line: differs in id",
+  "quoteConversion.accountId": "{where} is not the quote's own line: differs in accountId",
+  "quoteConversion.missingItemId": "{where} is not the quote's own line: is missing the field itemId",
+  "quoteConversion.itemId": "{where} is not the quote's own line: differs in itemId",
+  "quoteConversion.extraItemId": "{where} is not the quote's own line: has an extra field itemId",
+  "quoteConversion.missingField": "{where} is not the quote's own line: is missing the field {key}",
+  "quoteConversion.fieldDiffers": "{where} is not the quote's own line: differs in {key}",
+  "quoteConversion.missingRateField": "{where} is not the quote's own line: is missing the field {rateField}",
+  "quoteConversion.rateFieldDiffers": "{where} is not the quote's own line: differs in {rateField}"
 }

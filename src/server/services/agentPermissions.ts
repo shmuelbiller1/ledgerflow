@@ -2,8 +2,8 @@
  * What a connected app may do, after it was connected (owner, 25 Dec 2026): the owner changes the boxes in Settings without
  * connecting the app again, and new abilities of LedgerFlow reach an app by how risky they are (`PARTNER_OPERATION_RISK`).
  *
- * Taking something away holds at the app's next request: every request looks at the grant. Something added reaches an app
- * that signed in when its short pass is renewed, at most 15 minutes later; a connection key has it at once.
+ * Taking something away or adding it holds at the app's next request: every request looks at the live grant, so the
+ * tool list and permissions follow the owner's latest choice at once for tokens and connection keys alike.
  */
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
