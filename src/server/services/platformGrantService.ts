@@ -17,7 +17,7 @@ import { sortLongestFirst, mirrorForOutcome } from './platformGrantMirror';
 import { aiCreditsMirrorUpdate, validateGrantAiCredits } from './platformGrantCredits';
 import { grantFromDoc, readQuery, waitingRowOf } from './platformGrantRecords';
 import { assertPlatformAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
-import { workspaceOwnerIds, workspaceRole } from '../../lib/workspaceMembership';
+import { workspaceOwnerIds, workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 import { workspacesForPerson, type WorkspaceRecord } from './workspaceOwners';
 export { mirrorForOutcome } from './platformGrantMirror';
 

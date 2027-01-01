@@ -22,7 +22,7 @@ import { computeLedgerCloseAnchor, verifyAuditHashChain, type HashChainableAudit
 import { z } from '../../lib/validation';
 import { sanitizeCsvCell } from '../../lib/csv';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
-import { workspaceMemberIds, workspaceRoleMap } from '../../lib/workspaceMembership';
+import { workspaceMemberIds, workspaceRoleMap } from '../../areas/platform/domain/workspaceMembership';
 import { isApiKeyIdentity } from '../../areas/platform/server/platformAdminDirectory';
 
 const AuditVerifyQuerySchema = z.object({

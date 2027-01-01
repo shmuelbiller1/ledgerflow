@@ -17,7 +17,7 @@ import { runCommand } from '../../../lib/runCommand';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
-import { workspaceRole } from '../../../lib/workspaceMembership';
+import { workspaceRole } from '../../../areas/platform/domain/workspaceMembership';
 
 const PROFILE_WRITES_AVAILABLE = true; // AUP-01: PUT /branding-profiles (workspace.brandingprofiles) saves, and PDFs use it
 

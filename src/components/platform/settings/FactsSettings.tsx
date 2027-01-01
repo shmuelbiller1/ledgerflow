@@ -20,7 +20,7 @@ import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
 import { TanStackDataGrid } from '../../ui/TanStackDataGrid';
 import type { ColumnDef } from '@tanstack/react-table';
 import { FACT_ATTRIBUTES } from '../../../lib/rules/factSourcesSave';
-import { workspaceRole } from '../../../lib/workspaceMembership';
+import { workspaceRole } from '../../../areas/platform/domain/workspaceMembership';
 import type { Evidence, Fact, FactAttribute, FactSources } from '../../../lib/rules/facts';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';

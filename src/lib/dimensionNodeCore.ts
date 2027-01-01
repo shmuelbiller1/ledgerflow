@@ -9,7 +9,7 @@ import { ServerCommandError } from './runCommand';
 import { db } from '../firebase';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from './dimensionUtils';
 import type { DimensionDefinition, DimensionNode } from '../types';
-import { workspaceRole } from './workspaceMembership';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 import { trimChar } from './textShape';
 import { shellWords } from '../locales/areas/shell-words';
 import { recordShared } from '../locales/areas/record-shared';

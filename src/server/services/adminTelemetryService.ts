@@ -13,7 +13,7 @@ import { resolveEffectiveEntitlement, type EffectiveEntitlement, type PlatformGr
 import { seatLimitFor } from '../../lib/plans';
 import { grantsForOwners } from './platformGrantRecords';
 import { workspaceOwnerUids } from './platformGrantService';
-import { workspaceMemberIds } from '../../lib/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
 
 export const WORKSPACE_PAGE = 50;
 const MAX_PAGE = 100;

@@ -26,7 +26,7 @@ import { useUIStore } from "../stores/useUIStore";
 import { LEDGER_COLLECTIONS, closedThroughFrom, entryListPartial, keysToStart } from "../lib/ledgerCollections";
 import type { LedgerCollectionSpec, LedgerKey } from "../lib/ledgerCollections";
 import { effectiveLockDate } from '../lib/periodLock';
-import { isWorkspaceMember as isStoredWorkspaceMember, type WorkspaceMembership } from '../lib/workspaceMembership';
+import { isWorkspaceMember as isStoredWorkspaceMember, type WorkspaceMembership } from '../areas/platform/domain/workspaceMembership';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';

@@ -32,7 +32,7 @@ import type {
 } from '../../lib/floQuality/types';
 import type { FloQualityWriteInput } from '../../lib/floQuality/types';
 import { BASE_LANGUAGE, isLanguage, type Language } from '../../locales/config';
-import { workspaceRole } from '../../lib/workspaceMembership';
+import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 
 export const FLO_COLLECTIONS = {
   executions: 'floExecutions',

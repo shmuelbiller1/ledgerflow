@@ -73,17 +73,20 @@ function signingKeys(issuer: string): JWTVerifyGetKey {
   return remoteKeys.keys;
 }
 
-// Once confirmed, an email stays confirmed: remember it for the life of the process.
-const confirmedUsers = new Set<string>();
+// Confirmed email is remembered briefly only; an auth-row change must not stay hidden for the process lifetime.
+export const EMAIL_CONFIRMED_TTL_MS = 5_000;
+const confirmedCache = new Map<string, { confirmed: boolean; until: number }>();
 
 async function isEmailConfirmed(uid: string): Promise<boolean> {
-  if (confirmedUsers.has(uid)) return true;
+  const hit = confirmedCache.get(uid);
+  if (hit && hit.until > Date.now()) return hit.confirmed;
   const result = await getDb().pool.query<{ confirmed: boolean }>(
-    'select email_confirmed_at is not null as confirmed from auth.users where id = $1::uuid',
+    'select email_confirmed_at is not null as confirmed from auth.users where id = $1::uuid and deleted_at is null',
     [uid],
   );
   const confirmed = result.rows[0]?.confirmed === true;
-  if (confirmed) confirmedUsers.add(uid);
+  if (confirmedCache.size > 10_000) confirmedCache.clear();
+  confirmedCache.set(uid, { confirmed, until: Date.now() + EMAIL_CONFIRMED_TTL_MS });
   return confirmed;
 }
 
@@ -145,7 +148,8 @@ export async function authUserBanned(uid: string): Promise<boolean> {
     const result = await getDb().pool.query<{ banned: boolean }>(
       'select coalesce(banned_until > now(), false) as banned from auth.users where id = $1::uuid and deleted_at is null',
       [uid]);
-    const banned = result.rows[0]?.banned === true;
+    // A valid signed token whose auth row is missing or deleted is not a live account: fail closed.
+    const banned = result.rows.length === 0 || result.rows[0]?.banned === true;
     if (bannedCache.size > 10_000) bannedCache.clear();
     bannedCache.set(uid, { banned, until: Date.now() + BANNED_TTL_MS });
     return banned;

@@ -1,4 +1,4 @@
-import { workspaceMemberIds, workspaceRole } from './workspaceMembership';
+import { workspaceMemberIds, workspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 import { BRAND_NAME } from '../config/brand';
 import { appShared } from '../locales/areas/app-shared';
@@ -72,7 +72,7 @@ export function wantsNotification(prefs: NotificationPrefs | null | undefined, t
 }
 
 export { workspaceMemberIds };
-import type { WorkspaceMembership } from './workspaceMembership';
+import type { WorkspaceMembership } from '../areas/platform/domain/workspaceMembership';
 
 export function typesForRole(role: string): NotificationType[] {
   return NOTIFICATION_TYPE_KEYS.filter(t => (NOTIFICATION_TYPES[t].roles as readonly string[]).includes(role));

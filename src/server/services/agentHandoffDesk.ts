@@ -7,7 +7,7 @@ import type { Firestore } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
 import { isUnresolved, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { workspaceMemberIds } from '../../lib/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
 import { AGENT_GRANTS_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, type AgentGrantRecord } from '../auth/agentGrant';
 import { billFieldsOf } from '../../lib/sandboxReviewContract';
 import type { HandoffBill, HandoffDesk } from '../../lib/agentPartnerContract';

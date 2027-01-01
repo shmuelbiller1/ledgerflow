@@ -86,7 +86,7 @@ function sendError(res: express.Response, message: string, status: number = 500,
  */
 export { getWorkspaceUserRole } from '../auth/workspaceRole';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { workspaceRoleMap } from '../../lib/workspaceMembership';
+import { workspaceRoleMap } from '../../areas/platform/domain/workspaceMembership';
 import { commandFailureResponse } from '../utils/commandResponses';
 
 export function requireWorkspaceRole(allowedRoles: string[]) {

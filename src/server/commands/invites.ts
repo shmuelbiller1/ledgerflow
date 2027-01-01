@@ -5,7 +5,7 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import { notify } from '../services/notificationService';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
-import { isExplicitWorkspaceMember, workspaceMemberIds, workspaceRole } from '../../lib/workspaceMembership';
+import { isExplicitWorkspaceMember, workspaceMemberIds, workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 import { COMMAND_ROLES, type CommandContext, type CommandDefinition } from './types';
 
 export const inviteTokenParamsSchema = z.object({ token: z.string().min(10, 'Token too short').max(256, 'Token too long') });

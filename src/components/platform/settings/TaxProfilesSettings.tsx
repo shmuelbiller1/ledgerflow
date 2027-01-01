@@ -19,7 +19,7 @@ import WithholdingRatesPanel from '../../../areas/purchases/ui/WithholdingRatesP
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
-import { workspaceRole } from '../../../lib/workspaceMembership';
+import { workspaceRole } from '../../../areas/platform/domain/workspaceMembership';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 const kinds: TaxRegistration['kind'][] = ['vat','sales_tax','employer','income_tax','withholding'];

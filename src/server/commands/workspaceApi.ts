@@ -10,7 +10,7 @@ import { AuthError, authAdmin } from '../auth/supabaseAuth';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import { countWorkspaceOwners } from '../services/workspaceOwners';
-import { workspaceMemberIds } from '../../lib/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
 import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 import { restoreWorkspaceBackup, type RestoreResult } from '../services/workspaceRestoreService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
@@ -114,10 +114,20 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
     // names the removed member on either side before the workspace row is written.
     const delegates = Array.isArray(data.approvalDelegates) ? data.approvalDelegates as Array<{ from: string; to: string; until: string }> : [];
     const keptDelegates = delegates.filter(d => d.from !== input.memberUid && d.to !== input.memberUid);
+    // R4: a removed member's address must not stay on a scheduled report in this workspace.
+    const removedProfile = (await tx.get(ctx.db.collection('users').doc(input.memberUid))).data();
+    const removedEmail = typeof removedProfile?.email === 'string' ? removedProfile.email.trim().toLowerCase() : '';
+    const scheduledReports = Array.isArray(data.scheduledReports) && removedEmail
+      ? (data.scheduledReports as Array<Record<string, unknown>>).map(schedule => {
+          if (!schedule || typeof schedule !== 'object' || !Array.isArray(schedule.recipients)) return schedule;
+          return { ...schedule, recipients: (schedule.recipients as unknown[]).filter(to => typeof to !== 'string' || to.trim().toLowerCase() !== removedEmail) };
+        })
+      : undefined;
     tx.update(ref, {
       ...(hadMembers ? { members } : {}), roles, approvalDelegates: keptDelegates,
       ...(data.admins !== undefined ? { admins } : {}),
       ...(ownershipTransferredTo ? { uid: ownershipTransferredTo } : {}),
+      ...(scheduledReports ? { scheduledReports } : {}),
       updatedAt: new Date().toISOString(),
     });
     return { workspaceId: ctx.workspaceId, memberUid: input.memberUid, members, changed: true, ...(ownershipTransferredTo ? { ownershipTransferredTo } : {}) };

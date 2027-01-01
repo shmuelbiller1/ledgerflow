@@ -22,7 +22,7 @@ import type { Firestore, Transaction } from '../db/firestore';
 import type { Runner } from '../db/pg/sql';
 import { backupHmacSecret, exportWorkspaceBackup, isStoredFile, NOT_IN_BACKUP, restoreWorkspaceBackup, type RestoreResult } from './workspaceRestoreService';
 import { clearMessages, clearMessagesInTransaction, exportChats, exportMessages, importChats, importMessages, readKeepChats, readMemorySettings, saveKeepChats, saveKeepChatsInTransaction, saveMemorySettings } from './conversationStore';
-import { workspaceRole } from '../../lib/workspaceMembership';
+import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 import { workspacesForPerson } from './workspaceOwners';
 
 export const ARCHIVE_KIND = 'ledgerflow-account-archive';

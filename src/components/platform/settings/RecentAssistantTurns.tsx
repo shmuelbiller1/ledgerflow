@@ -5,7 +5,7 @@ import { currentIdentity, useAuthStore } from '../../../stores/useAuthStore';
 import { RowTable } from '../../ui/RowTable';
 import { useArea } from '../../../locales/useArea';
 import { floQuality } from '../../../locales/areas/flo-quality';
-import { workspaceRole } from '../../../lib/workspaceMembership';
+import { workspaceRole } from '../../../areas/platform/domain/workspaceMembership';
 
 interface Turn { at: string; path: string; model: string | null; steps: number; chargedCredits: number | null; ok: boolean }
 

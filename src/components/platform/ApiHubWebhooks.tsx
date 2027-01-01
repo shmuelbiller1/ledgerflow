@@ -12,7 +12,7 @@ import { apiHubWords } from '../../locales/areas/api-hub';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { stateWord } from '../../lib/stateWord';
-import { workspaceRole } from '../../lib/workspaceMembership';
+import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 
 async function invokeWebhookCommand<T>(
   command: string,

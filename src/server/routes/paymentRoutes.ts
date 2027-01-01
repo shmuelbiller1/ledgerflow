@@ -245,8 +245,13 @@ export async function handlePayoutRun(
     authReq.user = currentUser;
     if (!hasPlatformAdminOverride(authReq.user)) {
       const userRole = roleInWorkspace(wsData, authReq.user.uid);
-      if (!['owner', 'accountant', 'bookkeeper'].includes(userRole)) {
-        return res.status(403).json({ status: 'error', message: 'Forbidden: requires owner, accountant, or bookkeeper role' });
+      if (userRole !== 'owner') {
+        return res.status(403).json({ status: 'error', code: 'ROLE_REQUIRED', message: 'Forbidden: requires owner role' });
+      }
+      // PAY-1: moving money out through Stripe is a high-risk person action; an API key or a
+      // password-only session cannot start it.
+      if (authReq.user.developerWorkspaceId || authReq.user.usedApiKeyId || authReq.user.aal !== 'aal2') {
+        return res.status(403).json({ status: 'error', code: 'TWO_STEP_REQUIRED', message: 'High-risk payouts require a workspace owner signed in as a person with two-step verification.' });
       }
     }
 

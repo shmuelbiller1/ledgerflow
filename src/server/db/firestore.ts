@@ -2,7 +2,7 @@
 // Firestore-compatible layer in ./pgFirestore.ts, so routes keep their firebase-admin-style code.
 import { Firestore, FirestoreError, type DocumentData } from './pgFirestore';
 import { assertPostingOpen, type PostingWorlds } from '../../lib/periodLock';
-import { isWorkspaceMember as isStoredWorkspaceMember } from '../../lib/workspaceMembership';
+import { isWorkspaceMember as isStoredWorkspaceMember } from '../../areas/platform/domain/workspaceMembership';
 import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 
 export {

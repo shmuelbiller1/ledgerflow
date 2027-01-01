@@ -1,6 +1,6 @@
 import type { Firestore } from '../../../server/db/firestore';
 import type { KnownIdentityClaims } from '../domain/emailThreading';
-import { workspaceMemberIds, type WorkspaceMembership } from '../../../lib/workspaceMembership';
+import { workspaceMemberIds, type WorkspaceMembership } from '../../platform/domain/workspaceMembership';
 
 /**
  * Who a workspace knows as its own, for the impostor check. Split from the service so the ingest file

@@ -4,7 +4,7 @@ import { markTurnDraft, type TurnExecution } from '../services/assistantTurnExec
 import { decisionsIn, recordCorrections, recordOutcome, type RuleOffer } from '../services/rememberedDecisions';
 import type { Request } from 'express';
 import { assistantClaims } from '../auth/assistantToken';
-import { personIsSuspendedOnRunner } from '../auth/personSuspension';
+import { personIsSuspendedOnRunner } from '../../areas/platform/server/personSuspension';
 import { meetsTwoStep, requestUser, type RequestUser } from '../auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';

@@ -17,7 +17,7 @@ import type { AutoRule, Transaction } from '../types';
 import { commandErrorMessage, runCommand as sendRequest, writeWasAccepted, ServerCommandError } from '../lib/runCommand';
 import { actionsWords } from '../locales/areas/actions';
 import { serverAnswer } from '../locales/serverAnswer';
-import { workspaceRole } from '../lib/workspaceMembership';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 /**
  * Saving automation rules (Settings → Rules, "Create rule" in the transaction list). Rules used to

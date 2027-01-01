@@ -4,7 +4,7 @@
  * The person approves as if they were an approver; every decision still records who made it. Saved
  * on the workspace by the server (`approvalDelegates`, src/server/services/approvalDelegateService.ts).
  */
-import { workspaceMemberIds, workspaceRole } from './workspaceMembership';
+import { workspaceMemberIds, workspaceRole } from '../areas/platform/domain/workspaceMembership';
 import { addDaysYMD } from './fiscalCalendar';
 import { formatTzDate } from './calendarDate';
 import { tradeShared } from '../locales/areas/trade-shared';

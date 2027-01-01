@@ -5,7 +5,7 @@
  * workspace backup (Settings → Backup).
  */
 import type { Firestore } from '../db/firestore';
-import { workspaceRole } from '../../lib/workspaceMembership';
+import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 import { workspacesForPerson } from './workspaceOwners';
 
 const AUDIT_LIMIT = 5000;

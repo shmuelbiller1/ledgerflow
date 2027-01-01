@@ -6,7 +6,7 @@
  * Saved on the workspace by the server (`twoPersonRule`, twoStepPolicyService.ts); the server
  * enforces it, the screens only follow it.
  */
-import { workspaceMemberIds, workspaceRole } from './workspaceMembership';
+import { workspaceMemberIds, workspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 export const APPROVING_ROLES = ['owner', 'accountant'];
 

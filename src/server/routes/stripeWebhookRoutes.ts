@@ -32,6 +32,12 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
         return res.status(400).send('Webhook Error: Invalid signature');
       }
 
+      // Connected-account events belong to the signed-account webhook gateway (/api/webhooks/stripe).
+      // The platform endpoint must not accept them under the platform account's authority.
+      if (typeof event.account === 'string' && event.account.trim()) {
+        return res.status(400).send('Webhook Error: Connected-account events use the workspace webhook endpoint');
+      }
+
       const eventId = event.id;
       const db = getDb();
       const eventRef = db.collection('stripeProcessedEvents').doc(eventId);

@@ -6,7 +6,7 @@ import type { AnyCommandDefinition } from '../server/commands/types';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { workspaceMemberAddCommand, workspaceMemberRemoveCommand } from '../server/commands/workspaceApi';
 import { workspaceUpdateRoleCommand } from '../server/commands/workspaceAdmin';
-import { workspaceRole, workspaceRoleMap } from '../lib/workspaceMembership';
+import { workspaceRole, workspaceRoleMap } from '../areas/platform/domain/workspaceMembership';
 import { workspacesForPerson } from '../server/services/workspaceOwners';
 import { ownedWorkspaces } from '../server/services/platformGrantService';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, type TestCounters } from './helpers/commandTestUtils';

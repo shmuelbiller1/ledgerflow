@@ -10,7 +10,7 @@
  *   until it is closed again.
  */
 import { labelKey } from './canonicalLineDimensions';
-import { workspaceRole as sharedWorkspaceRole } from './workspaceMembership';
+import { workspaceRole as sharedWorkspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 export interface LockException {
   fromDate: string;

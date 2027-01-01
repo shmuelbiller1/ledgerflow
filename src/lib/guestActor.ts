@@ -1,6 +1,6 @@
 import { SAMPLE_UID, SAMPLE_WORKSPACE_ID, guestSession } from './db/guestDatabase';
 import type { User } from './db/auth';
-import { workspaceRole } from './workspaceMembership';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 /** A local editor, NOT an Auth User: deliberately cannot mint a token or enter auth.currentUser. */
 const sampleActor = Object.freeze({ uid: SAMPLE_UID, email: null });

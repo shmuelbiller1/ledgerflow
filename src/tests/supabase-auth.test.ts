@@ -104,6 +104,22 @@ describe('email confirmation and account operations', { skip: !dbUrl && 'LF_TEST
     assert.equal((await verifyIdToken(t)).email_verified, true);
   });
 
+  test('a changed confirmation is seen after the short cache window', async () => {
+    const email = `confirm-${crypto.randomBytes(3).toString('hex')}@example.com`;
+    const id = await addUser(email, true);
+    const t = await token({ sub: id, email, role: 'authenticated', app_metadata: { provider: 'email' } });
+    assert.equal((await verifyIdToken(t)).email_verified, true);
+    await getDb().pool.query('update auth.users set email_confirmed_at = null where id = $1', [id]);
+    assert.equal((await verifyIdToken(t)).email_verified, true, 'the short cache hides the change briefly');
+    const realNow = Date.now;
+    Date.now = () => realNow() + 10_000;
+    try {
+      assert.equal((await verifyIdToken(t)).email_verified, false, 'the changed confirmation is seen once the cache expires');
+    } finally {
+      Date.now = realNow;
+    }
+  });
+
   test('the directory grant, not a stale admin claim, controls effective admin', async () => {
     const email = `directory-${crypto.randomBytes(3).toString('hex')}@example.com`;
     const id = await addUser(email, true, { provider: 'email', admin: true, role: 'admin' });
@@ -224,5 +240,15 @@ describe('email confirmation and account operations', { skip: !dbUrl && 'LF_TEST
         else process.env[key] = value;
       }
     }
+  });
+
+  test('authUserBanned refuses a valid token whose auth row is missing or deleted', async () => {
+    const id = uid();
+    assert.equal(await authAdmin.authUserBanned(id), true, 'no auth row means no live account');
+    await authAdmin.forgetBannedUser(id);
+    const deleted = await addUser(`gone-${crypto.randomBytes(3).toString('hex')}@example.com`, true);
+    await getDb().pool.query('update auth.users set deleted_at = now() where id = $1', [deleted]);
+    assert.equal(await authAdmin.authUserBanned(deleted), true, 'a soft-deleted auth row is not a live account');
+    await authAdmin.forgetBannedUser(deleted);
   });
 });

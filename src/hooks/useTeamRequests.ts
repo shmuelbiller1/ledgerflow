@@ -5,7 +5,7 @@ import type { WorkspaceRole } from './useCurrentRole';
 import { runCommand } from '../lib/runCommand';
 import { actionsWords } from '../locales/areas/actions';
 import { serverAnswer } from '../locales/serverAnswer';
-import { workspaceRole } from '../lib/workspaceMembership';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 interface TeamResponse {
   status?: string;

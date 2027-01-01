@@ -6,7 +6,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { toast } from 'sonner';
 import { tradeWords } from '../locales/areas/trade-words';
 import { shellWords } from '../locales/areas/shell-words';
-import { workspaceRole } from './workspaceMembership';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 /**
  * Deleting a project, with the ten seconds of regret that makes it safe.

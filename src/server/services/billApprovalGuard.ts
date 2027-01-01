@@ -1,5 +1,5 @@
 import type { DocumentData } from '../db/firestore';
-import { workspaceMemberIds, workspaceRole } from '../../lib/workspaceMembership';
+import { workspaceMemberIds, workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 import { approvesInPlace, workspaceToday } from '../../lib/approvalDelegation';
 import { BILL_WAS_APPROVED as LIVE, billBookCents, billLimitFor, type BillApprovalRecord } from '../../lib/billApproval';
 import { ApprovalRefused } from './invoiceApprovalGuard';

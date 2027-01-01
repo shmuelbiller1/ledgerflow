@@ -5,7 +5,7 @@ import { workspaceOwnerUids } from './platformGrantService';
 import { resolveEffectiveEntitlement, platformGrantActive, grantPlanLevel, type PlatformGrantRecord } from '../../lib/entitlements';
 import type { EffectiveEntitlement } from '../../lib/entitlements';
 import type { PlanId } from '../../lib/plans';
-import { isWorkspaceMember, workspaceRole } from '../../lib/workspaceMembership';
+import { isWorkspaceMember, workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 import { workspacesForPerson } from './workspaceOwners';
 
 /**

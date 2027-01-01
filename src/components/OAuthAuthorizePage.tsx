@@ -12,7 +12,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useArea } from '../locales/useArea';
 import { connectAppWords } from '../locales/areas/connect-app';
 import { bookCurrencyFrom } from '../lib/bookCurrency';
-import { workspaceRole } from '../lib/workspaceMembership';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 import { MoneyInput } from './ui/MoneyInput';
 import WorkKindChoices from './platform/settings/WorkKindChoices';
 import {

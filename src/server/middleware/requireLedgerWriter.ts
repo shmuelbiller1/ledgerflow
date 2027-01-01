@@ -1,6 +1,6 @@
 import type express from 'express';
 import { getDb, isWorkspaceMemberData } from '../db/firestore';
-import { workspaceRole as roleInWorkspace } from '../../lib/workspaceMembership';
+import { workspaceRole as roleInWorkspace } from '../../areas/platform/domain/workspaceMembership';
 import { hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
 import type { RequestUser } from '../auth/requestUser';
 

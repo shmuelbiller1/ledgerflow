@@ -1104,7 +1104,7 @@ async function sendNewDigest(db: Firestore, uid: string, person: Record<string, 
   if (!email) return 0;
 
   const payload = { to, subject: email.subject, html: email.html, text: email.text };
-  const noticeKeys = includedRows.map(digestRowKey).sort();
+  const noticeKeys = includedRows.map(digestRowKey).sort((a, b) => a.localeCompare(b));
   const idempotencyKey = `notification-digest:${sha256Sync(JSON.stringify({ uid, notices: noticeKeys, email: payload }))}`.slice(0, 256);
   const deliveryId = `notification-digest-${sha256Sync(`${uid}\u0000${idempotencyKey}`)}`;
   const delivery: DigestDelivery = {

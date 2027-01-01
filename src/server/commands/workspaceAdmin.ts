@@ -29,7 +29,7 @@ import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 import { HttpError } from '../auth/requestUser';
 import { isWorkspaceMemberData } from '../db/firestore';
 import type { CommandContext, CommandDefinition } from './types';
-import { isExplicitWorkspaceMember, workspaceRole } from '../../lib/workspaceMembership';
+import { isExplicitWorkspaceMember, workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 
 const ROLE_LABEL: Record<string, string> = { owner: 'Owner', accountant: 'Accountant', bookkeeper: 'Bookkeeper', viewer: 'Viewer' };
 

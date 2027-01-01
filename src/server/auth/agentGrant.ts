@@ -20,7 +20,7 @@ import { isWorkspaceMemberData, type Firestore, type Transaction } from '../db/f
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { meetsTwoStep, type RequestUser } from './requestUser';
-import { personIsSuspended } from './personSuspension';
+import { personIsSuspended } from '../../areas/platform/server/personSuspension';
 import { agentDigest as secretDigest, agentGrantKey, constantTimeEqualHex } from './agentSecrets';
 import { AGENT_GRANTS_COLLECTION, recordAgentGrantError, recordRevokedConnectionKey } from '../../areas/platform/server/agentGrantRefusals';
 import { recordConnectAiEvent } from '../../areas/connect-ai/server/funnel';

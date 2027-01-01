@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import type { ChatMessage } from './AssistantMessage';
-import { workspaceRole } from '../../lib/workspaceMembership';
+import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 
 export interface FloSandbox { id: string; createdAt: string; expiresAt: string; pendingSteps: number; app?: string }
 export interface FloChatSummary { id: string; title: string; createdAt: string; updatedAt: string }

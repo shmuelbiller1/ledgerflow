@@ -17,7 +17,7 @@ import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { serverAnswer } from '../../../locales/serverAnswer';
 import { localized } from '../../../locales/config';
-import { workspaceRole } from '../../../lib/workspaceMembership';
+import { workspaceRole } from '../../../areas/platform/domain/workspaceMembership';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 

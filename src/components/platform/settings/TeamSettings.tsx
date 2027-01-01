@@ -24,7 +24,7 @@ import { fillNodes } from '../../../locales/fillNodes';
 import { screenLocale } from '../../../lib/monthTitle';
 import { serverAnswer } from '../../../locales/serverAnswer';
 import { stateWord } from '../../../lib/stateWord';
-import { workspaceMemberIds, workspaceRoleMap } from '../../../lib/workspaceMembership';
+import { workspaceMemberIds, workspaceRoleMap } from '../../../areas/platform/domain/workspaceMembership';
 
 export default function TeamSettings() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);

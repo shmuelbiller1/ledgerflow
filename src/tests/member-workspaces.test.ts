@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { isWorkspaceMember } from '../hooks/useLedgerData';
 import { isWorkspaceMemberData } from '../server/db/firestore';
 import { roleInWorkspace } from '../server/middleware/requireLedgerWriter';
-import { workspaceMemberIds } from '../lib/workspaceMembership';
+import { workspaceMemberIds } from '../areas/platform/domain/workspaceMembership';
 
 // An invited member must see the book in their list; otherwise opening it bounced them back to their own
 // book on every update (the screen emptied and redrew). Same rule as the database's lf_ws_role.

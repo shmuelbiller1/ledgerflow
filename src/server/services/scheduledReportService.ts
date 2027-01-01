@@ -20,6 +20,7 @@ import type { ChartAccount, Customer, Invoice, Transaction } from '../../types';
 import { isMailConfigured, sendMail } from './mailer';
 import { logger } from '../utils/logger';
 import { assertEmailAllowance } from './planLimitEnforcement';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
 
 import { BRAND_NAME } from '../../config/brand';
 /**
@@ -89,15 +90,51 @@ export async function buildReport(db: Firestore, workspaceId: string, schedule: 
 
 export interface ReportSendResult { sent: number; failed: string[]; delivered: string[]; errors: Record<string, string> }
 
+/**
+ * R4: a report may still go to an external address (a partner or the bank), but an address that belongs to
+ * a LedgerFlow account that is not a current workspace member is not a recipient. This blocks a removed
+ * member's old address even if a schedule still names it.
+ */
+export async function deliverableReportRecipients(db: Firestore, workspaceId: string, recipients: string[], workspace?: Record<string, unknown> | null): Promise<string[]> {
+  const ws = workspace ?? ((await db.collection('workspaces').doc(workspaceId).get()).data() as Record<string, unknown> | undefined) ?? {};
+  const members = new Set(workspaceMemberIds(ws));
+  const memberEmails = new Set<string>();
+  for (const uid of members) {
+    const profile = (await db.collection('users').doc(uid).get()).data();
+    const email = typeof profile?.email === 'string' ? profile.email.trim().toLowerCase() : '';
+    if (email) memberEmails.add(email);
+  }
+  const kept: string[] = [];
+  for (const to of recipients) {
+    const trimmed = typeof to === 'string' ? to.trim() : '';
+    const normalized = trimmed.toLowerCase();
+    if (!normalized) continue;
+    if (memberEmails.has(normalized)) { kept.push(to); continue; }
+    let belongsToNonMember = false;
+    const variants = [...new Set([normalized, trimmed])];
+    for (const email of variants) {
+      const match = await db.collection('users').where('email', '==', email).limit(1).get();
+      for (const doc of match.docs) {
+        const uid = typeof doc.data()?.uid === 'string' ? String(doc.data()!.uid) : doc.id;
+        if (!members.has(uid)) belongsToNonMember = true;
+      }
+      if (belongsToNonMember) break;
+    }
+    if (!belongsToNonMember) kept.push(to);
+  }
+  return kept;
+}
+
 export async function sendReport(db: Firestore, workspace: { id: string; name?: string; currency?: string; moneyDisplay?: MoneyDisplaySettings }, schedule: ScheduledReport, period: ReportPeriod,
   options: { skip?: Set<string>; idempotencyPrefix?: string } = {}): Promise<ReportSendResult> {
   requireLiveDb(db, 'Send a report');
   const { subject, html, attachments } = await reportEmail(db, workspace, schedule, period);
   const wsData = ((await db.collection('workspaces').doc(workspace.id).get()).data() || workspace) as Record<string, unknown>;
+  const recipients = await deliverableReportRecipients(db, workspace.id, schedule.recipients, wsData);
   const delivered: string[] = [];
   const failed: string[] = [];
   const errors: Record<string, string> = {};
-  for (const to of schedule.recipients) {
+  for (const to of recipients) {
     if (options.skip?.has(to)) continue;
     try {
       await assertEmailAllowance(db, workspace.id, wsData);
@@ -250,21 +287,23 @@ export async function runWorkspaceSchedules(db: Firestore, workspaceId: string, 
     if (isSendDue(schedule, day) && ws.scheduledReportsSent?.[schedule.id] !== currentPeriod.key) periods.push(currentPeriod);
     const retryPeriod = pending?.periodKey ? periodFromKey(pending.periodKey) : undefined;
     if (retryPeriod && !periods.some(p => p.key === retryPeriod.key)) periods.push(retryPeriod);
+    const recipients = await deliverableReportRecipients(db, workspaceId, schedule.recipients, ws);
+    const deliverySchedule = { ...schedule, recipients };
     for (const period of periods) {
     if (ws.scheduledReportsSent?.[schedule.id] === period.key) continue;
     const claim = await claimDelivery(db, workspaceId, schedule.id, period.key, now);
     if (!claim) continue;
     let result: Pick<ReportSendResult, 'delivered' | 'errors'>;
     try {
-      result = await sendReport(db, { id: workspaceId, name: ws.name as string, currency: ws.currency as string, moneyDisplay: ws.moneyDisplay as MoneyDisplaySettings | undefined }, schedule, period,
+      result = await sendReport(db, { id: workspaceId, name: ws.name as string, currency: ws.currency as string, moneyDisplay: ws.moneyDisplay as MoneyDisplaySettings | undefined }, deliverySchedule, period,
         { skip: claim.delivered, idempotencyPrefix: `report_${workspaceId}_${schedule.id}_${period.key}` });
     } catch (err) {
       // the report itself could not be made: every address not yet delivered counts as failed, tried again later
       const error = err instanceof Error ? err.message : String(err);
-      result = { delivered: [], errors: Object.fromEntries(schedule.recipients.filter(to => !claim.delivered.has(to)).map(to => [to, error])) };
+      result = { delivered: [], errors: Object.fromEntries(recipients.filter(to => !claim.delivered.has(to)).map(to => [to, error])) };
       logger.warn('scheduled report failed', { workspaceId, scheduleId: schedule.id, report: SCHEDULED_REPORTS[schedule.report], error });
     }
-    const outcome = await finishDelivery(db, { workspaceId, scheduleId: schedule.id, periodKey: period.key, claimId: claim.claimId, attempt: claim.attempt, recipients: schedule.recipients, result, now });
+    const outcome = await finishDelivery(db, { workspaceId, scheduleId: schedule.id, periodKey: period.key, claimId: claim.claimId, attempt: claim.attempt, recipients, result, now });
     if (outcome.status === 'gave-up') logger.error('scheduled report given up', { workspaceId, scheduleId: schedule.id, period: period.key, failed: Object.keys(result.errors) });
     reports++;
     emails += result.delivered.length;

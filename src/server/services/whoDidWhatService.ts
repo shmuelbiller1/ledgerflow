@@ -7,7 +7,7 @@
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
 import { entryOriginOf } from '../../lib/entryOrigin';
-import { workspaceMemberIds, workspaceRole } from '../../lib/workspaceMembership';
+import { workspaceMemberIds, workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 import {
   AGENT_COLOURS, recordOf, undoOf, WHAT_KINDS, WHAT_TYPES, WHO_ROLES,
   type UndoTarget, type Who, type WhoDidWhat, type WhoKind, type WhoRow,

@@ -13,7 +13,9 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { partnerMayPrepare, partnerStepRefusal } from '../server/services/agentPrepare';
+import { partnerMayPrepare, partnerStepRefusal, partnerFindAction, recordSaveDiscoveryAllowed } from '../server/services/agentPrepare';
+import type { AgentGrantContext, AgentGrantRecord } from '../server/auth/agentGrant';
+import { owner } from './helpers/commandTestUtils';
 
 const statementLine = {
   id: 'line_1', date: '2026-03-11', description: 'Card settlement', amountCents: 125000, currency: 'USD',
@@ -83,6 +85,38 @@ describe('a connection’s limits hold on the step itself, not only on its name'
     assert.equal(partnerMayPrepare('record.save', ['entries'], save('recurring', { type: 'bill', billTemplate: {} })), false);
     assert.equal(partnerMayPrepare('record.save', ['details'], save('recurring')), false, 'an unclear template fails closed');
     assert.equal(partnerMayPrepare('record.save', undefined, save('not-a-collection')), true, 'schema validation remains the final collection gate');
+  });
+
+  test('restricted discovery offers record.save only for words naming an allowed collection', () => {
+    const context = (work: AgentGrantRecord['work']): AgentGrantContext => {
+      const grant: AgentGrantRecord = {
+        id: 'grant_discovery', workspaceId: 'ws_discovery', personId: owner.uid,
+        clientId: 'client_discovery', clientName: 'Partner App', purpose: 'Bookkeeping',
+        operations: ['books.read', 'drafts.prepare'], fields: [], sources: [],
+        budget: { requestsPerDay: 1000, evidencePerDay: 100, proposalsPerDay: 100 },
+        status: 'active', policyVersion: '2026-01', oauthFlow: 'authorization_code_pkce', tokenVersion: 1,
+        createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', expiresAt: '2027-12-01T00:00:00Z',
+        revokedAt: null, codeHash: null, codeChallenge: null, codeChallengeMethod: null, codeExpiresAt: null,
+        codeUsedAt: null, refreshHash: null, refreshExpiresAt: null,
+        usage: { day: '2026-12-01', requests: 0, evidence: 0, proposals: 0 }, lastAccessAt: null, schedules: [], work,
+      };
+      return {
+        grant,
+        client: { id: grant.clientId, workspaceId: grant.workspaceId, clientId: grant.clientId, name: grant.clientName, status: 'active', createdBy: owner.uid, createdAt: grant.createdAt, updatedAt: grant.updatedAt },
+        workspaceId: grant.workspaceId, workspace: { uid: owner.uid, members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD' }, personId: owner.uid, role: 'owner', plan: 'enterprise',
+        operations: grant.operations, grantOperations: grant.operations, tokenScope: grant.operations, fields: [], sources: [], purpose: grant.purpose, budget: grant.budget,
+        claims: { jti: 'jti_discovery', grantId: grant.id, clientId: grant.clientId, workspaceId: grant.workspaceId, personId: owner.uid, scope: grant.operations, tokenVersion: 1, aud: 'ledgerflow-agent', iss: 'ledgerflow', iat: 1_764_547_200, exp: 1_796_083_200 } as AgentGrantContext['claims'],
+      };
+    };
+    const purchases = context(['purchases']);
+    const purchaseOrder = partnerFindAction(purchases, { words: 'purchase order' });
+    assert.ok(purchaseOrder.actions.some(action => action.action === 'record.save'), 'an unambiguous allowed collection is offered');
+    const invoice = partnerFindAction(purchases, { words: 'invoice' });
+    assert.equal(invoice.actions.some(action => action.action === 'record.save'), false, 'sales work does not expose record.save');
+    assert.equal(recordSaveDiscoveryAllowed('nonsense', ['purchases']), false);
+    assert.equal(recordSaveDiscoveryAllowed('estimate', ['sales']), true);
+    assert.equal(recordSaveDiscoveryAllowed('recurring invoice', ['entries']), false);
+    assert.equal(recordSaveDiscoveryAllowed('recurring invoice', ['sales']), true);
   });
 
   test('nothing else a connection may prepare is narrowed by this', () => {

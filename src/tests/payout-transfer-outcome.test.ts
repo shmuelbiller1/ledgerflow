@@ -34,7 +34,7 @@ class Processor {
   accountError?: Error;
   beforeAnswer?: () => Promise<void>;
   stripe = { transfers: {
-    create: async (params: Record<string, unknown>, options: { idempotencyKey: string }) => {
+    create: async (params: Record<string, unknown>, options: { idempotencyKey: string; stripeAccount?: string }) => {
       this.calls++;
       const step = this.next.shift();
       await this.beforeAnswer?.();
@@ -59,6 +59,7 @@ function books(currency = 'USD') {
   const db = new MemoryDb();
   const at = '2026-11-15T10:00:00.000Z';
   db.seed(`workspaces/${WS}`, { id: WS, uid: UID, members: [UID], roles: { [UID]: 'owner' }, currency, baseCurrency: currency, plan: 'pro', bypassBilling: true, createdAt: at });
+  db.seed('integrationConnections/conn_stripe_payout', { id: 'conn_stripe_payout', workspaceId: WS, provider: 'stripe', displayName: 'Stripe', externalAccountId: 'acct_workspace', status: 'connected', scopes: [], credentialsEncrypted: null, credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null, metadata: {}, createdBy: UID, createdAt: at, updatedAt: at });
   db.seed('chartAccounts/cash', { id: 'cash', workspaceId: WS, name: 'Bank', type: 'asset', category: 'Cash', code: '1010', currency, status: 'active', isActive: true });
   db.seed('chartAccounts/ap', { id: 'ap', workspaceId: WS, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency, status: 'active', isActive: true });
   for (const v of ['v1', 'v2']) {
@@ -79,7 +80,7 @@ async function run(db: MemoryDb, processor: Processor, items: Array<[vendor: str
   let httpStatus = 200;
   const res = { status(code: number) { httpStatus = code; return this; }, json(body: unknown) { answer = body; return this; } };
   await handlePayoutRun({
-    user: { uid: UID }, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: items.map(([v, operationId]) => ({
+    user: { uid: UID, aal: 'aal2' }, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: items.map(([v, operationId]) => ({
       vendorId: v, vendorName: `Vendor ${v}`, amountCents: AMOUNT, operationId, allocations: [{ documentId: `bill_${v}`, documentType: 'bill', amountCents: AMOUNT }],
     })) },
   } as unknown as express.Request, res as unknown as express.Response, { db: db as unknown as Firestore, stripe: processor.stripe });
@@ -148,6 +149,50 @@ test('a definitely voided payout is a 409 rather than a successful empty batch',
   assert.equal(again.httpStatus, 409);
   assert.equal(again.status, 'error');
   assert.equal(again.completed.length, 0);
+});
+
+test('a vendor payout uses the workspace connected account balance and is refused without one', async () => {
+  const db = books(); const bank = new Processor();
+  const seen: Array<{ idempotencyKey?: string; stripeAccount?: string }> = [];
+  const stripe = { transfers: {
+    create: async (_params: Record<string, unknown>, options: { idempotencyKey: string; stripeAccount?: string }) => {
+      seen.push(options);
+      return { id: `tr_${seen.length}` };
+    },
+    list: bank.stripe.transfers.list,
+  } } as unknown as Stripe;
+  let answer: unknown;
+  const res = { status() { return this; }, json(body: unknown) { answer = body; return this; } };
+  await handlePayoutRun({
+    user: { uid: UID, aal: 'aal2' },
+    body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: 'funded-op', allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
+  } as unknown as express.Request, res as unknown as express.Response, { db: db as unknown as Firestore, stripe });
+  assert.equal((answer as { completed: unknown[] }).completed.length, 1);
+  assert.equal(seen[0].stripeAccount, 'acct_workspace', 'the transfer is drawn from the workspace connected account');
+
+  const noConnection = books();
+  noConnection.seed('integrationConnections/conn_stripe_payout', { ...noConnection.read('integrationConnections/conn_stripe_payout')!, status: 'disconnected' });
+  const blockedBank = new Processor();
+  let blocked: unknown;
+  await handlePayoutRun({
+    user: { uid: UID, aal: 'aal2' },
+    body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: 'unfunded-op', allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
+  } as unknown as express.Request, { status() { return this; }, json(body: unknown) { blocked = body; return this; } } as unknown as express.Response, { db: noConnection as unknown as Firestore, stripe: blockedBank.stripe });
+  assert.equal((blocked as { failed: Array<{ code?: string }> }).failed[0].code, 'PAYOUT_REFUSED');
+  assert.equal(blockedBank.calls, 0, 'no platform-balance transfer is attempted');
+});
+
+test('payout-run requires a person with two-step verification and owner role', async () => {
+  const db = books(); const bank = new Processor();
+  for (const user of [{ uid: UID, aal: 'aal1' }, { uid: UID, aal: 'aal2', developerWorkspaceId: WS }]) {
+    let status = 200; let body: unknown;
+    await handlePayoutRun({
+      user, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: `blocked-${user.aal}`, allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
+    } as unknown as express.Request, { status(code: number) { status = code; return this; }, json(value: unknown) { body = value; return this; } } as unknown as express.Response, { db: db as unknown as Firestore, stripe: bank.stripe });
+    assert.equal(status, 403);
+    assert.equal((body as { code?: string }).code, 'TWO_STEP_REQUIRED');
+  }
+  assert.equal(bank.calls, 0);
 });
 
 test('each completed vendor payout writes its own audit row once, including through settlement', async () => {

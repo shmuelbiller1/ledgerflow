@@ -485,6 +485,9 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
     const stored = (await tx.get(ref)).data()?.branding;
     const branding = keepUnmentioned(input.branding, compactBranding(parsed.data), stored);
     const payment = howToPayChange(stored, branding);
+    if (payment && ctx.role !== 'owner') {
+      throw Object.assign(new Error('Only a workspace owner can change the payment details printed on invoices.'), { status: 403, code: 'ROLE_REQUIRED' });
+    }
     tx.update(ref, { branding, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email || '',
@@ -633,6 +636,9 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
       const next = Object.keys(labels).length ? { labels } : {};
       const payment = Object.fromEntries([...new Set([...Object.keys(storedLabels), ...Object.keys(labels)])]
         .flatMap(key => { const change = howToPayChange(storedLabels[key], labels[key] as WorkspaceBranding | undefined); return change ? [[key, change]] : []; }));
+      if (Object.keys(payment).length && ctx.role !== 'owner') {
+        throw Object.assign(new Error('Only a workspace owner can change the payment details printed on invoices.'), { status: 403, code: 'ROLE_REQUIRED' });
+      }
       const taxProfiles = await withLabelFamily(ctx.db, t, ctx.workspaceId, { ...books, brandingProfiles: next });
       t.update(ref, { brandingProfiles: next, ...(taxProfiles ? { taxProfiles } : {}), updatedAt: new Date().toISOString() });
       await writeServerAuditLog({

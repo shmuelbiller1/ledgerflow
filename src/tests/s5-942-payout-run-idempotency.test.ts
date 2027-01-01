@@ -124,6 +124,12 @@ function seedBook(
     stripeConnectAccountId: `acct_${currency.toLowerCase()}_connect`,
     createdAt: now,
   });
+  db.seed(`integrationConnections/${wsId}_stripe`, {
+    id: `${wsId}_stripe`, workspaceId: wsId, provider: 'stripe', displayName: 'Stripe',
+    externalAccountId: `acct_${wsId}`, status: 'connected', scopes: [], credentialsEncrypted: null,
+    credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null,
+    metadata: {}, createdBy: uid, createdAt: now, updatedAt: now,
+  });
   for (const b of bills) {
     db.seed(`bills/${b.id}`, {
       id: b.id,
@@ -157,7 +163,7 @@ describe('S-5 (#942): payout-run idempotency, resumability, and worked multi-cur
     app.use(express.json());
     app.use((req, _res, next) => {
       const uid = req.header('x-test-uid');
-      if (uid) (req as unknown as { user: { uid: string; email: string } }).user = { uid, email: 'owner@s5.test' };
+      if (uid) (req as unknown as { user: { uid: string; email: string; aal: string } }).user = { uid, email: 'owner@s5.test', aal: 'aal2' };
       next();
     });
     app.post('/api/v1/payments/payout-run', (req, res) =>

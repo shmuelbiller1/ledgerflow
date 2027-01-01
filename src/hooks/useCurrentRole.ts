@@ -1,6 +1,6 @@
 import { workspaceActor } from '../lib/guestActor';
 import { useAuthStore } from '../stores/useAuthStore';
-import { workspaceRole } from '../lib/workspaceMembership';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 export type WorkspaceRole = 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
 

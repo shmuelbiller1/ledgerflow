@@ -16,7 +16,7 @@ import { releaseSignUpSlot } from '../../areas/platform/server/registrationSlots
 import { scheduledPurgeAt as purgeDate } from '../../lib/retention';
 import { forgetPerson } from './conversationStore';
 import type { Runner } from '../db/pg/sql';
-import { workspaceMemberIds, workspaceOwnerIds } from '../../lib/workspaceMembership';
+import { workspaceMemberIds, workspaceOwnerIds } from '../../areas/platform/domain/workspaceMembership';
 import { workspacesForPerson } from './workspaceOwners';
 
 export interface WorkspaceForDeletion { id: string; data: Record<string, unknown> }
@@ -46,10 +46,18 @@ export function planAccountDeletion(uid: string, workspaces: WorkspaceForDeletio
 }
 
 /** The workspace without this person: removed from members and roles; ownership moves to another owner. */
-export function withoutMember(uid: string, data: Record<string, unknown>): Record<string, unknown> {
+export function withoutMember(uid: string, data: Record<string, unknown>, email?: string): Record<string, unknown> {
   const roles = { ...((data.roles || {}) as Record<string, string>) };
   delete roles[uid];
   const update: Record<string, unknown> = { roles };
+  // R4: the leaving person's address does not stay on a scheduled report in this workspace.
+  const normalized = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (normalized && Array.isArray(data.scheduledReports)) {
+    update.scheduledReports = (data.scheduledReports as Array<Record<string, unknown>>).map(schedule => {
+      if (!schedule || typeof schedule !== 'object' || !Array.isArray(schedule.recipients)) return schedule;
+      return { ...schedule, recipients: (schedule.recipients as unknown[]).filter(to => typeof to !== 'string' || to.trim().toLowerCase() !== normalized) };
+    });
+  }
   // Do not turn a legacy row without `members` into an explicit empty list: that would make
   // every remaining legacy role-only person disappear from the membership rule.
   if (Array.isArray(data.members)) update.members = (data.members as unknown[]).filter(member => member !== uid);
@@ -98,7 +106,7 @@ export async function deleteAccount(db: Firestore, user: { uid: string; email?: 
     }, { db });
   }
   for (const ws of plan.leave) {
-    await db.collection('workspaces').doc(ws.id).update({ ...withoutMember(user.uid, ws.data), updatedAt: now.toISOString() });
+    await db.collection('workspaces').doc(ws.id).update({ ...withoutMember(user.uid, ws.data, user.email), updatedAt: now.toISOString() });
     await writeServerAuditLog({
       workspaceId: ws.id, uid: user.uid, email: erasedEmail, action: 'MEMBER_LEFT', entityType: 'workspace', entityId: ws.id,
       details: { description: 'Left the workspace when deleting their account' },

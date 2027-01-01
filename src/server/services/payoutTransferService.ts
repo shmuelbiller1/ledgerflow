@@ -6,6 +6,7 @@ import { voidPayment } from './paymentVoidService';
 import { VENDOR_PAYOUT_FEE_CENTS } from '../../lib/paymentVolumeFee';
 import { planFor } from '../../lib/plans';
 import { workspaceRole, type PeriodLockSettings } from '../../lib/periodLock';
+import { stripeConnectionOf } from './onlinePaymentAccount';
 
 /**
  * The bank transfer behind a vendor payout. The payment is saved first and the transfer is sent second, so the
@@ -25,6 +26,8 @@ export interface PayoutTransfer {
   operationId: string;
   batchId: string;
   destination: string;
+  /** The workspace's own connected Stripe account whose balance funds this transfer. */
+  sourceAccountId?: string;
   firstAttemptAt?: string;
   lastAttemptAt?: string;
 }
@@ -58,10 +61,16 @@ function legacyTransfer(payment: StoredPayment, send: Send): PayoutTransfer {
   return { state: 'sending', operationId: send.operationId, batchId, destination: send.destination, firstAttemptAt: String(payment.createdAt || '') || undefined };
 }
 
-async function findTransfer(stripe: Stripe, workspaceId: string, transfer: PayoutTransfer, since: string): Promise<string | null> {
+async function connectedFundingAccount(db: Firestore, workspaceId: string): Promise<string | null> {
+  const connection = await stripeConnectionOf(db, workspaceId);
+  const id = connection?.externalAccountId?.trim();
+  return id && connection?.status === 'connected' ? id : null;
+}
+
+async function findTransfer(stripe: Stripe, workspaceId: string, transfer: PayoutTransfer, since: string, sourceAccountId: string): Promise<string | null> {
   const from = Date.parse(since);
   const created = Number.isFinite(from) ? { created: { gte: Math.floor(from / 1000) - 300 } } : {};
-  for await (const row of stripe.transfers.list({ destination: transfer.destination, limit: 100, ...created })) {
+  for await (const row of stripe.transfers.list({ destination: transfer.destination, limit: 100, ...created }, { stripeAccount: sourceAccountId })) {
     if (row.metadata?.operationId === transfer.operationId && row.metadata?.workspaceId === workspaceId) return row.id;
   }
   return null;
@@ -72,8 +81,8 @@ async function findTransfer(stripe: Stripe, workspaceId: string, transfer: Payou
  * account can still see the bank account it went to: after the processor account is switched the search is in
  * the wrong place, and undoing on it could pay the bill twice. Throws when it cannot tell.
  */
-async function earlierTransfer(stripe: Stripe, workspaceId: string, transfer: PayoutTransfer): Promise<string | null> {
-  const found = await findTransfer(stripe, workspaceId, transfer, transfer.firstAttemptAt!);
+async function earlierTransfer(stripe: Stripe, workspaceId: string, transfer: PayoutTransfer, sourceAccountId: string): Promise<string | null> {
+  const found = await findTransfer(stripe, workspaceId, transfer, transfer.firstAttemptAt!, sourceAccountId);
   if (!found) await stripe.accounts.retrieve(transfer.destination);
   return found;
 }
@@ -150,6 +159,7 @@ async function undo(db: Firestore, send: Send, transfer: PayoutTransfer, why: st
 /** Send the transfer of a saved payout, or answer with the one already sent. Throws `PayoutTransferError`. */
 export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Send, plan: string): Promise<string> {
   const ref = db.collection('payments').doc(send.paymentId);
+  const fundingAccount = await connectedFundingAccount(db, send.workspaceId);
   // Voiding reads and writes the same row, so a payment is either voided or being sent, never both.
   const claim = await db.runTransaction(async tx => {
     const payment = (await tx.get(ref)).data() as StoredPayment | undefined;
@@ -161,16 +171,21 @@ export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Se
     const now = new Date().toISOString();
     // A refused transfer is known not to exist, so its next try is a first one.
     const firstAttemptAt = before.state === 'sending' && before.firstAttemptAt ? before.firstAttemptAt : now;
-    const transfer: PayoutTransfer = { ...before, state: 'sending', firstAttemptAt, lastAttemptAt: now };
+    const transfer: PayoutTransfer = { ...before, state: 'sending', ...(before.sourceAccountId || fundingAccount ? { sourceAccountId: before.sourceAccountId || fundingAccount! } : {}), firstAttemptAt, lastAttemptAt: now };
     tx.update(ref, { payoutTransfer: transfer });
     return { payment, before, transfer };
   });
   if (!claim.transfer) return claim.sent!;
   const { payment, before, transfer } = claim;
   const triedBefore = before!.state === 'sending';
+  // U-2: vendor payouts use the workspace's own connected Stripe balance, never the platform balance.
+  if (!transfer.sourceAccountId) {
+    if (triedBefore) throw unconfirmed();
+    return undo(db, send, transfer, 'This workspace needs a connected Stripe account to fund vendor payouts.');
+  }
 
   if (triedBefore && Date.now() - Date.parse(transfer.firstAttemptAt!) > KEY_SAFE_MS) {
-    const found = await findTransfer(stripe, send.workspaceId, transfer, transfer.firstAttemptAt!).catch(() => { throw unconfirmed(); });
+    const found = await findTransfer(stripe, send.workspaceId, transfer, transfer.firstAttemptAt!, transfer.sourceAccountId).catch(() => { throw unconfirmed(); });
     if (found) return markSent(db, send.paymentId, transfer, found);
   }
 
@@ -195,12 +210,12 @@ export async function sendPayoutTransfer(db: Firestore, stripe: Stripe, send: Se
         // A payment without the marker was first sent with this quote; the same key must repeat it exactly.
         platformFeeCents: String(payment!.payoutTransferMetadataVersion === 1 ? 0 : Math.min(amount, VENDOR_PAYOUT_FEE_CENTS[planFor(plan).id])),
       },
-    }, { idempotencyKey: `payout_${send.workspaceId}_${transfer.operationId}`.slice(0, 255) })).id;
+    }, { idempotencyKey: `payout_${send.workspaceId}_${transfer.operationId}`.slice(0, 255), stripeAccount: transfer.sourceAccountId })).id;
   } catch (err) {
     if (!isTransferRefusal(err)) throw unconfirmed();
     if (triedBefore) {
       // This "no" answers this try (a wrong key, say), not an earlier one that never answered.
-      const found = await earlierTransfer(stripe, send.workspaceId, transfer).catch(() => { throw unconfirmed(); });
+      const found = await earlierTransfer(stripe, send.workspaceId, transfer, transfer.sourceAccountId).catch(() => { throw unconfirmed(); });
       if (found) return markSent(db, send.paymentId, transfer, found);
       // An empty lookup does not prove the earlier try sent nothing: it may still be running.
       // Keep the payment and its unknown outcome until the daily settlement reconciles it.
@@ -233,7 +248,13 @@ export async function settleUnconfirmedPayouts(db: Firestore, stripe: Stripe, no
     if (!(now - at > SETTLE_AFTER_MS)) continue;
     const workspaceId = String(payment.workspaceId);
     try {
-      const found = transfer.state === 'sending' ? await earlierTransfer(stripe, workspaceId, transfer) : null;
+      const sourceAccountId = transfer.sourceAccountId || await connectedFundingAccount(db, workspaceId);
+      if (transfer.state === 'sending' && !sourceAccountId) {
+        result.left++;
+        console.error('[payouts] cannot check a payout without its connected funding account:', doc.id);
+        continue;
+      }
+      const found = transfer.state === 'sending' ? await earlierTransfer(stripe, workspaceId, transfer, sourceAccountId!) : null;
       if (found) { await markSent(db, doc.id, transfer, found); result.sent++; continue; }
       await undo(db, { workspaceId, uid: await voidingUser(db, workspaceId, String(payment.uid)), paymentId: doc.id, ...transfer }, transfer, 'the processor has no such transfer');
     } catch (err) {

@@ -6,7 +6,7 @@ import { BRAND_NAME } from '../../../config/brand';
 import { BASE_LANGUAGE, isRtl, type Language } from '../../../locales/config';
 import { emailsWords } from '../../../locales/both/emails';
 import { emailFrame, emailParagraph, escapeEmailHtml } from '../../../lib/emailFrame';
-import { workspaceMemberIds } from '../../../lib/workspaceMembership';
+import { workspaceMemberIds } from '../domain/workspaceMembership';
 import { roleInWorkspace } from '../../../server/middleware/requireLedgerWriter';
 
 /**

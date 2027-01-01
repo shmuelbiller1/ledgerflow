@@ -281,6 +281,8 @@ select pg_temp.expect_server_only_write('viewer logs a sign-in', 'u-view',
   $$insert into "auditLogs"(id,data) values ('l3', '{"workspaceId":"ws1","uid":"u-view","action":"USER_LOGIN"}')$$);
 select pg_temp.expect_denied('viewer logs another action', 'u-view',
   $$insert into "auditLogs"(id,data) values ('l4', '{"workspaceId":"ws1","uid":"u-view","action":"DELETE_ALL"}')$$);
+select pg_temp.expect_count('bookkeeper reads workspace audit rows', 'u-book', $$select count(*) from "auditLogs" where id = 'l2'$$, 1);
+select pg_temp.expect_count('viewer cannot read workspace audit rows', 'u-view', $$select count(*) from "auditLogs" where id = 'l2'$$, 0);
 select pg_temp.expect_denied('edit an audit log', 'u-owner', $$select lf_update('auditLogs','l2','{"action":"Y"}'::jsonb)$$);
 select pg_temp.expect_denied('delete an audit log', 'u-owner', $$select lf_delete('auditLogs','l2')$$);
 

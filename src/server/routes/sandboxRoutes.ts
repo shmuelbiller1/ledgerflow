@@ -2,7 +2,7 @@ import { recordFloSteps } from '../services/floRecordingService';
 import express from 'express';
 import { id200, z } from '../../lib/validation';
 import { assistantAuthenticate, assistantClaims, issueAssistantToken } from '../auth/assistantToken';
-import { personIsSuspended } from '../auth/personSuspension';
+import { personIsSuspended } from '../../areas/platform/server/personSuspension';
 import { requestUser } from '../auth/requestUser';
 import { openSandbox, previewSandboxSelection, reviewSandbox, undoSandboxStep } from '../commands/sandboxReview';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';

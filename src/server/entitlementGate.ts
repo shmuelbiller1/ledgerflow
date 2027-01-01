@@ -30,7 +30,7 @@
  * implementations are present they give the same answer, and that this one keeps the four rules above.
  */
 import type { Firestore } from './db/firestore';
-import { workspaceOwnerIds } from '../lib/workspaceMembership';
+import { workspaceOwnerIds } from '../areas/platform/domain/workspaceMembership';
 
 /**
  * Bumped when the rules above change. `../lib/entitlements.ts` (#1339) is the other half of the same contract;

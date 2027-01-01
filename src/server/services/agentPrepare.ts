@@ -80,6 +80,40 @@ function recordSaveWorkKinds(input: unknown): readonly PartnerWorkKind[] | undef
   return kinds.size ? [...kinds] : undefined;
 }
 
+/** The plain collection a word names when it is unambiguous, and the work kind that collection changes. */
+function recordCollectionForWords(words: string): { collection: string; work: PartnerWorkKind } | undefined {
+  const kind = kindIn(words);
+  if (kind && kind !== 'recurring') {
+    const work = RECORD_COLLECTION_WORK[kind];
+    return work ? { collection: kind, work } : undefined;
+  }
+  if (/\b(estimates?|quotes?)\b/i.test(words)) return { collection: 'estimates', work: 'sales' };
+  if (/\b(inventory|stock items?)\b/i.test(words)) return { collection: 'inventory', work: 'stock' };
+  if (/\bprojects?\b/i.test(words)) return { collection: 'projects', work: 'projects' };
+  return undefined;
+}
+
+/** A restricted connection may discover `record.save` only when the words name a collection its work allows. */
+export function recordSaveDiscoveryAllowed(words: string, work?: readonly PartnerWorkKind[]): boolean {
+  if (!work) return true;
+  const recurring = kindIn(words) === 'recurring';
+  if (recurring) {
+    const kinds: PartnerWorkKind[] = [];
+    if (/\b(invoices?|quotes?|estimates?)\b/i.test(words)) kinds.push('sales');
+    if (/\bbills?\b/i.test(words)) kinds.push('purchases');
+    if (/\b(entr(y|ies)|journals?)\b/i.test(words)) kinds.push('entries');
+    return kinds.some(kind => work.includes(kind));
+  }
+  const found = recordCollectionForWords(words);
+  return Boolean(found && work.includes(found.work));
+}
+
+/** Whether any plain record collection is within this connection's work at all. */
+function recordSavePossible(work?: readonly PartnerWorkKind[]): boolean {
+  if (!work) return true;
+  return [...Object.values(RECORD_COLLECTION_WORK), 'sales', 'purchases', 'entries'].some(kind => work.includes(kind as PartnerWorkKind));
+}
+
 function recordSaveRefusal(input: unknown, work?: readonly PartnerWorkKind[]): string | null {
   if (!work) return null;
   const kinds = recordSaveWorkKinds(input);
@@ -234,8 +268,17 @@ function draftableFor(context: AgentGrantContext) {
   return draftableCommands(context.workspace, agentRequestUser(context), context.role);
 }
 
-function commandsFor(context: AgentGrantContext) {
-  return draftableFor(context).filter(command => partnerMayPrepare(command.name, context.grant.work));
+function commandsFor(context: AgentGrantContext, words?: string) {
+  return draftableFor(context).filter(command => {
+    if (command.name === 'record.save' && words !== undefined) return recordSaveDiscoveryAllowed(words, context.grant.work);
+    return partnerMayPrepare(command.name, context.grant.work);
+  });
+}
+
+function availableCommandNames(context: AgentGrantContext, words?: string): string[] {
+  return draftableFor(context).filter(command => command.name === 'record.save'
+    ? (words !== undefined ? recordSaveDiscoveryAllowed(words, context.grant.work) : recordSavePossible(context.grant.work))
+    : partnerMayPrepare(command.name, context.grant.work)).map(command => command.name);
 }
 
 /** Flo is LedgerFlow's own assistant; another one reads the same sentences about itself. */
@@ -263,13 +306,13 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
   }
   const parsed = partnerFindInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
-  const commands = commandsFor(context);
+  const commands = commandsFor(context, parsed.data.words);
   const own = personOnlyFor(parsed.data.words);
   // beside the actions, never instead of them: the words may still mean something an app can prepare
   const person = own?.notHere ? { notInLedgerFlow: { what: `${own.what} are not kept here.`, ...(own.instead ? { instead: own.instead } : {}) } } : own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it, on the page below.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
   const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
   // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
-  if (!matches.length) return { actions: [], available: commands.map(command => command.name), next: 'No action fits these words. Ask again with only the thing and what to do with it, such as "create invoice" or "undo entry", or with a name from available.', ...person };
+  if (!matches.length) return { actions: [], available: availableCommandNames(context, parsed.data.words), next: 'No action fits these words. Ask again with only the thing and what to do with it, such as "create invoice" or "undo entry", or with a name from available.', ...person };
   return {
     ...person,
     actions: matches.map(({ command }) => {

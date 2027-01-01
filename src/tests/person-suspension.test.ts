@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Firestore, Transaction } from '../server/db/firestore';
 import type { Runner } from '../server/db/pg/sql';
 import { transactionRunner } from '../server/db/pg/commandStage';
-import { personIsSuspended, personIsSuspendedOnRunner } from '../server/auth/personSuspension';
+import { personIsSuspended, personIsSuspendedOnRunner } from '../areas/platform/server/personSuspension';
 import { MemoryDb } from './helpers/commandTestUtils';
 
 const uuid = '11111111-1111-4111-8111-111111111111';
