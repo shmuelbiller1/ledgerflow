@@ -1,7 +1,9 @@
 /** Sample books for the browser tests (moved from src/lib when the demo-seed route was removed, #656). */
 import { ChartAccount, Transaction, Customer, Vendor } from '../../src/types';
 
-export function seedDemoWorkspace(workspaceId: string) {
+export function seedDemoWorkspace(workspaceId: string, year = 2026) {
+  const firstDay = `${year}-09-01`;
+  const secondDay = `${year}-09-05`;
   const accounts: ChartAccount[] = [
     { id: `acc_demo_bank_${workspaceId}`, uid: 'usr_demo', workspaceId, code: '1010', name: 'Operating Bank Account', type: 'asset', category: 'Cash', balanceCents: 8500000 },
     { id: `acc_demo_ar_${workspaceId}`, uid: 'usr_demo', workspaceId, code: '1200', name: 'Accounts Receivable', type: 'asset', category: 'Receivables', balanceCents: 2400000 },
@@ -25,13 +27,13 @@ export function seedDemoWorkspace(workspaceId: string) {
       id: `tx_demo_1_${workspaceId}`,
       uid: 'usr_demo',
       workspaceId,
-      date: '2026-09-01',
+      date: firstDay,
       description: 'Acme Enterprise Software Renewal',
       totalAmountCents: 1500000,
       currency: 'USD',
       status: 'completed',
       type: 'income',
-      createdAt: '2026-09-01T00:00:00Z',
+      createdAt: `${firstDay}T00:00:00Z`,
       lines: [
         { accountId: accounts[0].id, accountName: accounts[0].name, amountCents: 1500000 },
         { accountId: accounts[3].id, accountName: accounts[3].name, amountCents: -1500000 }
@@ -41,13 +43,13 @@ export function seedDemoWorkspace(workspaceId: string) {
       id: `tx_demo_2_${workspaceId}`,
       uid: 'usr_demo',
       workspaceId,
-      date: '2026-09-05',
+      date: secondDay,
       description: 'AWS September Hosting Fee',
       totalAmountCents: 1200000,
       currency: 'USD',
       status: 'completed',
       type: 'expense',
-      createdAt: '2026-09-05T00:00:00Z',
+      createdAt: `${secondDay}T00:00:00Z`,
       lines: [
         { accountId: accounts[4].id, accountName: accounts[4].name, amountCents: 1200000 },
         { accountId: accounts[0].id, accountName: accounts[0].name, amountCents: -1200000 }
