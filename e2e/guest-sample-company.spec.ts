@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 import { openRowActions, rowAction } from './support/rowActions';
+import { addDaysYMD, getLocalDateISO } from '../src/lib/calendarDate';
 
-const draftDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+/** Tomorrow, so the saved draft sorts above the sample company's entries on any day. */
+const tomorrow = () => addDaysYMD(getLocalDateISO(), 1);
 
 for (const width of [390, 1280]) test(`EU-A1 guest can save a local invoice and exit discards it ${width}px`, async ({ page }) => {
   test.setTimeout(90_000);
@@ -22,7 +24,7 @@ for (const width of [390, 1280]) test(`EU-A1 guest can save a local invoice and 
   await page.getByRole('button', { name: 'Invoice', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New invoice', exact: true });
   await dialog.getByLabel('Customer', { exact: true }).fill('Sample-only customer');
-  await dialog.getByLabel('Invoice Date', { exact: true }).fill(draftDate);
+  await dialog.getByLabel('Invoice Date', { exact: true }).fill(tomorrow());
   await dialog.getByLabel('Item / Description', { exact: true }).fill('Browser-only consulting');
   await dialog.getByLabel(/^Rate/).fill('120');
   await dialog.getByRole('button', { name: 'Save Draft', exact: true }).click();
@@ -64,7 +66,7 @@ for (const width of [390, 1280]) test(`EU-A1 bill draft stays local across refre
   await page.getByRole('button', { name: 'Bill', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Record New Bill', exact: true });
   await dialog.getByLabel('Vendor', { exact: true }).selectOption({ index: 1 });
-  await dialog.getByLabel('Bill Date', { exact: true }).fill(draftDate);
+  await dialog.getByLabel('Bill Date', { exact: true }).fill(tomorrow());
   await dialog.getByLabel('Description', { exact: true }).fill('Browser-only supplies');
   await dialog.getByLabel('Expense Account', { exact: true }).selectOption({ label: 'Cost of Goods Sold' });
   await dialog.getByLabel(/^Amount \(/).fill('45');
