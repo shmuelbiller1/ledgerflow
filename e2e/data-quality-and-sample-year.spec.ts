@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mountJourney, settleStyles } from './support/journeyFixture';
 import { buildSampleBusinessYear } from '../src/lib/sampleBusinessYear';
+import { getLocalDateISO } from '../src/lib/calendarDate';
 import { openTool } from './support/openTool';
 
 const VIEWPORTS = [
@@ -53,13 +54,13 @@ test.describe('Data Quality Checks & 12-Month Sample Year Benchmark', () => {
     test(`seeded 12-month sample business surfaces A-194/196/197 findings in Data Quality, Data Health & Speed (${vp.name})`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       // the training fixture with planted gaps: the standard sample company has none
-      const sample = buildSampleBusinessYear({ year: 2026, scale: 1, gaps: true });
+      const sample = buildSampleBusinessYear({ today: getLocalDateISO(), scale: 1, gaps: true });
       const reqAccountId = sample.workspace.dimensions?.[0]?.requiredOn?.accountIds?.[0] || sample.accounts[0].id;
       const cashAccountId = sample.accounts.find(a => a.type === 'asset')?.id || sample.accounts[1].id;
       const unlabelledEntry = {
         ...sample.transactions[0],
         id: 'tx-unlabelled-check',
-        date: '2026-06-15',
+        date: sample.endDate,
         description: 'Unlabelled warehouse utility expense',
         lines: [
           { accountId: reqAccountId, accountName: 'Operating Expense', debitCents: 18_500, creditCents: 0 },
