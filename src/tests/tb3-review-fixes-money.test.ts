@@ -10,9 +10,9 @@
  */
 import { stubFetch } from './helpers/dom';
 import assert from 'node:assert/strict';
-import { after, before, describe, test } from 'node:test';
+import { after, before, describe, mock, test } from 'node:test';
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import StatementView from '../components/reporting/StatementView';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -28,7 +28,7 @@ const NO_EUR_RATE = 'No exchange rate for EUR is known for this account, so the 
 const nativeFetch = globalThis.fetch;
 
 describe('TB-3 statement note in the screen', () => {
-  test('a EUR customer with a USD invoice shows USD 100.00 and the no-rate note in StatementView', () => {
+  test('a EUR customer with a USD invoice shows USD 100.00 and the no-rate note in StatementView', async () => {
     stubFetch(404);
     useAuthStore.setState({ currentWorkspaceId: 'w-money', workspaces: [{ id: 'w-money', name: 'Money Books', currency: 'USD', timezone: 'UTC' } as Workspace] });
     useLedgerStore.setState({
@@ -39,6 +39,7 @@ describe('TB-3 statement note in the screen', () => {
     });
     try {
       render(React.createElement(StatementView as React.ComponentType<{ startDate: string; endDate: string }>, { startDate: '2026-06-01', endDate: '2026-06-30' }));
+      await waitFor(() => assert.ok(screen.getByTestId('statement-currency-note')));
       assert.equal(screen.getByTestId('statement-currency-note').textContent, NO_EUR_RATE);
       assert.match(screen.getByText('Ending Outstanding Balance').parentElement!.textContent || '', /\$100\.00/);
       assert.doesNotMatch(screen.getByText('Opening Balance Brought Forward').closest('table')!.textContent || '', /€|EUR 100\.00|EUR 10,000/);
@@ -53,16 +54,26 @@ describe('TB-3 money cases on real PostgreSQL', { skip: !process.env.LF_TEST_DAT
   let app: Companies;
   let statements: Company;
   let monthEnd: Company;
+  let previousTz: string | undefined;
   const salesCode = async (c: Company) => String((await c.rows('chartAccounts')).find(a => a.type === 'income')!.code);
   const put = (c: Company, table: string, suffix: string, data: Row) => app.db.collection(table).doc(`${c.id}_${suffix}`).set({ id: `${c.id}_${suffix}`, workspaceId: c.id, ...data });
 
   before(async () => {
+    // Pin the clock and the zone for the whole suite: no daily pass and no local-date rule can change the findings.
+    previousTz = process.env.TZ;
+    process.env.TZ = 'UTC';
+    mock.timers.enable({ apis: ['Date'], now: new Date('2026-07-01T12:00:00Z') });
     app = await startCompanies('tb3-review-money');
     // The plan allows two companies per owner: one for the statement cases, one for the two old-month close cases.
     statements = await app.company({ name: 'Statement Money Books', kinds: ['service'], currency: 'USD', timezone: 'UTC', labels: {} });
     monthEnd = await app.company({ name: 'Old Month Books', kinds: ['service'], currency: 'USD', timezone: 'UTC', labels: {} });
   });
-  after(async () => { await app?.stop(); });
+  after(async () => {
+    try { await app?.stop(); } finally {
+      mock.timers.reset();
+      if (previousTz === undefined) delete process.env.TZ; else process.env.TZ = previousTz;
+    }
+  });
 
   test('older customer and invoice records: EUR customer saved before with a USD invoice gives USD 100.00 and the note; API and view agree', { timeout: 120_000 }, async () => {
     const c = statements;
