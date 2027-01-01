@@ -192,7 +192,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     const ws = await workspace(t, owner.uid, { maxSeats: 2 });
     const invite = generateInviteToken(ws.id, invited.email, 'viewer');
     const ref = db.collection('invites').doc(invite.id);
-    await ref.create({ ...invite });
+    await ref.create({ ...invite, invitedByUid: owner.uid });
     const path = '/api/v1/commands/invite.accept';
     const body = { input: { token: invite.token } };
     assert.equal((await post(path, passwordOnly, body)).json.code, 'TWO_STEP_REQUIRED');

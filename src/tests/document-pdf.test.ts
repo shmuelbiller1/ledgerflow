@@ -162,7 +162,7 @@ describe('Branding routes', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, ()
     await db.collection('workspaces').doc(ws).set({ uid: 'owner', name: 'Brand Co', currency: 'GBP', members: ['owner', 'acct', 'book'], roles: { acct: 'accountant', book: 'bookkeeper' } });
     const app = express();
     app.use(express.json({ limit: '2mb' }));
-    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
+    app.use((req, _res, next) => { (req as unknown as { user: { uid: string; email_verified: boolean; aal: string } }).user = { uid: String(req.header('x-test-uid')), email_verified: true, aal: 'aal2' }; next(); });
     app.use('/api/v1/workspaces', workspaceRouter);
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

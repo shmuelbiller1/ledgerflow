@@ -3,3 +3,4 @@
  */
 export { withLabelFamily } from './server/labelFamilies';
 export { ACCOUNTING_AUTHZ_ACTIONS } from './domain/actions';
+export * from './domain/payoutModel';
