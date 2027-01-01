@@ -61,6 +61,7 @@ export interface PendingSetupPlan {
 interface SaveDoc {
   workspaceId?: string;
   planHash?: string;
+  runId?: string;
   status?: "in_progress" | "partial" | "done";
   lockedBy?: string | null;
   lockedAt?: string | null;
@@ -290,6 +291,7 @@ interface AcquireResult {
   busy?: boolean;
   cached?: SetupSaveResult;
   steps?: Record<string, true>;
+  runId?: string;
 }
 
 export async function saveSetupPlan(
@@ -334,13 +336,19 @@ export async function saveSetupPlan(
       const at = new Date().toISOString();
       const fresh = cur?.lockedAt && Date.now() - Date.parse(cur.lockedAt) < LOCK_MS;
       if (fresh && cur?.lockedBy) return { busy: true };
-      const steps = cur?.planHash === hash ? (cur.steps ?? {}) : {};
+      const sameRun = cur?.planHash === hash && cur?.status !== "done";
+      const steps = sameRun && cur?.planHash === hash ? (cur.steps ?? {}) : {};
+      // SF-69: subcommand ids belong to one save run, not only to the plan's content. A resumed
+      // save of the same plan keeps its run; a new plan, or a save after a finished one, gets a
+      // new run so the commands run again instead of replaying an earlier save's results.
+      const runId = sameRun && cur?.planHash === hash && cur.runId ? cur.runId : sameRun ? undefined : randomUUID();
       tx.set(
         ref,
         {
           ...(cur ?? {}),
           workspaceId: input.workspaceId,
           planHash: hash,
+          ...(runId ? { runId } : {}),
           status: "in_progress",
           lockedBy: lockOwner,
           lockedAt: at,
@@ -350,7 +358,7 @@ export async function saveSetupPlan(
         },
         { merge: false },
       );
-      return { proceed: true, steps };
+      return { proceed: true, steps, ...(runId ? { runId } : {}) };
     });
 
   let acquired = await acquire();
@@ -366,6 +374,8 @@ export async function saveSetupPlan(
     if (acquired.busy) throw new CommandRefusal("Another setup is saving now.", 409, "SETUP_IN_PROGRESS");
   }
   const steps: Record<string, true> = { ...(acquired.steps ?? {}) };
+  // A save that predates run ids keeps its old hash-based command ids until it finishes.
+  const opSuffix = acquired.runId ?? hash;
   const markStep = async (step: string) => {
     steps[step] = true;
     await patchSave(db, input.workspaceId, { steps: { ...steps } });
@@ -392,7 +402,7 @@ export async function saveSetupPlan(
       // On empty books a template carries the whole plan, so kept accounts get the planned fields and lose any planned field the template leaves out.
       const send = entries ? missing : accountsToSend(effectivePlan, staying, plannedCurrency);
       if (send.length) {
-        await callCommand(db, input.actor.uid, input.workspaceId, "workspace.applytemplate", { accounts: send }, `setup-accounts-${hash}`);
+        await callCommand(db, input.actor.uid, input.workspaceId, "workspace.applytemplate", { accounts: send }, `setup-accounts-${opSuffix}`);
       }
       accountId = accountMap(effectivePlan, await readAccounts(db, input.workspaceId));
       if (effectivePlan.accounts.some((a) => !accountId.has(a.code))) leftOut.push("Some accounts were in use and stayed.");
@@ -405,14 +415,14 @@ export async function saveSetupPlan(
       const { axes: savedAxes, nodes: savedNodes } = fresh.labels;
       const dimensions = axesWithPlan(savedAxes, plan, accountId, fresh.entries, getLocalDateISO(new Date(), typeof workspace.timezone === "string" ? workspace.timezone : undefined));
       if (plan.labels.length && JSON.stringify(dimensions) !== JSON.stringify(savedAxes)) {
-        await callCommand(db, input.actor.uid, input.workspaceId, "workspace.dimensionaxes", { dimensions, opened: savedAxes }, `setup-axes-${hash}`);
+        await callCommand(db, input.actor.uid, input.workspaceId, "workspace.dimensionaxes", { dimensions, opened: savedAxes }, `setup-axes-${opSuffix}`);
       }
       const { nodes, codeOf, valueByKey, reused } = valuesToSave(plan, savedNodes);
       valueCodes = codeOf;
       valuesSaved = codeOf.size;
       if (nodes.length) {
         for (let i = 0; i < nodes.length; i += 450) {
-          await callCommand(db, input.actor.uid, input.workspaceId, "workspace.dimensionnodes", { nodes: nodes.slice(i, i + 450) }, `setup-nodes-${hash}-${i}`);
+          await callCommand(db, input.actor.uid, input.workspaceId, "workspace.dimensionnodes", { nodes: nodes.slice(i, i + 450) }, `setup-nodes-${opSuffix}-${i}`);
         }
       }
       if (!fresh.entries) {
@@ -433,7 +443,7 @@ export async function saveSetupPlan(
               ...details,
             };
           const changed = Object.entries(patch).some(([k, v]) => JSON.stringify((node as unknown as Record<string, unknown>)[k]) !== JSON.stringify(v));
-          if (changed) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.dimensionnode", { dimensionId: labelId, nodeId: node.id, fields: patch }, `setup-node-${hash}-${hashOf([labelId, node.id]).slice(0, 12)}`);
+          if (changed) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.dimensionnode", { dimensionId: labelId, nodeId: node.id, fields: patch }, `setup-node-${opSuffix}-${hashOf([labelId, node.id]).slice(0, 12)}`);
         }
       }
       await markStep("labels");
@@ -444,7 +454,27 @@ export async function saveSetupPlan(
       valueCodes = valueCodeMap(plan, fresh.labels.nodes);
       accountId = accountMap(effectivePlan, fresh.accounts);
       const rules = [...plan.rules].sort((a, b) => b.contains.length - a.contains.length);
-      for (const [i, r] of rules.entries()) {
+      const savedRules = (await db.collection("autoRules").where("workspaceId", "==", input.workspaceId).get()).docs.map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, unknown>) }));
+      const isSetupRule = (saved: Record<string, unknown>, contains: string) => {
+        const condition = saved.condition as Record<string, unknown> | undefined;
+        const action = saved.action as Record<string, unknown> | undefined;
+        return saved.name === contains.slice(0, 200)
+          && plainWords(String(condition?.descriptionContains ?? "")) === plainWords(contains)
+          && action?.type === "categorize"
+          && Object.keys(action).every((key) => key === "type" || key === "targetAccountId" || key === "targetDimensions")
+          && typeof saved.priority === "number" && saved.priority <= 99;
+      };
+      const occurrences = new Map<string, number>();
+      const entries = rules.map((r, i) => {
+        const key = plainWords(r.contains);
+        const occurrence = occurrences.get(key) ?? 0;
+        occurrences.set(key, occurrence + 1);
+        const ruleId = occurrence === 0 ? `setup-${hashOf([input.workspaceId, key])}` : `setup-${hashOf([input.workspaceId, key, occurrence])}`;
+        return { r, i, ruleId };
+      });
+      const claimed = new Set<string>();
+      const planned: string[] = [];
+      for (const { r, i, ruleId } of entries) {
         const targetAccountId = accountId.get(r.account);
         if (!targetAccountId) {
           leftOut.push(`The rule for"${r.contains}"was left out:its account is not in the books.`);
@@ -462,8 +492,21 @@ export async function saveSetupPlan(
             ...(Object.keys(targetDimensions).length ? { targetDimensions } : {}),
           },
         };
-        await callCommand(db, input.actor.uid, input.workspaceId, "autorule.create", { rule }, `setup-rule-${hash}-${hashOf([input.workspaceId, rule])}`);
+        const existing = savedRules.find((saved) => saved.id === ruleId)
+          ?? savedRules.find((saved) => !claimed.has(saved.id) && !saved.id.startsWith("setup-") && isSetupRule(saved, r.contains));
+        const ruleOp = `setup-rule-${opSuffix}-${hashOf([input.workspaceId, rule])}`;
+        if (existing) {
+          await callCommand(db, input.actor.uid, input.workspaceId, "autorule.update", { id: existing.id, data: rule }, ruleOp);
+          claimed.add(existing.id);
+        } else {
+          await callCommand(db, input.actor.uid, input.workspaceId, "autorule.create", { rule: { ...rule, id: ruleId } }, ruleOp);
+        }
+        planned.push(r.contains);
         rulesSaved++;
+      }
+      for (const saved of savedRules) {
+        if (claimed.has(saved.id) || saved.isActive === false || !planned.some((contains) => isSetupRule(saved, contains))) continue;
+        await callCommand(db, input.actor.uid, input.workspaceId, "autorule.update", { id: saved.id, data: { isActive: false } }, `setup-rule-retire-${opSuffix}-${saved.id}`);
       }
       await markStep("rules");
     }
@@ -491,8 +534,8 @@ export async function saveSetupPlan(
       const { settings: invoiceSettings, invoicePrefix, prefixLeftOut } = invoiceSettingsForPlan(b.invoiceSettings);
       if (prefixLeftOut) leftOut.push("Invoice prefix stays with the person.");
       Object.assign(settings, invoiceSettings);
-      if (Object.keys(settings).length) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.settings", settings, `setup-settings-${hash}`);
-      if (invoicePrefix) await saveSetupInvoiceNumbering({ db, workspaceId: input.workspaceId, prefix: invoicePrefix, hash, workspace: fresh, command: (name, commandInput, opId) => callCommand(db, input.actor.uid, input.workspaceId, name, commandInput, opId) }).catch((error: unknown) => {
+      if (Object.keys(settings).length) await callCommand(db, input.actor.uid, input.workspaceId, "workspace.settings", settings, `setup-settings-${opSuffix}`);
+      if (invoicePrefix) await saveSetupInvoiceNumbering({ db, workspaceId: input.workspaceId, prefix: invoicePrefix, runId: opSuffix, workspace: fresh, command: (name, commandInput, opId) => callCommand(db, input.actor.uid, input.workspaceId, name, commandInput, opId) }).catch((error: unknown) => {
         // numbers already used under this prefix: the rest of the set-up still saves
         if (!(error instanceof CommandRefusal) || error.code !== "NUMBER_ALREADY_USED") throw error;
         leftOut.push("Invoice prefix stays with the person.");
@@ -502,7 +545,7 @@ export async function saveSetupPlan(
           ...((fresh.modules as Record<string, boolean> | undefined) ?? {}),
           ...Object.fromEntries(plan.modules.map((id) => [id, true])),
         };
-        await callCommand(db, input.actor.uid, input.workspaceId, "workspace.modules", { modules: nowModules }, `setup-modules-${hash}`);
+        await callCommand(db, input.actor.uid, input.workspaceId, "workspace.modules", { modules: nowModules }, `setup-modules-${opSuffix}`);
         modulesSaved = plan.modules.length;
       }
       // Entity profiles: legal names, addresses and tax numbers. Keep logos and all profiles not named here.
@@ -519,7 +562,7 @@ export async function saveSetupPlan(
             profiles: mergedProfiles.profiles,
             revision: entityProfilesRevision(beforeProfiles),
           },
-          `setup-profiles-${hash}`,
+          `setup-profiles-${opSuffix}`,
         );
         profilesSaved = Object.keys(fromPlan.books ?? {}).length + Object.keys(fromPlan.labels ?? {}).length;
       }
@@ -559,7 +602,7 @@ export async function saveSetupPlan(
             }),
           ];
         }
-        await callCommand(db, input.actor.uid, input.workspaceId, "savedlist.taxprofiles", { profiles: { ...beforeTax, books } }, `setup-tax-${hash}`);
+        await callCommand(db, input.actor.uid, input.workspaceId, "savedlist.taxprofiles", { profiles: { ...beforeTax, books } }, `setup-tax-${opSuffix}`);
       }
       // A tax rate is saved only when the plan says where it was found; the person's yes is the confirmation.
       for (const tax of plan.taxSettings ?? []) {
@@ -587,7 +630,7 @@ export async function saveSetupPlan(
               foundIn: tax.foundIn.trim(),
             },
           },
-          `setup-taxrate-${hash}-${rateId}`,
+          `setup-taxrate-${opSuffix}-${rateId}`,
         );
       }
       const shared = (plan.sharedCosts ?? []).filter((c) => c.how && c.how !== "not_answered" && c.shares?.length);
@@ -613,7 +656,7 @@ export async function saveSetupPlan(
         }
         const mergedRules = [...byName.values()];
         if (JSON.stringify(mergedRules) !== JSON.stringify(beforeRules))
-          await callCommand(db, input.actor.uid, input.workspaceId, "savedlist.allocationrules", { rules: mergedRules, opened: beforeRules }, `setup-shared-${hash}`);
+          await callCommand(db, input.actor.uid, input.workspaceId, "savedlist.allocationrules", { rules: mergedRules, opened: beforeRules }, `setup-shared-${opSuffix}`);
       }
       if (plan.repeatingCosts?.length) leftOut.push(`${plan.repeatingCosts.length} repeating cost(s) still need setup.`);
       await markStep("company");
@@ -631,7 +674,7 @@ export async function saveSetupPlan(
           .filter((b): b is { accountId: string; amountCents: number } => Boolean(b.accountId));
         if (balances.length !== opening.lines.length) leftOut.push("Some opening balances had no account and were left out.");
         try {
-          await callCommand(db, input.actor.uid, input.workspaceId, "workspace.openingbalances", { date: opening.date, balances }, `setup-opening-${hash}`);
+          await callCommand(db, input.actor.uid, input.workspaceId, "workspace.openingbalances", { date: opening.date, balances }, `setup-opening-${opSuffix}`);
           openingBalancesSaved = balances.length;
         } catch (error) {
           if (error instanceof CommandRefusal && error.message.toLowerCase().includes("already recorded")) leftOut.push("Opening balances already recorded.");
@@ -646,7 +689,7 @@ export async function saveSetupPlan(
     }
 
     if (!steps.complete) {
-      await callCommand(db, input.actor.uid, input.workspaceId, "workspace.setupcomplete", {}, `setup-complete-${hash}`);
+      await callCommand(db, input.actor.uid, input.workspaceId, "workspace.setupcomplete", {}, `setup-complete-${opSuffix}`);
       await markStep("complete");
     }
 
