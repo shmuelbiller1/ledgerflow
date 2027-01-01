@@ -24,6 +24,7 @@ import { scopeDocumentsToLabel } from '../../lib/reportLabelScope';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { customerJournalAdjustments } from '../../areas/accounting/server/customerJournalAdjustments';
 
 interface PartyAgingReportViewProps {
   side: 'customer' | 'vendor';
@@ -51,12 +52,14 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   const rawVendors = useLedgerStore(s => s.vendors) || [];
   const rawInvoices = useLedgerStore(s => s.invoices) || [];
   const rawBills = useLedgerStore(s => s.bills) || [];
+  const allTransactions = useLedgerStore(s => s.transactions);
+  const allAccounts = useLedgerStore(s => s.accounts);
   // N-12: the documents behind an aging row open themselves, add up to the row, and say when the list is partial
   const openRecord = useUIStore(s => s.openRecord);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const currency = useBookCurrency();
-  const keys = isCustomer ? ['customers', 'invoices'] as const : ['vendors', 'bills'] as const;
-  useLedgerCollections(isCustomer ? 'customers' : 'vendors', isCustomer ? 'invoices' : 'bills');
+  const keys = isCustomer ? ['customers', 'invoices', 'transactions', 'accounts'] as const : ['vendors', 'bills'] as const;
+  useLedgerCollections(isCustomer ? 'customers' : 'vendors', isCustomer ? 'invoices' : 'bills', 'transactions', 'accounts');
   const health = useScreenDataHealth(keys);
   const provenance = useBrowserProvenance(keys, false);
   const docsPartial = provenance.completeness !== 'complete';
@@ -86,13 +89,21 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   const serverRows = useServerOperationalReport<PartyAgingRow[]>(
     docsPartial && !effectiveFilter && Boolean(workspaceId),
     agingUrl,
-    `${workspaceId}:${side}:${today}:${currency}:${collectionStamp(parties, documents)}`,
+    `${workspaceId}:${side}:${today}:${currency}:${isCustomer ? collectionStamp(parties, documents, allTransactions || [], allAccounts || []) : collectionStamp(parties, documents)}`,
     body => (Array.isArray(body.rows) ? (body.rows as PartyAgingRow[]) : undefined),
   );
 
   // open documents with something still owed (src/lib/aging.ts, shared with the /aging API; L-159)
   const outstandingDocs = useMemo(() => scopedDocuments.filter(doc => outstandingBaseCents(doc, side, currency) > 0), [scopedDocuments, side, currency]);
-  const localAgingRows: PartyAgingRow[] = useMemo(() => computePartyAging(parties, scopedDocuments, side, today, currency), [parties, scopedDocuments, side, today, currency]);
+  const journalAdjustments = useMemo(() => {
+    if (!isCustomer || effectiveFilter) return undefined;
+    return customerJournalAdjustments(
+      (allAccounts || []) as unknown as Array<Record<string, unknown>>,
+      (allTransactions || []).map(tx => ({ id: tx.id, data: tx as unknown as Record<string, unknown> })),
+      currency,
+    ).filter(row => !row.date || row.date <= today).map(row => ({ partyId: row.customerId, cents: row.amountCents }));
+  }, [isCustomer, effectiveFilter, allAccounts, allTransactions, currency, today]);
+  const localAgingRows: PartyAgingRow[] = useMemo(() => computePartyAging(parties, scopedDocuments, side, today, currency, undefined, undefined, journalAdjustments), [parties, scopedDocuments, side, today, currency, journalAdjustments]);
   const agingRows = effectiveFilter ? localAgingRows : serverRows || localAgingRows;
   const partial = docsPartial && !serverRows;
   const canShowFigures = Boolean(serverRows) || health.ready;

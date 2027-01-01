@@ -165,7 +165,8 @@
     "20261230020000_credit_note_line_selection.sql",
     "20270101000000_auditlog_writer_read.sql",
     "20270101010000_workspace_membership.sql",
-    "20270101020000_authz_audit_tables.sql"
+    "20270101020000_customer_balance_refresh_indexes.sql",
+    "20270101060000_authz_audit_tables.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -332,6 +333,7 @@
     "20261230020000_credit_note_line_selection.sql": "ac1433739aa451931cd0938eca8023c7ba7dfe2fe739f253b6d7d59e53220c6d",
     "20270101000000_auditlog_writer_read.sql": "0a947f4c8aaa28172ac5344d5726000fd899888fb8782b62d33fbe954b787edd",
     "20270101010000_workspace_membership.sql": "eddf48875f69fc92f1988deeb795a72e56f8d21679590cc923368d777ac9dcd5",
-    "20270101020000_authz_audit_tables.sql": "cd093fa4687f00280c8082959ad75cb73b0fc6189bd6b06de04f323b420292f3"
+    "20270101020000_customer_balance_refresh_indexes.sql": "a78bc46d170c8dc4cd48b9f95f2939319c62bb288857c6c93572335014be1ef6",
+    "20270101060000_authz_audit_tables.sql": "cd093fa4687f00280c8082959ad75cb73b0fc6189bd6b06de04f323b420292f3"
   }
 }
