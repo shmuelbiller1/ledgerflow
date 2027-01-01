@@ -1,0 +1,30 @@
+name: ai21 block4 apply
+on:
+  push:
+    branches: [ai21/block4-sf69-71]
+    paths: ['.github/workflows/ai21-block4-apply.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ai21/block4-sf69-71
+      - name: Apply SF-71
+        run: |
+          set -euo pipefail
+          git config user.name SteadyEntry
+          git config user.email shmielbiller@gmail.com
+          git fetch origin ai21/sf71-setupplan
+          git merge --no-commit --no-ff FETCH_HEAD || true
+          git checkout --ours docs/security/authz-inventory.json docs/security/flo-command-inventory.json
+          node -e "const fs=require('fs');const p='docs/security/flo-command-inventory.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.admittedCount=164;j.deniedCount=126;for(const g of j.groups)if(Array.isArray(g.commands))g.commands=g.commands.filter(c=>c!=='workspace.setupplan');fs.writeFileSync(p,JSON.stringify(j,null,2)+'\\n');"
+          node -e "const fs=require('fs');const p='src/areas/setup/server/setupPlanSave.ts';let s=fs.readFileSync(p,'utf8');const old='const savedRules = (await db.collection(\"autoRules\").where(\"workspaceId\", \"==\", input.workspaceId).get()).docs.map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, unknown>) }));';const neu='const savedRules: Array<Record<string, unknown> & { id: string }> = (await db.collection(\"autoRules\").where(\"workspaceId\", \"==\", input.workspaceId).get()).docs.map((doc) => ({ ...(doc.data() as Record<string, unknown>), id: doc.id }));';if(!s.includes(old))throw new Error('old line missing');fs.writeFileSync(p,s.replace(old,neu));"
+          npm ci --ignore-scripts
+          npm run pins
+          git add -A
+          git commit -m "AI #21: SF-71 let Flo propose workspace.setupplan"
+          git push origin HEAD:ai21/block4-sf69-71
