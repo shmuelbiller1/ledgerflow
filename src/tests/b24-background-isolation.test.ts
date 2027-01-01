@@ -227,6 +227,48 @@ describe('B-24 background job isolation', () => {
     }
   });
 
+  test('a job stopped by the timer is recorded as stopped, and a thrown value that is not an Error is kept', async () => {
+    const mem = new MemoryDb();
+    const db = mem as unknown as Firestore;
+    const logs = captureConsole();
+    const ran: string[] = [];
+    let release: (() => void) | undefined;
+    try {
+      const stopped = await runCron('daily', {
+        db,
+        jobs: [
+          { id: 'stoppedJob', cron: 'daily', run: async () => { ran.push('stoppedJob'); await new Promise<void>(resolve => { release = resolve; }); } },
+        ],
+        // The timer refuses instead of timing out: the job is stopped before it finishes.
+        wait: async () => { throw new Error('stopped'); },
+      });
+      assert.deepEqual(ran, ['stoppedJob']);
+      assert.equal(stopped.failed, true);
+      assert.equal(stopped.results.stoppedJob, 'stopped: stoppedJob');
+      assert.ok(logs.errors.some(line => line.includes('[Cron] stoppedJob stopped before it finished')), 'the stopped job is logged with its name');
+      assert.deepEqual(mem.read('jobRuns/daily_latest')?.results, { stoppedJob: 'stopped: stoppedJob' });
+      release?.();
+      release = undefined;
+      await new Promise(resolve => setImmediate(resolve));
+
+      logs.errors.length = 0;
+      ran.length = 0;
+      const plainFailure = await runCron('daily', {
+        db,
+        jobs: [
+          { id: 'plainFailure', cron: 'daily', run: async () => { ran.push('plainFailure'); throw 'a plain failure'; } },
+        ],
+      });
+      assert.deepEqual(ran, ['plainFailure']);
+      assert.equal(plainFailure.failed, true);
+      assert.equal(plainFailure.results.plainFailure, 'failed: a plain failure', 'a thrown value that is not an Error is kept as its string');
+      assert.ok(logs.errors.some(line => line.includes('[Cron] plainFailure failed:') && line.includes('a plain failure')));
+    } finally {
+      release?.();
+      logs.restore();
+    }
+  });
+
   test('the registered job order is unchanged from main and has no dependency graph', () => {
     assert.deepEqual(BACKGROUND_JOBS.map(job => job.id), [
       'maintenance', 'recurring', 'errorDigest', 'notifications', 'reminders', 'statements',
