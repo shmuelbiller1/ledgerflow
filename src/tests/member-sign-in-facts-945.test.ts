@@ -12,6 +12,7 @@ const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 describe('S-21 member sign-in facts', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
   const tag = crypto.randomBytes(4).toString('hex');
   const wsId = `ws_s21_${tag}`;
+  const legacyWsId = `ws_s21_legacy_${tag}`;
   const ownerUid = crypto.randomUUID();
   const bookkeeperUid = crypto.randomUUID();
   const viewerUid = crypto.randomUUID();
@@ -36,6 +37,12 @@ describe('S-21 member sign-in facts', { skip: !hasDb && 'needs LF_TEST_DATABASE_
       roles: { [ownerUid]: 'owner', [bookkeeperUid]: 'bookkeeper', [viewerUid]: 'viewer' },
       plan: 'pro', bypassBilling: true, createdAt: new Date().toISOString(),
     });
+    await db.collection('workspaces').doc(legacyWsId).set({ currency: 'USD',
+      id: legacyWsId, name: 'S-21 legacy', uid: ownerUid,
+      // Deliberately no members array: roles are the legacy membership fallback.
+      roles: { [ownerUid]: 'owner', [bookkeeperUid]: 'bookkeeper', [viewerUid]: 'viewer' },
+      plan: 'pro', bypassBilling: true, createdAt: new Date().toISOString(),
+    });
     const app = await createApp();
     ({ server, base } = await listenOnRandomPort(app));
   });
@@ -43,7 +50,7 @@ describe('S-21 member sign-in facts', { skip: !hasDb && 'needs LF_TEST_DATABASE_
   after(async () => {
     await closeServer(server);
     if (db) {
-      await db.pool.query(`delete from public.workspaces where id = $1`, [wsId]);
+      await db.pool.query(`delete from public.workspaces where id = any($1::text[])`, [[wsId, legacyWsId]]);
       await db.pool.query(`delete from public.users where id = any($1::text[])`, [all]);
       await db.pool.query(`delete from auth.mfa_factors where user_id = any($1::uuid[])`, [all]);
       await db.pool.query(`delete from auth.users where id = any($1::uuid[])`, [all]);
@@ -51,10 +58,10 @@ describe('S-21 member sign-in facts', { skip: !hasDb && 'needs LF_TEST_DATABASE_
     restoreEnv(prevEnv);
   });
 
-  const members = async (uid: string, who: string) => {
+  const members = async (uid: string, who: string, workspace = wsId) => {
     // the owner has a verified second step, so the server expects a two-step (aal2) token from them
     const token = await signTestJwt({ uid, email: email(who), aal: uid === ownerUid ? 'aal2' : 'aal1', userMetadata: { email_verified: true } });
-    return callApi(base, 'GET', `/api/v1/workspaces/${wsId}/members`, { token });
+    return callApi(base, 'GET', `/api/v1/workspaces/${workspace}/members`, { token });
   };
 
   it('the owner sees last sign-in and verified two-step for each person', async () => {
@@ -65,6 +72,22 @@ describe('S-21 member sign-in facts', { skip: !hasDb && 'needs LF_TEST_DATABASE_
     assert.deepEqual(signIn[ownerUid], { lastSignInAt: '2026-11-20T08:30:00.000Z', mfaEnrolled: true });
     assert.deepEqual(signIn[bookkeeperUid], { lastSignInAt: null, mfaEnrolled: false }, 'an unverified factor is not two-step');
     assert.deepEqual(signIn[viewerUid], { lastSignInAt: null, mfaEnrolled: false });
+  });
+
+  it('a legacy roles-only workspace uses the same people for total and sign-in facts', async () => {
+    const res = await members(ownerUid, 'owner', legacyWsId);
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    const body = res.json as {
+      membersPresent?: boolean;
+      total?: number;
+      signIn?: Record<string, { lastSignInAt: string | null; mfaEnrolled: boolean }>;
+    };
+    assert.equal(body.membersPresent, false);
+    assert.equal(body.total, 3);
+    assert.deepEqual(Object.keys(body.signIn || {}).sort(), all.slice().sort());
+    assert.deepEqual(body.signIn?.[ownerUid], { lastSignInAt: '2026-11-20T08:30:00.000Z', mfaEnrolled: true });
+    assert.deepEqual(body.signIn?.[bookkeeperUid], { lastSignInAt: null, mfaEnrolled: false });
+    assert.deepEqual(body.signIn?.[viewerUid], { lastSignInAt: null, mfaEnrolled: false });
   });
 
   it('bookkeepers and viewers get the member list without sign-in facts', async () => {

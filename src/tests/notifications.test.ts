@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { notificationRecipients, typesForRole, workspaceMemberIds } from '../lib/notifications';
 import { notifyPaymentReceived } from '../server/services/notificationService';
+import { emailNoticeNow } from '../server/services/notificationEmailService';
+import { setMailTransportForTests } from '../server/services/mailer';
 import { MemoryDb, workspaceId as testWorkspaceId } from './helpers/commandTestUtils';
 import type { Firestore } from '../server/db/pgFirestore';
 
@@ -18,16 +20,26 @@ const workspace = {
 
 describe('Who is notified', () => {
   test('everyone in the workspace, once', () => {
-    assert.deepEqual(workspaceMemberIds(workspace).sort(), ['acct', 'book', 'late', 'owner', 'view']);
+    assert.deepEqual(workspaceMemberIds(workspace).sort(), ['acct', 'book', 'owner', 'view']);
+    assert.deepEqual(workspaceMemberIds({ uid: 'owner', roles: { late: 'accountant' } }).sort(), ['late', 'owner'], 'legacy records without members use the role fallback');
+  });
+
+  test('a stale role is not a live recipient, while an explicit additional owner is', () => {
+    assert.equal(workspaceMemberIds(workspace).includes('late'), false);
+    const withOwner = { ...workspace, admins: { coowner: true } };
+    assert.deepEqual(workspaceMemberIds(withOwner).sort(), ['acct', 'book', 'coowner', 'owner', 'view']);
+    assert.deepEqual(notificationRecipients(withOwner, 'member.role_changed', new Map()).sort(), ['acct', 'book', 'coowner', 'owner', 'view']);
+    assert.equal(notificationRecipients(withOwner, 'member.role_changed', new Map()).includes('late'), false);
   });
 
   test('by role; never the person who did it; not those who turned the type off', () => {
-    assert.deepEqual(notificationRecipients(workspace, 'payment.received', new Map()).sort(), ['acct', 'book', 'late', 'owner']);
-    assert.deepEqual(notificationRecipients(workspace, 'payment.received', new Map(), 'book').sort(), ['acct', 'late', 'owner']);
+    assert.deepEqual(notificationRecipients(workspace, 'payment.received', new Map()).sort(), ['acct', 'book', 'owner']);
+    assert.deepEqual(notificationRecipients(workspace, 'payment.received', new Map(), 'book').sort(), ['acct', 'owner']);
+    assert.deepEqual(notificationRecipients({ uid: 'owner', roles: { late: 'accountant' } }, 'payment.received', new Map()).sort(), ['late', 'owner'], 'the same legacy fallback applies to notices');
     assert.deepEqual(notificationRecipients(workspace, 'member.invited', new Map()), ['owner']);
     assert.deepEqual(notificationRecipients(workspace, 'estimate.signing_links_reset', new Map()), ['owner']);
     const prefs = new Map([['acct', { 'payment.received': false }], ['owner', { 'payment.received': true }]]);
-    assert.deepEqual(notificationRecipients(workspace, 'payment.received', prefs).sort(), ['book', 'late', 'owner']);
+    assert.deepEqual(notificationRecipients(workspace, 'payment.received', prefs).sort(), ['book', 'owner']);
   });
 
   test('legacy payment notices use the books currency, and omit the amount when no currency is known', async () => {
@@ -83,6 +95,41 @@ describe('Who is notified', () => {
     assert.ok(typesForRole('owner').includes('member.invited'));
     assert.ok(!typesForRole('bookkeeper').includes('member.invited'));
   });
+
+  test('immediate email rechecks the saved per-type preference', async () => {
+    const db = new MemoryDb();
+    const workspaceId = 'immediate-preference-books';
+    db.seed(`workspaces/${workspaceId}`, {
+      id: workspaceId, uid: 'owner', name: 'Immediate Books', currency: 'USD', members: ['owner'],
+      roles: { owner: 'owner' }, plan: 'pro', bypassBilling: true,
+    });
+    const workspace = db.read(`workspaces/${workspaceId}`)!;
+    const recipients = [{
+      uid: 'owner',
+      user: {
+        email: 'owner@example.test', notificationEmail: 'immediate',
+        notificationPrefs: { 'invoice.overdue': false },
+      },
+    }];
+    const notice = {
+      workspaceId, workspace, workspaceName: 'Immediate Books', kind: 'invoice.overdue' as const,
+      title: 'Invoice overdue', message: 'Please pay',
+    };
+    let mailed = 0;
+    setMailTransportForTests(async () => {
+      mailed++;
+      return { delivered: true as const, provider: 'test' as const, messageId: `mail-${mailed}` };
+    });
+    try {
+      assert.equal(await emailNoticeNow(db as unknown as Firestore, recipients, notice), 0);
+      assert.equal(mailed, 0);
+      recipients[0].user.notificationPrefs = { 'invoice.overdue': true };
+      assert.equal(await emailNoticeNow(db as unknown as Firestore, recipients, notice), 1);
+      assert.equal(mailed, 1);
+    } finally {
+      setMailTransportForTests(null);
+    }
+  });
 });
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -100,7 +147,7 @@ describe('Creating notifications', { skip: !url && 'LF_TEST_DATABASE_URL not set
     svc = await import('../server/services/notificationService');
     db = getDb();
     await db.collection('workspaces').doc(ws).set({
-      uid: u('owner'), members: [u('owner'), u('acct'), u('book'), u('view')],
+      uid: u('owner'), members: [u('owner'), u('acct'), u('book'), u('view'), u('late')],
       roles: { [u('acct')]: 'accountant', [u('book')]: 'bookkeeper', [u('view')]: 'viewer', [u('late')]: 'accountant' },
       name: 'Notify Co', currency: 'EUR', timezone: 'Pacific/Auckland',
     });

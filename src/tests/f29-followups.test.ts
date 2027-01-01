@@ -146,5 +146,7 @@ test('the tab session tells a real sign-in from a resumed session once per tab a
   assert.equal(sessionStartEvent('u2', '?code=returned-from-google'), null);
 
   values.clear();
-  assert.equal(sessionStartEvent('u3', '?code=recovery&type=recovery'), 'session_resumed', 'a recovery link is not a new sign-in');
+  markFreshSignIn();
+  assert.equal(sessionStartEvent('u3', '?code=recovery&type=recovery'), 'session_resumed', 'a recovery link is not a new sign-in, even with the OAuth redirect marker');
+  assert.equal(sessionStartEvent('u3', '?code=recovery&type=recovery'), null, 'the recovery reading is recorded only once');
 });

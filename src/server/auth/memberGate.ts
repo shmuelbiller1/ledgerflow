@@ -7,8 +7,9 @@ import { getWorkspaceUserRole } from './workspaceRole';
 export async function passMember(db: () => Firestore, workspaceId: string, roles: readonly string[], req: express.Request, res: express.Response, next: express.NextFunction): Promise<void> {
   try {
     const { user } = req as unknown as { user: RequestUser };
-    await validateWorkspaceMember(db(), workspaceId, user);
-    const role = await getWorkspaceUserRole(db(), workspaceId, user.uid);
+    const { user: currentUser } = await validateWorkspaceMember(db(), workspaceId, user);
+    (req as unknown as { user: RequestUser }).user = currentUser;
+    const role = await getWorkspaceUserRole(db(), workspaceId, currentUser.uid);
     if (!roles.includes(role)) return void res.status(403).json({ error: `Forbidden: requires one of roles [${roles.join(', ')}]` });
     next();
   } catch (error) {

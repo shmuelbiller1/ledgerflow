@@ -367,7 +367,7 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
     } catch (error) { send(res, error); }
   });
 
-  app.post('/api/v1/admin/flo/emergency/:grantId/revoke', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/flo/emergency/:grantId/revoke', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const me = actor(req);
       await revokeEmergencyGrant(live, {
@@ -378,7 +378,7 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
     } catch (error) { send(res, error); }
   });
 
-  app.post('/api/v1/admin/flo/opportunities/:id/decision', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/flo/opportunities/:id/decision', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const parsed = z.object({
         status: z.enum(['open', 'investigating', 'test_created', 'issue_assigned', 'resolved']),
@@ -401,7 +401,7 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
    * Turn an opportunity into a draft regression case. The draft is fictional-data only; it is not
    * approved here, because a person has to review the expected values first.
    */
-  app.post('/api/v1/admin/flo/opportunities/:id/regression', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/flo/opportunities/:id/regression', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const parsed = z.object({
         question: z.string().min(5).max(2000),

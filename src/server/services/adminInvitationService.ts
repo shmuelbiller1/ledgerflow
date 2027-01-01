@@ -12,7 +12,7 @@ import type { Firestore, Transaction } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { isMailConfigured, sendMail } from './mailer';
 import { writeServerAuditLog } from './auditLogService';
-import { isDirectoryPlatformAdmin } from './supportRolesService';
+import { isDirectoryPlatformAdmin, loadActorAccess } from './supportRolesService';
 import { setPlatformAdminRole } from './adminIdentityService';
 import {
   SUPPORT_ROLE_MATRIX, isSupportRole, capabilitiesFor, type SupportRole,
@@ -275,6 +275,12 @@ export async function acceptAdminInvitation(
   if (status === 'expired') throw httpError(400, 'This invitation has expired');
   if (!user.emailVerified) throw httpError(403, 'Verify your email address before accepting the invitation');
   if (invitation.email.toLowerCase() !== email) throw httpError(403, 'This invitation was sent to another email address');
+  // Acceptance is a fresh authority check, not just a check at invitation creation. A demoted or
+  // deleted inviter cannot leave a pending staff grant waiting for the invitee to use it later.
+  const inviterAccess = invitation.invitedBy?.uid ? await loadActorAccess(db, invitation.invitedBy.uid) : undefined;
+  if (!inviterAccess?.capabilities.includes('invitations.send')) {
+    throw httpError(403, 'The person who sent this invitation no longer has invitation authority');
+  }
 
   if (invitation.role === 'platform_admin') {
     // Directory authority: the same audited service the admin panel uses.

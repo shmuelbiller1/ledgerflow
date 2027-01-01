@@ -64,6 +64,7 @@ describe('the payment handlers', () => {
       id: ws, name: 'Refusal Books', uid: ownerUid, members: [ownerUid], roles: { [ownerUid]: 'owner' },
       currency: 'USD', baseCurrency: 'USD', plan: 'pro', bypassBilling: true, createdAt: now,
     });
+    db.seed('integrationConnections/conn_pay_refusal', { id: 'conn_pay_refusal', workspaceId: ws, provider: 'stripe', displayName: 'Stripe', externalAccountId: 'acct_workspace', status: 'connected', scopes: [], credentialsEncrypted: null, credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null, metadata: {}, createdBy: ownerUid, createdAt: now, updatedAt: now });
     db.seed(`chartAccounts/${ws}_cash`, { id: `${ws}_cash`, workspaceId: ws, name: 'Operating Bank', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', createdAt: now });
     db.seed(`chartAccounts/${ws}_ap`, { id: `${ws}_ap`, workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', createdAt: now });
     db.seed(`vendors/${ws}_vendor`, { id: `${ws}_vendor`, workspaceId: ws, name: 'Forbidden Textiles Ltd', stripeConnectAccountId: 'acct_test_connect', createdAt: now });
@@ -74,7 +75,7 @@ describe('the payment handlers', () => {
     app.use(express.json());
     app.use((req, _res, next) => {
       const uid = req.header('x-test-uid');
-      if (uid) (req as unknown as { user: { uid: string; email: string } }).user = { uid, email: `${uid}@test.example` };
+      if (uid) (req as unknown as { user: { uid: string; email: string; aal: string } }).user = { uid, email: `${uid}@test.example`, aal: 'aal2' };
       next();
     });
     app.post('/api/v1/payments/payout-run', (req, res) =>

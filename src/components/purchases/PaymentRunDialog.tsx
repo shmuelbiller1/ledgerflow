@@ -15,7 +15,7 @@ import { bankFileRows, billsDueBy, missingBankDetails } from '../../lib/paymentR
 import { operationIdFor, workspaceScope } from '../../lib/serverAction';
 import { recordPayments } from '../../services/bulkDocumentActions';
 import type { Bill, Vendor } from '../../types';
-import { commandErrorMessage, runCommand } from '../../lib/runCommand';
+import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/runCommand';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
@@ -40,6 +40,27 @@ interface PayoutRunAnswer {
   totalDisbursedCents?: number;
 }
 
+/** Only a shaped payout outcome may drive recovery; a proxy/transport error must not look like one. */
+function payoutOutcomeFromError(error: unknown): PayoutRunAnswer | undefined {
+  if (!(error instanceof ServerCommandError) || !error.body || typeof error.body !== 'object') return undefined;
+  const body = error.body as Record<string, unknown>;
+  if (!Array.isArray(body.completed) || !Array.isArray(body.failed)) return undefined;
+  const completed = body.completed.every(item => item && typeof item === 'object'
+    && typeof (item as { vendorId?: unknown }).vendorId === 'string' && Boolean((item as { vendorId: string }).vendorId));
+  const failed = body.failed.every(item => item && typeof item === 'object'
+    && typeof (item as { vendorId?: unknown }).vendorId === 'string' && Boolean((item as { vendorId: string }).vendorId)
+    && typeof (item as { vendorName?: unknown }).vendorName === 'string'
+    && typeof (item as { message?: unknown }).message === 'string'
+    && ((item as { code?: unknown }).code === undefined || typeof (item as { code?: unknown }).code === 'string'));
+  if (!completed || !failed) return undefined;
+  return {
+    completed: body.completed as PayoutRunAnswer['completed'],
+    failed: body.failed as PayoutRunAnswer['failed'],
+    ...(typeof body.totalDisbursedCents === 'number' && Number.isFinite(body.totalDisbursedCents)
+      ? { totalDisbursedCents: body.totalDisbursedCents } : {}),
+  };
+}
+
 /**
  * Payment run (K-24): every open bill due by a date, ticked; one payment per vendor out of the chosen
  * bank account (the same server payments as "Pay bills", K-06) and a bank file to upload to online
@@ -62,14 +83,18 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
   const operationIds = useRef(new Map<string, string>());
   // payouts the bank has not answered for: their bills already left the list above, so they are kept here
   const [unconfirmed, setUnconfirmed] = useState<PayoutRun[]>([]);
+  // A refused transfer whose payment could not be undone still has an active payment. Its bills
+  // must wait for that payment to be voided; neither retry nor a fresh operation is safe here.
+  const [needsVoid, setNeedsVoid] = useState<Set<string>>(new Set());
+  const [voidMessages, setVoidMessages] = useState<Set<string>>(new Set());
   const t = useArea(purchases);
-  const dirty = dueBy !== initialDueBy || payDate !== today || cashAccountId !== defaultCashAccountId || left.size > 0;
+  const dirty = dueBy !== initialDueBy || payDate !== today || cashAccountId !== defaultCashAccountId || left.size > 0 || needsVoid.size > 0;
   const guardedClose = useGuardedClose(dirty, t('paymentRunDialog.paymentRun'), onClose, true);
   const requestClose = () => { if (!saving) guardedClose(); };
   const { dialogProps, titleId } = useDialog(requestClose, true);
 
   const due = useMemo(() => billsDueBy(bills, dueBy), [bills, dueBy]);
-  const chosen = due.filter(b => !left.has(b.id));
+  const chosen = due.filter(b => !left.has(b.id) && !needsVoid.has(b.id));
   const { payments, skipped } = useMemo(() => paymentPlan(chosen as unknown as BulkDocument[], 'bill', currency), [chosen, currency]);
   const total = payments.reduce((sum, p) => sum + p.amountCents, 0);
   const vendorById = useMemo(() => new Map(vendors.map(v => [v.id, v])), [vendors]);
@@ -120,8 +145,15 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
         body = await runCommand<PayoutRunAnswer>({ path: '/api/v1/payments/payout-run', method: 'POST', body: { workspaceId, ...run } }) ?? {};
       } catch (error) {
         if (!scope.isCurrent()) return;
-        toast.error(commandErrorMessage(error, uiLanguageNow()) || t('paymentRunDialog.vendorPayoutsFailed'));
-        return;
+        // Payout outcomes deliberately use 409/422/502 for a refused, voided or uncertain
+        // batch. runCommand exposes that JSON body on ServerCommandError; it is still the
+        // outcome of a payout that was attempted, not a generic transport failure.
+        const refusal = payoutOutcomeFromError(error);
+        if (!refusal) {
+          toast.error(commandErrorMessage(error, uiLanguageNow()) || t('paymentRunDialog.vendorPayoutsFailed'));
+          return;
+        }
+        body = refusal;
       }
       if (!scope.isCurrent()) return;
       const completed = body.completed || [];
@@ -139,7 +171,16 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
       // nothing was sent and the payment is void: paying the bill again is a new payout, with a new id
       const over = new Set(withCode('PAYOUT_REFUSED', 'PAYOUT_VOIDED').map(p => p.operationId));
       for (const [key, id] of operationIds.current) if (over.has(id)) operationIds.current.delete(key);
-      const unanswered = withCode('PAYOUT_UNCONFIRMED');
+      const needsPaymentVoid = withCode('PAYOUT_NOT_UNDONE');
+      if (needsPaymentVoid.length > 0) {
+        const documentIds = needsPaymentVoid.flatMap(p => p.allocations.map(a => a.documentId));
+        setNeedsVoid(prev => new Set([...prev, ...documentIds]));
+        setVoidMessages(prev => new Set([...prev, ...needsPaymentVoid.map(p => {
+          const failure = failed.find(f => f.vendorId === p.vendorId && f.code === 'PAYOUT_NOT_UNDONE');
+          return failure?.message || t('paymentRunDialog.paymentVoidRequired');
+        })]));
+      }
+      const unanswered = withCode('PAYOUT_UNCONFIRMED', 'PAYOUT_VOIDED_UNKNOWN');
       const asked = new Set(run.payouts.map(p => p.operationId));
       setUnconfirmed(prev => [
         ...prev.map(r => ({ ...r, payouts: r.payouts.filter(p => !asked.has(p.operationId)) })).filter(r => r.payouts.length > 0),
@@ -198,7 +239,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
               <legend className="text-xs font-semibold text-[var(--muted)] mb-1">{due.length === 1 ? t('paymentRunDialog.1BillDue', { dueBy }) : t('paymentRunDialog.billsDue2', { count: due.length, dueBy })}</legend>
               {due.map(b => (
                 <label key={b.id} className="flex items-center gap-2 py-1 border-t border-[var(--line)] first:border-t-0">
-                  <input type="checkbox" checked={!left.has(b.id)} onChange={() => toggle(b.id)} aria-label={t('paymentRunDialog.payBillFrom', { number: b.number || b.id, vendorName: b.vendorName || 'vendor' })} />
+                    <input type="checkbox" checked={!left.has(b.id) && !needsVoid.has(b.id)} disabled={needsVoid.has(b.id)} onChange={() => toggle(b.id)} aria-label={t('paymentRunDialog.payBillFrom', { number: b.number || b.id, vendorName: b.vendorName || 'vendor' })} />
                   <span className="flex-1 truncate">{b.vendorName || t('billModal.vendor')} · {b.number || b.id} {t('paymentRunDialog.due', { dueDate: formatDate(String(b.dueDate || b.date || '').slice(0, 10)) })}</span>
                   <span className="font-mono">{formatCurrency(calculateAmountDue(b), b.currency || currency)}</span>
                 </label>
@@ -223,6 +264,12 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
             </p>
           )}
 
+          {needsVoid.size > 0 && (
+            <div role="alert" className="rounded-lg border border-[var(--warn)]/40 p-3 text-[var(--warn)]">
+              {[...voidMessages].join(' ')}
+            </div>
+          )}
+
           {unconfirmed.length > 0 && (
             <div role="alert" className="rounded-lg border border-[var(--warn)]/40 p-3 space-y-2">
               <p className="text-[var(--text)]">{t('paymentRun.unconfirmed', { vendors: unconfirmed.flatMap(r => r.payouts.map(p => p.vendorName)).join(', ') })}</p>
@@ -238,6 +285,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
           <p className="font-semibold text-[var(--text)]">
             {t(payments.length === 1 ? paidCount === 1 ? 'paymentRunDialog.1Payment1Vendor1' : 'paymentRunDialog.1Payment1VendorBills' : paidCount === 1 ? 'paymentRunDialog.paymentsVendors1Bill' : 'paymentRunDialog.paymentsVendorsBills', { count: payments.length, paidCount, amount: formatCurrency(total, currency) })}
           </p>
+          <p className="text-xs text-[var(--muted)]">{t('paymentRunDialog.bankPayoutsOwnerOrAccountant')}</p>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => downloadBankFile()} disabled={payments.length === 0}
               className="px-3 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">

@@ -22,6 +22,8 @@ import type { Firestore, Transaction } from '../db/firestore';
 import type { Runner } from '../db/pg/sql';
 import { backupHmacSecret, exportWorkspaceBackup, isStoredFile, NOT_IN_BACKUP, restoreWorkspaceBackup, type RestoreResult } from './workspaceRestoreService';
 import { clearMessages, clearMessagesInTransaction, exportChats, exportMessages, importChats, importMessages, readKeepChats, readMemorySettings, saveKeepChats, saveKeepChatsInTransaction, saveMemorySettings } from './conversationStore';
+import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
+import { workspacesForPerson } from './workspaceOwners';
 
 export const ARCHIVE_KIND = 'ledgerflow-account-archive';
 export const ARCHIVE_VERSION = 1;
@@ -94,16 +96,15 @@ export const IMPORT_LIMIT_BYTES = 48 * 1024 * 1024;
 /** Room left in the request for the part's signature, the templates and the JSON envelope. */
 const IMPORT_ENVELOPE_BYTES = 2 * 1024 * 1024;
 
-const ownsWorkspace = (data: Record<string, unknown>, uid: string) =>
-  data.uid === uid || ((data.roles || {}) as Record<string, string>)[uid] === 'owner';
+const ownsWorkspace = (data: Record<string, unknown>, uid: string) => workspaceRole(data, uid) === 'owner';
 
 /** The whole archive for one person: every workspace they own, its files and Flo memory, their templates. */
 export async function exportAccountArchive(db: Firestore, pool: Runner | undefined, uid: string): Promise<ArchiveBody> {
   const owned = new Map<string, Record<string, unknown>>();
-  for (const snap of [
-    await db.collection('workspaces').where('uid', '==', uid).get(),
-    await db.collection('workspaces').where('members', 'array-contains', uid).get(),
-  ]) for (const d of snap.docs) if (ownsWorkspace(d.data() || {}, uid) && d.data()?.status !== 'pending_deletion') owned.set(d.id, d.data() || {});
+  for (const workspace of await workspacesForPerson(db, uid)) {
+    const data = workspace.data();
+    if (ownsWorkspace(data, uid) && data.status !== 'pending_deletion') owned.set(workspace.id, data);
+  }
 
   const workspaces: ArchivedWorkspace[] = [];
   for (const [id, data] of owned) {

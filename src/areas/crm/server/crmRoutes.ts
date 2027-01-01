@@ -9,6 +9,7 @@ import { companyScopeFor, visibleDeals } from '../domain/companyScope';
 import { forecastRows, type ForecastRate } from '../domain/forecast';
 import { crmStagesOf, type Deal, type Lead } from '../model';
 import { paidReading } from '../domain/paid';
+import { workspaceMemberIds } from '../../platform/public';
 
 export const crmRouter = express.Router({ mergeParams: true });
 
@@ -39,11 +40,7 @@ interface PersonRow { uid: string; name: string; email?: string }
 
 /** People choices show a name or email, never only the raw uid. */
 async function peopleOf(workspace: Row): Promise<PersonRow[]> {
-  const uids = [...new Set([
-    ...(workspace.uid ? [String(workspace.uid)] : []),
-    ...(Array.isArray(workspace.members) ? workspace.members.map(String) : []),
-    ...(workspace.roles && typeof workspace.roles === 'object' ? Object.keys(workspace.roles as Row) : []),
-  ])].filter(Boolean);
+  const uids = workspaceMemberIds(workspace);
   if (uids.length === 0) return [];
   const docs = await getDb().getAll(...uids.map(uid => getDb().collection('users').doc(uid)));
   return uids.map((uid, index) => {

@@ -9,6 +9,7 @@ import { ServerCommandError } from './runCommand';
 import { db } from '../firebase';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from './dimensionUtils';
 import type { DimensionDefinition, DimensionNode } from '../types';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 import { trimChar } from './textShape';
 import { shellWords } from '../locales/areas/shell-words';
 import { recordShared } from '../locales/areas/record-shared';
@@ -105,7 +106,7 @@ export const defaultDimensionNodeAdapter: DimensionNodeActionAdapter = {
     const workspace = auth.getCurrentWorkspace();
     const actor = workspaceActor(auth);
     if (!actor || !workspace || workspace.id !== auth.currentWorkspaceId) return null;
-    const role = workspace.uid === actor.uid ? 'owner' : workspace.roles?.[actor.uid];
+    const role = workspaceRole(workspace, actor.uid);
     return {
       uid: actor.uid,
       ...(guestSession() ? { sampleSession: guestSession()! } : {}),

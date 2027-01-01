@@ -59,6 +59,10 @@ export function inChartOrder<T extends Pick<ChartAccount, 'code'>>(accounts: rea
 /** A bank, checking or savings account: money that came through a bank, not a cash drawer. */
 export function isBankAccount(account: Pick<ChartAccount, 'type' | 'subtype' | 'category' | 'name'> | undefined | null): boolean {
   if (!account) return false;
+  const type = String(account.type || '').toLowerCase();
+  // A fee or other profit-and-loss account is not a bank account merely because its name says
+  // "bank". Keep the legacy fallback for partial synthetic accounts, but never for a known type.
+  if (type && type !== 'asset' && type !== 'liability') return false;
   const kind = chosenKind(account);
   if (kind) return kind === 'bank' || kind === 'savings';
   const subtype = String(account.subtype || '').toLowerCase();

@@ -3,6 +3,7 @@ import type express from 'express';
 import { verifyIdToken, type DecodedIdToken } from './supabaseAuth';
 import { requireAdmin } from '../http/serverKit';
 import { requireAdminStepUp } from '../services/adminStepUpService';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 export function isSystemJobAuthorized(
   decodedToken?: Record<string, unknown> | null,
@@ -16,7 +17,7 @@ export function isSystemJobAuthorized(
       return true;
     }
   }
-  if (decodedToken && (decodedToken.admin === true || decodedToken.role === 'admin')) {
+  if (decodedToken && hasPlatformAdminOverride(decodedToken as { admin?: boolean; role?: string; platformAdminDirectoryChecked?: boolean })) {
     return true;
   }
   return false;
@@ -52,7 +53,7 @@ export async function requireSystemJobOrAdmin(
     next();
     return;
   }
-  if (!decodedToken || !isSystemJobAuthorized(decodedToken as unknown as Record<string, unknown>, undefined, undefined)) {
+  if (!decodedToken) {
     res.status(403).json({
       status: 'error',
       message: 'Forbidden: Requires admin authorization or valid cron secret.',
@@ -60,6 +61,8 @@ export async function requireSystemJobOrAdmin(
     return;
   }
 
+  // Let requireAdmin make the directory decision. A token decoded before a grant was added must
+  // not be rejected by a stale claim, and a revoked grant must not pass this preliminary check.
   (req as express.Request & { user?: DecodedIdToken }).user = decodedToken;
   void requireAdmin(req, res, (err?: unknown) => {
     if (err) {

@@ -57,15 +57,20 @@ export async function loadPostingContext(db: Firestore, input: {
   exclude?: Set<string>;
   /** the save already passed the server's period check: the closing date dates reversals but refuses nothing */
   lockChecked: boolean;
+  /** Keep every read on the command's held connection when preparation is transaction-owned. */
+  transaction?: DbTransaction;
 }): Promise<LedgerPostContext> {
   const { workspaceId, uid, collection, docId, document, workspace } = input;
+  const read = <T>(target: { get: () => Promise<T> }): Promise<T> => input.transaction
+    ? input.transaction.get(target as never) as unknown as Promise<T>
+    : target.get();
   const key = DOCUMENT_ENTRY_KEY[collection];
   if (!key) throw new Error(`${collection} is not a document that posts`);
   const postedIds = input.exclude || new Set<string>();
   const [chart, entries, locNodes] = await Promise.all([
-    db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
-    db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', docId).get(),
-    db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).where('dimensionId', '==', 'location').get(),
+    read(db.collection('chartAccounts').where('workspaceId', '==', workspaceId)),
+    read(db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', docId)),
+    read(db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).where('dimensionId', '==', 'location')),
   ]);
 
   // the document's entries as they were before this request: everything except what it just wrote
@@ -82,30 +87,32 @@ export async function loadPostingContext(db: Firestore, input: {
         : [];
   const itemIds = [...new Set((docLines as Array<{ itemId?: string }>).map(l => l.itemId).filter((id): id is string => Boolean(id)))];
   const inventory = (await Promise.all(itemIds.map(async id => {
-    const snap = await db.collection('inventory').doc(id).get();
+    const snap = await read(db.collection('inventory').doc(id));
     // a removed item the document still names: its card comes back when its stock moves (itemCards.ts)
-    const item = snap.exists ? snap.data() : (await removedItemCard(db, undefined, workspaceId, id))?.item;
+    const item = snap.exists ? snap.data() : (await removedItemCard(db, input.transaction, workspaceId, id))?.item;
     return item && item.workspaceId === workspaceId ? ({ ...item, id } as InventoryItem) : null;
   }))).filter((i): i is InventoryItem => i !== null);
 
   // a credit note that takes goods back needs the invoice it credits and that invoice's entries (what left stock)
   const creditedId = collection === 'creditNotes' && typeof document.invoiceId === 'string' ? document.invoiceId : '';
-  const credited = creditedId ? (await db.collection('invoices').doc(creditedId).get()).data() : undefined;
+  const creditedRef = creditedId ? db.collection('invoices').doc(creditedId) : undefined;
+  const credited = creditedRef ? (await read(creditedRef)).data() : undefined;
   const invoices = credited && credited.workspaceId === workspaceId ? [{ ...credited, id: creditedId } as Invoice] : [];
   const ofInvoice = invoices.length
-    ? (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.invoiceId', '==', creditedId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as Transaction)
+    ? (await read(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.invoiceId', '==', creditedId))).docs.map(d => ({ ...d.data(), id: d.id }) as Transaction)
     : [];
   // other credit notes' returns on this invoice, with their reversals (a deleted credit note's reversal carries only its creditNoteId)
   const otherNotes = [...new Set(ofInvoice.map(tx => tx.metadata?.creditNoteId).filter((id): id is string => typeof id === 'string' && id !== docId))];
-  const ofOtherNotes = (await Promise.all(otherNotes.map(async id => (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.creditNoteId', '==', id).get()).docs
+  const ofOtherNotes = (await Promise.all(otherNotes.map(async id => (await read(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.creditNoteId', '==', id))).docs
     .map(d => ({ ...d.data(), id: d.id }) as Transaction)))).flat();
   // a vendor credit carries its bill's labels, its goods leave from where the bill's entry brought them, and it takes
   // the tax back the way the bill posted it
   const billId = collection === 'vendorCredits' && typeof document.billId === 'string' ? document.billId : '';
-  const bill = billId ? (await db.collection('bills').doc(billId).get()).data() : undefined;
+  const billRef = billId ? db.collection('bills').doc(billId) : undefined;
+  const bill = billRef ? (await read(billRef)).data() : undefined;
   const bills = bill && bill.workspaceId === workspaceId ? [{ ...bill, id: billId } as Bill] : [];
   // SF-11: with the bill's other credits, for what they left on an asset it bought
-  const { otherCredits: otherCreditsOfBill, entries: ofBill } = bills.length ? await entriesOfBill(db, workspaceId, billId, docId) : { otherCredits: [], entries: [] };
+  const { otherCredits: otherCreditsOfBill, entries: ofBill } = bills.length ? await entriesOfBill(db, workspaceId, billId, docId, input.transaction) : { otherCredits: [], entries: [] };
   const seen = new Set(before.map(tx => tx.id));
   const creditedEntries = [...ofInvoice, ...ofOtherNotes, ...ofBill].filter(tx => !postedIds.has(tx.id) && !seen.has(tx.id) && (seen.add(tx.id), true));
 

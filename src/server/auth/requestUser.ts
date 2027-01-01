@@ -9,6 +9,8 @@ export interface RequestUser extends Partial<Omit<DecodedIdToken, 'uid'>> {
   uid: string;
   email?: string;
   admin?: boolean;
+  role?: string;
+  platformAdminDirectoryChecked?: boolean;
   displayName?: string;
   /** API key callers: the workspace the key belongs to. */
   developerWorkspaceId?: string;

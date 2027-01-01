@@ -51,6 +51,7 @@ describe('vendor payouts on PostgreSQL', { skip: !process.env.LF_TEST_DATABASE_U
     db = (await import('../server/db/firestore')).getDb();
     await insertUser(db, uid, `owner_${tag}@payout.test`);
     await makeWorkspace(db, ws, 'Payout Books', uid, { [uid]: 'owner' });
+    await db.collection('integrationConnections').doc(`${ws}_stripe`).set({ id: `${ws}_stripe`, workspaceId: ws, provider: 'stripe', displayName: 'Stripe', externalAccountId: 'acct_workspace', status: 'connected', scopes: [], credentialsEncrypted: null, credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null, metadata: {}, createdBy: uid, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
     await makeAccount(db, `${ws}_cash`, ws, '1010', 'Bank', 'asset', 'Cash');
     await makeAccount(db, `${ws}_ap`, ws, '2010', 'Accounts Payable', 'liability', 'Payables');
   });
@@ -121,7 +122,7 @@ describe('vendor payouts on PostgreSQL', { skip: !process.env.LF_TEST_DATABASE_U
       const ask = async (vendorName: string) => {
         let answer: unknown;
         const res = { status() { return this; }, json(body: unknown) { answer = body; return this; } };
-        await handlePayoutRun({ user: { uid }, body: { workspaceId: ws, cashAccountId: `${ws}_cash`, paymentDate: '2026-11-20', payouts: [{
+        await handlePayoutRun({ user: { uid, aal: 'aal2' }, body: { workspaceId: ws, cashAccountId: `${ws}_cash`, paymentDate: '2026-11-20', payouts: [{
           vendorId: vendor, vendorName, amountCents: 48_000, operationId: `twice${i}-${tag}`, allocations: [{ documentId: bill, documentType: 'bill', amountCents: 48_000 }],
         }] } } as unknown as express.Request, res as unknown as express.Response, { db, stripe: strict });
         return answer as Answer;

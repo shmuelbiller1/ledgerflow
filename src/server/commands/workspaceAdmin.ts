@@ -29,6 +29,8 @@ import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 import { HttpError } from '../auth/requestUser';
 import { isWorkspaceMemberData } from '../db/firestore';
 import type { CommandContext, CommandDefinition } from './types';
+import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
+import { isExplicitWorkspaceMember } from '../../areas/platform/domain/workspaceRoster';
 
 const ROLE_LABEL: Record<string, string> = { owner: 'Owner', accountant: 'Accountant', bookkeeper: 'Bookkeeper', viewer: 'Viewer' };
 
@@ -224,7 +226,7 @@ export const workspaceUpdateRoleCommand: CommandDefinition<typeof workspaceUpdat
       throw new WorkspaceAdminError(404, 'That person is not a member of this workspace. Invite them instead (workspace.invite).', 'NOT_A_MEMBER');
     }
     const { count, ownerUids } = countWorkspaceOwners(data);
-    const previousRole = (data.roles as Record<string, string> | undefined)?.[targetUid] || (data.uid === targetUid ? 'owner' : 'viewer');
+    const previousRole = workspaceRole(data, targetUid);
     // the creator always counts as owner, so never store another role for them; protect the last owner too
     if (input.role !== 'owner' && (data.uid === targetUid || (ownerUids.includes(targetUid) && count <= 1))) {
       throw new WorkspaceAdminError(400, 'Cannot demote the person who created the workspace, or its last owner.', 'LAST_OWNER_PROTECTION');
@@ -240,7 +242,20 @@ export const workspaceUpdateRoleCommand: CommandDefinition<typeof workspaceUpdat
       if (d.to === targetUid && nextRole === 'viewer') return false;
       return true;
     });
-    tx.update(ref, { roles: { ...((data.roles as Record<string, string>) || {}), [targetUid]: input.role }, approvalDelegates: keptDelegates, updatedAt: new Date().toISOString() });
+    const admins = data.admins && typeof data.admins === 'object' && !Array.isArray(data.admins)
+      ? { ...(data.admins as Record<string, unknown>) } : undefined;
+    const additionalOwner = admins?.[targetUid] === true;
+    if (additionalOwner && input.role !== 'owner') delete admins![targetUid];
+    const members = Array.isArray(data.members) ? [...data.members as unknown[]] : undefined;
+    const membersChanged = Boolean(additionalOwner && input.role !== 'owner' && members && !isExplicitWorkspaceMember({ members }, targetUid));
+    if (membersChanged) members!.push(targetUid);
+    tx.update(ref, {
+      roles: { ...((data.roles as Record<string, string>) || {}), [targetUid]: input.role },
+      approvalDelegates: keptDelegates,
+      ...(admins && additionalOwner && input.role !== 'owner' ? { admins } : {}),
+      ...(membersChanged && members ? { members } : {}),
+      updatedAt: new Date().toISOString(),
+    });
     // S-15: the person is told their new role, not when they changed it themselves; after the commit,
     // so a rolled-back change says nothing and a replayed one says it once
     if (previousRole !== input.role) {
@@ -264,7 +279,7 @@ export const workspaceUpdateRoleCommand: CommandDefinition<typeof workspaceUpdat
   async preview(ctx, input) {
     const targetUid = input.targetUid || '';
     const data = (await ctx.db.collection('workspaces').doc(ctx.workspaceId).get()).data() || {};
-    const previousRole = (data.roles as Record<string, string> | undefined)?.[targetUid] || (data.uid === targetUid ? 'owner' : 'viewer');
+    const previousRole = workspaceRole(data, targetUid);
     return {
       title: `Make ${targetUid} ${ROLE_LABEL[input.role] || input.role}`,
       lines: [`Before: ${ROLE_LABEL[previousRole] || previousRole}`, 'They are told and see what their new role allows'],

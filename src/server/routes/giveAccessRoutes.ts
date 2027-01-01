@@ -12,6 +12,7 @@ import {
   setPlatformAdminRole,
 } from "../services/adminIdentityService";
 import { legacyGiveAccessRefusal } from "../services/legacyGiveAccessCompat";
+import { requireAdminStepUp } from "../services/adminStepUpService";
 
 /**
  * ACC-1 (owner, 13 Oct): "Give access".
@@ -127,7 +128,7 @@ export async function giveAccess(
 export function registerGiveAccessRoutes(app: express.Express): void {
   // B6/C7 (#1335): the legacy write path is retired; every request gets a canonical 410 refusal
   // and nothing is read, written or audited. Authentication/admin checks still run first.
-  app.post("/api/v1/admin/give-access", authenticate, requireAdmin, (_req: express.Request, res: express.Response) => {
+  app.post("/api/v1/admin/give-access", authenticate, requireAdmin, requireAdminStepUp, (_req: express.Request, res: express.Response) => {
     const refusal = legacyGiveAccessRefusal();
     res.status(refusal.status).json(refusal.body);
   });

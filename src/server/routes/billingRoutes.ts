@@ -15,6 +15,7 @@ import { writeServerAuditLog } from "../services/auditLogService.ts";
 import { legacyBillingRecordComputeCommand } from '../commands/billingCompute';
 import { executeCommand } from '../utils/commandExecutor';
 import { BRAND_NAME } from '../../config/brand';
+import { hasFreshPlatformAdminOverride } from '../services/adminStepUpService';
 export const billingRouter = express.Router();
 
 const errorStatus = (err: unknown) => (errorMessage(err).startsWith('FORBIDDEN') ? 403 : errorMessage(err).startsWith('NOT_FOUND') ? 404 : 500);
@@ -30,8 +31,8 @@ async function authorizeWorkspace(user: RequestUser, workspaceId: string, roles?
     throw new Error("NOT_FOUND: Invalid workspace identifier provided.");
   }
   try {
-    const { data } = await validateWorkspaceMember(db, workspaceId, user);
-    if (roles && !user?.admin && !roles.includes(roleInWorkspace(data, user?.uid))) {
+    const { data, user: currentUser } = await validateWorkspaceMember(db, workspaceId, user);
+    if (roles && !hasFreshPlatformAdminOverride(currentUser) && !roles.includes(roleInWorkspace(data, currentUser.uid))) {
       throw new Error(`FORBIDDEN: requires the ${roles.join(' or ')} role.`);
     }
     return data;

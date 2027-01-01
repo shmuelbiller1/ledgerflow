@@ -36,6 +36,8 @@ describe('Give access (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set
     process.env.DATABASE_URL = url;
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
+    await db.collection('users').doc('admin-1').set({ uid: 'admin-1', email: 'admin@ledgerflow.test', role: 'admin' }, { merge: true });
+    await db.collection('admins').doc('admin-1').set({ uid: 'admin-1', email: 'admin@ledgerflow.test', isAdmin: true }, { merge: true });
     await db.collection('workspaces').doc(ws[0]).set({ currency: 'USD', uid: target.uid, name: 'Dana One', plan: 'free', members: [target.uid] });
     await db.collection('workspaces').doc(ws[1]).set({ currency: 'USD', uid: target.uid, name: 'Dana Two', plan: 'growth', members: [target.uid], stripeSubscriptionId: 'sub_test' });
     await db.collection('workspaces').doc(ws[3]).set({ currency: 'USD', uid: 'founder-x', name: 'Co-owned', plan: 'free', members: ['founder-x', target.uid], roles: { [target.uid]: 'owner' } });
@@ -45,6 +47,8 @@ describe('Give access (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set
   after(async () => {
     for (const id of ws) await db.pool.query('delete from public."workspaces" where id = $1', [id]);
     await db.pool.query('delete from public."users" where id = $1', [target.uid]);
+    await db.pool.query('delete from public."users" where id = $1', ['admin-1']);
+    await db.pool.query('delete from public."admins" where id = $1', ['admin-1']);
     await db.pool.query('delete from public."idempotencyKeys" where id like $1', [`%${sfx}%`]);
     await db.terminate();
   });
@@ -110,6 +114,8 @@ describe('Give access (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set
     // her would leave none — the directory transaction refuses. Any directory failure takes this
     // same path: giveAccess must report adminError with removedAdmin false, never silence it, and
     // the person's role must be untouched.
+    await db.collection('users').doc('admin-1').delete();
+    await db.collection('admins').doc('admin-1').delete();
     const r = await giveAccess(db, { uid: 'admin-1', email: 'admin@ledgerflow.test' }, target, { removeAdmin: true });
     assert.equal(r.removedAdmin, false, 'nothing committed');
     assert.ok(r.adminError, 'the failure is surfaced to the route');

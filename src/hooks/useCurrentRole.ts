@@ -1,5 +1,6 @@
 import { workspaceActor } from '../lib/guestActor';
 import { useAuthStore } from '../stores/useAuthStore';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 export type WorkspaceRole = 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
 
@@ -15,11 +16,8 @@ export function useCurrentRole(): WorkspaceRole {
   const user = useAuthStore(workspaceActor);
 
   if (!currentWorkspace || !user) return 'viewer';
-  if (currentWorkspace.uid === user.uid) return 'owner';
-
-  // any other stored value (an old 'admin', a typo) gets no more than the server gives it: read-only
-  const role = currentWorkspace.roles?.[user.uid];
-  return role && role in ROLE_HIERARCHY ? role : 'viewer';
+  const role = workspaceRole(currentWorkspace, user.uid);
+  return role && role in ROLE_HIERARCHY ? role as WorkspaceRole : 'viewer';
 }
 
 export function hasRoleAtLeast(currentRole: WorkspaceRole, requiredRole: WorkspaceRole): boolean {

@@ -16,8 +16,21 @@ describe('emergency approval and its log', { skip: !process.env.LF_TEST_DATABASE
     process.env.DATABASE_URL ||= process.env.LF_TEST_DATABASE_URL;
     db = new (await import('../server/db/pgFirestore')).Firestore({ connectionString: process.env.LF_TEST_DATABASE_URL! });
     await db.collection('workspaces').doc(workspaceId).set({ id: workspaceId, uid: `owner_${tag}`, name: 'Fern Studio', currency: 'EUR', plan: 'free' });
+    for (const uid of [`a_${tag}`, `b_${tag}`]) {
+      await db.collection('admins').doc(uid).set({ uid, isAdmin: true });
+      await db.collection('users').doc(uid).set({ uid, role: 'admin' });
+    }
   });
-  after(async () => { await db?.terminate(); });
+  after(async () => {
+    if (db) {
+      const ids = [`a_${tag}`, `b_${tag}`];
+      await db.pool.query(`delete from ${db.tableSource(FLO_COLLECTIONS.emergencyAccess)} where workspace_id = $1`, [workspaceId]).catch(() => {});
+      await db.pool.query(`delete from ${db.tableSource('admins')} where id = any($1::text[])`, [ids]).catch(() => {});
+      await db.pool.query(`delete from ${db.tableSource('users')} where id = any($1::text[])`, [ids]).catch(() => {});
+      await db.pool.query(`delete from ${db.tableSource('workspaces')} where id = $1`, [workspaceId]).catch(() => {});
+    }
+    await db?.terminate();
+  });
 
   for (const broken of [FLO_COLLECTIONS.accessLog, 'auditLogs']) {
     test(`when ${broken} cannot be written nothing is approved, and trying again approves and logs`, async () => {
@@ -51,4 +64,24 @@ describe('emergency approval and its log', { skip: !process.env.LF_TEST_DATABASE
       assert.deepEqual(rows, [{ access: 1, audit: 1 }], 'one line in each history');
     });
   }
+
+  test('the service itself refuses an approver whose directory grant was revoked', async () => {
+    const pending = await createEmergencyGrant(db, {
+      workspaceId, ticket: 'SUP-46', reason: 'bug_investigation', justification: 'The customer asked us to inspect this answer after a wrong total.',
+      minutes: 15, actorUid: `a_${tag}`, actorEmail: 'a@example.test', aal: 'aal2', authenticatedAt: new Date().toISOString(),
+    });
+    const approverUid = `b_${tag}`;
+    await db.collection('admins').doc(approverUid).update({ isAdmin: false });
+    await db.collection('users').doc(approverUid).update({ role: 'client' });
+    try {
+      await assert.rejects(
+        approveEmergencyGrant(db, { id: pending.id, approverUid, approverEmail: 'b@example.test' }),
+        /rights were removed/,
+      );
+      assert.equal((await db.collection(FLO_COLLECTIONS.emergencyAccess).doc(pending.id).get()).data()?.status, 'pending_approval');
+    } finally {
+      await db.collection('admins').doc(approverUid).update({ isAdmin: true });
+      await db.collection('users').doc(approverUid).update({ role: 'admin' });
+    }
+  });
 });
