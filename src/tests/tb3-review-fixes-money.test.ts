@@ -163,7 +163,8 @@ describe('TB-3 money cases on real PostgreSQL', { skip: !process.env.LF_TEST_DAT
     const expenseCode = String(chart.find(a => a.type === 'expense')!.code);
     const bankCode = String(chart.find(a => isBankAccount(a as never))!.code);
     await c.entry('2026-05-10', 'Bank fee', [[bankCode, -5_000], [expenseCode, 5_000]]);
-    await put(c, 'recurring', 'rent', { description: 'Studio rent', isActive: true, lastErrorCode: 'CARD_DECLINED', type: 'bill', frequency: 'monthly', nextOccurrence: '2026-05-01', amountCents: 10_000, template: {} });
+    // Not due: a daily recurring job in another test must not pick up this fixture and clear its error.
+    await put(c, 'recurring', 'rent', { description: 'Studio rent', isActive: true, lastErrorCode: 'CARD_DECLINED', type: 'bill', frequency: 'monthly', nextOccurrence: '2099-05-01', amountCents: 10_000, template: {} });
     const list = async () => c.get('/api/v1/reports/registry/month-end-checklist', { asOfDate: '2026-05-15' });
     const first = await list();
     const health = first.rows.find((row: Row) => row.id === 'health')!;
