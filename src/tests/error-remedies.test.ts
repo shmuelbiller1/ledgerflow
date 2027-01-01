@@ -1,6 +1,7 @@
 /** Errors say what to do (BO-07). */
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
+import '../areas/sales/domain/paidDocumentEditRemedy';
 import { describeError } from '../lib/errorRemedies';
 import { errorReference, OperationType } from '../lib/utils';
 import type { OperationType as FirestoreOperationType } from '../lib/firebaseUtils';

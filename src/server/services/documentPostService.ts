@@ -543,7 +543,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   try {
     if (action === 'delete') await deletePostings(docId, key as 'invoiceId', workspaceId, mutation, context);
     else if (collection === 'invoices') {
-      const keepsPosting = Boolean(existing && guardAction === 'update'
+      const keepsPosting = Boolean(action === 'update' && existing
         && String(document.status ?? '') === String(existing.status ?? '')
         && invoiceJournalUnchanged(existing, { ...existing, ...sanitizedData }));
       if (keepsPosting) {

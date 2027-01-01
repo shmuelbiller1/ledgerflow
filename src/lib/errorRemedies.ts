@@ -15,6 +15,9 @@ import { describeRefusalCode, refusalCodeOf, refusalScopeOf } from './refusalCod
 
 export interface DescribedError { title: string; remedy: string }
 
+/** The rules and copy built into the first-load bundle (the invoice remedy loads with its screen). */
+export type BuiltInErrorRemedyRule = Exclude<ErrorRemedyRule, 'paidDocumentEdit'>;
+
 const DOING = {
   create: 'errorRemedies.doing.create', write: 'errorRemedies.doing.create', update: 'errorRemedies.doing.update',
   delete: 'errorRemedies.doing.delete', list: 'errorRemedies.doing.list', get: 'errorRemedies.doing.list',
@@ -60,9 +63,6 @@ const RULES: ReadonlyArray<{ id: ErrorRemedyRule; test: RegExp }> = [
   // Payment-derived status is owned by payment/credit/write-off records; a document save that tries to
   // set or change it is refused with this sentence (src/areas/accounting/server/documentMutationRules.ts).
   { id: 'paymentStatus', test: /payment status changes only when a payment/ },
-  // A paid/partially paid/written-off document keeps its total, deposit and status once money is applied
-  // (src/server/services/documentPostService.ts). Explain the reason and the next step.
-  { id: 'paidDocumentEdit', test: /cannot change the (total|deposit) of a paid or partially paid|total cannot be less than the .*already paid, credited|credite?d or written off|cannot change a settled or written-off/ },
   { id: 'fieldNotAllowed', test: /field ".*" is not allowed|is not allowed on/ },
   { id: 'lockedPeriod', test: /lock(ed)? (date|period)|period is (locked|closed)|closed period|this period is locked|on or before the lock/ },
   { id: 'sessionEnded', test: /sign in required|unauthenticated|jwt|session (has )?expired|not signed in|\b401\b/ },
@@ -77,9 +77,24 @@ const RULES: ReadonlyArray<{ id: ErrorRemedyRule; test: RegExp }> = [
   { id: 'invalid', test: /invalid|validation|must be|required|check constraint|zod/ },
 ];
 
+export interface RegisteredErrorRemedy {
+  id: ErrorRemedyRule;
+  test: RegExp;
+  copy: Record<Language, DescribedError>;
+}
+
+/** Rules and copy a screen loads with itself, so their text stays out of the first-load bundle. */
+const REGISTERED: RegisteredErrorRemedy[] = [];
+
+export function registerErrorRemedy(remedy: RegisteredErrorRemedy): void {
+  if (!REGISTERED.some(registered => registered.id === remedy.id)) REGISTERED.push(remedy);
+}
+
 /** The rule a refusal matches, or `null` when none of the known causes explains it. */
 export function classifyError(error: unknown): ErrorRemedyRule | null {
   const m = serverWords(errorMessage(error)).toLowerCase();
+  const extra = REGISTERED.find(rule => rule.test.test(m));
+  if (extra) return extra.id;
   return RULES.find(rule => rule.test.test(m))?.id ?? null;
 }
 
@@ -104,7 +119,9 @@ export function describeError(error: unknown, operation?: string, language: Lang
     const doing = DOING[(operation?.toLowerCase() ?? '') as keyof typeof DOING];
     return doing ? { title: remediesWords.t(doing, undefined, language), remedy: unknown.remedy } : { ...unknown };
   }
-  const described = copy[rule] ?? ENGLISH[rule];
+  const extra = REGISTERED.find(registered => registered.id === rule);
+  const builtIn = (copy as Partial<Record<ErrorRemedyRule, DescribedError>>)[rule];
+  const described = extra ? (extra.copy[language] ?? extra.copy.en) : (builtIn ?? ENGLISH.invalid);
   if (rule !== 'invalid') return { ...described };
   // Invalid: the server's own words are the instruction, so they are quoted as written (isolated for direction).
   const detail = isolate(errorMessage(error).slice(0, 140));
@@ -115,5 +132,5 @@ export function describeError(error: unknown, operation?: string, language: Lang
 
 /** Every rule a refusal can fall under, for tests and for a screen that lists the common causes. */
 export function errorRemedyRules(): ErrorRemedyRule[] {
-  return RULES.map(rule => rule.id);
+  return [...RULES.map(rule => rule.id), ...REGISTERED.map(rule => rule.id)];
 }

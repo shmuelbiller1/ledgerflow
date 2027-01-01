@@ -9,6 +9,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanup } from '@testing-library/react';
+import '../areas/sales/domain/paidDocumentEditRemedy';
 import {
   classifyError, describeError, errorMessage, errorRemedyRules, type ErrorRemedyRule,
 } from '../lib/errorRemedies';

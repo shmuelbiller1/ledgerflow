@@ -96,8 +96,11 @@ test('refused amount edit shows the real reason and next step in English, Hebrew
       fireEvent.change(rate, { target: { value: '150' } });
       await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
       await waitFor(() => assert.equal(sent.length, 1, language));
-      assert.equal((sent[0].data as Record<string, unknown>).status, undefined, 'the edit does not send the untouched status');
-      assert.equal((sent[0].data as Record<string, unknown>).amountCents, 15_000, 'the changed total is sent and refused by the guard');
+      const data = sent[0].data as Record<string, unknown>;
+      assert.equal(data.status, undefined, 'the edit does not send the untouched status');
+      assert.equal('amountPaidCents' in data, false, 'the edit does not send the money already applied');
+      assert.equal(data.amountCents, 15_000, 'the changed total is sent and refused by the guard');
+      assert.equal(data.dueDate, '2026-01-31', 'the rest of the record is sent in full');
       await waitFor(() => assert.equal(shown.length > 0, true, language));
       const last = shown.at(-1)!;
       assert.equal(last.title, title, language);

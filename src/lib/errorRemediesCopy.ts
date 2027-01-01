@@ -1,6 +1,6 @@
 import { remediesRows } from '../locales/both/remedies';
 import type { Language } from '../locales/config';
-import type { DescribedError, ErrorRemedyRule } from './errorRemedies';
+import type { BuiltInErrorRemedyRule, DescribedError } from './errorRemedies';
 
 /**
  * The sentences a refusal is explained with, in every configured language (AI12-N3).
@@ -10,12 +10,11 @@ import type { DescribedError, ErrorRemedyRule } from './errorRemedies';
  * rule cannot be added without every language (the record is typed by `ErrorRemedyRule`).
  */
 
-const RULES: readonly ErrorRemedyRule[] = [
+const RULES: readonly BuiltInErrorRemedyRule[] = [
   'billApprovalRole',
   'billApprovalSecondPerson',
   'billApprovalBeforePayment',
   'paymentStatus',
-  'paidDocumentEdit',
   'fieldNotAllowed',
   'lockedPeriod',
   'sessionEnded',
@@ -36,8 +35,8 @@ function text(key: string, language: Language): string {
   return typeof value === 'string' && value.trim() ? value : (row(key)?.en ?? '');
 }
 
-function copyIn(language: Language): Record<ErrorRemedyRule, DescribedError> {
-  const copy = {} as Record<ErrorRemedyRule, DescribedError>;
+function copyIn(language: Language): Record<BuiltInErrorRemedyRule, DescribedError> {
+  const copy = {} as Record<BuiltInErrorRemedyRule, DescribedError>;
   for (const rule of RULES) {
     const id = `errorRemediesCopy.english.${rule}`;
     copy[rule] = {
@@ -55,9 +54,9 @@ function unknownIn(language: Language): DescribedError {
   };
 }
 
-export const ENGLISH: Record<ErrorRemedyRule, DescribedError> = copyIn('en');
-export const HEBREW: Record<ErrorRemedyRule, DescribedError> = copyIn('he');
-export const SPANISH: Record<ErrorRemedyRule, DescribedError> = copyIn('es');
+export const ENGLISH: Record<BuiltInErrorRemedyRule, DescribedError> = copyIn('en');
+export const HEBREW: Record<BuiltInErrorRemedyRule, DescribedError> = copyIn('he');
+export const SPANISH: Record<BuiltInErrorRemedyRule, DescribedError> = copyIn('es');
 
 export const UNKNOWN_EN: DescribedError = unknownIn('en');
 export const UNKNOWN_HE: DescribedError = unknownIn('he');

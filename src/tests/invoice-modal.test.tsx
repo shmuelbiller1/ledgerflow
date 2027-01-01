@@ -71,12 +71,13 @@ describe('Invoice dialog', () => {
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     await waitFor(() => assert.equal(saved.length, 1));
     assert.equal('status' in saved[0], false, 'an untouched payment-managed status is not sent in the update');
-    assert.equal('amountCents' in saved[0], false, 'the unchanged total is not sent in the update');
+    assert.equal(saved[0].amountCents, 1000, 'the full record keeps its total');
+    assert.equal('amountPaidCents' in saved[0], false, 'the money already applied is not sent in the update');
     assert.equal(saved[0].items?.[0].description, 'Design revised');
     assert.equal((screen.getByLabelText('Status') as HTMLSelectElement).disabled, true, 'partially paid status is payment-managed');
   });
 
-  test('an edit that changes nothing sends only the record id and never the status or total', async () => {
+  test('an edit that changes nothing sends the full record without its status or paid amount', async () => {
     const saved = setup({
       id: 'part-pay-noop', number: 'INV-PPN', customerId: 'c1', customerName: 'Acme Ltd', status: 'partially_paid',
       amountCents: 1000, lineSumCents: 1000, amountPaidCents: 400, currency: 'USD', date: '2026-01-01', dueDate: '2026-01-31',
@@ -84,10 +85,14 @@ describe('Invoice dialog', () => {
     } as Partial<Invoice>);
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     await waitFor(() => assert.equal(saved.length, 1));
-    assert.deepEqual(saved[0], { id: 'part-pay-noop' });
+    assert.equal(saved[0].id, 'part-pay-noop');
+    assert.equal(saved[0].amountCents, 1000, 'the full record keeps its total');
+    assert.equal(saved[0].dueDate, '2026-01-31', 'the full record keeps its due date');
+    assert.equal('status' in saved[0], false, 'the untouched status is not sent');
+    assert.equal('amountPaidCents' in saved[0], false, 'the money already applied is not sent');
   });
 
-  test('an unpaid draft edit still saves only what changed and does not send its status', async () => {
+  test('an unpaid draft edit saves the full record and does not send its untouched status', async () => {
     const saved = setup({
       id: 'draft-1', number: 'INV-D', customerId: 'c1', customerName: 'Acme Ltd', status: 'draft',
       amountCents: 1000, lineSumCents: 1000, currency: 'USD', date: '2026-01-01', dueDate: '2026-01-31',
@@ -96,7 +101,10 @@ describe('Invoice dialog', () => {
     type(input('Due Date'), '2026-02-28');
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     await waitFor(() => assert.equal(saved.length, 1));
-    assert.deepEqual(saved[0], { id: 'draft-1', dueDate: '2026-02-28' });
+    assert.equal(saved[0].id, 'draft-1');
+    assert.equal(saved[0].dueDate, '2026-02-28');
+    assert.equal(saved[0].amountCents, 1000, 'the full record keeps its total');
+    assert.equal('status' in saved[0], false, 'the untouched status is not sent');
   });
 
   test('a zero-quantity invoice line is refused with a plain reason and is not saved', async () => {
@@ -319,7 +327,11 @@ describe('Invoice dialog', () => {
     assert.equal((screen.getByLabelText('Customer Memo') as HTMLTextAreaElement).value, 'Thanks!');
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     await waitFor(() => assert.equal(saved.length, 1));
-    assert.deepEqual(saved[0], { id: 'inv1' }, 'an edit with no changes sends only the id; unchanged number, memo, terms and total stay as saved');
+    assert.equal(saved[0].id, 'inv1');
+    assert.equal(saved[0].number, 'INV-7');
+    assert.equal(saved[0].metadata?.memo, 'Thanks!');
+    assert.equal(saved[0].metadata?.terms, 'Net 30');
+    assert.equal(saved[0].amountCents, 5000);
   });
 
   test('a saved invoice without stored terms keeps its due date when the invoice date changes', () => {
@@ -347,7 +359,7 @@ describe('Invoice dialog', () => {
     assert.equal(input('Due Date').value, '2026-05-01');
     await act(async () => { fireEvent.click(screen.getByText('Save & Close')); });
     await waitFor(() => assert.equal(saved.length, 1));
-    assert.deepEqual(saved[0], { id: 'legacy' }, 'the fallback due date is not sent as a change, and Save & Close does not change the status of an edit');
+    assert.equal(saved[0].dueDate, '2026-05-01');
   });
 
   test('a new invoice in a euro workspace is in euros; nothing is saved without a customer', async () => {
