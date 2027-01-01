@@ -1921,6 +1921,137 @@ select pg_temp.expect_count('legacy role can read a workspace row', 'u-legacy',
 select pg_temp.expect_count('outsider cannot read either workspace row', 'u-out',
   $$select count(*) from public.projects where id in ('membership-explicit-project', 'membership-legacy-project')$$, 0);
 
+-- F-0 (AI #21): typed columns on transaction_lines, the database checks on new writes, and the preflight
+-- that reports old rows without changing them. The sandbox overlay carries the same columns.
+do $f0_lines$
+declare
+  ws constant text := 'ws-f0-lines';
+  ent constant text := 'ws-f0-lines-entity';
+  got_company text;
+  got_currency text;
+  got_rate text;
+  got_base bigint;
+  got_base2 bigint;
+  hit_count int;
+  before_rows jsonb;
+  after_rows jsonb;
+  bad_currency text;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.workspaces (id, data) values (
+    ws, jsonb_build_object('uid', 'u-f0', 'name', 'F-0 Lines', 'currency', 'JPY',
+      'dimensions', jsonb_build_array(jsonb_build_object('id', 'entity', 'name', 'Entity', 'isWorld', true)))
+  );
+  if not exists (select 1 from pg_indexes where schemaname = 'public' and tablename = 'transaction_lines' and indexname = 'transaction_lines_ws_postable_company_date_idx') then
+    raise exception 'FAIL F-0: typed company/date index is missing';
+  end if;
+
+  -- EUR 10.00 at 150 in JPY books = 1500 yen; company from the renamed isWorld axis entity.
+  insert into public.transactions (id, data) values (
+    ent,
+    jsonb_build_object('workspaceId', ws, 'date', '2026-12-01', 'status', 'completed', 'currency', 'EUR', 'exchangeRate', 150,
+      'dimensions', jsonb_build_object('entity', 'Northfield'),
+      'lines', jsonb_build_array(
+        jsonb_build_object('accountId', 'a-exp', 'amountCents', 1000),
+        jsonb_build_object('accountId', 'a-bank', 'amountCents', -1000)))
+  );
+  select company_id, currency, exchange_rate::text, base_amount_cents
+    into got_company, got_currency, got_rate, got_base
+    from public.transaction_lines where workspace_id = ws and transaction_id = ent and line_idx = 0;
+  if got_company is distinct from 'Northfield' or got_currency is distinct from 'EUR' or got_rate is distinct from '150' or got_base is distinct from 1500 then
+    raise exception 'FAIL F-0: typed columns wrong: company=% currency=% rate=% base=%', got_company, got_currency, got_rate, got_base;
+  end if;
+  select base_amount_cents into got_base2 from public.transaction_lines where workspace_id = ws and transaction_id = ent and line_idx = 1;
+  if got_base2 is distinct from -1500 then
+    raise exception 'FAIL F-0: other side should be -1500, got %', got_base2;
+  end if;
+
+  -- A new row with a day off the calendar, an unknown or placeholder currency, or a non-positive rate is refused.
+  begin
+    insert into public.transactions (id, data) values ('ws-f0-lines-bad-date',
+      jsonb_build_object('workspaceId', ws, 'date', '2026-02-31', 'status', 'draft', 'lines',
+        jsonb_build_array(jsonb_build_object('accountId', 'a', 'amountCents', 100), jsonb_build_object('accountId', 'b', 'amountCents', -100))));
+    raise exception 'FAIL F-0: an impossible day was projected';
+  exception when check_violation then null;
+  end;
+  foreach bad_currency in array array['ZZZ', 'XXX', 'XTS'] loop
+    begin
+      insert into public.transactions (id, data) values ('ws-f0-lines-bad-' || lower(bad_currency),
+        jsonb_build_object('workspaceId', ws, 'date', '2026-12-02', 'status', 'draft', 'currency', bad_currency, 'lines',
+          jsonb_build_array(jsonb_build_object('accountId', 'a', 'amountCents', 100), jsonb_build_object('accountId', 'b', 'amountCents', -100))));
+      raise exception 'FAIL F-0: placeholder currency % was projected', bad_currency;
+    exception when check_violation then null;
+    end;
+  end loop;
+  begin
+    insert into public.transaction_lines (workspace_id, transaction_id, line_idx, book_date, is_postable, account_id, amount_cents, base_amount_cents, dimensions, company_id, currency, exchange_rate)
+    values (ws, 'ws-f0-lines-bad-rate', 0, '2026-12-02', false, 'a', 0, 0, '{}'::jsonb, null, 'USD', 0);
+    raise exception 'FAIL F-0: a non-positive exchange rate was stored';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.transaction_lines (workspace_id, transaction_id, line_idx, book_date, is_postable, account_id, amount_cents, base_amount_cents, dimensions, company_id, currency, exchange_rate)
+    values (ws, 'ws-f0-lines-bad-lower', 0, '2026-12-02', false, 'a', 0, 0, '{}'::jsonb, null, 'usd', 1);
+    raise exception 'FAIL F-0: a lowercase currency was stored';
+  exception when check_violation then null;
+  end;
+
+  -- Balance at commit entry: a posted unbalanced projection is refused, naming the entry and difference.
+  perform set_config('lf.allow_corrupt_fixture', 'on', true);
+  begin
+    insert into public.transactions (id, data) values ('ws-f0-lines-unbalanced',
+      jsonb_build_object('workspaceId', ws, 'date', '2026-12-03', 'status', 'completed', 'lines',
+        jsonb_build_array(jsonb_build_object('accountId', 'a', 'amountCents', 100), jsonb_build_object('accountId', 'b', 'amountCents', -99))));
+    set constraints all immediate;
+    raise exception 'FAIL F-0: an unbalanced posted entry was accepted';
+  exception when check_violation then
+    if sqlerrm not like 'Ledger lines for transaction ws-f0-lines-unbalanced do not balance: amount_cents sum is 1%' then raise; end if;
+  end;
+  set constraints all deferred;
+  -- A draft may be unbalanced at commit entry.
+  insert into public.transactions (id, data) values ('ws-f0-lines-draft',
+    jsonb_build_object('workspaceId', ws, 'date', '2026-12-03', 'status', 'draft', 'lines',
+      jsonb_build_array(jsonb_build_object('accountId', 'a', 'amountCents', 100), jsonb_build_object('accountId', 'b', 'amountCents', -99))));
+  set constraints all immediate;
+  set constraints all deferred;
+  delete from public.transactions where id = 'ws-f0-lines-draft';
+  perform set_config('lf.allow_corrupt_fixture', '', true);
+  set constraints all immediate;
+  set constraints all deferred;
+
+  -- Preflight finds planted old bad rows and changes none of them. Constraints are dropped
+  -- only inside this rolled-back test transaction so the bad rows can exist at all.
+  alter table public.transaction_lines
+    drop constraint transaction_lines_book_date_real,
+    drop constraint transaction_lines_currency_known,
+    drop constraint transaction_lines_exchange_rate_positive,
+    drop constraint transaction_lines_company_not_blank;
+  insert into public.transaction_lines (workspace_id, transaction_id, line_idx, book_date, is_postable, account_id, amount_cents, base_amount_cents, dimensions, company_id, currency, exchange_rate) values
+    (ws, 'f0-pre-date', 0, '2026-02-31', false, 'a', 0, 0, '{}'::jsonb, null, 'USD', 1),
+    (ws, 'f0-pre-ccy', 0, '2026-12-04', false, 'a', 0, 0, '{}'::jsonb, null, 'ZZZ', 1),
+    (ws, 'f0-pre-rate', 0, '2026-12-04', false, 'a', 0, 0, '{}'::jsonb, null, 'USD', 0),
+    (ws, 'f0-pre-company', 0, '2026-12-04', false, 'a', 0, 0, '{}'::jsonb, '', 'USD', 1),
+    (ws, 'f0-pre-unbal', 0, '2026-12-04', true, 'a', 100, 100, '{}'::jsonb, null, 'USD', 1),
+    (ws, 'f0-pre-unbal', 1, '2026-12-04', true, 'b', -99, -99, '{}'::jsonb, null, 'USD', 1);
+  select jsonb_agg(to_jsonb(l) order by l.transaction_id, l.line_idx) into before_rows
+    from public.transaction_lines l where l.workspace_id = ws and l.transaction_id like 'f0-pre-%';
+  select count(*) into hit_count from public.lf_f0_preflight() p
+   where p.workspace_id = ws and p.transaction_id like 'f0-pre-%';
+  select jsonb_agg(to_jsonb(l) order by l.transaction_id, l.line_idx) into after_rows
+    from public.transaction_lines l where l.workspace_id = ws and l.transaction_id like 'f0-pre-%';
+  if hit_count <> 5 then
+    raise exception 'FAIL F-0: preflight should report 5 issues on planted rows, got %', hit_count;
+  end if;
+  if (select array_agg(distinct p.issue order by p.issue) from public.lf_f0_preflight() p
+      where p.workspace_id = ws and p.transaction_id like 'f0-pre-%')
+     is distinct from array['blank_company', 'invalid_date', 'invalid_exchange_rate', 'unbalanced', 'unknown_currency'] then
+    raise exception 'FAIL F-0: preflight issue set is wrong';
+  end if;
+  if before_rows is distinct from after_rows then
+    raise exception 'FAIL F-0: preflight changed the rows it reported';
+  end if;
+end $f0_lines$;
+
 select 'ALL RLS TESTS PASSED' as result;
 
 rollback;

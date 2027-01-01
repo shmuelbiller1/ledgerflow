@@ -36190,6 +36190,162 @@
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_check_transaction_lines_balance#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_check_transaction_lines_balance",
+      "fingerprint": "a5fff85c951b2181e4354e088562465da23fea4d1fbf82bdeaf37b465580c1a3",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_company_axis_of#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_company_axis_of",
+      "fingerprint": "47cae7d9e9c8559351fc9ca43322bf35742e5333f8a791785cfd368ce0afb4e4",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_extract_transaction_lines#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_extract_transaction_lines",
+      "fingerprint": "19de2bc06bd3ad1731b854c6c37296c60a05d7f4e1a0db05467eaecdb15f2525",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_extract_transaction_lines_core#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_extract_transaction_lines_core",
+      "fingerprint": "c9e179aa9d1024b0e6bb997be5d53b76c9ecf21763d99280da059d2c1d3433cb",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_extract_transaction_lines_in#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_extract_transaction_lines_in",
+      "fingerprint": "a2e7c432f9d418fd47116a68db672afdebced2c9139e2e819ca9d77f533cf3c6",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_f0_preflight#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_f0_preflight",
+      "fingerprint": "fed0ee1f2cdf6784d9842307bf64e38ebb035bd1dd0a50652114eeb282c837c2",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_is_known_currency#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_is_known_currency",
+      "fingerprint": "a41fdbb7f0397010818baf6b9504a3c30debef657f32801b875e8e9f92272afa",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_is_real_date#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_is_real_date",
+      "fingerprint": "9f6d3ce3adde7cea39094ee4a73e72b7ee7bced3163c89515d12c567e9f1a81c",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_rebuild_workspace_transaction_lines#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_rebuild_workspace_transaction_lines",
+      "fingerprint": "9ee2aa3a4f43d5c3314c92f8e8349fafc5716db08834a89807617cc20dd3ada8",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_sync_transaction_lines#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_sync_transaction_lines",
+      "fingerprint": "0ca4c5c8cfb3daf42761038901123b7991fa3a222184e5c9ea55d55770402553",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_sync_workspace_line_currency#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_sync_workspace_line_currency",
+      "fingerprint": "f419bb016e22a83f25e9b18c18f57f18e8c73c0f267d3a4b53bbb74a22d52c97",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_workspace_company_axis#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
+      "operation": "public.lf_workspace_company_axis",
+      "fingerprint": "4b55d38d60cd0e624d117eb386913c06daf91d70c56a16bfcb85fcd4f68bdfa2",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
     }
   ]
 }
