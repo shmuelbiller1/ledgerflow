@@ -3,6 +3,7 @@ import type { Firestore } from '../db/firestore';
 import type { PdfDocument } from './pdfService';
 import type { Bill, CreditNote, Customer, Invoice, Payment, Vendor, VendorCredit } from '../../types';
 import { computeStatement } from '../reports/computeReports';
+import { loadCustomerJournalAdjustments } from '../../areas/accounting/server/customerJournalAdjustments';
 import { formatTzDate } from '../../lib/calendarDate';
 import { resolveStatementEntity, resolveStatementScope, statementRows, type StatementScope } from '../../lib/statementScope';
 import {
@@ -119,6 +120,7 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
   // part it was allocated to this entity's documents (a copy; the stored payment is untouched).
   const dimensionId = statementEntityDimension(workspace);
   const bookCurrency = booksCurrency(workspace);
+  const journals = contactType === 'customer' ? await loadCustomerJournalAdjustments(db, workspaceId, bookCurrency, contactId) : [];
   let documents = { invoices, bills, payments, credits };
   let entity: StatementEntitySummary | undefined;
   if (scope.entity) {
@@ -137,10 +139,10 @@ export async function loadStatement(db: Firestore, workspaceId: string, contactI
       allocatedElsewhereCents: scoped.allocatedElsewhereCents,
       unappliedCents: scoped.unappliedCents,
       mixedLabelDocuments: scoped.mixedLabelDocuments,
-      accountBalanceCents: computeStatement(contact, invoices, bills, payments, scope.startDate, scope.endDate, contactType, credits, bookCurrency).endingBalanceCents,
+      accountBalanceCents: computeStatement(contact, invoices, bills, payments, scope.startDate, scope.endDate, contactType, credits, bookCurrency, journals).endingBalanceCents,
     };
   }
-  const stmt = computeStatement(contact, documents.invoices, documents.bills, documents.payments, scope.startDate, scope.endDate, contactType, documents.credits, bookCurrency);
+  const stmt = computeStatement(contact, documents.invoices, documents.bills, documents.payments, scope.startDate, scope.endDate, contactType, documents.credits, bookCurrency, scope.entity ? [] : journals);
   return {
     contactType,
     contact,

@@ -1,4 +1,5 @@
 import { freeBankLinesOf } from '../../areas/banking/server/freedBankLines';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 import { WRITERS } from './types';
 import { id200, optionalText, optionalDict, z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
@@ -33,6 +34,7 @@ import { carriedLink, INTERCOMPANY_LINK_KEYS } from '../../areas/reports/domain/
 import { LOAN_INSTALLMENT_KEY } from '../../lib/loans';
 import type { CommandDefinition } from './types';
 import { OPENING_BALANCE_TYPE } from '../../lib/openingBalances';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 export const journalReverseInput = z.object({
   id: id200,
@@ -112,11 +114,11 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
 
     // #652/#662: an invoice's, bill's, payment's or credit's entry is reversed through that document, so
     // the document and the books cannot disagree. The browser already refuses this; the route did not.
-    const documentRefusal = documentEntryRefusal(origData as { metadata?: Record<string, unknown> }, Boolean(user.admin)) || recordEntryReverseRefusal(origData, Boolean(user.admin));
+    const documentRefusal = documentEntryRefusal(origData as { metadata?: Record<string, unknown> }, hasPlatformAdminOverride(user)) || recordEntryReverseRefusal(origData, hasPlatformAdminOverride(user));
     if (documentRefusal) throw new HttpError(documentRefusal, 409);
 
     // Status lock check on original
-    if ((origData.status === 'certified' || origData.status === 'void') && !user.admin) {
+    if ((origData.status === 'certified' || origData.status === 'void') && !hasPlatformAdminOverride(user)) {
       throw new HttpError(`Forbidden: Transaction ${id} status is locked (${origData.status}).`, 403);
     }
 
@@ -222,7 +224,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
 
     const validatedReversal = await TransactionValidator.validateAndPrepare(reversalTxPayload, {
       db, workspaceId: targetWsId,
-      user: { uid: user.uid, admin: user.admin },
+      user,
       wsData,
       accountsMap: accMap
     }, undefined, t, { exactReversalOf: { ...origData, id: origData.id || id } });
@@ -272,7 +274,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
 
       validatedReplacement = await TransactionValidator.validateAndPrepare(replPayload, {
         db, workspaceId: targetWsId,
-        user: { uid: user.uid, admin: user.admin },
+        user,
         wsData,
         accountsMap: accMap
       }, undefined, t, { sameCashAs: origData });
@@ -283,6 +285,25 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
 
     // Reversing a cost-of-goods-sold entry puts the stock back (and no entry is reversed twice).
     const stock = await prepareStockMoves(db, t, targetWsId, validatedReplacement ? [validatedReversal, validatedReplacement] : [validatedReversal]);
+
+    const originalCustomer = typeof origData.metadata?.customerId === 'string' ? origData.metadata.customerId : '';
+    const replacementCustomer = validatedReplacement
+      ? (typeof validatedReplacement.metadata?.customerId === 'string' && validatedReplacement.metadata.customerId ? validatedReplacement.metadata.customerId : originalCustomer)
+      : '';
+    const reverseBalancePlans: ContactBalancePlan[] = originalCustomer || replacementCustomer
+      ? await prepareCustomerBalanceRefreshes(db, t, targetWsId, [
+        ...(originalCustomer ? [{ customerId: originalCustomer, overlay: {
+          creditNotes: refund && origData.metadata?.creditKind === 'customer' ? [{ id: refund.ref.id, data: refund.update, merge: true }] : [],
+          transactions: [
+            { id: reversalId, data: validatedReversal as unknown as Record<string, unknown>, customerId: originalCustomer },
+            ...(validatedReplacement && replacementCustomer === originalCustomer ? [{ id: String(validatedReplacement.id), data: validatedReplacement as unknown as Record<string, unknown>, customerId: originalCustomer }] : []),
+          ],
+        } }] : []),
+        ...(replacementCustomer && replacementCustomer !== originalCustomer && validatedReplacement ? [{
+          customerId: replacementCustomer,
+          overlay: { transactions: [{ id: String(validatedReplacement.id), data: validatedReplacement as unknown as Record<string, unknown>, customerId: replacementCustomer }] },
+        }] : []),
+      ], wsData) : [];
 
     // 3. ATOMIC WRITES (All after reads)
     stock.apply();
@@ -317,6 +338,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       });
     }
 
+    stageCustomerBalanceRefresh(t, reverseBalancePlans);
     return { originalId: id, reversal: validatedReversal, replacement: validatedReplacement };
   },
   async preview(ctx, input) {

@@ -58,7 +58,7 @@ point it at a real database.
 Policy implemented: AAL2 person session (no API key), latest sign-in time verified and not older
 than **900 seconds**; missing/zero or >60 s future sign-in time is refused. Refusal is HTTP 403
 with `code: ADMIN_STEP_UP_REQUIRED` and `reason: api_key | mfa_required | stale_auth`.
-Read-only preview is not step-up gated.
+Read-only preview routes that expose cross-workspace data (grant preview, workspace-default preview, tester reset preview) use the same step-up guard.
 
 **Owner policy decisions still open:** the exact freshness window (15 minutes is the implemented
 default), whether every platform admin must enroll MFA (the guard requires AAL2, so an admin

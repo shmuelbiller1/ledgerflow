@@ -472,7 +472,7 @@ export const brandingSaveInput = identity.extend({
 }).loose();
 
 export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { branding: unknown }> = {
-  name: 'workspace.branding', apiKeyScope: 'write:workspaces',
+  name: 'workspace.branding', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: brandingSaveInput,
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input) {
@@ -485,6 +485,9 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
     const stored = (await tx.get(ref)).data()?.branding;
     const branding = keepUnmentioned(input.branding, compactBranding(parsed.data), stored);
     const payment = howToPayChange(stored, branding);
+    if (payment && ctx.role !== 'owner') {
+      throw Object.assign(new Error('Only a workspace owner can change the payment details printed on invoices.'), { status: 403, code: 'ROLE_REQUIRED' });
+    }
     tx.update(ref, { branding, updatedAt: new Date().toISOString() });
     await writeServerAuditLog({
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email || '',
@@ -507,7 +510,7 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
   },
   audit() { return null; },
   inverse() { return null; },
-  risk: 'normal',
+  risk: 'high',
   describe: {
     sentence: 'Save the logo, colour, address, footer and payment terms printed on documents; it changes what documents look like, never what they say.',
     example: { branding: { color: '#1F6FEB', footer: 'Thank you' } },
@@ -591,7 +594,7 @@ export const brandingProfilesSaveInput = identity.extend({
  * label under it) use it, and the books' branding fills in what it leaves blank. workspace.branding is untouched.
  */
 export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfilesSaveInput, { profiles: unknown }> = {
-  name: 'workspace.brandingprofiles', apiKeyScope: 'write:workspaces',
+  name: 'workspace.brandingprofiles', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: brandingProfilesSaveInput,
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input) {
@@ -633,6 +636,9 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
       const next = Object.keys(labels).length ? { labels } : {};
       const payment = Object.fromEntries([...new Set([...Object.keys(storedLabels), ...Object.keys(labels)])]
         .flatMap(key => { const change = howToPayChange(storedLabels[key], labels[key] as WorkspaceBranding | undefined); return change ? [[key, change]] : []; }));
+      if (Object.keys(payment).length && ctx.role !== 'owner') {
+        throw Object.assign(new Error('Only a workspace owner can change the payment details printed on invoices.'), { status: 403, code: 'ROLE_REQUIRED' });
+      }
       const taxProfiles = await withLabelFamily(ctx.db, t, ctx.workspaceId, { ...books, brandingProfiles: next });
       t.update(ref, { brandingProfiles: next, ...(taxProfiles ? { taxProfiles } : {}), updatedAt: new Date().toISOString() });
       await writeServerAuditLog({
@@ -650,7 +656,7 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
   },
   audit() { return null; },
   inverse() { return null; },
-  risk: 'normal',
+  risk: 'high',
   describe: {
     sentence: 'Save the branding a label (for example one branch or one brand) prints on its documents instead of the books\' branding; it changes what documents look like, never what they say.',
     example: { profiles: { labels: { 'brand:A': { color: '#0E7C66', footer: 'Brand A' } } } },

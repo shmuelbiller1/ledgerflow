@@ -139,7 +139,7 @@ export function RootLayout() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden">
+    <div className="flex-1 flex flex-col h-full overflow-hidden ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]">
       {/* E-29: keyboard users skip the navigation */}
       {/* the address hash picks the screen, so this moves focus instead of changing the hash */}
       <a href="#main-content" onClick={(e) => { e.preventDefault(); document.getElementById('main-content')?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[1000] focus:inline-flex focus:min-h-11 focus:items-center focus:px-3 focus:rounded-lg focus:border focus:border-[var(--line)] focus:bg-[var(--surface)] focus:text-[var(--text)] focus:shadow-lg">

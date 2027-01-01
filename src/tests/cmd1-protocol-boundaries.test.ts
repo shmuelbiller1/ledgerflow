@@ -87,7 +87,8 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
       await db.collection('users').doc(uid).delete().catch(() => {});
       await db.pool.query('delete from auth.users where id = $1', [uid]);
     });
-    const token = await new TestSignIn({ role: 'authenticated', email, aal: options.aal ?? 'aal2', app_metadata: { provider: 'email', admin: options.admin === true } })
+    const nowSec = Math.floor(Date.now() / 1000);
+    const token = await new TestSignIn({ role: 'authenticated', email, email_verified: true, aal: options.aal ?? 'aal2', auth_time: nowSec, amr: [{ method: 'password', timestamp: nowSec }], app_metadata: { provider: 'email', admin: options.admin === true } })
       .setIssuer(`${issuer}/auth/v1`).setAudience('authenticated').setSubject(uid)
       .setIssuedAt().setExpirationTime('5m').sign();
     return { uid, email, token };

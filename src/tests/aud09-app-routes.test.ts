@@ -1,7 +1,7 @@
 /**
  * AUD-09 step 3: the write routes registered on the app itself (not on a router), with real sign-in tokens.
- * API keys: only an owner makes one, and only an owner (or a platform admin) revokes one; before this, any member
- * who could post (accountant, bookkeeper) could revoke a workspace's key.
+ * API keys: only an owner makes one, and only an owner revokes one; a platform admin who is not a workspace
+ * member gets the missing-key 404. Before this, any member who could post (accountant, bookkeeper) could revoke a key.
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,6 +34,10 @@ describe('AUD-09 step 3: API keys (routes on the app)', { skip: !url && 'needs L
     for (const id of [owner, book, viewer, stranger, platformAdmin]) {
       await db.pool.query('insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())', [id, `${id.slice(0, 8)}@example.com`]);
     }
+    // A JWT admin claim is only a hint. Provision the directory authority used by the route,
+    // without adding this administrator to the workspace's member list.
+    await db.collection('users').doc(platformAdmin).set({ uid: platformAdmin, email: `${platformAdmin.slice(0, 8)}@example.com`, role: 'admin', updatedAt: new Date().toISOString() });
+    await db.collection('admins').doc(platformAdmin).set({ uid: platformAdmin, email: `${platformAdmin.slice(0, 8)}@example.com`, isAdmin: true, updatedAt: new Date().toISOString() });
     await db.collection('workspaces').doc(ws).set({ uid: owner, name: 'Keys', currency: 'USD', timezone: 'UTC', members: [owner, book, viewer], roles: { [book]: 'bookkeeper', [viewer]: 'viewer' }, bypassBilling: true });
     const express = (await import('express')).default;
     const { registerApiKeysRoutes } = await import('../server/routes/apiKeysRoutes');
@@ -48,6 +52,8 @@ describe('AUD-09 step 3: API keys (routes on the app)', { skip: !url && 'needs L
     try {
       for (const t of ['apiKeys', 'auditLogs']) await db?.pool.query(`delete from public."${t}" where workspace_id = $1`, [ws]);
       await db?.pool.query(`delete from public."workspaces" where id = $1`, [ws]);
+      await db?.pool.query('delete from public.admins where id = $1', [platformAdmin]);
+      await db?.pool.query('delete from public."users" where id = $1', [platformAdmin]);
       await db?.pool.query('delete from auth.users where id = any($1::uuid[])', [[owner, book, viewer, stranger, platformAdmin]]);
     } finally {
       await db?.terminate();
@@ -86,11 +92,11 @@ describe('AUD-09 step 3: API keys (routes on the app)', { skip: !url && 'needs L
     assert.equal((await db.collection('apiKeys').doc(key).get()).exists, true, 'the key is untouched');
   });
 
-  it('a platform admin who is not in the workspace can revoke its key', async () => {
+  it('a platform admin who is not in the workspace gets the missing-key 404', async () => {
     const key = `lf_id_${ws}_admin`;
     await seedKey(key);
-    assert.equal(await call(platformAdmin, 'DELETE', `/api/v1/keys/revoke/${key}`), 200);
-    assert.equal((await db.collection('apiKeys').doc(key).get()).exists, false);
+    assert.equal(await call(platformAdmin, 'DELETE', `/api/v1/keys/revoke/${key}`), 404);
+    assert.equal((await db.collection('apiKeys').doc(key).get()).exists, true, 'the key is still there');
   });
 
   // K1 (OPEN-3121): the rename answer must not depend on a key the caller may not know about

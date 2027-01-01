@@ -193,7 +193,11 @@ export async function executeIdempotent<T>(
           if (typeof legacyData.workspaceId === 'string' && legacyData.workspaceId !== metadata.workspaceId) {
             throw Object.assign(new Error('This operation id was already used for a different request'), { status: 409 });
           }
-          return (legacyData.response ?? legacyData.result) as T;
+          const legacyResult = (legacyData.response ?? legacyData.result) as T;
+          // Pre-migration records are stored successes too: authorize the durable effect before
+          // answering it. A false answer falls through to a fresh execution, as it does for a
+          // replacement chain; a refused identity/target throws instead of leaking the old result.
+          if (!metadata.shouldReplay || await metadata.shouldReplay(t, legacyResult)) return legacyResult;
         }
       }
     }
@@ -230,6 +234,8 @@ export async function runOptionalIdempotent<T>(
     actor: string;
     payload: unknown;
     db?: ReturnType<typeof getDb>;
+    /** Recheck durable access before answering a stored success from inside the same transaction. */
+    shouldReplay?: (tx: FirestoreTransaction, result: T) => boolean | Promise<boolean>;
   },
   transactionHandler: Parameters<typeof executeIdempotent<T>>[2],
 ): Promise<T> {
@@ -245,6 +251,7 @@ export async function runOptionalIdempotent<T>(
       operationType: options.operationType,
       payloadHash: requestPayloadHash(options.payload),
       db,
+      ...(options.shouldReplay ? { shouldReplay: options.shouldReplay } : {}),
       ...(options.legacyPrefix ? { legacyKey: `${options.workspaceId}_${options.legacyPrefix}_${options.rawOperationId}` } : {}),
     },
     transactionHandler,

@@ -10,15 +10,19 @@ import { HttpError } from '../auth/requestUser';
 import { FieldValue, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { ledgerRewrite, ledgerUpdateFields } from '../services/ledgerDoor';
 import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
-import { auditSnapshot, certifyRefusal, recordEntryEditRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal, keepServerOwnedEntryFields, keepServerOwnedPartialUpdate, stripServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { auditSnapshot, certifyRefusal, recordEntryEditRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedEntryRewriteRefusal, postedStatusRefusal, keepServerOwnedEntryFields, keepServerOwnedPartialUpdate, stripServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { entryOriginOf } from '../../lib/entryOrigin';
 import { documentLinkEditRefusal } from '../services/serverPostedDocuments';
 import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliationAudit';
 import { keepManualJournalMarker } from '../journalEntryClass';
 import { isPostable } from '../../lib/txFilters';
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
-import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { ledgerInputRefusal } from '../../areas/accounting/server/inputValueChecks';
+import { journalLineVendorRefusal } from '../../areas/accounting/server/journalLineVendorRefusal';
+import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandDefinition } from './types';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan, type ContactBalanceOverlay } from '../../areas/accounting/server/contactBalanceRefresh';
+import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const id = id200;
 const editInput = z.object({
@@ -61,15 +65,16 @@ export function withDottedMetadata(entry: Record<string, unknown>, update: Recor
   return merged;
 }
 
-/** TB-14 (#2086) over an entry this door is about to write, with the chart asked once for the roles the guard needs. */
+/** The shared checks over an entry this door is about to write. */
 async function entryProblem(
   ctx: { db: Firestore; workspaceId: string },
   entry: Record<string, unknown> | Partial<Entry>,
-): Promise<string | null> {
-  const chart = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
-    .map(doc => ({ id: doc.id, ...doc.data() }));
-  const roles = new Map(chart.map(account => [String(account.id), resolveAccountRole(account as never)]));
-  return entryInputProblem(entry as never, accountId => roles.get(accountId));
+  posting = false,
+): Promise<CommandRefusal | null> {
+  const refusal = await ledgerInputRefusal(ctx.db, ctx.workspaceId, entry as Record<string, unknown>, undefined, posting ? { posting: true } : undefined);
+  if (refusal) return new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
+  const vendorProblem = await journalLineVendorRefusal(ctx.db, ctx.workspaceId, entry as { lines?: unknown });
+  return vendorProblem ? new CommandRefusal(vendorProblem.message, vendorProblem.status, vendorProblem.code) : null;
 }
 function checkVersion(input: EditInput, current: Record<string, unknown>, id: string): void {
   const expected = input.expectedUpdatedAt || input.partialUpdate?.expectedUpdatedAt || input.transaction?.expectedUpdatedAt;
@@ -134,6 +139,30 @@ function besideTheLines(
  * after the whole entry (with the new lines) has passed the same checks: the chart, the books' currency, required
  * labels, the locks, and the guards on document entries.
  */
+async function journalBalancePlans(
+  ctx: { db: Firestore; workspaceId: string },
+  tx: Parameters<Parameters<Firestore['runTransaction']>[0]>[0],
+  ws: Record<string, unknown> | undefined,
+  current: Record<string, unknown>,
+  next: Record<string, unknown> | null,
+): Promise<ContactBalancePlan[]> {
+  const oldMeta = (current.metadata || {}) as Record<string, unknown>;
+  const nextMeta = (next?.metadata || {}) as Record<string, unknown>;
+  const oldId = typeof oldMeta.customerId === 'string' ? oldMeta.customerId : '';
+  const nextId = next ? (typeof nextMeta.customerId === 'string' ? nextMeta.customerId : '') : '';
+  const targets: Array<{ customerId: string; overlay?: ContactBalanceOverlay }> = [];
+  if (oldId) {
+    targets.push({
+      customerId: oldId,
+      overlay: { transactions: [{ id: String(current.id || ''), data: oldId === nextId ? next as Record<string, unknown> : null }] },
+    });
+  }
+  if (nextId && nextId !== oldId) {
+    targets.push({ customerId: nextId, overlay: { transactions: [{ id: String(current.id || ''), data: next as Record<string, unknown> }] } });
+  }
+  return targets.length ? prepareCustomerBalanceRefreshes(ctx.db, tx, ctx.workspaceId, targets, ws) : [];
+}
+
 async function correctLines(
   ctx: Parameters<NonNullable<CommandDefinition<typeof editInput, EditResult, EditPrepared>['handler']>>[0],
   tx: Parameters<Parameters<Firestore['runTransaction']>[0]>[0],
@@ -150,8 +179,8 @@ async function correctLines(
   }
   const asked = { ...partial };
   delete asked.expectedUpdatedAt;
-  const documentProblem = documentEntryRefusal(current as Partial<Entry>, Boolean(ctx.user.admin), Object.keys(asked))
-    || recordEntryEditRefusal(current as Partial<Entry>, Boolean(ctx.user.admin), Object.keys(asked))
+  const documentProblem = documentEntryRefusal(current as Partial<Entry>, hasPlatformAdminOverride(ctx.user), Object.keys(asked))
+    || recordEntryEditRefusal(current as Partial<Entry>, hasPlatformAdminOverride(ctx.user), Object.keys(asked))
     || documentLinkEditRefusal(current as Partial<Entry>, asked);
   if (documentProblem) fail(documentProblem, 409);
   if (Array.isArray(partial.lines) && partial.lines.length < 2) fail('An entry has at least two lines');
@@ -159,10 +188,12 @@ async function correctLines(
   // folded in *before* the validator and the closed-month check read the entry — otherwise a correction could name a
   // company whose month is closed and be written into it, while the same label on its own was refused.
   const merged = withoutEmptyLabels(withDottedMetadata(withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked), asked));
-  const linesProblem = await entryProblem(ctx, merged);
-  if (linesProblem) fail(linesProblem);
+  // A line correction keeps the same checks as journal.create: it cannot leave an entry of nothing, and a credit
+  // to receivables still needs its customer (including a customer sent as a dotted metadata key, folded above).
+  const linesProblem = await entryProblem(ctx, merged, true);
+  if (linesProblem) throw linesProblem;
   const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {
-    db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ws,
+    db: ctx.db, workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, wsData: ws,
   }, current as unknown as Entry, tx);
   const missingLabels = refusedLabels(validated, ws?.dimensions as DimensionDefinition[] | undefined);
   if (missingLabels.length) throw Object.assign(new HttpError(refusedLabelsMessage(missingLabels), 400), { missingLabels });
@@ -175,7 +206,9 @@ async function correctLines(
   const written = besideTheLines(current, partial, kept as Record<string, unknown>);
   const unposted = settlesUnpostedRefusal(transactionId, current, written);
   if (unposted) fail(unposted, 409);
+  const balancePlans = await journalBalancePlans(ctx, tx, ws, current, written as Record<string, unknown>);
   ledgerRewrite(tx, ref, { ...written, updatedAt: FieldValue.serverTimestamp() });
+  stageCustomerBalanceRefresh(tx, balancePlans);
   return { transactionId, before, after: auditSnapshot(written as Partial<Entry>), partial: true };
 }
 
@@ -191,12 +224,12 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     raw.workspaceId = ctx.workspaceId;
     const transaction = { ...stripServerOwnedEntryFields(raw), id: raw.id || input.id, uid: ctx.actor };
     const existing = (await ctx.db.collection('transactions').doc(input.id).get()).data() as Entry | undefined;
-    const docProblem = documentEntryRefusal(existing, Boolean(ctx.user.admin));
+    const docProblem = documentEntryRefusal(existing, hasPlatformAdminOverride(ctx.user));
     if (docProblem) fail(docProblem, 409);
     // TB-14 (#2086): a whole rewrite asks what journal.create asks, in the same words
     const replacedProblem = await entryProblem(ctx, transaction);
-    if (replacedProblem) fail(replacedProblem);
-    const validated = await TransactionValidator.validateAndPrepare(transaction as unknown as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ctx.workspace }, existing);
+    if (replacedProblem) throw replacedProblem;
+    const validated = await TransactionValidator.validateAndPrepare(transaction as unknown as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, wsData: ctx.workspace }, existing);
     const missing = refusedLabels(validated, ctx.workspace.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
     return { transaction, validated };
@@ -209,7 +242,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     if (current.workspaceId !== ctx.workspaceId) fail('Workspace mismatch', 403);
     checkVersion(input, current, snap.id);
     const ws = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
-    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId)) fail('Not a member', 403);
+    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId) && !hasPlatformAdminOverride(ctx.user)) fail('Not a member', 403);
     const before = auditSnapshot(current as Partial<Entry>);
     if (input.partialUpdate) {
       const partial = input.partialUpdate;
@@ -219,16 +252,16 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
         return correctLines(ctx, tx, ref, current ?? {}, snap.id, ws, partial, before);
       }
       if (current.date) assertPostingOpen(current.date, ws, ctx.actor, worldValuesOfEntry(current as never, ws));
-      if ((current.status === 'certified' || current.status === 'void') && !ctx.user.admin) fail(`Forbidden: Transaction status is locked (${current.status}).`, 403);
+      if ((current.status === 'certified' || current.status === 'void') && !hasPlatformAdminOverride(ctx.user)) fail(`Forbidden: Transaction status is locked (${current.status}).`, 403);
       const lockedField = Object.keys(partial).some(k => ['status', 'type', 'reversalEventId', 'isDeleted', 'deletedAt'].includes(k) || k === 'metadata' || k.startsWith('metadata.'));
       const revaluation = lockedField ? revaluationEntryLock(current) : null;
       if (revaluation) fail(revaluation);
-      const documentProblem = documentEntryRefusal(current, Boolean(ctx.user.admin), Object.keys(partial)) || recordEntryEditRefusal(current, Boolean(ctx.user.admin), Object.keys(partial))
+      const documentProblem = documentEntryRefusal(current, hasPlatformAdminOverride(ctx.user), Object.keys(partial)) || recordEntryEditRefusal(current, hasPlatformAdminOverride(ctx.user), Object.keys(partial))
         || documentLinkEditRefusal(current, partial);
       if (documentProblem) fail(documentProblem, 409);
-      const unpost = certifyRefusal(current.status, partial.status, Boolean(ctx.user.admin)) || postedStatusRefusal(current as Partial<Entry>, partial.status, Boolean(ctx.user.admin)) || postedDeletionRefusal(current as Partial<Entry>, partial as Partial<Entry>, Boolean(ctx.user.admin));
+      const unpost = certifyRefusal(current.status, partial.status, hasPlatformAdminOverride(ctx.user)) || postedStatusRefusal(current as Partial<Entry>, partial.status, hasPlatformAdminOverride(ctx.user)) || postedDeletionRefusal(current as Partial<Entry>, partial as Partial<Entry>, hasPlatformAdminOverride(ctx.user));
       if (unpost) fail(unpost, 409);
-      if (!ctx.user.admin && isPostedEntry(current as Partial<Entry>) && ['exchangeRate', 'currency', 'baseAmountCents', 'homeAmountCents'].some(key => key in partial && partial[key] !== current[key])) {
+      if (!hasPlatformAdminOverride(ctx.user) && isPostedEntry(current as Partial<Entry>) && ['exchangeRate', 'currency', 'baseAmountCents', 'homeAmountCents'].some(key => key in partial && partial[key] !== current[key])) {
         fail("A posted entry's currency and exchange rate are not changed in place. Post a reversing entry and a corrected one instead.", 409);
       }
       if (['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'date', 'uid'].some(key => partial[key] !== undefined)) fail('Restricted fields cannot be modified via partialUpdate. Use a full transaction update instead.');
@@ -252,8 +285,12 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       }
       // a new label must not move the entry into another company's closed month either (as the batch edit checks it)
       if (current.date) assertPostingOpen(current.date, ws, ctx.actor, [...worldValuesOfEntry(current as never, ws), ...worldValuesOfEntry(merged, ws)]);
-      // Strict dimension gates apply whenever a partial update turns a draft into a postable entry.
+      // A partial update that turns a draft into a postable entry asks the same value checks as the create door.
       if (!isPostable(current as Entry) && isPostable(merged as Entry)) {
+        const lines = Array.isArray(merged.lines) ? merged.lines : [];
+        if (lines.length < 2) fail('An entry has at least two lines');
+        const postingProblem = await entryProblem(ctx, merged as Record<string, unknown>);
+        if (postingProblem) throw postingProblem;
         const strict = strictPostingRefusal(merged as Entry, ws?.dimensions as DimensionDefinition[] | undefined);
         if (strict) fail(strict, 400);
       }
@@ -261,21 +298,24 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       const unposted = settlesUnpostedRefusal(input.id, current, merged as Record<string, unknown>);
       if (unposted) fail(unposted, 409);
       const after = auditSnapshot({ ...current, ...safe } as Partial<Entry>);
+      const next = withDottedMetadata(merged as Record<string, unknown>, safe);
+      const balancePlans = await journalBalancePlans(ctx, tx, ws, current, next);
       ledgerUpdateFields(tx, ref, { ...safe, updatedAt: FieldValue.serverTimestamp() });
+      stageCustomerBalanceRefresh(tx, balancePlans);
       return { transactionId: input.id, before, after, partial: true };
     }
     const prepared = ctx.prepared as EditPrepared;
     // Preparation was outside the transaction. Revalidate using this transaction's account and
     // workspace snapshots so concurrent chart, currency or required-label changes cannot slip in.
-    const validated = await TransactionValidator.validateAndPrepare({ ...prepared.transaction } as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ws }, current as Entry, tx);
+    const validated = await TransactionValidator.validateAndPrepare({ ...prepared.transaction } as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, wsData: ws }, current as Entry, tx);
     const missing = refusedLabels(validated, ws?.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
-    const documentProblem = documentEntryRefusal(current, Boolean(ctx.user.admin)) || recordEntryEditRefusal(current, Boolean(ctx.user.admin)) || documentLinkEditRefusal(current, { metadata: validated.metadata });
+    const documentProblem = documentEntryRefusal(current, hasPlatformAdminOverride(ctx.user)) || recordEntryEditRefusal(current, hasPlatformAdminOverride(ctx.user)) || documentLinkEditRefusal(current, { metadata: validated.metadata });
     if (documentProblem) fail(documentProblem, 409);
     const revaluation = revaluationEntryLock(current);
     if (revaluation) fail(revaluation);
-    if ((current.status === 'certified' || current.status === 'void' || current.isCleared === true) && !ctx.user.admin) fail('Cannot modify certified, cleared, or voided transactions');
-    const unpost = postedStatusRefusal(current as Partial<Entry>, validated.status, Boolean(ctx.user.admin)) || postedDeletionRefusal(current as Partial<Entry>, prepared.transaction as Partial<Entry>, Boolean(ctx.user.admin));
+    if ((current.status === 'certified' || current.status === 'void' || current.isCleared === true) && !hasPlatformAdminOverride(ctx.user)) fail('Cannot modify certified, cleared, or voided transactions');
+    const unpost = postedStatusRefusal(current as Partial<Entry>, validated.status, hasPlatformAdminOverride(ctx.user)) || postedDeletionRefusal(current as Partial<Entry>, prepared.transaction as Partial<Entry>, hasPlatformAdminOverride(ctx.user));
     if (unpost) fail(unpost, 409);
     for (const date of [current.date, validated.date]) {
       const lock = date ? postingLock(date, ws, ctx.actor, [...worldValuesOfEntry(current as never, ws), ...worldValuesOfEntry(validated, ws)]) : null;
@@ -287,8 +327,14 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const kept = keepServerOwnedEntryFields(current, keepManualJournalMarker(current, save));
     const unposted = settlesUnpostedRefusal(input.id, current, kept as unknown as Record<string, unknown>);
     if (unposted) fail(unposted, 409);
+    // A connected app or Flo correcting an entry it recorded may adjust the posted figures under its limits.
+    const recordedVia = entryOriginOf(current as { entryOrigin?: unknown })?.via;
+    const rewrite = postedEntryRewriteRefusal(current as Partial<Entry>, kept as unknown as Partial<Entry>, hasPlatformAdminOverride(ctx.user), recordedVia === 'app_record' || recordedVia === 'flo_record');
+    if (rewrite) fail(rewrite, 409);
     const after = auditSnapshot(kept);
+    const balancePlans = await journalBalancePlans(ctx, tx, ws, current, kept as unknown as Record<string, unknown>);
     ledgerRewrite(tx, ref, { ...kept, updatedAt: FieldValue.serverTimestamp() });
+    stageCustomerBalanceRefresh(tx, balancePlans);
     return { transactionId: input.id, transaction: prepared.transaction, before, after, partial: false };
   },
   async preview(ctx, input) {
@@ -316,17 +362,19 @@ export const journalDeleteCommand: CommandDefinition<typeof deleteInput, DeleteR
     if (!data.workspaceId) fail('Corrupt transaction: missing workspaceId');
     if (data.workspaceId !== ctx.workspaceId) fail('Workspace mismatch: transaction belongs to a different workspace', 403);
     const ws = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
-    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId)) fail('Not a member', 403);
+    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId) && !hasPlatformAdminOverride(ctx.user)) fail('Not a member', 403);
     // The legacy route's requireOpenPeriod middleware refuses every non-draft deletion, including admins.
     if (data.status && data.status !== 'draft') fail(`Forbidden: Only draft documents can be deleted. Current status: ${data.status}. Posted documents must be voided, never deleted.`, 403);
     const lock = data.date ? postingLock(data.date, ws, ctx.actor, worldValuesOfEntry(data as never, ws)) : null;
     if (lock) fail(lockMessage(data.date, lock));
     const revaluation = revaluationEntryLock(data); if (revaluation) fail(revaluation, 409);
-    if ((data.status === 'certified' || data.status === 'void' || data.isCleared === true || data.reconciled === true || data.isReconciled === true) && !ctx.user.admin) fail(`Forbidden: Transaction status is audited, cleared, reconciled, or locked (${data.status}). Destructive actions are restricted to administrators.`, 403);
+    if ((data.status === 'certified' || data.status === 'void' || data.isCleared === true || data.reconciled === true || data.isReconciled === true) && !hasPlatformAdminOverride(ctx.user)) fail(`Forbidden: Transaction status is audited, cleared, reconciled, or locked (${data.status}). Destructive actions are restricted to administrators.`, 403);
     const meta = (data.metadata || {}) as Record<string, unknown>;
     if (meta.invoiceId || meta.billId || meta.paymentId || meta.creditNoteId || meta.vendorCreditId) fail('Cannot delete a ledger entry posted by a source document; void or reverse the document instead.', 409);
-    if (isPostedEntry(data as Partial<Entry>) && !ctx.user.admin) fail('Posted ledger entries cannot be hard-deleted; post a reversing entry via POST /api/v1/transactions/:id/reverse.', 409);
+    if (isPostedEntry(data as Partial<Entry>) && !hasPlatformAdminOverride(ctx.user)) fail('Posted ledger entries cannot be hard-deleted; post a reversing entry via POST /api/v1/transactions/:id/reverse.', 409);
+    const balancePlans = await journalBalancePlans(ctx, tx, ws, data, null);
     tx.delete(ref);
+    stageCustomerBalanceRefresh(tx, balancePlans);
     return { deletedId: input.id, deleted: data, ...(typeof ws?.currency === 'string' ? { bookCurrency: ws.currency } : {}) };
   },
   async preview(ctx, input) { const doc = await ctx.db.collection('transactions').doc(input.id).get(); if (!doc.exists || doc.data()?.workspaceId !== ctx.workspaceId) fail('Transaction not found', 404); return { title: `Delete draft transaction ${input.id}`, lines: ['Only an unprotected draft in an open period can be removed'] }; },

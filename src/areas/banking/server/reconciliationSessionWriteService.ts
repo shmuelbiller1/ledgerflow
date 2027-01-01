@@ -14,6 +14,7 @@ import type { ChartAccount, Transaction } from '../../../types';
 import { resolveAccountRole } from '../../../lib/accountUtils';
 import { statementBefore } from '../domain/bankAgreement';
 import { currencyRefusal, readMovementOwners, statementsInTransaction, takenMovementRefusal } from './bankLineOwners';
+import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../platform/server';
 import {
   cashMovementRefusal,
   unpostedEntryRefusal,
@@ -29,10 +30,16 @@ import {
 } from './reconciliationAudit';
 
 type FirebaseTx = Parameters<Parameters<Firestore['runTransaction']>[0]>[0];
+type SessionActor = DirectoryAdminUser & { email?: string; developerWorkspaceId?: string };
+
+function sessionWriterAllowed(workspace: DocumentData | undefined, actor: SessionActor, workspaceId: string): boolean {
+  return Boolean(workspace) && (hasPlatformAdminOverride(actor)
+    || (isWorkspaceMemberData(workspace, actor, workspaceId) && LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, actor.uid))));
+}
 
 export async function prepareClearEntries(
   db: Firestore,
-  input: { workspaceId: string; transactionIds: string[]; clearanceDate?: string; cleared?: boolean; uid: string; admin?: boolean },
+  input: { workspaceId: string; transactionIds: string[]; clearanceDate?: string; cleared?: boolean } & SessionActor,
 ): Promise<ClearEntriesPrepared> {
   const { workspaceId, transactionIds, clearanceDate } = input;
   if (!workspaceId || !Array.isArray(transactionIds) || transactionIds.length === 0) {
@@ -42,11 +49,11 @@ export async function prepareClearEntries(
     throw new ClearEntriesError(400, `Batch size exceeds limit of ${CLEAR_MAX_ENTRIES} items`);
   }
   const wsDoc = await db.collection('workspaces').doc(workspaceId).get();
-  if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data(), { uid: input.uid, admin: input.admin }, workspaceId)) {
-    throw new ClearEntriesError(403, 'Not a member');
+  if (!wsDoc.exists || !sessionWriterAllowed(wsDoc.data(), input, workspaceId)) {
+    throw new ClearEntriesError(403, 'Not a member or no longer allowed to mark entries cleared');
   }
   const role = roleInWorkspace(wsDoc.data(), input.uid);
-  if (!input.admin && !LEDGER_WRITER_ROLES.includes(role)) {
+  if (!hasPlatformAdminOverride(input) && !LEDGER_WRITER_ROLES.includes(role)) {
     throw new ClearEntriesError(403, 'Only owners, accountants and bookkeepers mark entries cleared');
   }
   if (clearanceDate !== undefined && (typeof clearanceDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(clearanceDate))) {
@@ -64,7 +71,7 @@ export async function clearEntriesInTransaction(
   t: FirebaseTx,
   input: ClearEntriesInput,
   prepared: ClearEntriesPrepared,
-  actor: { uid: string; admin?: boolean },
+  actor: SessionActor,
 ): Promise<{ clearedCount: number; undo: boolean }> {
   const { workspaceId, transactionIds, clearanceDate } = input;
   const undo = prepared.undo;
@@ -74,6 +81,9 @@ export async function clearEntriesInTransaction(
   // transaction's own workspace read is the authoritative period and ownership gate.
   const workspaceSnap = await t.get(db.collection('workspaces').doc(workspaceId));
   const commitWorkspace = workspaceSnap.data();
+  if (!sessionWriterAllowed(commitWorkspace, actor, workspaceId)) {
+    throw new ClearEntriesError(403, 'Forbidden: requires owner, accountant, or bookkeeper role');
+  }
   const updates: Array<() => void> = [];
   for (const snap of snaps) {
     if (!snap.exists) throw new ClearEntriesError(404, `Transaction ${snap.id} not found`);
@@ -81,7 +91,7 @@ export async function clearEntriesInTransaction(
     try {
       TransactionValidator.validateTransactionState(txData, {
         workspaceId,
-        user: { uid: actor.uid, admin: actor.admin },
+        user: actor,
         wsData: commitWorkspace as never,
       });
     } catch (error) {
@@ -108,14 +118,14 @@ export async function clearEntriesInTransaction(
 
 export async function prepareUpdateBankLine(
   db: Firestore,
-  input: { workspaceId: string; id: string; uid: string; admin?: boolean },
+  input: { workspaceId: string; id: string } & SessionActor,
 ): Promise<UpdateBankLinePrepared> {
   const { workspaceId, id, uid } = input;
   const wsDoc = await db.collection('workspaces').doc(workspaceId).get();
-  if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data(), { uid, admin: input.admin }, workspaceId)) {
-    throw new UpdateBankLineError(403, 'Not a member');
+  if (!wsDoc.exists || !sessionWriterAllowed(wsDoc.data(), input, workspaceId)) {
+    throw new UpdateBankLineError(403, 'Not a member or no longer allowed to change bank lines');
   }
-  if (!input.admin && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsDoc.data(), uid))) {
+  if (!hasPlatformAdminOverride(input) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsDoc.data(), uid))) {
     throw new UpdateBankLineError(403, 'Only owners, accountants and bookkeepers change bank lines');
   }
   const lineSnap = await db.collection('bankLines').doc(id).get();
@@ -143,7 +153,7 @@ export const updateBankLineInput = z.object({
 export async function updateBankLineInTransaction(
   db: Firestore,
   t: FirebaseTx,
-  input: { workspaceId: string; id: string; data: Record<string, unknown>; uid: string },
+  input: { workspaceId: string; id: string; data: Record<string, unknown> } & SessionActor,
 ): Promise<{ id: string; data: Record<string, unknown> }> {
   const validatedData = BankLineUpdateSchema.parse(input.data) as Record<string, unknown>;
   const lineSnap = await t.get(db.collection('bankLines').doc(input.id));
@@ -155,6 +165,9 @@ export async function updateBankLineInTransaction(
   }
   const workspace = await workspaceIn(db, t, input.workspaceId);
   if (!workspace) throw new UpdateBankLineError(404, 'Workspace not found');
+  if (!sessionWriterAllowed(workspace, input, input.workspaceId)) {
+    throw new UpdateBankLineError(403, 'Forbidden: requires owner, accountant, or bookkeeper role');
+  }
   if (typeof stored.date === 'string' && stored.date) {
     try { assertPostingOpen(stored.date, workspace as never, input.uid, [...worldValuesOfEntry(stored as never, workspace as never), ...worldValuesOfEntry(validatedData as never, workspace as never)]); }
     catch (error) { throw new UpdateBankLineError(409, error instanceof Error ? error.message : String(error)); }
@@ -192,13 +205,13 @@ export async function updateBankLineInTransaction(
 
 export async function prepareCompleteReconciliation(
   db: Firestore,
-  input: CompleteReconciliationInput & { uid: string; admin?: boolean },
+  input: CompleteReconciliationInput & SessionActor,
 ): Promise<CompleteReconciliationPrepared> {
   const wsDoc = await db.collection('workspaces').doc(input.workspaceId).get();
-  if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data(), { uid: input.uid, admin: input.admin }, input.workspaceId)) {
-    throw new CompleteReconciliationError(403, 'Not a member');
+  if (!wsDoc.exists || !sessionWriterAllowed(wsDoc.data(), input, input.workspaceId)) {
+    throw new CompleteReconciliationError(403, 'Not a member or no longer allowed to complete reconciliations');
   }
-  if (!input.admin && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsDoc.data(), input.uid))) {
+  if (!hasPlatformAdminOverride(input) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsDoc.data(), input.uid))) {
     throw new CompleteReconciliationError(403, 'Only owners, accountants and bookkeepers complete reconciliations');
   }
   try {
@@ -227,12 +240,16 @@ export async function completeReconciliationInTransaction(
   t: FirebaseTx,
   input: CompleteReconciliationInput,
   prepared: CompleteReconciliationPrepared,
-  actor: { uid: string },
+  actor: SessionActor,
 ): Promise<{ reconciliationId: string; completedAt: string; reconciledCount: number }> {
   const { workspaceId, accountId, statementDate, statementBalanceCents } = input;
   const { reconciliationId, uniqueTxIds, completedAt } = prepared;
 
-  const homeCurrency = booksCurrency(await workspaceIn(db, t, workspaceId));
+  const currentWorkspace = await workspaceIn(db, t, workspaceId);
+  if (!sessionWriterAllowed(currentWorkspace, actor, workspaceId)) {
+    throw new CompleteReconciliationError(403, 'Forbidden: requires owner, accountant, or bookkeeper role');
+  }
+  const homeCurrency = booksCurrency(currentWorkspace);
   const accountSnap = await t.get(db.collection('chartAccounts').doc(accountId));
   if (!accountSnap.exists || accountSnap.data()?.workspaceId !== workspaceId) {
     throw new CompleteReconciliationError(404, `Account ${accountId} not found in workspace`);

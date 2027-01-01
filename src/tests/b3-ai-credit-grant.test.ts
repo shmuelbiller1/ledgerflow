@@ -54,6 +54,9 @@ describe('B3: explicit AI-credit grant against PostgreSQL', { skip: !hasDb && 'n
     env = useLiveApiEnv('b3-ai-credits');
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
+    const now = new Date().toISOString();
+    await db.collection('users').doc(actor.uid).set({ uid: actor.uid, email: actor.email, role: 'admin', updatedAt: now });
+    await db.collection('admins').doc(actor.uid).set({ uid: actor.uid, email: actor.email, isAdmin: true, updatedAt: now });
     for (const [id, name] of [[ws, 'B3 Credits'], [wsExpired, 'B3 Expired Credits']] as const) {
       await db.collection('workspaces').doc(id).set({
         id, uid, name, currency: 'USD', plan: 'free', members: [uid], roles: { [uid]: 'owner' }, createdAt: new Date().toISOString(),
@@ -64,6 +67,8 @@ describe('B3: explicit AI-credit grant against PostgreSQL', { skip: !hasDb && 'n
   after(async () => {
     if (db) {
       await db.pool.query('delete from public."workspaces" where id = any($1::text[])', [[ws, wsExpired]]);
+      await db.pool.query('delete from public.admins where id = $1', [actor.uid]);
+      await db.pool.query('delete from public.users where id = $1', [actor.uid]);
       await db.pool.query(`delete from public."platformGrants" where data->>'uid' = $1`, [uid]);
       await db.pool.query(`delete from public."auditLogs" where workspace_id = any($1::text[]) or (workspace_id = 'system' and data->>'uid' = $2)`, [[ws, wsExpired], actor.uid]);
       await db.pool.query('delete from public."billingLedgerTraces" where workspace_id = any($1::text[])', [[ws, wsExpired]]);

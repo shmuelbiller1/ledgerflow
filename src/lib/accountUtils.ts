@@ -17,15 +17,7 @@ export function isIncomeAccount(account: { type?: string } | undefined | null): 
  * A "… payable" that is owed to an authority, to staff or to a lender, not to a supplier. Read as Accounts Payable
  * by its name alone, supplier withholding was added to what suppliers are owed (beta report, 22 Dec).
  */
-const NOT_SUPPLIER_DEBT = /\b(?:tax(?:es)?|vat|gst|withh\w*|payroll|wages?|salar(?:y|ies)|social|national insurance|pensions?|benefits?|garnish\w*|deductions?|superannuation|dividends?|interest|loans?|notes?|mortgages?|leases?)\b/;
-
-/** What an account is called when it is owed to somebody who sent no bill: tax, pay, loans, interest. */
-export const isNoSupplierDebt = (account: Pick<ChartAccount, 'type' | 'subtype' | 'name'>): boolean => {
-  if (chosenKind(account)) return chosenKind(account) !== 'payable' && chosenKind(account) !== 'receivable';
-  const name = (account.name || '').toLowerCase();
-  // money kept back until the work is done ("Retainage Withheld") is part of what a document says
-  return !name.includes('accounts payable') && !/retainage|retention/.test(name) && NOT_SUPPLIER_DEBT.test(name);
-};
+export const NOT_SUPPLIER_DEBT = /\b(?:tax(?:es)?|vat|gst|withh\w*|payroll|wages?|salar(?:y|ies)|social|national insurance|pensions?|benefits?|garnish\w*|deductions?|superannuation|dividends?|interest|loans?|notes?|mortgages?|leases?)\b/;
 
 /**
  * Money between the companies of a group: the account an intercompany transfer opens is filed under Receivables or
@@ -54,17 +46,6 @@ export const isSuppliersAccount = (a: ChartAccount): boolean => chosenKind(a) ? 
 /** The accounts in the order of their numbers, so "the first one" is the same in every set of books with the same chart. */
 export function inChartOrder<T extends Pick<ChartAccount, 'code'>>(accounts: readonly T[]): T[] {
   return [...accounts].sort((a, b) => (a.code && b.code ? String(a.code).localeCompare(String(b.code), 'en', { numeric: true }) : Number(!a.code) - Number(!b.code)));
-}
-
-/** A bank, checking or savings account: money that came through a bank, not a cash drawer. */
-export function isBankAccount(account: Pick<ChartAccount, 'type' | 'subtype' | 'category' | 'name'> | undefined | null): boolean {
-  if (!account) return false;
-  const kind = chosenKind(account);
-  if (kind) return kind === 'bank' || kind === 'savings';
-  const subtype = String(account.subtype || '').toLowerCase();
-  if (subtype === 'bank' || subtype === 'checking' || subtype === 'savings') return true;
-  const category = String(account.category || '').toLowerCase();
-  return category.includes('bank') || /\b(bank|checking|savings)\b/i.test(account.name || '');
 }
 
 export function resolveAccountRole(account: ChartAccount | undefined | null): AccountRole {
@@ -179,19 +160,6 @@ export const isPurchaseTaxAccount = (a: ChartAccount): boolean => (a.type === 'a
 /** An account that holds money customers paid before there was an invoice, when none was chosen. */
 export const isCustomerDepositsAccount = (a: ChartAccount): boolean =>
   chosenKind(a) === 'customer_deposits' || (resolveAccountRole(a) === 'liability' && /deposit|advance|unearned|retainer/i.test(a.name || '') && mayBe(MAY_BE_ADVANCE, a));
-
-/** An account that holds what was paid to vendors before there was a bill, when none was chosen. */
-export const isVendorPrepaymentsAccount = (a: ChartAccount): boolean =>
-  resolveAccountRole(a) === 'asset' && /prepa|advance|deposit/i.test(a.name || '') && !/undeposited/i.test(a.name || '') && mayBe(MAY_BE_ADVANCE, a);
-
-/** The sales tax payable account postings use when Settings → Defaults names none (also that page's `automatic`). */
-export const automaticTaxPayable = (accounts: ChartAccount[]): ChartAccount | undefined => accounts.find(isSalesTaxAccount);
-
-/** The sales tax payable account in use: the chosen one if it still exists, else the automatic one. */
-export function taxPayableInUse(accounts: ChartAccount[], mappings: Record<string, string | undefined> | undefined): ChartAccount | undefined {
-  const usable = accounts.filter(a => !a.isArchived && a.isActive !== false);
-  return usable.find(a => a.id === mappings?.['tax payable']) || automaticTaxPayable(usable);
-}
 
 /** What the name of an account for retained money says; also the names of its mapping. */
 export const RETAINAGE_RECEIVABLE_KEYS = ['retainage', 'retention'];

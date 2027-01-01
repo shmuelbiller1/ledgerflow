@@ -51,6 +51,8 @@ describe('B7: the billing status endpoint reports the effective policy', { skip:
     owner = randomUUID();
     ws = `ws_b7_${randomUUID()}`;
     await db.pool.query("insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data) values ($1::uuid,$2,now(),'{}'::jsonb)", [owner, `${owner}@example.test`]);
+    await db.collection('users').doc('platform-admin').set({ uid: 'platform-admin', email: 'platform@example.test', role: 'admin' }, { merge: true });
+    await db.collection('admins').doc('platform-admin').set({ uid: 'platform-admin', email: 'platform@example.test', isAdmin: true }, { merge: true });
     await db.collection('workspaces').doc(ws).set({
       uid: owner, name: 'B7 Workspace', currency: 'USD', members: [owner], roles: { [owner]: 'owner' },
       plan: 'free',
@@ -71,6 +73,8 @@ describe('B7: the billing status endpoint reports the effective policy', { skip:
       await db.pool.query('delete from public."platformGrants" where data->>\'uid\' = $1', [owner]);
       await db.pool.query('delete from public.users where id = $1', [owner]);
       await db.pool.query('delete from auth.users where id = $1::uuid', [owner]);
+      await db.pool.query('delete from public.users where id = $1', ['platform-admin']);
+      await db.pool.query('delete from public.admins where id = $1', ['platform-admin']);
       await db.terminate();
     }
     restoreEnv(env);

@@ -1,4 +1,5 @@
 import type { Firestore, Transaction } from '../db/firestore';
+import { assertPlatformAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 import { createHash } from 'crypto';
 import { writeAuditLogStrict } from '../http/serverKit';
 import { writeServerAuditLog } from './auditLogService';
@@ -23,7 +24,11 @@ function httpError(status: number, message: string): Error {
   return Object.assign(new Error(message), { status });
 }
 
-export interface AdminIdentityActor { uid: string; email: string }
+export interface AdminIdentityActor extends DirectoryAdminUser { email: string }
+
+async function assertAdminIdentityActorAuthority(db: Firestore, actor: AdminIdentityActor, t?: Transaction): Promise<void> {
+  await assertPlatformAdminAuthority(db, actor, t);
+}
 
 /** The directory union: `users.role === 'admin'` plus the `admins` index, globalConfig excluded. */
 export async function listPlatformAdmins(
@@ -126,6 +131,7 @@ export async function stagePlatformAdminRole(
   target: { uid: string; email: string },
   opts: { makeAdmin?: boolean; removeAdmin?: boolean },
 ): Promise<{ madeAdmin: boolean; removedAdmin: boolean; before: Record<string, unknown> }> {
+  await assertAdminIdentityActorAuthority(db, actor, t);
   const now = new Date().toISOString();
   const userRef = db.collection("users").doc(target.uid);
   const userSnap = await t.get(userRef);
@@ -208,7 +214,10 @@ export async function setPlatformAdminRole(
     })).digest('hex');
     return executeIdempotent(
       deriveScopedOperationKey('system', 'GIVE_ACCESS_ROLE', operationId),
-      { actor: actor.uid, workspaceId: 'system', operationType: 'GIVE_ACCESS_ROLE', payloadHash, db },
+      {
+        actor: actor.uid, workspaceId: 'system', operationType: 'GIVE_ACCESS_ROLE', payloadHash, db,
+        shouldReplay: async t => { await assertAdminIdentityActorAuthority(db, actor, t); return true; },
+      },
       t => stagePlatformAdminRole(db, t, actor, target, opts),
     );
   }
@@ -271,6 +280,7 @@ export async function reconcileAdminIdentity(
   actor: AdminIdentityActor,
   uid: string,
 ): Promise<{ status: Awaited<ReturnType<typeof adminIdentityStatus>>; repairedClaim: boolean; needsReview: boolean }> {
+  await assertAdminIdentityActorAuthority(db, actor);
   const status = await adminIdentityStatus(db, uid);
   const directoryAdmin = status.role === "admin" || status.index;
   let repairedClaim = false;
@@ -373,6 +383,7 @@ export async function suspendPlatformUser(
   const now = new Date().toISOString();
   let alreadySuspended = false;
   await db.runTransaction(async t => {
+    await assertAdminIdentityActorAuthority(db, actor, t);
     const userRef = db.collection('users').doc(target.uid);
     const snap = await t.get(userRef);
     const before = snap.data() || {};
@@ -385,7 +396,7 @@ export async function suspendPlatformUser(
       email: typeof before.email === 'string' && before.email ? before.email : target.email,
       accountStatus: 'suspended',
       suspendedAt: now,
-      suspendedBy: actor,
+      suspendedBy: { uid: actor.uid, email: actor.email },
       suspendReason: trimmed,
       updatedAt: now,
     }, { merge: true });
@@ -450,6 +461,7 @@ export async function reactivatePlatformUser(
   const now = new Date().toISOString();
   let alreadyActive = false;
   await db.runTransaction(async t => {
+    await assertAdminIdentityActorAuthority(db, actor, t);
     const userRef = db.collection('users').doc(target.uid);
     const snap = await t.get(userRef);
     const before = snap.data() || {};
@@ -463,7 +475,7 @@ export async function reactivatePlatformUser(
       suspendedBy: null,
       suspendReason: null,
       reactivatedAt: now,
-      reactivatedBy: actor,
+      reactivatedBy: { uid: actor.uid, email: actor.email },
       updatedAt: now,
     }, { merge: true });
     await writeAuditLogStrict(actor.uid, actor.email, 'ACCOUNT_REACTIVATED',

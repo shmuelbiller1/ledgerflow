@@ -19,7 +19,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "payee": COMMAND_SCHEMA_PARTS.part27,
         "status": COMMAND_SCHEMA_PARTS.part252,
         "type": COMMAND_SCHEMA_PARTS.part232,
-        "lines": COMMAND_SCHEMA_PARTS.part_d7769c6224ba8e0592ab408a67e529ffb4c417dca566ff9f50100d959700e69a,
+        "lines": COMMAND_SCHEMA_PARTS.part_ad5018405cf12a4fdd7c9e98e93b93ae972c23076f4b0975ea3b2802861b0f64,
         "tags": COMMAND_SCHEMA_PARTS.part142,
         "reference": COMMAND_SCHEMA_PARTS.part62,
         "dimensions": COMMAND_SCHEMA_PARTS.part169,

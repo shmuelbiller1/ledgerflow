@@ -16,6 +16,7 @@ import { zipStore } from '../utils/zip';
 import { id200, z } from '../../lib/validation';
 import { documentPostRouter } from './documentPostRoutes';
 import { trimEndChar } from '../../lib/textShape';
+import { hasFreshPlatformAdminOverride } from '../services/adminStepUpService';
 
 import { BRAND_NAME } from '../../config/brand';
 import { linkCodeOf } from '../services/publicLinkCodes';
@@ -114,13 +115,13 @@ const ZipSchema = z.object({
  */
 export async function handleZipRequest(req: express.Request, res: express.Response, dbOverride?: Firestore) {
   try {
-    const user = requestUser(req);
+    let user = requestUser(req);
     const body = ZipSchema.parse(req.body);
     const db = dbOverride || getDb();
-    await assertWorkspaceAccess(db, body.workspaceId, user);
+    user = (await assertWorkspaceAccess(db, body.workspaceId, user)).user;
     const wsSnap = await db.collection('workspaces').doc(body.workspaceId).get();
     const workspace: PdfWorkspace = wsSnap.exists ? (wsSnap.data() as PdfWorkspace) : { name: `${BRAND_NAME} Workspace` };
-    const readOnlyCopy = !user.admin && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsSnap.data() as never, user.uid));
+    const readOnlyCopy = !hasFreshPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsSnap.data() as never, user.uid));
     const paper: PaperSize = body.paper ?? 'a4';
     const files: Array<{ name: string; data: Buffer }> = [];
     const used = new Set<string>();
@@ -148,7 +149,7 @@ export async function handleZipRequest(req: express.Request, res: express.Respon
 
 export async function handlePdfRequest(req: express.Request, res: express.Response, dbOverride?: Firestore) {
   try {
-    const user = requestUser(req);
+    let user = requestUser(req);
     const { type, id } = req.params as Record<string, string>;
     const workspaceId = (req.query.workspaceId || req.body?.workspaceId || '') as string;
 
@@ -164,12 +165,12 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
     }
 
     const db = dbOverride || getDb();
-    await assertWorkspaceAccess(db, workspaceId, user);
+    user = (await assertWorkspaceAccess(db, workspaceId, user)).user;
 
     // Fetch workspace
     const wsSnap = await db.collection('workspaces').doc(workspaceId).get();
     const workspace: PdfWorkspace = wsSnap.exists ? (wsSnap.data() as PdfWorkspace) : { name: `${BRAND_NAME} Workspace` };
-    const readOnlyCopy = !user.admin && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsSnap.data() as never, user.uid));
+    const readOnlyCopy = !hasFreshPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsSnap.data() as never, user.uid));
 
     let docData: PdfDocument | null = null;
     let paymentUrl: string | undefined;
@@ -231,12 +232,12 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
 const CHEQUE_ROLES = new Set(['owner', 'accountant', 'bookkeeper']);
 
 async function handleChequeRequest(req: express.Request, res: express.Response, paymentId: string, workspaceId: string, dbOverride?: Firestore) {
-  const user = requestUser(req);
+  let user = requestUser(req);
   const db = dbOverride || getDb();
-  await assertWorkspaceAccess(db, workspaceId, user);
+  user = (await assertWorkspaceAccess(db, workspaceId, user)).user;
   const wsSnap = await db.collection('workspaces').doc(workspaceId).get();
   const ws = (wsSnap.data() || {}) as { uid?: string; roles?: Record<string, string>; name?: string; companyName?: string };
-  const role = ws.uid === user.uid ? 'owner' : ws.roles?.[user.uid] || 'viewer';
+  const role = roleInWorkspace(ws, user.uid);
   if (!CHEQUE_ROLES.has(role)) return res.status(403).json({ status: 'error', message: 'Only owners, accountants and bookkeepers print cheques' });
   const snap = await db.collection('payments').doc(paymentId).get();
   const payment = snap.exists ? snap.data() : undefined;

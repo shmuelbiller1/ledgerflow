@@ -14,6 +14,9 @@ import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
 import { companyBalanceGaps, companyBalanceRefusal, companyAxisId, settleCompanyRounding } from '../../areas/accounting/domain/companyBooks';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
+import { isExpenseAccount } from '../../lib/txFilters';
+import { journalLineVendorPlacementProblem, lineVendorIds, missingPartyProblem } from '../../areas/accounting/domain/entryInputGuards';
 
 export interface ValidationAccount {
   workspaceId?: string;
@@ -27,7 +30,7 @@ export interface ValidationAccount {
 
 export interface ValidationContext {
   workspaceId: string;
-  user: { uid: string; admin?: boolean };
+  user: import('../../areas/platform/server/platformAdminDirectory').DirectoryAdminUser;
   wsData: import("../../lib/periodLock").PeriodLockSettings | undefined;
   db?: Firestore;
   accountsMap?: Map<string, ValidationAccount | undefined>;
@@ -144,7 +147,7 @@ export class TransactionValidator {
     }
 
     // 2. Status Locks
-    if ((existingTx.status === 'certified' || existingTx.status === 'void') && !context.user.admin) {
+    if ((existingTx.status === 'certified' || existingTx.status === 'void') && !hasPlatformAdminOverride(context.user)) {
       throw new Error(`Forbidden: Transaction ${existingTx.id} status is locked.`);
     }
 
@@ -211,11 +214,11 @@ export class TransactionValidator {
     if (lock) throw new PostingInputError(lockMessage(validatedTx.date, lock), 'PERIOD_LOCKED');
 
     // 2. Status Locks
-    if (existingTx && (existingTx.status === 'certified' || existingTx.status === 'void') && !context.user.admin) {
+    if (existingTx && (existingTx.status === 'certified' || existingTx.status === 'void') && !hasPlatformAdminOverride(context.user)) {
       throw new PostingInputError(`Forbidden: Transaction ${existingTx.id} status is locked.`);
     }
 
-    const certify = certifyRefusal(existingTx?.status, validatedTx.status, Boolean(context.user.admin));
+    const certify = certifyRefusal(existingTx?.status, validatedTx.status, hasPlatformAdminOverride(context.user));
     if (certify) throw new PostingInputError(`Forbidden: ${certify}`);
 
     // 3. Ownership / Immutability
@@ -245,6 +248,20 @@ export class TransactionValidator {
         for (const line of validatedTx.lines) {
           if (!line.accountName && accMap.has(line.accountId)) {
             line.accountName = accMap.get(line.accountId)?.name || 'Account';
+          }
+        }
+        // F-7 (#2086): a supplier on a journal line exists in these books and sits on an expense line only.
+        // The hand-entry doors answer the same rule in the same words before they reach here; this keeps
+        // every other door (a reversal or a sandbox replay) honest too.
+        const vendorIds = lineVendorIds(validatedTx.lines);
+        if (vendorIds.length) {
+          const placement = journalLineVendorPlacementProblem(validatedTx.lines, id => isExpenseAccount(accMap!.get(id) as ChartAccount | undefined));
+          if (placement) throw new PostingInputError(placement);
+          for (const vendorId of vendorIds) {
+            const vendSnap = await db.collection('vendors').doc(vendorId).get();
+            const vend = vendSnap.data() as { workspaceId?: unknown } | undefined;
+            const missing = missingPartyProblem('supplier', vendorId, !!vend && vend.workspaceId === context.workspaceId);
+            if (missing) throw new PostingInputError(missing);
           }
         }
         // #1762 / OPEN-3573: never move money between two cash accounts in different currencies without an owner rule.

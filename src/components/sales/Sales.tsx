@@ -66,6 +66,8 @@ import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useFreeInvoiceDraft } from '../../areas/sales/ui/useFreeInvoiceDraft';
+import { invoiceActionsColumn } from '../../areas/sales/ui/invoiceActionsColumn';
+import { stateWord } from '../../lib/stateWord';
 import { useCustomersTab } from '../../areas/sales/ui/useCustomersTab';
 import { CustomersTab } from '../../areas/sales/ui/CustomersTab';
 // #1333 P0.1: Keep the existing EstimatesView in Sales; lazy-load it to preserve the Sales chunk.
@@ -81,7 +83,11 @@ export default function Sales() {
   const clearListSortRequest = useUIStore(s => s.clearListSortRequest);
   const oldestDueFirst = listSortRequest?.tab === 'sales' && listSortRequest.columnId === 'dueDate' && listSortRequest.direction === 'asc';
   const lateOnly = listSortRequest?.tab === 'sales' && Boolean(listSortRequest.lateOnly);
-  const salesText = useCallback((key: string, fallback: string) => translateScreenString('sales', key, language, fallback), [language]);
+  const rawSalesText = useCallback((key: string, fallback: string) => translateScreenString('sales', key, language, fallback), [language]);
+  const salesText = useCallback((key: string, fallback: string) => {
+    const text = rawSalesText(key, fallback);
+    return key.startsWith('status.') && text === fallback ? stateWord(fallback) : text;
+  }, [rawSalesText]);
   const user = useAuthStore(s => s.user);
   const invoices = useLedgerStore(s => s.invoices);
   const customers = useLedgerStore(s => s.customers);
@@ -310,28 +316,31 @@ export default function Sales() {
     inBackground(onAddInvoice({ id: inv.id, status: 'void' }));
   }, [currentWorkspaceId, onAddInvoice]);
 
-  const invoiceColumns = useMemo(() => buildInvoiceColumns({
-    salesText,
-    canEditContacts,
-    payments,
-    currentWorkspaceId,
-    approvalSettings,
-    homeCurrency,
-    canDecideApproval,
-    openRecord,
-    invoiceOpenerId,
-    updateEntity,
-    onEditInvoice: inv => { setNewInvoiceFor(inv); setIsInvoiceModalOpen(true); },
-    onDuplicateInvoice: draft => { setNewInvoiceFor(draft); setIsInvoiceModalOpen(true); },
-    onOpenPayment: openPaymentForInvoice,
-    onSpreadInvoice: inv => setSpreadingInvoice(inv),
-    onReverseWriteOff: inv => { void reverseWriteOff(inv); },
-    onWriteOffInvoice: inv => { setSelectedInvoiceForWriteOff(inv); setIsWriteOffOpen(true); },
-    onEmailInvoice: inv => setEmailInvoice(inv),
-    onPreviewPdf: inv => setPreviewPdfInvoice(inv),
-    onDecideApproval: (inv, decision) => { void decideApproval(inv, decision); },
-    onVoidInvoice: voidInvoice,
-  }), [
+  const invoiceColumns = useMemo(() => {
+    const deps: Parameters<typeof buildInvoiceColumns>[0] = {
+      salesText,
+      canEditContacts,
+      payments,
+      currentWorkspaceId,
+      approvalSettings,
+      homeCurrency,
+      canDecideApproval,
+      openRecord,
+      invoiceOpenerId,
+      updateEntity,
+      onEditInvoice: inv => { setNewInvoiceFor(inv); setIsInvoiceModalOpen(true); },
+      onDuplicateInvoice: draft => { setNewInvoiceFor(draft); setIsInvoiceModalOpen(true); },
+      onOpenPayment: openPaymentForInvoice,
+      onSpreadInvoice: inv => setSpreadingInvoice(inv),
+      onReverseWriteOff: inv => { void reverseWriteOff(inv); },
+      onWriteOffInvoice: inv => { setSelectedInvoiceForWriteOff(inv); setIsWriteOffOpen(true); },
+      onEmailInvoice: inv => setEmailInvoice(inv),
+      onPreviewPdf: inv => setPreviewPdfInvoice(inv),
+      onDecideApproval: (inv, decision) => { void decideApproval(inv, decision); },
+      onVoidInvoice: voidInvoice,
+    };
+    return buildInvoiceColumns(deps).map(column => column.id === 'actions' ? invoiceActionsColumn(deps) : column);
+  }, [
     salesText, canEditContacts, payments, currentWorkspaceId, approvalSettings, homeCurrency,
     canDecideApproval, openRecord, invoiceOpenerId, updateEntity, openPaymentForInvoice, reverseWriteOff, decideApproval, voidInvoice, setNewInvoiceFor, setIsInvoiceModalOpen, setPreviewPdfInvoice,
   ]);

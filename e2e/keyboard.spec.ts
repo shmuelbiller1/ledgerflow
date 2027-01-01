@@ -4,6 +4,34 @@ import { computeProfitAndLoss } from '../src/server/reports/computeReports';
 import { makeChartAccount, makeTransaction } from '../src/tests/fixtures';
 import type { ChartAccount, Customer, Invoice, Payment, Transaction } from '../src/types';
 
+async function runInvoiceRowActionWithKeyboard(page: Page, triggerLabel: string | RegExp, actionLabel: string | RegExp) {
+  const trigger = page.getByRole('button', { name: triggerLabel }).first();
+  await expect(trigger).toBeVisible();
+  await page.getByPlaceholder('Search invoices by customer or number...').focus();
+  for (let step = 0; step < 100 && !(await trigger.evaluate(el => el === document.activeElement)); step++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('Enter');
+  const menuName = (await trigger.getAttribute('aria-label')) || '';
+  const menu = page.getByRole('menu', { name: menuName });
+  await expect(menu).toBeVisible();
+  const action = menu.getByRole('menuitem', { name: actionLabel }).first();
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(action).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(action).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(menu).toHaveCount(0);
+}
+
 async function openPageByKeyboard(page: Page, name: string) {
   const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
   const input = nav.getByLabel('Find a tool');
@@ -202,7 +230,19 @@ test.describe('Keyboard', () => {
     await expect(page.locator('#main-content')).toContainText('Keyboard Initiative');
   });
 
-  test('customer → invoice → payment → P&L journey with keyboard only and visible focus (A-226 / H-3)', async ({ page }) => {
+  async function pressVisibleFocusButton(page: Page, name: string | RegExp) {
+    const target = page.getByRole('button', { name }).first();
+    await target.focus();
+    await expect(target).toBeFocused();
+    const outline = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      return el ? getComputedStyle(el).outlineStyle : 'none';
+    });
+    expect(outline).not.toBe('none');
+    await page.keyboard.press('Enter');
+  }
+
+  async function setupJourney(page: Page, seed: { customer?: boolean; invoice?: boolean } = {}) {
     const workspaceId = 'h3-kbd-books';
     const uid = 'h3-kbd-owner';
     const accounts: ChartAccount[] = [
@@ -210,11 +250,38 @@ test.describe('Keyboard', () => {
       makeChartAccount({ id: 'ar', code: '1100', name: 'Accounts receivable', type: 'asset', category: 'Receivables' }),
       makeChartAccount({ id: 'revenue', code: '4000', name: 'Consulting revenue', type: 'income', category: 'Revenue' }),
     ];
-    const customers: Customer[] = [];
+    const customers: Customer[] = seed.customer ? [{
+      id: 'cust-h3-1', uid, workspaceId, name: 'H3 Keyboard Customer', status: 'active', balanceCents: 0,
+    } as Customer] : [];
     const invoices: Invoice[] = [];
     const payments: Payment[] = [];
     const transactions: Transaction[] = [];
     const paymentRequests: Array<Record<string, unknown>> = [];
+
+    if (seed.invoice) {
+      const today = new Date().toISOString().slice(0, 10);
+      const invoiceRecord: Invoice = {
+        id: 'inv-h3-1', uid, workspaceId, number: 'INV-1001',
+        customerId: 'cust-h3-1', customerName: 'H3 Keyboard Customer',
+        date: today, dueDate: today, status: 'pending',
+        amountCents: 25000, amountPaidCents: 0, currency: 'USD', items: [],
+      };
+      invoices.push(invoiceRecord);
+      transactions.push(makeTransaction({
+        id: 'tx-inv-h3-1',
+        date: invoiceRecord.date,
+        description: `Invoice ${invoiceRecord.number}`,
+        totalAmountCents: 25000,
+        lines: TransactionTemplates.buildInvoiceLines({
+          invoiceNumber: invoiceRecord.number,
+          customerName: invoiceRecord.customerName,
+          totalCents: 25000,
+          taxCents: 0,
+          arAccount: { id: 'ar', name: 'Accounts receivable' },
+          revenueAccount: { id: 'revenue', name: 'Consulting revenue' },
+        }),
+      }));
+    }
 
     const workspace = {
       id: workspaceId,
@@ -415,7 +482,7 @@ test.describe('Keyboard', () => {
       await route.fulfill({ status: 200, json: {} });
     });
 
-    await page.evaluate(async ({ workspaceId, uid, accounts }) => {
+    await page.evaluate(async ({ workspaceId, uid, accounts, customers, invoices, payments, transactions }) => {
       const [{ useAuthStore }, { useLedgerStore }, { useDataNeedsStore }] = await Promise.all([
         import('/src/stores/useAuthStore.ts'),
         import('/src/stores/useLedgerStore.ts'),
@@ -438,35 +505,35 @@ test.describe('Keyboard', () => {
           bills: true, vendorCredits: true, inventory: true, budgets: true, projects: true,
         },
       } as never);
-      useLedgerStore.setState({ accounts, customers: [], invoices: [], payments: [], transactions: [] });
-    }, { workspaceId, uid, accounts });
+      useLedgerStore.setState({ accounts, customers, invoices, payments, transactions });
+    }, { workspaceId, uid, accounts, customers, invoices, payments, transactions });
 
-    const pressButton = async (name: string | RegExp) => {
-      const target = page.getByRole('button', { name }).first();
-      await target.focus();
-      await expect(target).toBeFocused();
-      const outline = await page.evaluate(() => {
-        const el = document.activeElement as HTMLElement | null;
-        return el ? getComputedStyle(el).outlineStyle : 'none';
-      });
-      expect(outline).not.toBe('none');
-      await page.keyboard.press('Enter');
-    };
+    return { workspaceId, uid, customers, invoices, paymentRequests };
+  }
+
+  // The journey is split into three smaller keyboard tests, each under the default timeout.
+  test('customer → invoice → payment → P&L journey: create a customer with the keyboard (A-226 / H-3)', async ({ page }) => {
+    await setupJourney(page);
 
     // 1. Navigate to Sales → Customers & Clients and create a customer via keyboard
     await openPageByKeyboard(page, 'Sales');
-    await pressButton('Invoices');
-    await pressButton('Customers');
+    await pressVisibleFocusButton(page, 'Invoices');
+    await pressVisibleFocusButton(page, 'Customers');
     const newCustomerInput = page.getByLabel('New customer name');
     await newCustomerInput.focus();
     await expect(newCustomerInput).toBeFocused();
     await page.keyboard.type('H3 Keyboard Customer');
     await page.keyboard.press('Enter');
     await expect(page.locator('#main-content')).toContainText('H3 Keyboard Customer');
+  });
+
+  test('customer → invoice → payment → P&L journey: issue an invoice with the keyboard (A-226 / H-3)', async ({ page }) => {
+    await setupJourney(page, { customer: true });
 
     // 2. Switch to Invoices & AP and issue an invoice for that customer via keyboard
-    await pressButton('Invoices');
-    await pressButton(/Add Invoice/);
+    await openPageByKeyboard(page, 'Sales');
+    await pressVisibleFocusButton(page, 'Invoices');
+    await pressVisibleFocusButton(page, /Add Invoice/);
     await expect(page.getByRole('heading', { name: 'New invoice' })).toBeVisible();
     await page.getByLabel('Customer', { exact: true }).focus();
     await page.keyboard.type('H3 Keyboard Customer');
@@ -487,12 +554,15 @@ test.describe('Keyboard', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'New invoice' })).toBeHidden({ timeout: 8000 });
     await expect(page.locator('#main-content')).toContainText('$250.00');
+  });
+
+  test('customer → invoice → payment → P&L journey: record payment and check P&L with the keyboard (A-226 / H-3)', async ({ page }) => {
+    const { workspaceId, customers, invoices, paymentRequests } = await setupJourney(page, { customer: true, invoice: true });
 
     // 3. Record payment on the invoice via keyboard and verify the payment write boundary
-    const receiveBtn = page.getByRole('button', { name: 'Receive Payment' }).first();
-    await receiveBtn.focus();
-    await expect(receiveBtn).toBeFocused();
-    await page.keyboard.press('Enter');
+    await openPageByKeyboard(page, 'Sales');
+    await pressVisibleFocusButton(page, 'Invoices');
+    await runInvoiceRowActionWithKeyboard(page, /^More actions for invoice /, /^Receive payment for invoice /);
     await expect(page.getByRole('heading', { name: 'Record a payment' })).toBeVisible();
     const recordBtn = page.getByRole('button', { name: 'Record & Post Payment' });
     await recordBtn.focus();

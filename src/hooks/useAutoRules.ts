@@ -17,6 +17,7 @@ import type { AutoRule, Transaction } from '../types';
 import { commandErrorMessage, runCommand as sendRequest, writeWasAccepted, ServerCommandError } from '../lib/runCommand';
 import { actionsWords } from '../locales/areas/actions';
 import { serverAnswer } from '../locales/serverAnswer';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
 
 /**
  * Saving automation rules (Settings → Rules, "Create rule" in the transaction list). Rules used to
@@ -71,7 +72,7 @@ export function useAutoRules() {
   const currentContext = useCallback(() => {
     const auth = useAuthStore.getState();
     const workspace = auth.getCurrentWorkspace();
-    const currentRole = workspace?.uid === auth.user?.uid ? 'owner' : workspace?.roles?.[auth.user?.uid || ''];
+    const currentRole = workspace && auth.user ? workspaceRole(workspace, auth.user.uid) : undefined;
     return !!user && !!workspaceId && auth.user?.uid === user.uid && auth.currentWorkspaceId === workspaceId && (currentRole === 'owner' || currentRole === 'accountant' || currentRole === 'bookkeeper');
   }, [user, workspaceId]);
 

@@ -1,15 +1,17 @@
 import { z } from '../../lib/validation';
 import { verifyInviteTokenSignature } from '../../lib/inviteManager';
-import { isWorkspaceMemberData, type Transaction } from '../db/firestore';
+import type { Transaction } from '../db/firestore';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { notify } from '../services/notificationService';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
+import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
+import { isExplicitWorkspaceMember, workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 import { COMMAND_ROLES, type CommandContext, type CommandDefinition } from './types';
 
 export const inviteTokenParamsSchema = z.object({ token: z.string().min(10, 'Token too short').max(256, 'Token too long') });
 const input = inviteTokenParamsSchema.strict();
-type Invite = Parameters<typeof verifyInviteTokenSignature>[0] & { status?: string };
+type Invite = Parameters<typeof verifyInviteTokenSignature>[0] & { status?: string; invitedByUid?: string | null };
 type Context = Pick<CommandContext, 'db' | 'user'>;
 
 function requireVerifiedEmail(user: Context['user']): void {
@@ -37,10 +39,21 @@ async function target({ db, user }: Context, { token }: z.output<typeof input>, 
   const ws = await (tx ? tx.get(wsRef) : wsRef.get());
   if (!ws.exists) throw new CommandRefusal('Workspace not found', 404, 'WORKSPACE_NOT_FOUND');
   const data = ws.data() || {};
-  const members: string[] = Array.isArray(data.members) ? [...data.members] : [];
-  // The signed invitation authorizes joining. Only an existing roster entry exempts a caller from
-  // the legacy seat check; ownership, role-only/admin access and platform admin do not.
-  const alreadyListed = isWorkspaceMemberData({ members }, { uid: user.uid });
+  // A recorded inviter must still hold the authority that created this invitation. In particular,
+  // account deletion clears invitedByUid; an explicit null must never make that invite usable again.
+  // Old rows with no inviter field predate this check and remain a documented compatibility case.
+  if (Object.prototype.hasOwnProperty.call(invite, 'invitedByUid')) {
+    const inviterUid = typeof invite.invitedByUid === 'string' ? invite.invitedByUid : '';
+    if (!inviterUid || workspaceRole(data, inviterUid) !== 'owner') {
+      throw new CommandRefusal('The person who sent this invitation no longer owns the workspace. Ask for a new invitation.', 403, 'INVITER_NOT_AUTHORIZED');
+    }
+  }
+  // An explicit roster stays authoritative: accepting an invite must not resurrect stale role
+  // keys or add the creator/additional owners to that array. Only a legacy row without `members`
+  // needs its canonical roster materialized, so the new array cannot silently revoke anyone.
+  // The seat exemption intentionally remains limited to an existing explicit roster entry.
+  const members: string[] = Array.isArray(data.members) ? [...data.members] : workspaceMemberIds(data);
+  const alreadyListed = isExplicitWorkspaceMember(data, user.uid);
   // CR5 + #1335 B7: same effective-plan, seat-limit and occupied-seat rule as workspace.invite,
   // workspace.addmember and the billing/usage screens. The invitation being accepted does not count
   // against its own seat, so concurrent accepts cannot both take the last seat.
@@ -56,7 +69,7 @@ export const inviteAcceptCommand: CommandDefinition<typeof input, { workspaceId:
   async authorizeInput({ user }) { requireVerifiedEmail(user); },
   async handler(ctx, tx, fields) {
     const { inviteRef, invite, wsRef, data, members, alreadyListed } = await target(ctx, fields, tx);
-    if (!alreadyListed) members.push(ctx.actor);
+    if (!alreadyListed && !isExplicitWorkspaceMember({ members }, ctx.actor)) members.push(ctx.actor);
     const now = new Date().toISOString();
     tx.update(wsRef, { members, roles: { ...(data.roles || {}), [ctx.actor]: invite.role }, updatedAt: now });
     tx.update(inviteRef, { status: 'accepted', acceptedAt: now, acceptedByUid: ctx.actor, updatedAt: now });
@@ -89,6 +102,7 @@ export const inviteAcceptCommand: CommandDefinition<typeof input, { workspaceId:
       { code: 'INVALID_INVITE', when: 'The token does not match the terms of the invitation.', next: 'Ask for a new invitation.' },
       { code: 'INVITE_EXPIRED', when: 'The invitation is no longer valid.', next: 'Ask for a fresh invitation.' },
       { code: 'INVITE_ALREADY_USED', when: 'The invitation is no longer pending.', next: 'Open the workspace if you already joined, or ask for a fresh invitation.' },
+      { code: 'INVITER_NOT_AUTHORIZED', when: 'The inviter no longer owns the workspace or their authority was cleared.', next: 'Ask the current owner for a new invitation.' },
       { code: 'WORKSPACE_NOT_FOUND', when: 'The workspace no longer exists.', next: 'Ask the owner which workspace to join.' },
       { code: 'SEAT_LIMIT_EXCEEDED', when: 'The workspace has no seat left for another person.', next: 'Ask the owner to free a seat or upgrade.' },
     ],

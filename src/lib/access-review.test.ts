@@ -93,15 +93,35 @@ test('localDay reads the day a person sees, not UTC', () => {
   assert.equal(localDay(new Date(2026, 11, 31, 0, 1)), '2026-12-31');
 });
 
-test('a person with a stored role but no member row still reaches the review', () => {
+test('a stale role key is not access beside members, while a legacy role-only record keeps its fallback', () => {
   const rows = accessReviewRows({
     ownerUid: owner, members: [accountant], roles: { [accountant]: 'accountant', ghost: 'bookkeeper' },
     requireTwoStep: false, auditLogs: logs,
   });
-  assert.deepEqual(rows.map(row => row.uid), [owner, accountant, 'ghost']);
-  assert.deepEqual(rows.map(row => row.roleOnly), [false, false, true]);
-  assert.equal(rows[2].role, 'bookkeeper');
-  assert.match(accessReviewCsvRows(rows)[2][8], /Role on record; not in the workspace member list/);
+  assert.deepEqual(rows.map(row => row.uid), [owner, accountant]);
+  assert.ok(rows.every(row => !row.roleOnly));
+
+  const legacy = accessReviewRows({
+    ownerUid: owner, members: undefined, roles: { [accountant]: 'accountant', ghost: 'bookkeeper' },
+    requireTwoStep: false, auditLogs: logs,
+  });
+  assert.deepEqual(legacy.map(row => row.uid), [owner, accountant, 'ghost']);
+  assert.deepEqual(legacy.map(row => row.role), ['owner', 'accountant', 'bookkeeper']);
+  assert.ok(legacy.every(row => !row.roleOnly));
+});
+
+test('additional workspace owners stay in the review without reviving stale role-only people', () => {
+  const rows = accessReviewRows({
+    ownerUid: owner,
+    members: [accountant],
+    roles: { [accountant]: 'accountant', ghost: 'owner' },
+    admins: { coowner: true },
+    requireTwoStep: false,
+    auditLogs: logs,
+  });
+  assert.deepEqual(rows.map(row => row.uid), [owner, accountant, 'coowner']);
+  assert.deepEqual(rows.map(row => row.role), ['owner', 'accountant', 'owner']);
+  assert.ok(rows.every(row => !row.roleOnly));
 });
 
 test('S-21: monthly access-review reminder flags never, ok, and due states and generates RFC 5545 ICS', () => {

@@ -14,6 +14,8 @@ export interface ParsedTx {
   date: string;
   description: string;
   amountCents: number;
+  /** Bank reference (bank reference, check number, FITID). */
+  reference?: string;
   importIdentity?: string;
   bankAccountId?: string;
   /** Filename supplied by the browser, not a verified server fact. */
@@ -21,6 +23,8 @@ export interface ParsedTx {
   /** Physical start line reported by the browser for mapped CSV records. */
   importRow?: number;
   isDuplicate?: boolean;
+  /** A repeated reference inside one imported file: warn only, keep the row selected. */
+  referenceWarning?: boolean;
   selected: boolean;
   hasResolvedEntity?: boolean;
   resolutionScore?: number;

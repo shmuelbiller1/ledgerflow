@@ -70,6 +70,7 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/layout/TemplateSelector.tsx': 'workspace template picker launcher',
   'src/areas/banking/ui/BankFeedImport.tsx': 'multi-step bank feed import wizard with server-persisted staging',
   'src/areas/banking/ui/ReconciliationWizard.tsx': 'reconciliation wizard with server-persisted session state',
+  'src/components/ledger/CashFlowView.tsx': 'read-only report drill-down ledger modal; closing loses no draft',
   'src/components/ledger/SandboxStepDialogs.tsx': 'read-only sandbox diff inspection modal',
   'src/components/ledger/TransactionGridBody.tsx': 'column filter popovers apply filters immediately and hold no saved document draft',
   'src/components/ledger/StatementImporter.tsx': 'multi-step statement file import wizard',

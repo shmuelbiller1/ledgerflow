@@ -18,6 +18,7 @@
  */
 import type express from 'express';
 import type { AuthenticatedRequest } from '../http/serverKit';
+import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 
 export const ADMIN_STEP_UP_MAX_AGE_SEC = 900;
 /** Allowed clock skew for a sign-in time slightly ahead of this server's clock. */
@@ -66,6 +67,22 @@ export function adminStepUpState(user: StepUpUser | null | undefined, nowMs: num
     return fail('stale_auth', 'For your security, sign in again with two-step verification before this platform-admin action.');
   }
   return { ok: true, aal: 'aal2', ageSec, maxAgeSec };
+}
+
+/**
+ * Break-glass admin override for workspace ledger writes. A real signed-in admin needs a fresh
+ * two-step person session; marker-less internal synthetic contexts keep their established test
+ * contract. The directory grant is re-read on every command, so removing the admin row revokes it.
+ */
+export function hasFreshPlatformAdminOverride(user: (DirectoryAdminUser & {
+  aal?: unknown;
+  auth_time?: unknown;
+  auth_time_claim_present?: unknown;
+  firebase?: { sign_in_provider?: string };
+}) | null | undefined): boolean {
+  if (!user || !hasPlatformAdminOverride(user)) return false;
+  if (user.platformAdminDirectoryChecked === undefined) return true;
+  return adminStepUpState(user).ok;
 }
 
 /** Express middleware for sensitive admin write routes (runs after `authenticate` and `requireAdmin`). */

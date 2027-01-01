@@ -51,6 +51,8 @@ describe('Account deletion plan', () => {
 test('deleting an account removes its API keys and legacy admin flags', async () => {
   const db = new MemoryDb();
   db.seed('admins/registrationSlots', { used: 5 });
+  db.seed('admins/me', { uid: 'me', isAdmin: true });
+  db.seed('admins/boss', { uid: 'boss', isAdmin: true });
   db.seed('users/me', { uid: 'me', email: 'me@example.test' });
   db.seed('workspaces/w1', { uid: 'me', name: 'Solo', members: ['me'], roles: { me: 'owner' }, admins: { me: true } });
   db.seed('workspaces/w2', { uid: 'boss', name: 'Team', members: ['me'], roles: { me: 'viewer' }, admins: { me: true, boss: true } });
@@ -64,6 +66,8 @@ test('deleting an account removes its API keys and legacy admin flags', async ()
   assert.equal(db.read('apiKeys/k2'), undefined);
   assert.ok(db.read('apiKeys/k3'));
   assert.deepEqual(db.read('workspaces/w2')?.admins, { boss: true });
+  assert.equal(db.read('admins/me'), undefined, 'the deleted person loses the legacy platform-admin row');
+  assert.ok(db.read('admins/boss'), 'another admin keeps the legacy platform-admin row');
   assert.equal(db.read('admins/registrationSlots')?.used, 4, 'deleting an account gives its registration slot back');
 });
 

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
-import { errorMessage, HttpError, requestUser } from '../../../server/auth/requestUser';
+import { errorMessage, HttpError, requestUser, type RequestUser, type UserRequest } from '../../../server/auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../../../server/db/firestore';
 import { withResponseRequestId } from '../../../server/utils/commandExecutor';
 import {
@@ -8,12 +8,16 @@ import {
 } from '../../../server/utils/idempotency';
 import { logSafe, logSafeDetail } from '../../../server/utils/logSafe';
 import { pendingEntries, quotaFailureBody, withMonthlyQuota } from '../../../server/quotaMeter';
+import { hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../../platform/server';
+import { mayPostEntries } from '../../../server/http/ledgerWriter';
 
 interface CommandContext {
   actor: string;
   workspaceId: string;
   operationType: string;
   operationId?: string;
+  /** The complete effective identity for this transaction, not a partially refreshed shared object. */
+  user: RequestUser;
 }
 
 /**
@@ -56,19 +60,29 @@ export async function executeLegacyCommand<T>(
     actor: user?.uid || 'anonymous',
     workspaceId: workspaceId.trim(),
     operationType,
-    operationId
+    operationId,
+    user,
   };
 
   const db = options.getDb ? options.getDb() : getDb();
+  const refreshUser = async (t?: FirestoreTransaction) => {
+    const effective = await refreshDirectoryAdminAuthority(db, user, t);
+    // Replace the request's identity reference. The route callback receives this complete object
+    // through ctx; no security field is left behind by a partial Object.assign.
+    ctx.user = effective;
+    (req as UserRequest).user = effective;
+    return effective;
+  };
   // QT1 (#1337): a legacy route that the API quota gates takes its slot inside the same transaction that saves
   // the entry — the middleware before the route is only the friendly early refusal. A batch counts in full.
   const actionInTransaction = async (t: FirestoreTransaction) => {
+    const currentUser = await refreshUser(t);
     if (options.capacity !== 'transactions') return action(ctx, t);
     const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
     const latest = snap.data();
     // A workspace that is gone is refused as before (the route's own membership check: 403), never saved
     // unmetered; a present document whose policy cannot be read is refused inside withMonthlyQuota (D5BW1).
-    if (!snap.exists || !isWorkspaceMemberData(latest, user, ctx.workspaceId)) {
+    if (!snap.exists || (!isWorkspaceMemberData(latest, currentUser, ctx.workspaceId) && !hasPlatformAdminOverride(currentUser))) {
       throw new HttpError('Not a member', 403);
     }
     return withMonthlyQuota(t as never, db, ctx.workspaceId, latest, pendingEntries(req.body), () => action(ctx, t));
@@ -98,8 +112,9 @@ export async function executeLegacyCommand<T>(
         }));
       }
       console.error('[CommandExecutor] Operation %s failed:', operationType, error);
+      const code = (error as { code?: unknown }).code;
       return res.status(status).json(withResponseRequestId(res,
-        { status: 'error', message: errorMessage(error), details: (error as { details?: unknown }).details }));
+        { status: 'error', message: errorMessage(error), ...(typeof code === 'string' ? { code } : {}), details: (error as { details?: unknown }).details }));
     }
   }
 
@@ -108,11 +123,27 @@ export async function executeLegacyCommand<T>(
 
   try {
     const implicit = !rawOperationId;
-    const result = await executeIdempotent(scopedKey, { ...ctx, payloadHash: requestPayloadHash(req.body), ...(implicit ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}) }, actionInTransaction);
+    const result = await executeIdempotent(scopedKey, {
+      ...ctx,
+      db,
+      payloadHash: requestPayloadHash(req.body),
+      ...(implicit ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}),
+      shouldReplay: async (t) => {
+        // A stored success is authorized here; a new write is authorized again by
+        // actionInTransaction below. These are not two checks on the same write.
+        const currentUser = await refreshUser(t);
+        const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
+        if (!snap.exists || !mayPostEntries(snap.data(), currentUser, ctx.workspaceId)) {
+          throw new HttpError('Not a member or no longer allowed to post entries', 403);
+        }
+        return true;
+      },
+    }, actionInTransaction);
     return res.json({ status: 'success', data: result, ...extra() });
   } catch (error) {
+    const failureCode = (error as { code?: unknown }).code;
     if ((error as { status?: number }).status === 409 || errorMessage(error).includes('already in progress')) {
-      return res.status(409).json(withResponseRequestId(res, { status: 'error', message: errorMessage(error) }));
+      return res.status(409).json(withResponseRequestId(res, { status: 'error', message: errorMessage(error), ...(typeof failureCode === 'string' ? { code: failureCode } : {}) }));
     }
     const quotaBody = quotaFailureBody(error);
     if (quotaBody) {
@@ -130,6 +161,6 @@ export async function executeLegacyCommand<T>(
     }
     console.error('[CommandExecutor] Idempotent operation %s failed:', logSafe(scopedKey), logSafeDetail(error));
     return res.status(status).json(withResponseRequestId(res,
-      { status: 'error', message: errorMessage(error), details: (error as { details?: unknown }).details }));
+      { status: 'error', message: errorMessage(error), ...(typeof failureCode === 'string' ? { code: failureCode } : {}), details: (error as { details?: unknown }).details }));
   }
 }

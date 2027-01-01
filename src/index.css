@@ -2,6 +2,12 @@
 @import "tailwindcss";
 @import "./components/reporting/reportPack/reportPack.css";
 
+/* Keep fixed dialogs and menus clear of a landscape phone notch. */
+[role="dialog"], [role="alertdialog"], [role="menu"] {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
 /* dark: classes follow the app's theme (App.tsx puts .dark or .light on <html>), not the OS setting */
 /* dark: applies inside .dark, except inside a .light placed within it (only the /dev/components gallery nests
    them: the app puts a single theme class on <html>), so the nearer theme wins */
@@ -116,7 +122,7 @@
     --focus: #8CD9FF; --paper: #FFFFFF; --paper-ink: #000000;
     --pos: #A5F5D5; --neg: #E37C60;
     --on-pos: #0A1920; --on-neg: #0A1920; --on-warn: #0A1920;
-    --warn: #FBBF24; --warn-soft: rgba(251, 191, 36, 0.14); --warn-line: rgba(251, 191, 36, 0.4);
+    --warn: #FBBF24; --warn-text: #FEF3C7; --warn-soft: rgba(251, 191, 36, 0.14); --warn-line: rgba(251, 191, 36, 0.4);
     --warn-plain: #FBBF24; --warn-plain-line: rgba(251, 191, 36, 0.4);
     --contrast-bg: #0E2229; --contrast-fg: #FFFFFF;
     --code-bg: #24283B; --code-bg-hover: #2F3549; --code-fg: #7AA2F7; --code-string: #9ECE6A;
@@ -140,7 +146,7 @@
     --focus: #0A5C8A; --paper: #FFFFFF; --paper-ink: #000000;
     --pos: #146A42; --neg: #A9412C; /* ≥ 4.5:1 on surface and ink (were 4.06 / 4.41) */
     --on-pos: #FFFFFF; --on-neg: #FFFFFF; --on-warn: #FFFFFF;
-    --warn: #5F2505; --warn-soft: rgba(95, 37, 5, 0.10); --warn-line: rgba(95, 37, 5, 0.35);
+    --warn: #5F2505; --warn-text: #5F2505; --warn-soft: rgba(95, 37, 5, 0.10); --warn-line: rgba(95, 37, 5, 0.35);
     /* Warning text on a plain surface keeps the original warm brown; `--warn` is darker so it also stays ≥ 4.5:1 on its own 10% tint. */
     --warn-plain: #92400E; --warn-plain-line: rgba(146, 64, 14, 0.35);
     --contrast-bg: #0E2229; --contrast-fg: #FFFFFF;

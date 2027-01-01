@@ -211,7 +211,11 @@ async function resolveUserWorkspaces(
   if (typeof pool?.query === 'function') {
     try {
       const res = await pool.query(
-        `select id, data->>'uid' as owner_uid from ${db.tableSource('workspaces')} where jsonb_typeof(data->'roles'->$1) = 'string' or (data->'admins'->$1) = 'true'::jsonb`,
+        `select id, data->>'uid' as owner_uid from ${db.tableSource('workspaces')}
+         where (data->'admins'->$1) = 'true'::jsonb
+            or (jsonb_typeof(data->'members') is distinct from 'array'
+                and jsonb_typeof(data->'roles'->$1) = 'string'
+                and coalesce(data->'roles'->>$1, '') <> '')`,
         [uid],
       );
       for (const r of res.rows) if (r.id && !seen.has(r.id)) seen.set(r.id, r.owner_uid || null);

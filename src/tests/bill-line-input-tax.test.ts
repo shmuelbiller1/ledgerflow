@@ -233,6 +233,7 @@ describe('line tax on bills through the server (PostgreSQL)', { skip: !url && 'L
     }
     await db.doc(`taxRates/${id}-vat20`).set({ id: `${id}-vat20`, workspaceId: id, uid: OWNER, name: 'VAT 20%', treatment: 'standard', components: [{ name: 'VAT', rate: 20 }] });
     await db.doc(`taxRates/${id}-rc`).set({ id: `${id}-rc`, workspaceId: id, uid: OWNER, name: 'Reverse charge 20%', treatment: 'reverse_charge', components: [{ name: 'VAT', rate: 20 }] });
+    await db.doc(`taxRates/${id}-rc10`).set({ id: `${id}-rc10`, workspaceId: id, uid: OWNER, name: 'Reverse charge 10%', treatment: 'reverse_charge', components: [{ name: 'VAT', rate: 10 }] });
     const post = async (name: string, action: 'create' | 'update', data: Record<string, unknown>) => {
       const res = await fetch(`${base}/api/v1/documents/bills/${id}-${name}/post`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID() },
@@ -269,8 +270,44 @@ describe('line tax on bills through the server (PostgreSQL)', { skip: !url && 'L
     assert.equal(mixed.selfAssessedTaxCents, 0);
     assert.equal(mixed.taxAmountCents, 2000);
     assert.deepEqual(await balancesOf(id), { 1300: 2000, 2000: -17000, 5000: 15000 });
+
+    // Clearing line tax through the route: the screen's zero/empty tax fields clear the old reverse-charge 10%
+    // tax from the bill and from the ledger, and restoring it posts the tax again.
+    await post('B-CLEAR', 'create', {
+      amountCents: 10000, pricesIncludeTax: false,
+      splits: [{ accountId: `${id}-5000`, amountCents: 10000, description: 'Service', taxCodeId: `${id}-rc10` }],
+    });
+    assert.deepEqual([(await db.doc(`bills/${id}-B-CLEAR`).get()).data()!.taxCodeId, (await db.doc(`bills/${id}-B-CLEAR`).get()).data()!.selfAssessedTaxCents], [`${id}-rc10`, 1000]);
+    await post('B-CLEAR', 'update', {
+      amountCents: 10000, pricesIncludeTax: false, taxAmountCents: 0, selfAssessedTaxCents: 0, taxBreakdown: [],
+      splits: [{ accountId: `${id}-5000`, amountCents: 10000, description: 'Service' }],
+    });
+    const cleared = (await db.doc(`bills/${id}-B-CLEAR`).get()).data()!;
+    assert.equal(cleared.taxCodeId ?? null, null);
+    assert.equal(cleared.taxTreatment ?? null, null);
+    assert.equal(cleared.selfAssessedTaxCents, 0);
+    assert.equal(cleared.taxAmountCents, 0);
+    assert.deepEqual(await billBalancesOf(id, `${id}-B-CLEAR`), { 2000: -10000, 5000: 10000 }, 'no tax remains in the bill ledger');
+
+    await post('B-CLEAR', 'update', {
+      amountCents: 10000, pricesIncludeTax: false,
+      splits: [{ accountId: `${id}-5000`, amountCents: 10000, description: 'Service', taxCodeId: `${id}-rc10` }],
+    });
+    const restored = (await db.doc(`bills/${id}-B-CLEAR`).get()).data()!;
+    assert.deepEqual([restored.taxCodeId, restored.selfAssessedTaxCents], [`${id}-rc10`, 1000]);
   });
 });
+
+async function billBalancesOf(id: string, billId: string): Promise<Record<string, number>> {
+  const { getDb } = await import('../server/db/firestore');
+  const db = getDb();
+  return Object.fromEntries((await db.pool.query(
+    `select tl.account_id, sum(tl.amount_cents)::int as cents
+       from public.transaction_lines tl join public.transactions t on t.id = tl.transaction_id
+      where tl.workspace_id = $1 and t.data->'metadata'->>'billId' = $2
+      group by 1 having sum(tl.amount_cents) <> 0`, [id, billId],
+  )).rows.map(row => [String(row.account_id).slice(-4), row.cents]));
+}
 
 async function balancesOf(id: string): Promise<Record<string, number>> {
   const { getDb } = await import('../server/db/firestore');

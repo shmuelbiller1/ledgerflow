@@ -9,6 +9,7 @@ import {
   withFreshWorkspace,
   type WorkspaceServer,
 } from './support/workspaceJourney';
+import { rowAction } from './support/rowActions';
 
 /**
  * #1333 P4.3 (OPEN-462): fresh-user journeys through the visible UI only.
@@ -223,15 +224,16 @@ journey('P4.3 fresh user: vendor bill with upload and payment', async ({ page, s
   await expect(button('Pay', billRow)).toHaveCount(0);
 
   // A fresh owner still has to approve the bill before Pay appears.
-  await button(`Edit bill ${bill.number}`, billRow).click();
+  await (await rowAction(page, billRow, `Edit bill ${bill.number}`)).click();
   const editDialog = page.getByRole('dialog');
   await expect(editDialog.getByRole('heading', { name: `Edit bill ${bill.number}` })).toBeVisible();
   await waitResponse(page, server, 'POST', '/commands/bill.update', () => button('Approve Bill', editDialog).click());
   await expect(editDialog).toHaveCount(0);
   expect((await server.all('bills'))[0].status).toBe('approved');
 
-  await expect(button('Pay', billRow)).toBeVisible();
-  await button('Pay', billRow).click();
+  const pay = await rowAction(page, billRow, 'Pay');
+  await expect(pay).toBeVisible();
+  await pay.click();
   const paymentDialog = page.getByRole('dialog');
   await expect(paymentDialog.getByRole('heading', { name: 'Pay Vendor Bill' })).toBeVisible();
   await expect(paymentDialog.locator('#pay-amount')).toHaveValue('240.00');

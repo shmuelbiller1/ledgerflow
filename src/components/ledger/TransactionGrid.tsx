@@ -17,6 +17,7 @@ import { useTransactionColumnLayout } from '../../hooks/useTransactionColumnLayo
 import { resolveAccountName, formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { baseAbsoluteTotal, isCashAccount, isInflow, isPostable, lineAmount } from '../../lib/txFilters';
+import { stateWord } from '../../lib/stateWord';
 
 import { farFromUsual } from '../../lib/farFromUsual';
 import { useOneAtATime } from '../../hooks/useOneAtATime';
@@ -353,7 +354,7 @@ function useTransactionGridModel() {
     const labelCols = currentLabelColumns();
     downloadCsv(`ledger_export_${getLocalDateISO()}.csv`,
       ['Date', 'Description', 'Category', 'Project', 'Amount', 'Currency', 'Status', enteredLabel, ...labelCols.headers],
-      transactionsWithBalance.map(t => [t.date, t.description, whatEntriesAreFor(accounts).text(t), entryLabels.project.text(t) || 'General', csvMoneyIn(baseCurrency)(signedCents(t)), baseCurrency || '', t.status, originText(t), ...labelCols.cells(t)]));
+      transactionsWithBalance.map(t => [t.date, t.description, whatEntriesAreFor(accounts).text(t), entryLabels.project.text(t) || 'General', csvMoneyIn(baseCurrency)(signedCents(t)), baseCurrency || '', stateWord(t.status), originText(t), ...labelCols.cells(t)]));
     toast.success(words('transactionGrid.transactionsExported'));
   };
 

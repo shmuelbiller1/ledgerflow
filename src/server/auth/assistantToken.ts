@@ -1,6 +1,9 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type express from 'express';
 import type { RequestUser } from './requestUser';
+import type { Firestore } from '../db/firestore';
+import { getDb } from '../db/firestore';
+import { personIsSuspended } from '../../areas/platform/server/personSuspension';
 
 /**
  * The assistant's credential (CMD-1 part 3, SBX-1 "What the assistant can call").
@@ -82,8 +85,9 @@ export function bearerToken(req: express.Request): string | undefined {
   return header.slice('Bearer '.length).trim();
 }
 
-/** Accepts only an assistant token. Mount it on the sandbox routes and nowhere else. */
-export const assistantAuthenticate: express.RequestHandler = (req, res, next) => {
+type AssistantDbRequest = express.Request & { assistantDb?: Firestore };
+
+async function verifyAssistantRequest(db: Firestore, req: express.Request, res: express.Response, next: express.NextFunction): Promise<void> {
   const token = bearerToken(req);
   if (!isAssistantToken(token)) {
     res.status(401).json({ status: 'error', code: 'ASSISTANT_TOKEN_REQUIRED', message: 'This address takes an assistant token' });
@@ -94,9 +98,29 @@ export const assistantAuthenticate: express.RequestHandler = (req, res, next) =>
     res.status(401).json({ status: 'error', code: 'ASSISTANT_TOKEN_INVALID', message: 'The assistant token is invalid or has expired' });
     return;
   }
+  if (await personIsSuspended(db, claims.personId)) {
+    res.status(403).json({ status: 'error', code: 'ACCOUNT_SUSPENDED', message: 'This person has been suspended by the platform team' });
+    return;
+  }
   Object.assign(req, { user: assistantRequestUser(claims), assistant: claims });
   next();
+}
+
+/** Accepts only an assistant token. Mount it on the sandbox routes and nowhere else. */
+export const assistantAuthenticate: express.RequestHandler = (req, res, next) => {
+  const db = (req as AssistantDbRequest).assistantDb ?? getDb();
+  void verifyAssistantRequest(db, req, res, next).catch(() => {
+    if (!res.headersSent) res.status(503).json({ status: 'error', code: 'ACCOUNT_CHECK_UNAVAILABLE', message: 'Account status could not be checked; try again' });
+  });
 };
+
+/** The sandbox router passes its live database so the suspension check reads the same books. */
+export function bindAssistantDatabase(live: Firestore): express.RequestHandler {
+  return (req, _res, next) => {
+    (req as AssistantDbRequest).assistantDb = live;
+    next();
+  };
+}
 
 export function assistantClaims(req: express.Request): AssistantClaims | undefined {
   return (req as express.Request & { assistant?: AssistantClaims }).assistant;

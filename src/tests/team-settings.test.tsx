@@ -100,6 +100,26 @@ test('viewer sees role text and no invite editor or mutation controls', async ()
   assert.equal(calls.some(call => call.url.endsWith('/invites')), false);
 });
 
+test('an accountant sees the team list while the owner-only invite request is refused', async t => {
+  setComponentWorkspace('accountant');
+  const base = globalThis.fetch;
+  globalThis.fetch = async (input, options = {}) => {
+    if (String(input).endsWith('/invites') && (options.method || 'GET') === 'GET') {
+      return new Response(JSON.stringify({ status: 'error', message: 'Forbidden: requires one of roles [owner]' }), { status: 403 });
+    }
+    return base(input, options);
+  };
+  const { toast } = await import('sonner');
+  const said: string[] = [];
+  t.mock.method(toast, 'error', (message: string) => { said.push(message); return 'x'; });
+  render(<TeamSettings />);
+  await waitFor(() => assert.ok(screen.getByText(member)));
+  assert.equal(calls.some(call => call.url.endsWith('/invites')), false, 'an accountant does not request owner-only invites');
+  assert.ok(calls.some(call => call.url.endsWith('/members')));
+  assert.ok(calls.some(call => call.url.endsWith('/roles')));
+  assert.deepEqual(said, []);
+});
+
 test('pending mutation cannot be submitted twice and an old workspace response is discarded', async () => {
   await openTeam(); deferMutation = true;
   fireEvent.click(screen.getByRole('button', { name: inlineEditName(`Edit Role of ${member}`) }));

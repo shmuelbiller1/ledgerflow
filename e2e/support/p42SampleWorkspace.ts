@@ -45,8 +45,22 @@ export function p42SampleTables(options: SampleWorkspaceOptions = {}): Record<st
   return tables;
 }
 
-export async function installSampleWorkspace(page: Page, options: SampleWorkspaceOptions = {}): Promise<void> {
+export interface SampleWorkspaceHandle {
+  tables: Record<string, Row[]>;
+  /** Adds a saved row to the REST fixture so a later reload/poll keeps it, as a real database would. */
+  addRow(table: string, row: Record<string, unknown>): void;
+}
+
+export async function installSampleWorkspace(page: Page, options: SampleWorkspaceOptions = {}): Promise<SampleWorkspaceHandle> {
   const tables = p42SampleTables(options);
+  const addRow = (table: string, row: Record<string, unknown>) => {
+    const id = String(row.id || `${table}-${Date.now()}`);
+    const full = { workspaceId, uid: P42_USER_ID, ...row, id } as Row;
+    const rows = tables[table] || (tables[table] = []);
+    const index = rows.findIndex(existing => existing.id === id);
+    if (index >= 0) rows[index] = full;
+    else rows.push(full);
+  };
   const workspace = {
     ...sampleWorkspace,
     id: workspaceId,
@@ -99,4 +113,5 @@ export async function installSampleWorkspace(page: Page, options: SampleWorkspac
     }));
   }, [P42_SESSION_KEY, P42_USER_ID, workspaceId, POLICY_VERSION] as const);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  return { tables, addRow };
 }

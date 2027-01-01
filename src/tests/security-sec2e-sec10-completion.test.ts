@@ -612,7 +612,7 @@ describe('SEC-2e & SEC-10 completion', () => {
       assert.equal(statusCode(), 403);
     }
 
-    // 3. Alpha owner supplying Beta's connected vendorId -> item fails before any payment or Stripe transfer
+    // 3. Alpha owner supplying Beta's connected vendorId -> refused before any payment or Stripe transfer
     {
       const { res, statusCode, jsonBody } = makeMockRes();
       await handlePayoutRun(
@@ -631,9 +631,8 @@ describe('SEC-2e & SEC-10 completion', () => {
         res,
         { db: asFirestore, stripe: fakeStripe },
       );
-      assert.equal(statusCode(), 200);
-      assert.deepEqual(jsonBody().completed, []);
-      assert.equal((jsonBody().failed as unknown[]).length, 1);
+      assert.equal(statusCode(), 403);
+      assert.equal(jsonBody().status, 'error');
     }
 
     // 4. Alpha owner supplying Alpha's connected vendorId + Beta's billId -> allocation ownership fails before Stripe transfer
@@ -655,9 +654,8 @@ describe('SEC-2e & SEC-10 completion', () => {
         res,
         { db: asFirestore, stripe: fakeStripe },
       );
-      assert.equal(statusCode(), 200);
-      assert.deepEqual(jsonBody().completed, []);
-      assert.equal((jsonBody().failed as unknown[]).length, 1);
+      assert.equal(statusCode(), 403);
+      assert.equal(jsonBody().status, 'error');
     }
 
     assert.equal(transferCalls.length, 0, 'zero Stripe transfers may fire on cross-workspace or viewer payout attempts');

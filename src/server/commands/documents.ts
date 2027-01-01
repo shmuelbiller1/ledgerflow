@@ -26,7 +26,7 @@ import type { InventoryItem, Transaction as LedgerTransaction } from '../../type
 import type { PriceList } from '../../lib/priceLists';
 
 import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
-import { billInputRefusal, invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { documentInputRefusal } from '../../areas/accounting/server/inputValueChecks';
 import { creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
@@ -34,8 +34,9 @@ const requiredDocumentId = id200.refine(id => !id.includes('/'), 'Document id ca
 const workspaceIdInput = optionalId200;
 const postingDayInput = z.string().refine(isIsoDate, 'postingDay must be a real date (YYYY-MM-DD)').optional();
 const creditLimitOverrideInput = z.object({ reason: trimmedNonempty.max(500) }).strict().optional();
-const createDate = z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)').optional();
-const requiredCreateDate = z.string().refine(isIsoDate, 'date must be a real date (YYYY-MM-DD)');
+// An impossible day is refused by the shared input check, so it gets the stable code and plain sentence.
+const createDate = z.string().optional();
+const requiredCreateDate = z.string();
 
 const InvoiceCreateDocumentSchema = InvoiceSchema.extend({
   id: optionalDocumentId,
@@ -143,6 +144,7 @@ type DocumentCommandResult = {
   totalDifference?: TotalDifference;
   priceDifferences?: PriceDifference[];
   cogsPendingReason?: string;
+  warnings?: string[];
   /** TB-14: the number this document repeats from another live one (a warning, not a refusal) */
   numberRepeated?: { documentId: string; number: string };
   approvalNotice?: {
@@ -175,6 +177,15 @@ function assertWorkspaceId(value: string | undefined, workspaceId: string): void
   }
 }
 
+/** Recheck the mutation target on admission, commit, and every idempotent replay. */
+async function authorizeDocumentTarget(ctx: PrepareContext, collection: PostedDocumentType, documentId: string): Promise<void> {
+  const ref = ctx.db.collection(collection).doc(documentId);
+  const snapshot = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
+  if (snapshot.exists && snapshot.data()?.workspaceId !== ctx.workspaceId) {
+    throw new CommandRefusal(`Forbidden: Entity ${documentId} does not belong to authorized workspace.`, 403, 'WORKSPACE_MISMATCH');
+  }
+}
+
 function postingDate(document: Record<string, unknown>, postingDay: string | undefined, workspace: Record<string, unknown>): string {
   if (typeof document.date === 'string' && document.date) return document.date;
   const zone = typeof workspace.timezone === 'string' ? workspace.timezone : undefined;
@@ -196,21 +207,20 @@ function recordAt(input: Record<string, unknown>, key: string): Record<string, u
  * judged on what it changes, so correcting a currency on an old imported invoice does not fail on a due date the book
  * already had (nothing new was said about it). Without `touched`, every rule asks about the whole document.
  */
-async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknown>, touched?: ReadonlySet<string>, options?: { partyKnown?: boolean }): Promise<void> {
-  const refusal = await invoiceInputRefusal(ctx.db, ctx.workspaceId, data, touched, { parties: !options?.partyKnown });
-  if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
-}
-
-/** TB-14: a bill names a supplier that must be in these books, asked in the one place every create path passes. */
-async function refuseBadBill(ctx: PrepareContext, data: Record<string, unknown>): Promise<void> {
-  const refusal = await billInputRefusal(ctx.db, ctx.workspaceId, data);
+async function refuseBadDocument(ctx: PrepareContext, collection: PostedDocumentType, data: Record<string, unknown>, touched?: ReadonlySet<string>, options?: { partyKnown?: boolean }): Promise<void> {
+  const refusal = await documentInputRefusal(ctx.db, ctx.workspaceId, collection, data, touched, {
+    parties: !options?.partyKnown,
+    ...(ctx.transaction ? { transaction: ctx.transaction } : {}),
+  });
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
 }
 
 /** TB-14: the number this invoice repeats from another live one, said out loud as a warning (the save goes on). */
 async function repeatedInvoiceNumber(ctx: PrepareContext, data: Record<string, unknown>, ownId: string) {
   if (typeof data.number !== 'string' || !data.number.trim()) return undefined;
-  const others = (await ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId).get()).docs
+  const query = ctx.db.collection('invoices').where('workspaceId', '==', ctx.workspaceId);
+  const snapshot = ctx.transaction ? await ctx.transaction.get(query) : await query.get();
+  const others = snapshot.docs
     .map(doc => ({ id: doc.id, ...doc.data() } as Record<string, unknown>));
   return repeatedNumberWarning(data.number, others.map(other => ({ id: String(other.id), number: other.number, status: other.status })), ownId) ?? undefined;
 }
@@ -236,7 +246,7 @@ function preparePost(
     ...(creditLimitOverride ? { creditLimitOverride } : {}),
     ...(opened ? { opened } : {}),
   };
-  return prepareDocumentPost(ctx.db, ctx.user, post).then(plan => ({
+  return prepareDocumentPost(ctx.db, ctx.user, post, ctx.transaction).then(plan => ({
     collection,
     action,
     documentId,
@@ -256,8 +266,7 @@ async function prepareCreate(
   assertWorkspaceId(typeof data.workspaceId === 'string' ? data.workspaceId : undefined, ctx.workspaceId);
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
-  if (collection === 'invoices') await refuseBadInvoice(ctx, document, undefined, options);
-  else if (collection === 'bills' && !options?.partyKnown) await refuseBadBill(ctx, document);
+  await refuseBadDocument(ctx, collection, document, undefined, options);
   const prepared = await preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
   const numberRepeated = collection === 'invoices' ? await repeatedInvoiceNumber(ctx, document, id) : undefined;
   return numberRepeated ? { ...prepared, numberRepeated } : prepared;
@@ -268,7 +277,10 @@ const MAX_PRICED_ITEMS = 50;
 async function pricesOf(ctx: PrepareContext, invoice: Record<string, unknown>): Promise<PriceDifference[]> {
   const ids = itemIdsOf(invoice);
   if (!ids.length || ids.length > MAX_PRICED_ITEMS) return [];
-  const items = (await Promise.all(ids.map(id => ctx.db.collection('inventory').doc(id).get())))
+  const items = (await Promise.all(ids.map(id => {
+    const ref = ctx.db.collection('inventory').doc(id);
+    return ctx.transaction ? ctx.transaction.get(ref) : ref.get();
+  })))
     .filter(doc => doc.exists && doc.data()?.workspaceId === ctx.workspaceId)
     .map(doc => ({ ...doc.data(), id: doc.id }) as InventoryItem);
   return priceDifferences(invoice, items, ctx.workspace.priceLists as PriceList[] | undefined, ctx.workspace);
@@ -285,7 +297,8 @@ export async function checkCreditNoteSource(ctx: PrepareContext, creditNote: Rec
     if (problem) throw new CommandRefusal(problem, 400, 'INVALID_INPUT');
     return;
   }
-  const snap = await ctx.db.collection('invoices').doc(invoiceId).get();
+  const ref = ctx.db.collection('invoices').doc(invoiceId);
+  const snap = ctx.transaction ? await ctx.transaction.get(ref) : await ref.get();
   const invoice = snap.exists ? snap.data() as Record<string, unknown> | undefined : undefined;
   if (!invoice || invoice.workspaceId !== ctx.workspaceId) return;
   const dimensions = (ctx.workspace as { dimensions?: unknown }).dimensions;
@@ -307,12 +320,14 @@ function previewLines(prepared: PreparedDocumentCommand, workspace: { currency?:
     `${prepared.plan.transactions.length} ledger posting${prepared.plan.transactions.length === 1 ? '' : 's'} prepared`,
     `${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
     ...remarkLines({ totalDifference: differenceOf(prepared), priceDifferences: prepared.prices, numberRepeated: prepared.numberRepeated }, documentCurrency(prepared.document, workspace)),
+    ...(prepared.plan.duplicateWarning ? [prepared.plan.duplicateWarning] : []),
   ];
 }
 
 async function previewPrepared(ctx: ReadContext, prepared: PreparedDocumentCommand): Promise<CommandPreview> {
   const byId = new Map<string, string>();
-  const accounts = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs;
+  const query = ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId);
+  const accounts = (ctx.transaction ? await ctx.transaction.get(query) : await query.get()).docs;
   for (const doc of accounts) {
     const account = doc.data();
     if (typeof account?.name === 'string') byId.set(doc.id, account.name);
@@ -378,9 +393,10 @@ async function commitPrepared(ctx: CommandContext, transaction: Transaction): Pr
     ...(off || prepared.prices?.length || prepared.numberRepeated ? { documentCurrency: documentCurrency(prepared.document, ctx.workspace) } : {}),
     ...(off ? { totalDifference: off } : {}),
     ...(prepared.prices?.length ? { priceDifferences: prepared.prices } : {}),
+    ...(result.warnings?.length ? { warnings: result.warnings } : {}),
+    ...(prepared.numberRepeated ? { numberRepeated: prepared.numberRepeated } : {}),
     ...(result.cogsPendingReason ? { cogsPendingReason: result.cogsPendingReason } : {}),
     ...(result.approvalNotice ? { approvalNotice: result.approvalNotice } : {}),
-    ...(prepared.numberRepeated ? { numberRepeated: prepared.numberRepeated } : {}),
   };
 }
 
@@ -475,6 +491,10 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
       const inputRecord = raw as Record<string, unknown>;
       return postingDate(recordAt(inputRecord, field), typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined, ctx.workspace);
     },
+    async authorizeInput(ctx, raw) {
+      const document = recordAt(raw as Record<string, unknown>, field);
+      if (typeof document.id === 'string' && document.id) await authorizeDocumentTarget(ctx, collection, document.id);
+    },
     prepare,
     handler(ctx, tx) { return commitPrepared(ctx, tx); },
     async preview(ctx, raw) {
@@ -487,12 +507,38 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
   };
 }
 
+function documentMutationCommand<Schema extends z.ZodTypeAny>(
+  config: { name: `${string}.${string}`; collection: PostedDocumentType; input: Schema },
+  action: 'update' | 'delete',
+  prepare: (ctx: PrepareContext, raw: z.output<Schema>) => Promise<PreparedDocumentCommand>,
+): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
+  const { collection, input } = config;
+  return {
+    name: config.name,
+    apiKeyScope: 'write:transactions',
+    input,
+    roles: ROLES,
+    async authorizeInput(ctx, raw) {
+      await authorizeDocumentTarget(ctx, collection, String((raw as Record<string, unknown>).id));
+    },
+    prepare,
+    handler(ctx, tx) { return commitPrepared(ctx, tx); },
+    async preview(ctx, raw) {
+      return previewPrepared(ctx, await prepare(ctx, raw));
+    },
+    audit: (_input, result) => auditFor(result),
+    inverse: () => null,
+    risk: 'normal',
+    describe: commandDescription(collection, action),
+  };
+}
+
 function updateCommand<Schema extends z.ZodTypeAny>(config: {
   name: `${string}.${string}`;
   collection: PostedDocumentType;
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
-  const { collection, input } = config;
+  const { collection } = config;
   const prepare = async (ctx: PrepareContext, raw: z.output<Schema>) => {
     const inputRecord = raw as Record<string, unknown>;
     const data = (inputRecord.data || {}) as Record<string, unknown>;
@@ -508,36 +554,19 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       inputRecord.opened as Record<string, unknown> | undefined,
     );
     if (collection === 'creditNotes' && !(data.status === 'void' || data.status === 'draft')) await checkCreditNoteSource(ctx, prepared.document);
-    if (collection === 'bills') {
-      if ('vendorId' in data) await refuseBadBill(ctx, { ...(prepared.document as Record<string, unknown>), ...data });
-      return prepared;
-    }
-    if (collection !== 'invoices') return prepared;
-    // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
-    // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).
-    const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'currency', 'customerId', 'lines', 'items', 'revenueAccountId'].includes(key)));
+    // An update is judged on what it changes. A save that does not touch a date, a currency, the party, the lines or
+    // the number leaves those as the book keeps them (an old imported document is not refused for being old), and a
+    // document being voided is never refused for the values it is replacing.
+    const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'issueDate', 'status', 'currency', 'customerId', 'vendorId', 'lines', 'items', 'splits', 'returnedGoods', 'revenueAccountId'].includes(key)));
     if (touched.size) {
       const merged = { ...(prepared.document as Record<string, unknown>), ...data };
-      await refuseBadInvoice(ctx, merged, touched);
+      await refuseBadDocument(ctx, collection, merged, touched);
     }
+    if (collection !== 'invoices') return prepared;
     const numberRepeated = 'number' in data ? await repeatedInvoiceNumber(ctx, { ...(prepared.document as Record<string, unknown>), ...data }, id) : undefined;
     return numberRepeated ? { ...prepared, numberRepeated } : prepared;
   };
-  return {
-    name: config.name,
-    apiKeyScope: 'write:transactions',
-    input,
-    roles: ROLES,
-    prepare,
-    handler(ctx, tx) { return commitPrepared(ctx, tx); },
-    async preview(ctx, raw) {
-      return previewPrepared(ctx, await prepare(ctx, raw));
-    },
-    audit: (_input, result) => auditFor(result),
-    inverse: () => null,
-    risk: 'normal',
-    describe: commandDescription(collection, 'update'),
-  };
+  return documentMutationCommand(config, 'update', prepare);
 }
 
 function deleteCommand<Schema extends z.ZodTypeAny>(config: {
@@ -545,26 +574,12 @@ function deleteCommand<Schema extends z.ZodTypeAny>(config: {
   collection: PostedDocumentType;
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
-  const { collection, input } = config;
+  const { collection } = config;
   const prepare = (ctx: PrepareContext, raw: z.output<Schema>) => {
     const inputRecord = raw as Record<string, unknown>;
     return preparePost(ctx, collection, String(inputRecord.id), 'delete', {}, typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined);
   };
-  return {
-    name: config.name,
-    apiKeyScope: 'write:transactions',
-    input,
-    roles: ROLES,
-    prepare,
-    handler(ctx, tx) { return commitPrepared(ctx, tx); },
-    async preview(ctx, raw) {
-      return previewPrepared(ctx, await prepare(ctx, raw));
-    },
-    audit: (_input, result) => auditFor(result),
-    inverse: () => null,
-    risk: 'normal',
-    describe: commandDescription(collection, 'delete'),
-  };
+  return documentMutationCommand(config, 'delete', prepare);
 }
 
 export const invoiceCreateCommand = createCommand({ name: 'invoice.create', collection: 'invoices', field: 'invoice', input: invoiceCreateInput });

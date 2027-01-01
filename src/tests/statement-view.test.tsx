@@ -50,6 +50,16 @@ describe('Account Statement screen', () => {
     assert.ok(screen.getByRole('button', { name: 'Download PDF: Account Statement for Acme' }), 'SF-39: the PDF button names the report and contact');
   });
 
+  test('a capped journal or chart list is named on the statement', () => {
+    useLedgerStore.setState({ truncatedCollections: { transactions: true } });
+    render(<StatementView startDate="2026-03-01" endDate="2026-03-31" />);
+    assert.ok(screen.getByTestId('statement-capped'));
+    cleanup();
+    useLedgerStore.setState({ truncatedCollections: { chartAccounts: true } });
+    render(<StatementView startDate="2026-03-01" endDate="2026-03-31" />);
+    assert.ok(screen.getByTestId('statement-capped'));
+  });
+
   test('no customers or vendors yet says where to add one and hides the empty select', () => {
     useLedgerStore.setState({ customers: [], vendors: [] });
     markComponentCollectionsLoaded('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');

@@ -8,6 +8,7 @@ import { personLanguage } from '../services/noticeWords';
 import { emailsWords } from '../../locales/both/emails';
 import { deferEffects } from '../services/sandboxEffects';
 import { CommandRefusal } from '../utils/commandExecutor';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 import { COMMAND_ROLES, type CommandContext, type CommandDefinition } from './types';
 
 const ticketMissing = { code: 'NOT_FOUND', when: 'The ticket no longer exists.', next: 'Reload the support queue.' };
@@ -25,13 +26,14 @@ export const ticketTagsFields = z.object({
   tags: z.array(trimmedText.toLowerCase().min(1).max(30).regex(/^[\p{L}\p{N} _-]+$/u, 'Letters, numbers, spaces, - and _ only')).max(10),
 });
 const tagsInput = ticketTagsFields.extend({ ticketId }).strict();
-type ReadContext = Pick<CommandContext, 'db' | 'user'>;
+type ReadContext = Pick<CommandContext, 'db' | 'user' | 'transaction'>;
 
-const isAdmin = (user: RequestUser) => Boolean(user.admin || user.role === 'admin');
+const isAdmin = (user: RequestUser) => hasPlatformAdminOverride(user);
 
 async function readTicket(ctx: ReadContext, id: string, tx?: Transaction) {
   const ref = ctx.db.collection('supportTickets').doc(id);
-  const snap = await (tx ? tx.get(ref) : ref.get());
+  const activeTx = tx || ctx.transaction;
+  const snap = await (activeTx ? activeTx.get(ref) : ref.get());
   if (!snap.exists) throw new CommandRefusal('Ticket not found', 404, 'NOT_FOUND');
   return { ref, ticket: snap.data() as SupportTicket };
 }
@@ -43,7 +45,8 @@ async function replyTarget(ctx: ReadContext, { ticketId, authorRole }: z.output<
     if (!isAdmin(ctx.user)) throw new CommandRefusal('Forbidden: Admin role required', 403, 'ADMIN_REQUIRED');
   } else if (!isAdmin(ctx.user) && target.ticket.uid !== ctx.user.uid) {
     const ws = ctx.db.collection('workspaces').doc(target.ticket.workspaceId);
-    const snapshot = await (tx ? tx.get(ws) : ws.get());
+    const activeTx = tx || ctx.transaction;
+    const snapshot = await (activeTx ? activeTx.get(ws) : ws.get());
     if (!snapshot.exists || !isWorkspaceMemberData(snapshot.data(), ctx.user, target.ticket.workspaceId)) {
       throw new CommandRefusal('Forbidden: Access denied to this workspace', 403, 'NOT_A_MEMBER');
     }

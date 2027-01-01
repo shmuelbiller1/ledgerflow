@@ -1,8 +1,10 @@
 import { WRITERS } from './types';
 import { id200, optionalDict, trimmedNonempty, nonempty, z } from '../../lib/validation';
-import { commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost,
+import { commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost, replayDocumentRequest,
   type DocumentPostInput, type DocumentPostResult, type PreparedDocumentRequest } from '../services/documentPostService';
 import { requestPayloadHash } from '../utils/idempotency';
+import { CommandRefusal } from '../utils/commandExecutor';
+import { documentInputRefusal } from '../../areas/accounting/server/inputValueChecks';
 import type { CommandContext, CommandDefinition } from './types';
 
 export const postedDocumentType = z.enum(['invoices', 'bills', 'creditNotes', 'vendorCredits']);
@@ -25,6 +27,38 @@ function postInput(ctx: Pick<CommandContext, 'workspaceId'>, input: Input, idemp
   return { ...input, workspaceId: ctx.workspaceId, data: input.action === 'delete' ? {} : input.data || {}, idempotencyKey };
 }
 
+/** The shared value checks for every document posted through this command or its legacy retry wrapper. */
+async function assertDocumentValues(ctx: Pick<CommandContext, 'db' | 'workspaceId' | 'transaction'>, input: Input, idempotencyKey?: string): Promise<void> {
+  const post = postInput(ctx, input, idempotencyKey);
+  if (post.action === 'delete') return;
+  const ref = ctx.db.collection(post.collection).doc(post.docId);
+  const snapshot = ctx.transaction ? await ctx.transaction.get(ref) : await ref.get();
+  const existing = snapshot.data() as Record<string, unknown> | undefined;
+  // Never merge or judge another workspace's stored document here: prepareDocumentPost owns the 403 refusal and
+  // must not let a value refusal reveal the stored record's dates or party.
+  if (existing && existing.workspaceId !== ctx.workspaceId) return;
+  const merged = existing ? { ...existing, ...post.data } : post.data;
+  const touched = existing ? new Set(Object.keys(post.data)) : undefined;
+  // Posting does not write a customer or vendor. The save door already checked them, and a document kept from
+  // before its party was removed must still be able to post.
+  const refusal = await documentInputRefusal(ctx.db, ctx.workspaceId, post.collection, merged, touched, {
+    parties: false,
+    ...(ctx.transaction ? { transaction: ctx.transaction } : {}),
+  });
+  if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
+}
+
+async function prepareDocumentCommand(ctx: Pick<CommandContext, 'db' | 'user' | 'workspaceId' | 'transaction'>, input: Input, idempotencyKey?: string): Promise<PreparedDocumentRequest> {
+  const request = postInput(ctx, input, idempotencyKey);
+  // A completed retry answers before today's checks, even if the document has since been edited or removed.
+  if (request.idempotencyKey) {
+    const replay = await replayDocumentRequest(ctx.db, ctx.user, request, ctx.transaction);
+    if (replay) return { replay };
+  }
+  await assertDocumentValues(ctx, input, idempotencyKey);
+  return prepareDocumentRequest(ctx.db, ctx.user, request, ctx.transaction);
+}
+
 export const documentPostCommand: CommandDefinition<typeof inputSchema, DocumentPostResult, PreparedDocumentRequest> = {
   name: 'document.post', apiKeyScope: 'write:transactions',
   input: inputSchema,
@@ -34,12 +68,22 @@ export const documentPostCommand: CommandDefinition<typeof inputSchema, Document
     const { postingDay: _day, ...hashed } = input;
     return requestPayloadHash(hashed);
   },
-  prepare: (ctx, input) => prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input)),
+  async authorizeInput(ctx, input) {
+    // The document id is the mutation target, including when preparation returns a legacy stored
+    // result. Read it through the commit transaction when one is available.
+    const ref = ctx.db.collection(input.collection).doc(input.docId);
+    const snapshot = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
+    if (snapshot.exists && snapshot.data()?.workspaceId !== ctx.workspaceId) {
+      throw new CommandRefusal(`Forbidden: Entity ${input.docId} does not belong to authorized workspace.`, 403, 'WORKSPACE_MISMATCH');
+    }
+  },
+  prepare: async (ctx, input) => prepareDocumentCommand(ctx, input),
   async handler(ctx, tx) {
     const prepared = ctx.prepared as PreparedDocumentRequest;
     return 'replay' in prepared ? prepared.replay : commitPreparedDocumentPost(ctx.db, ctx.user, prepared.plan, { transaction: tx, afterCommit: ctx.afterCommit });
   },
   async preview(ctx, input) {
+    await assertDocumentValues(ctx, input);
     return previewDocumentPost(ctx.db, ctx.user, postInput(ctx, input));
   },
   audit(input, result) {
@@ -64,5 +108,5 @@ export const documentPostCommand: CommandDefinition<typeof inputSchema, Document
 /** No new caller can supply a legacy shared retry key in command input. */
 export function documentPostWithLegacyKey(idempotencyKey: string | undefined): typeof documentPostCommand {
   if (!idempotencyKey) return documentPostCommand;
-  return { ...documentPostCommand, prepare: (ctx, input) => prepareDocumentRequest(ctx.db, ctx.user, postInput(ctx, input, idempotencyKey)) };
+  return { ...documentPostCommand, prepare: async (ctx, input) => prepareDocumentCommand(ctx, input, idempotencyKey) };
 }

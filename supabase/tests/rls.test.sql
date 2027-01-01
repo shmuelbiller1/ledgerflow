@@ -281,6 +281,8 @@ select pg_temp.expect_server_only_write('viewer logs a sign-in', 'u-view',
   $$insert into "auditLogs"(id,data) values ('l3', '{"workspaceId":"ws1","uid":"u-view","action":"USER_LOGIN"}')$$);
 select pg_temp.expect_denied('viewer logs another action', 'u-view',
   $$insert into "auditLogs"(id,data) values ('l4', '{"workspaceId":"ws1","uid":"u-view","action":"DELETE_ALL"}')$$);
+select pg_temp.expect_count('bookkeeper reads workspace audit rows', 'u-book', $$select count(*) from "auditLogs" where id = 'l2'$$, 1);
+select pg_temp.expect_count('viewer cannot read workspace audit rows', 'u-view', $$select count(*) from "auditLogs" where id = 'l2'$$, 0);
 select pg_temp.expect_denied('edit an audit log', 'u-owner', $$select lf_update('auditLogs','l2','{"action":"Y"}'::jsonb)$$);
 select pg_temp.expect_denied('delete an audit log', 'u-owner', $$select lf_delete('auditLogs','l2')$$);
 
@@ -314,10 +316,16 @@ select pg_temp.expect_server_only_write('increment twice on operational budget f
     select lf_update('projects','proj-inc','{}'::jsonb,'{}','{"budgetCents":250}'::jsonb);
     select lf_update('projects','proj-inc','{}'::jsonb,'{}','{"budgetCents":250}'::jsonb)$$);
 select pg_temp.expect_value('increment result', $$select data->>'budgetCents' from projects where id='proj-inc'$$, '500');
+-- Keep the array-union fixture separate: ws1's original role-only roster is also used by the
+-- table-driven viewer checks below, and an explicit members array is authoritative.
+do $$ begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into workspaces(id,data) values ('ws-array', '{"uid":"u-owner","name":"Array fixture"}');
+end $$;
 select pg_temp.expect_server_only_write('array union then remove', 'u-owner',
-  $$select lf_update('workspaces','ws1','{}'::jsonb,'{}','{}'::jsonb,'{"members":["u-a","u-b"]}'::jsonb);
-    select lf_update('workspaces','ws1','{}'::jsonb,'{}','{}'::jsonb,'{"members":["u-b","u-c"]}'::jsonb,'{"members":["u-a"]}'::jsonb)$$);
-select pg_temp.expect_value('array result', $$select (data->'members')::text from workspaces where id='ws1'$$, '["u-b", "u-c"]');
+  $$select lf_update('workspaces','ws-array','{}'::jsonb,'{}','{}'::jsonb,'{"members":["u-a","u-b"]}'::jsonb);
+    select lf_update('workspaces','ws-array','{}'::jsonb,'{}','{}'::jsonb,'{"members":["u-b","u-c"]}'::jsonb,'{"members":["u-a"]}'::jsonb)$$);
+select pg_temp.expect_value('array result', $$select (data->'members')::text from workspaces where id='ws-array'$$, '["u-b", "u-c"]');
 select pg_temp.expect_denied('batch with one refused write', 'u-book',
   $$select lf_batch('[{"op":"set","table":"vendors","id":"v1","data":{"workspaceId":"ws1","name":"V"}},{"op":"set","table":"bankLines","id":"b9","data":{"workspaceId":"ws1"}}]'::jsonb)$$);
 select pg_temp.expect_value('batch is all-or-nothing', $$select count(*)::text from vendors where id='v1'$$, '0');
@@ -1875,6 +1883,43 @@ select pg_temp.expect_count('stranger reads no Flo execution cost from the brows
 select pg_temp.expect_denied('owner cannot write a Flo execution from the browser', 'u-owner',
   $$insert into public."floExecutions"(id, data) values ('flo-cost-2', '{"workspaceId":"ws1"}')$$);
 
+
+-- Canonical workspace membership: an explicit roster is authoritative, while legacy roles and
+-- explicit additional owners remain compatible. Check both the role function and a real RLS row.
+do $workspace_membership$
+begin
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.workspaces(id, data) values
+    ('ws-membership-explicit', jsonb_build_object(
+      'uid', 'u-owner', 'name', 'Explicit roster', 'members', jsonb_build_array('u-owner', 'u-view'),
+      'roles', jsonb_build_object('u-ghost', 'owner'), 'admins', jsonb_build_object('u-admin', true))),
+    ('ws-membership-legacy', jsonb_build_object(
+      'uid', 'u-owner', 'name', 'Legacy roster', 'roles', jsonb_build_object('u-legacy', 'accountant')));
+  insert into public.projects(id, data) values
+    ('membership-explicit-project', '{"workspaceId":"ws-membership-explicit"}'::jsonb),
+    ('membership-legacy-project', '{"workspaceId":"ws-membership-legacy"}'::jsonb);
+end $workspace_membership$;
+
+select pg_temp.expect_count('creator remains owner with an explicit roster', 'u-owner',
+  $$select count(*) where private.lf_ws_role('ws-membership-explicit') = 'owner'$$, 1);
+select pg_temp.expect_count('listed member without a role is a viewer', 'u-view',
+  $$select count(*) where private.lf_ws_role('ws-membership-explicit') = 'viewer'$$, 1);
+select pg_temp.expect_count('stale role beside explicit roster grants nothing', 'u-ghost',
+  $$select count(*) where private.lf_ws_role('ws-membership-explicit') is null$$, 1);
+select pg_temp.expect_count('additional owner is owner despite not being listed', 'u-admin',
+  $$select count(*) where private.lf_ws_role('ws-membership-explicit') = 'owner'$$, 1);
+select pg_temp.expect_count('legacy role remains the fallback without members', 'u-legacy',
+  $$select count(*) where private.lf_ws_role('ws-membership-legacy') = 'accountant'$$, 1);
+select pg_temp.expect_count('explicit viewer can read a workspace row', 'u-view',
+  $$select count(*) from public.projects where id = 'membership-explicit-project'$$, 1);
+select pg_temp.expect_count('stale role cannot read a workspace row', 'u-ghost',
+  $$select count(*) from public.projects where id = 'membership-explicit-project'$$, 0);
+select pg_temp.expect_count('additional owner can read a workspace row', 'u-admin',
+  $$select count(*) from public.projects where id = 'membership-explicit-project'$$, 1);
+select pg_temp.expect_count('legacy role can read a workspace row', 'u-legacy',
+  $$select count(*) from public.projects where id = 'membership-legacy-project'$$, 1);
+select pg_temp.expect_count('outsider cannot read either workspace row', 'u-out',
+  $$select count(*) from public.projects where id in ('membership-explicit-project', 'membership-legacy-project')$$, 0);
 
 select 'ALL RLS TESTS PASSED' as result;
 

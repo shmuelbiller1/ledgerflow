@@ -26,7 +26,7 @@ searchRouter.post('/', async (req, res) => {
     return;
   }
   const workspaceId = String((req.params as Record<string, string>).workspaceId || '');
-  const authReq = req as unknown as { userRole?: string; user?: { uid?: string; aal?: unknown; admin?: boolean } };
+  const authReq = req as unknown as { userRole?: string; user?: { uid?: string; aal?: unknown; admin?: boolean; role?: string; platformAdminDirectoryChecked?: boolean } };
   const role = String(authReq.userRole || '');
   const userId = String(authReq.user?.uid || '');
   if (!workspaceId || !userId || !ROLES.includes(role as SearchRole)) {
@@ -38,6 +38,7 @@ searchRouter.post('/', async (req, res) => {
     role: role as SearchRole,
     ...(typeof authReq.user?.aal === 'string' ? { aal: authReq.user.aal } : {}),
     ...(authReq.user?.admin ? { admin: true } : {}),
+    ...(authReq.user?.platformAdminDirectoryChecked !== undefined ? { platformAdminDirectoryChecked: authReq.user.platformAdminDirectoryChecked } : {}),
   };
   try {
     const answer: SearchAnswer = await searchWorkspace(getDb(), workspaceId, actor, request.query);
