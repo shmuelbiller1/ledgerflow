@@ -149,7 +149,7 @@ export interface FilterShape {
 
 /** What kind of question the filter asks, read from its own settings. */
 export function filterShape(filter: DashboardFilter, view?: { filter?: ViewSettings }): FilterShape {
-  const settings = filter.viewId ? viewSettingsOf(view) : {};
+  const settings = (filter.viewId ? viewSettingsOf(view) : {}) as Record<string, unknown>;
   const set = (value: unknown) => (Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== '' && value !== 'all');
   const accounts = ACCOUNT_KEYS.some(key => set(settings[key])) || Boolean(filter.accountIds && filter.accountIds.length);
   const entriesByOther = OTHER_KEYS.some(key => set(settings[key]));

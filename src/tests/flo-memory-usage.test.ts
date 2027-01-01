@@ -9,7 +9,7 @@ function fakeDb(rows: Array<{ turns: number; tokens: string; last_at: string | n
     calls,
     db: {
       tableSource: (collection: string) => `public."${collection}"`,
-      query: async (sql: string, values: unknown[] = []) => { calls.push({ sql, values }); return { rows }; },
+      readRows: async (sql: string, values: unknown[] = []) => { calls.push({ sql, values }); return rows; },
     } as never,
   };
 }

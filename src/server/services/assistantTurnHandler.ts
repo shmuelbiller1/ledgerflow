@@ -20,7 +20,7 @@ import { learnedDifferences } from './rememberedDecisions';
 import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { assistantFacts, todayIn } from './assistantFacts';
 import { parseOwnPageOffer } from '../../lib/ownPages';
-import { safeDashboardFilterOffer, type DashboardFilterOffer } from '../../lib/floTurn';
+import { safeDashboardFilterOffer, type DashboardFilterOffer } from '../../areas/dashboard/domain/dashboardFilterOffer';
 import type express from 'express';
 import type { FunctionDeclaration } from '@google/genai';
 import { trimmedNonempty, z } from '../../lib/validation';
@@ -589,7 +589,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
           offeredPage = parseOwnPageOffer((body as { page?: unknown } | null)?.page);
         }
         if (name === 'dashboard_filter' && status === 200) {
-          offeredFilter = safeDashboardFilterOffer(body);
+          offeredFilter = safeDashboardFilterOffer(body) ?? null;
         }
         if (status !== 200) {
           const problem = readProblem(status === 400 ? body : null);

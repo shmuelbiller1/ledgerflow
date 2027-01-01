@@ -389,8 +389,8 @@ export async function countMessages(db: Runner, workspaceId: string, userId: str
  * Only settled assistant turns of this person in this workspace, and only the stored count of remembered
  * history tokens per turn — never the question, the answer or any book content.
  */
-export async function memoryUsage(db: Runner & Pick<Firestore, 'tableSource'>, workspaceId: string, userId: string): Promise<MemoryUsage> {
-  const { rows } = await db.query<{ turns: number; tokens: string; last_at: string | null }>(
+export async function memoryUsage(db: Pick<Firestore, 'pool' | 'tableSource' | 'readRows'>, workspaceId: string, userId: string): Promise<MemoryUsage> {
+  const rows = await db.readRows<{ turns: number; tokens: string; last_at: string | null }>(
     `select count(*)::int as turns, coalesce(sum((data->'assistantTurn'->>'memoryHistoryTokens')::bigint), 0)::text as tokens,
             max(data->>'timestamp') as last_at
        from ${db.tableSource('billingLedgerTraces')}
