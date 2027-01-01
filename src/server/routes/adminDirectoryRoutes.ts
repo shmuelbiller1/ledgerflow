@@ -303,7 +303,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
   });
 
   // B3: read-only before/after preview of a proposed grant (no writes, no audit row).
-  app.post('/api/v1/admin/platform-grants/preview', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/platform-grants/preview', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const body = GrantPreviewBody.parse(req.body);
       const target = body.uid

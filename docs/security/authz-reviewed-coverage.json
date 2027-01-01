@@ -22518,7 +22518,7 @@
     },
     {
       "id": "express-route:src/server/routes/cspReportRoutes.ts:app.delete `${CSP_REPORT_PATH}/summary`#1",
-      "fingerprint": "beda5a04d57da2d1b4c827bbdd71049e31b2b15a7f6e66dfd21d26407ad8731a",
+      "fingerprint": "9a28a34363a13f118fd9316aed86db7e598bce71ce2c5d8b23a39c65131f8643",
       "policy": "route-unreviewed",
       "details": {
         "method": "DELETE",
@@ -22526,7 +22526,8 @@
         "middleware": [
           "summaryLimiter",
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "expression-needs-expansion",
@@ -22536,7 +22537,7 @@
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/cmd1-protocol-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(f): platform-admin endpoint refuses signed-out/forged-JWT callers with 401 and authenticated non-admin users with 403.",
+      "assertions": "SEC-13(f): platform-admin endpoint refuses signed-out/forged-JWT callers with 401 and authenticated non-admin users with 403; fresh person AAL2 step-up is enforced by requireAdminStepUp (403 ADMIN_STEP_UP_REQUIRED for missing/stale/API-key sessions) before clearing the CSP summary and writing its audit row.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "beda5a04d57da2d1b4c827bbdd71049e31b2b15a7f6e66dfd21d26407ad8731a",
       "reviewedPolicy": "route-unreviewed"
@@ -23212,14 +23213,15 @@
     },
     {
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
-      "fingerprint": "8ff72d6acf310df1660966a0407ae5ec1462831c947a2ef6ebb0e4eff8b18b2b",
+      "fingerprint": "f9863e2d020c95f18b1f8d3339567338ccf43e25ed02d4fb8054e5aedb37faf6",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "\"/api/v1/admin/give-access\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "legacyGiveAccessRefusal"
@@ -27950,7 +27952,7 @@
     },
     {
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.get \"/api/v1/workspaces\"#1",
-      "fingerprint": "4822f0bdf7dcd559264b498fec711e276327d3877181dc21416283ad60b5931e",
+      "fingerprint": "1bfe8ce804d9307e729e4727d7de4ac4b2025b945acda76a7ac9ae884f5899fb",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27969,7 +27971,7 @@
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
+      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB. KEY-LIST: a workspace-bound API key lists only its own workspace via the developerWorkspaceId filter; aup10-14-api-reads.test.ts covers the API-key listing.",
       "reviewedAtRevision": "15f16ad5a0ebeb9e34f3801cf5f0a70badc32efd",
       "reviewedFingerprint": "4822f0bdf7dcd559264b498fec711e276327d3877181dc21416283ad60b5931e",
       "reviewedPolicy": "route-unreviewed"

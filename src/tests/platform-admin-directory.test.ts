@@ -31,6 +31,7 @@ const verifiedAdmin = (): RequestUser => ({
   role: 'admin',
   platformAdminDirectoryChecked: true,
   aal: 'aal2',
+  auth_time: Math.floor(Date.now() / 1000),
 });
 
 function grantDirectory(db: MemoryDb, admin: boolean): void {

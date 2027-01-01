@@ -3,7 +3,7 @@
 import { Firestore, FirestoreError, type DocumentData } from './pgFirestore';
 import { assertPostingOpen, type PostingWorlds } from '../../lib/periodLock';
 import { isWorkspaceMember as isStoredWorkspaceMember } from '../../areas/platform/domain/workspaceMembership';
-import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
+import { apiKeyWorkspaceMatches, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 
 export {
   AggregateQuery, CollectionReference, DocumentReference, DocumentSnapshot, FieldPath, FieldValue,
@@ -49,10 +49,9 @@ export function isWorkspaceMemberData(
   if (workspaceId && !apiKeyWorkspaceMatches(user, workspaceId)) {
     return false;
   }
-  return Boolean(
-    isStoredWorkspaceMember(data, user.uid)
-    || hasPlatformAdminOverride(user)
-  );
+  // A platform-admin directory row is not workspace membership. Workspace access comes only
+  // from the workspace row (creator, members, legacy roles, explicit additional owner).
+  return isStoredWorkspaceMember(data, user.uid);
 }
 
 export async function validateWorkspaceMember<T extends { uid: string; admin?: boolean; role?: string; platformAdminDirectoryChecked?: boolean; developerWorkspaceId?: string; usedApiKeyId?: string }>(

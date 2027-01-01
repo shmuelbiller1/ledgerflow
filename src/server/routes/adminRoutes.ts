@@ -504,7 +504,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     }
   });
 
-  app.post("/api/v1/admin/workspace-defaults/preview", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+  app.post("/api/v1/admin/workspace-defaults/preview", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
     try {
       const validated = AdminWorkspaceDefaultsPreviewSchema.parse(req.body);
       const page = await previewWorkspaceDefaults(getDb(), validated.defaults, validated.startAfter);

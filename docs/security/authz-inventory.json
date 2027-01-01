@@ -23594,14 +23594,15 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants/preview'",
-      "fingerprint": "06ef8496947409bd2eccee4959514fba23af0cde45f7e3dd24c977b2fd074fd4",
+      "fingerprint": "3404e3b8657a2ff908c9ce323d6e120e73a46f530d30ac7848cdbcaba8d353ac",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/platform-grants/preview'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "grantScopeFor"
@@ -23952,13 +23953,14 @@
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
       "operation": "router.post '/cohort/reset/preview'",
-      "fingerprint": "c907057731acf15ee762a09fa08dc64a5b93149f55fb2638679612793134b0a7",
+      "fingerprint": "715e02187a4d8c13e2a3629df7aef6be872455100a90924aaaf7a6f7d6bfa017",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/cohort/reset/preview'",
         "middleware": [
           "requireSupportCapability('cohort.reset')",
+          "requireAdminStepUp",
           "route(async (req, res) => { const body = ResetPreviewBody.parse(req.body); const preview = await previewTesterEnvironmentReset(getDb(), body.uid, body.workspaceId); res.json({ status: 'success', data: preview }); })"
         ],
         "guardCallCandidates": [],
@@ -24388,14 +24390,15 @@
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
       "operation": "app.post \"/api/v1/admin/workspace-defaults/preview\"",
-      "fingerprint": "bfe5e1789249d8f293272a3f35ee54534a32701092fcf171bdb0c1515f61a585",
+      "fingerprint": "d12c962cd21d287479e03bbdc75992c5a58e917140bfce72c1477f34f58dd6ca",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "\"/api/v1/admin/workspace-defaults/preview\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -26766,7 +26769,7 @@
       "kind": "express-route",
       "source": "src/server/routes/cspReportRoutes.ts",
       "operation": "app.delete `${CSP_REPORT_PATH}/summary`",
-      "fingerprint": "beda5a04d57da2d1b4c827bbdd71049e31b2b15a7f6e66dfd21d26407ad8731a",
+      "fingerprint": "9a28a34363a13f118fd9316aed86db7e598bce71ce2c5d8b23a39c65131f8643",
       "policy": "route-unreviewed",
       "details": {
         "method": "DELETE",
@@ -26774,7 +26777,8 @@
         "middleware": [
           "summaryLimiter",
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "expression-needs-expansion",
@@ -27527,14 +27531,15 @@
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
       "operation": "app.post '/api/v1/admin/flo/emergency/:grantId/revoke'",
-      "fingerprint": "fa07849778ed8c5938da9501bc3519e92798147c97d841c93d089b22468c43c6",
+      "fingerprint": "89c7ecbfab8860da15863fe730afdfecf3f1157247e7af50c3e7d44300a707c9",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/flo/emergency/:grantId/revoke'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -27547,14 +27552,15 @@
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
       "operation": "app.post '/api/v1/admin/flo/opportunities/:id/decision'",
-      "fingerprint": "898d4b1837d187e146386eb4a0c7d6e4c17d035a484eac07d24e8eca117a2972",
+      "fingerprint": "2adc96c1fa0cd95e276af39110a63971b42ce4a18671a3e7549d9441b0987a78",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/flo/opportunities/:id/decision'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "logFloAccess"
@@ -27569,14 +27575,15 @@
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
       "operation": "app.post '/api/v1/admin/flo/opportunities/:id/regression'",
-      "fingerprint": "64dc5c630a758ed324f9acbf4cddf3c13b814d7b8fef38e299a614bedf3fa58c",
+      "fingerprint": "d2679a1019809f7375185871b56ab076120cbb8ebc927b2402e90aac503da809",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/flo/opportunities/:id/regression'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "logFloAccess"
@@ -27726,14 +27733,15 @@
       "kind": "express-route",
       "source": "src/server/routes/giveAccessRoutes.ts",
       "operation": "app.post \"/api/v1/admin/give-access\"",
-      "fingerprint": "8ff72d6acf310df1660966a0407ae5ec1462831c947a2ef6ebb0e4eff8b18b2b",
+      "fingerprint": "f9863e2d020c95f18b1f8d3339567338ccf43e25ed02d4fb8054e5aedb37faf6",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "\"/api/v1/admin/give-access\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "legacyGiveAccessRefusal"
@@ -31719,7 +31727,7 @@
       "kind": "express-route",
       "source": "src/server/routes/workspaceApiRoutes.ts",
       "operation": "app.get \"/api/v1/workspaces\"",
-      "fingerprint": "4822f0bdf7dcd559264b498fec711e276327d3877181dc21416283ad60b5931e",
+      "fingerprint": "1bfe8ce804d9307e729e4727d7de4ac4b2025b945acda76a7ac9ae884f5899fb",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

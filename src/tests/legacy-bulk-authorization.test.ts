@@ -13,7 +13,7 @@ const uid = '11111111-1111-4111-8111-111111111111';
 const other = 'owner-other';
 
 function admin(stale = true): RequestUser {
-  return { uid, admin: true, role: 'admin', platformAdminDirectoryChecked: stale, aal: 'aal2' };
+  return { uid, admin: true, role: 'admin', platformAdminDirectoryChecked: stale, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) };
 }
 
 function directory(db: MemoryDb, granted: boolean): void {

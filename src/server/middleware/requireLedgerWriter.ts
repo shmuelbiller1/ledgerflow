@@ -1,7 +1,8 @@
 import type express from 'express';
 import { getDb, isWorkspaceMemberData } from '../db/firestore';
 import { workspaceRole as roleInWorkspace } from '../../areas/platform/domain/workspaceMembership';
-import { hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
+import { refreshDirectoryAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
+import { hasFreshPlatformAdminOverride } from '../services/adminStepUpService';
 import type { RequestUser } from '../auth/requestUser';
 
 /** Roles that may change the books (the database policies use the same list). */
@@ -67,9 +68,9 @@ export async function requireLedgerWriter(req: express.Request, res: express.Res
   if (hasMalformedId(body.workspaceId) || hasMalformedId(txObj.workspaceId) || hasMalformedId(req.query.workspaceId)) {
     return res.status(400).json({ status: 'error', error: 'Invalid workspaceId', message: 'Invalid workspaceId' });
   }
-  // Only a currently verified directory grant may use the platform-wide override. API-key
-  // scope and a failed/stale token marker never turn into an administrative bypass.
-  if (hasPlatformAdminOverride(effectiveUser) && !effectiveUser.developerWorkspaceId) return next();
+  // Break-glass admin write override: current directory grant plus a fresh two-step person
+  // session. API-key scope and a failed/stale token marker never turn into an administrative bypass.
+  if (hasFreshPlatformAdminOverride(effectiveUser) && !effectiveUser.developerWorkspaceId) return next();
   try {
     const workspaces = await targetWorkspaces(req);
     if (workspaces.size === 0) return res.status(400).json({ error: 'Missing workspaceId' });

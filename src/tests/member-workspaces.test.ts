@@ -20,6 +20,14 @@ test('a book I am not in stays out, even if the database lets a platform admin r
   assert.equal(isWorkspaceMember({ uid: 'other', admins: { me: false } }, 'me'), false);
 });
 
+test('a platform-admin directory row alone is not workspace membership', () => {
+  const workspace = { uid: 'owner', members: ['owner'], roles: { owner: 'owner' } };
+  const verifiedAdmin = { uid: 'staff-admin', admin: true, role: 'admin', platformAdminDirectoryChecked: true };
+  assert.equal(isWorkspaceMemberData(workspace, verifiedAdmin, 'ws'), false);
+  assert.equal(roleInWorkspace(workspace, 'staff-admin'), 'viewer');
+  assert.equal(isWorkspaceMember(workspace, 'staff-admin'), false);
+});
+
 test('an explicit member list, legacy fallback, and additional owners use one membership rule', () => {
   const workspace = {
     uid: 'owner',

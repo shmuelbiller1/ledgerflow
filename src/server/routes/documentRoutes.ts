@@ -16,7 +16,7 @@ import { zipStore } from '../utils/zip';
 import { id200, z } from '../../lib/validation';
 import { documentPostRouter } from './documentPostRoutes';
 import { trimEndChar } from '../../lib/textShape';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
+import { hasFreshPlatformAdminOverride } from '../services/adminStepUpService';
 
 import { BRAND_NAME } from '../../config/brand';
 import { linkCodeOf } from '../services/publicLinkCodes';
@@ -121,7 +121,7 @@ export async function handleZipRequest(req: express.Request, res: express.Respon
     user = (await assertWorkspaceAccess(db, body.workspaceId, user)).user;
     const wsSnap = await db.collection('workspaces').doc(body.workspaceId).get();
     const workspace: PdfWorkspace = wsSnap.exists ? (wsSnap.data() as PdfWorkspace) : { name: `${BRAND_NAME} Workspace` };
-    const readOnlyCopy = !hasPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsSnap.data() as never, user.uid));
+    const readOnlyCopy = !hasFreshPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsSnap.data() as never, user.uid));
     const paper: PaperSize = body.paper ?? 'a4';
     const files: Array<{ name: string; data: Buffer }> = [];
     const used = new Set<string>();
@@ -170,7 +170,7 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
     // Fetch workspace
     const wsSnap = await db.collection('workspaces').doc(workspaceId).get();
     const workspace: PdfWorkspace = wsSnap.exists ? (wsSnap.data() as PdfWorkspace) : { name: `${BRAND_NAME} Workspace` };
-    const readOnlyCopy = !hasPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsSnap.data() as never, user.uid));
+    const readOnlyCopy = !hasFreshPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsSnap.data() as never, user.uid));
 
     let docData: PdfDocument | null = null;
     let paymentUrl: string | undefined;

@@ -18,7 +18,6 @@ import { getStripe, type Stripe } from '../services/stripeService';
 import { PayoutTransferError, sendPayoutTransfer } from '../services/payoutTransferService';
 import { PaymentRefusedError } from '../services/paymentOffsetLines';
 import { amountMoved } from '../../lib/openParts';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { executeCommand } from '../utils/commandExecutor';

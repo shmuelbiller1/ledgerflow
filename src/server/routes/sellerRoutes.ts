@@ -11,13 +11,13 @@ import type { AuthenticatedRequest } from '../http/serverKit';
 import { getDb } from '../db/firestore';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { SELLER_BILLING_RUNS } from '../services/sellerMeteringService';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
+import { hasFreshPlatformAdminOverride } from '../services/adminStepUpService';
 
 async function requireSellerReader(req: express.Request, res: express.Response, workspaceId: string): Promise<boolean> {
   const user = requestUser(req);
   const ws = await authorizeWorkspace(req as AuthenticatedRequest, workspaceId);
   const role = roleInWorkspace(ws as never, user.uid);
-  if (!hasPlatformAdminOverride(user) && role !== 'owner' && role !== 'accountant') {
+  if (!hasFreshPlatformAdminOverride(user) && role !== 'owner' && role !== 'accountant') {
     sendError(res, 'Only owners and accountants can read seller billing data', 403);
     return false;
   }

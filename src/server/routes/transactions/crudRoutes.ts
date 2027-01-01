@@ -31,7 +31,8 @@ import { asManualJournal } from '../../journalEntryClass';
 import { refuseEntryFromBilledFile } from '../../services/billSourceGuard';
 import { settlesUnpostedRefusal } from '../../../areas/banking/server/reconciliationAudit';
 import { mayPostEntries } from '../../http/ledgerWriter';
-import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../../areas/platform/server/platformAdminDirectory';
+import { directoryAuthorityOf } from '../../../areas/platform/server/platformAdminDirectory';
+import { hasFreshPlatformAdminOverride } from '../../services/adminStepUpService';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
   const error = outcome.error as { currentTransaction?: unknown; missingLabels?: unknown } | undefined;
@@ -60,7 +61,7 @@ function assertStillOpen(ws: DocumentData | undefined, user: import('../../../ar
 /** Evidence links are an owner/accountant act, checked before prepare and again inside the save. */
 function assertEvidenceLinkRole(ws: DocumentData | undefined, user: import('../../../areas/platform/server/platformAdminDirectory').DirectoryAdminUser): void {
   const role = roleInWorkspace(ws, user.uid);
-  if (!hasPlatformAdminOverride(user) && role !== 'owner' && role !== 'accountant') {
+  if (!hasFreshPlatformAdminOverride(user) && role !== 'owner' && role !== 'accountant') {
     throw Object.assign(new HttpError('Only an owner or accountant can link accounting evidence to a journal entry.', 403), { code: 'ROLE_REQUIRED' });
   }
 }

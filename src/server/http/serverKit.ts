@@ -280,9 +280,8 @@ export async function authorizeWorkspace(req: AuthenticatedRequest, workspaceId:
     // Administrative Policy Enforcement & Access Matrix Checks
   const url = req.originalUrl || req.url || "";
     const isBillingOrMetadataRoute = url.includes("/billing/status") || url.includes("/billing/record-compute");
-    const isSystemAdmin = hasPlatformAdminOverride(currentUser);
 
-    if (!isSystemAdmin && !isBillingOrMetadataRoute) {
+    if (!isBillingOrMetadataRoute) {
       // 1. Account Freeze enforcement (concurrentUserLimit = 0 denotes administratively frozen account)
       if (data?.concurrentUserLimit === 0) {
         throw new Error(`FORBIDDEN: This workspace is administratively suspended/frozen by Systems Administration. Please contact ${BRAND.supportEmail}.`);

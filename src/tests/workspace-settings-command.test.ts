@@ -229,7 +229,7 @@ test('invoice approval is reauthorized with the directory identity at commit', a
   db.seed(`admins/${uid}`, { uid, isAdmin: true });
   db.seed(`users/${uid}`, { uid, role: 'admin' });
   const admin = {
-    uid, email: 'settings-admin@example.test', aal: 'aal2', admin: true, role: 'admin', platformAdminDirectoryChecked: true,
+    uid, email: 'settings-admin@example.test', aal: 'aal2', auth_time: Math.floor(Date.now() / 1000), admin: true, role: 'admin', platformAdminDirectoryChecked: true,
   };
   db.beforeTransaction = () => {
     db.seed(`admins/${uid}`, { uid, isAdmin: false });

@@ -15,7 +15,7 @@ import { writeServerAuditLog } from "../services/auditLogService.ts";
 import { legacyBillingRecordComputeCommand } from '../commands/billingCompute';
 import { executeCommand } from '../utils/commandExecutor';
 import { BRAND_NAME } from '../../config/brand';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
+import { hasFreshPlatformAdminOverride } from '../services/adminStepUpService';
 export const billingRouter = express.Router();
 
 const errorStatus = (err: unknown) => (errorMessage(err).startsWith('FORBIDDEN') ? 403 : errorMessage(err).startsWith('NOT_FOUND') ? 404 : 500);
@@ -34,7 +34,7 @@ async function authorizeWorkspace(req: express.Request, workspaceId: string, rol
   try {
     const { data, user: currentUser } = await validateWorkspaceMember(db, workspaceId, user);
     (req as express.Request & { user: RequestUser }).user = currentUser;
-    if (roles && !hasPlatformAdminOverride(currentUser) && !roles.includes(roleInWorkspace(data, currentUser.uid))) {
+    if (roles && !hasFreshPlatformAdminOverride(currentUser) && !roles.includes(roleInWorkspace(data, currentUser.uid))) {
       throw new Error(`FORBIDDEN: requires the ${roles.join(' or ')} role.`);
     }
     return data;

@@ -41,24 +41,31 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
     try {
       const user = (req as AuthenticatedRequest).user;
       const uid = user.uid;
-      if (isApiKeyIdentity(user) && !user.developerWorkspaceId) {
+      const isKey = isApiKeyIdentity(user);
+      // KEY-LIST: a workspace-bound key sees only its own workspace, never the issuer's other books.
+      if (isKey && !user.developerWorkspaceId) {
         return sendError(res, 'Forbidden: an API key must name its workspace', 403);
       }
       const db = getDb();
       // AUP-10: a failed lookup is an error (the outer catch answers 500), never an empty success
-      const ownedWSQuery = await db.collection("workspaces").where("uid", "==", uid).get();
+      const ownedWSQuery = isKey
+        ? { docs: await db.collection("workspaces").doc(user.developerWorkspaceId as string).get().then(doc => doc.exists && doc.data()?.uid === uid ? [doc] : []) }
+        : await db.collection("workspaces").where("uid", "==", uid).get();
       const ownedWorkspaces: Array<Record<string, unknown>> = ownedWSQuery.docs
         .filter(doc => !isApiKeyIdentity(user) || doc.id === user.developerWorkspaceId)
-        .map(doc => ({
+        .map(doc => {
+        const data = doc.data() || {};
+        return {
           id: doc.id,
-          name: doc.data().name || "Unnamed Workspace",
+          name: data.name || "Unnamed Workspace",
           // the workspace's own; "" when it has none, so the list never shows a book as dollars by guess
-          currency: bookCurrencyFrom(doc.data()) ?? "",
-          businessType: doc.data().businessType || "general",
-          lockDate: doc.data().lockDate || null,
-          createdAt: doc.data().createdAt || null,
+          currency: bookCurrencyFrom(data) ?? "",
+          businessType: data.businessType || "general",
+          lockDate: data.lockDate || null,
+          createdAt: data.createdAt || null,
           role: "owner"
-        }));
+        };
+        });
 
       res.status(200).json({
         status: "success",
