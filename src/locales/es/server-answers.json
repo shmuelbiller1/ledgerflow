@@ -2513,6 +2513,7 @@
   "ledgerEditGuards.postedEntryUnPostedPlacePost": "Un asiento contabilizado no se descontabiliza en su sitio. Contabiliza un asiento de anulación: los libros conservan tanto el original como la corrección",
   "ledgerEditGuards.entryCertifiedHereCertifyingLocksAgainst": "Un asiento no se certifica desde aquí: al certificarlo queda bloqueado frente a cualquier cambio posterior",
   "ledgerEditGuards.postedEntryDeletedPlacePostReversing": "Un asiento contabilizado no se puede eliminar en su sitio. Contabiliza un asiento de anulación",
+  "ledgerEditGuards.postedEntryRewriteRefusalReverseCorrected": "Un asiento contabilizado no se reescribe en su sitio. Contabiliza un asiento de anulación y uno corregido en su lugar",
   "payrollImportService.accountWorkspace": "«{label}»: esa cuenta no está en este espacio de trabajo",
   "payrollImportService.expenseAccount": "«{label}» debe ser una cuenta de gastos; {name} no lo es",
   "payrollImportService.clearingAccountLiabilityAssetBankAccount": "«{label}» debe ser una cuenta puente (un pasivo o un activo que no sea una cuenta bancaria); {name} no lo es",

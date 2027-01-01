@@ -14,6 +14,7 @@
  * reversing entry, which the books keep. A platform admin keeps the existing override, exactly as the
  * status/cleared locks already do.
  */
+import { isDeepStrictEqual } from 'node:util';
 import type { Transaction } from '../../types';
 import { isPostable } from '../../lib/txFilters';
 import { DOCUMENT_POSTING_TYPES, recordEntry } from '../../lib/recordEntries';
@@ -263,19 +264,19 @@ export function postedEntryRewriteRefusal(
   if (!stored || !next || admin || recordedCorrection || !isPostedEntry(stored)) return null;
   const before = stored as Record<string, unknown>;
   const after = next as Record<string, unknown>;
-  const valueOf = (entry: Record<string, unknown>, key: string): string => {
-    const value = entry[key];
+  const valueOf = (entry: Record<string, unknown>, key: string): unknown => {
+    const value = entry[key] ?? null;
     if (key === 'lines' && Array.isArray(value)) {
-      return JSON.stringify(value.map(line => {
+      return value.map(line => {
         if (!line || typeof line !== 'object' || Array.isArray(line)) return line;
         const copy = { ...(line as Record<string, unknown>) };
         delete copy.accountName; // display text the validator adds; not part of the ledger content
         return copy;
-      }));
+      });
     }
-    return JSON.stringify(value ?? null);
+    return value;
   };
-  const changed = POSTED_FINANCIAL_KEYS.some(key => valueOf(before, key) !== valueOf(after, key));
+  const changed = POSTED_FINANCIAL_KEYS.some(key => !isDeepStrictEqual(valueOf(before, key), valueOf(after, key)));
   if (!changed) return null;
   return 'A posted entry is not rewritten in place. Post a reversing entry and a corrected one instead.';
 }
