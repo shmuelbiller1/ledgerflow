@@ -1,31 +1,31 @@
-# 381,107 lines of live code
+# 383,079 lines of live code
 
-Counted after the last merge: 2027-01-01 18:26 UTC, [`b019445e9f`](https://github.com/shmuelbiller1/ledgerflow/commit/b019445e9f590b667d51ca9207493b6d0da46fb3). This page renews itself; reload it to see the newest figure.
+Counted after the last merge: 2027-01-01 19:47 UTC, [`1f305d2543`](https://github.com/shmuelbiller1/ledgerflow/commit/1f305d25435784bb2dec29e62c4e1ba861c5e894). This page renews itself; reload it to see the newest figure.
 
-**Live** is the code the app really runs, in 2,830 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
+**Live** is the code the app really runs, in 2,844 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
 
 ![Live lines of code by day](chart.svg)
 
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
-| **Live code** | 381,107 | +7,530 | +41,997 | +114,637 |
+| **Live code** | 383,079 | +9,502 | +43,969 | +116,609 |
 
 ## What the live code is
 
 | Part | Lines | Share |
 |---|---:|---:|
-| Screens | 152,508 | 40% |
-| Server | 117,434 | 31% |
-| Bookkeeping rules and shared code | 111,165 | 29% |
+| Screens | 153,032 | 40% |
+| Server | 118,321 | 31% |
+| Bookkeeping rules and shared code | 111,726 | 29% |
 
 ## Beside it, not in the figure
 
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
-| Database (all updates since the start) | 8,115 | +151 | +1,698 | +3,792 |
-| Tests | 360,607 | +10,749 | +65,454 | +185,175 |
+| Database (all updates since the start) | 8,308 | +344 | +1,891 | +3,985 |
+| Tests | 362,824 | +12,966 | +67,671 | +187,392 |
 | Tools and checks | 25,801 | +8 | +1,644 | +15,496 |
-| Written by a tool | 9,586 | +28 | +9,021 | +8,945 |
+| Written by a tool | 9,594 | +36 | +9,029 | +8,953 |
 | App code that nothing uses | 1,588 | the same | +212 | +892 |
 
 <details><summary>App code that nothing uses: 16 files</summary>
