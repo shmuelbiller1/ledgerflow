@@ -10,7 +10,8 @@ import { HttpError } from '../auth/requestUser';
 import { FieldValue, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { ledgerRewrite, ledgerUpdateFields } from '../services/ledgerDoor';
 import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationService';
-import { auditSnapshot, certifyRefusal, recordEntryEditRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal, keepServerOwnedEntryFields, keepServerOwnedPartialUpdate, stripServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { auditSnapshot, certifyRefusal, recordEntryEditRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedEntryRewriteRefusal, postedStatusRefusal, keepServerOwnedEntryFields, keepServerOwnedPartialUpdate, stripServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { entryOriginOf } from '../../lib/entryOrigin';
 import { documentLinkEditRefusal } from '../services/serverPostedDocuments';
 import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliationAudit';
 import { keepManualJournalMarker } from '../journalEntryClass';
@@ -286,6 +287,10 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     // QT1: as for a partial update, a full rewrite of a manual journal keeps the server's marker
     // RV2: a full rewrite keeps who reversed or corrected the entry as stored
     const kept = keepServerOwnedEntryFields(current, keepManualJournalMarker(current, save));
+    // A connected app or Flo correcting an entry it recorded may adjust the posted figures under its limits.
+    const recordedVia = entryOriginOf(current as { entryOrigin?: unknown })?.via;
+    const rewrite = postedEntryRewriteRefusal(current as Partial<Entry>, prepared.transaction as Partial<Entry>, hasPlatformAdminOverride(ctx.user), recordedVia === 'app_record' || recordedVia === 'flo_record');
+    if (rewrite) fail(rewrite, 409);
     const unposted = settlesUnpostedRefusal(input.id, current, kept as unknown as Record<string, unknown>);
     if (unposted) fail(unposted, 409);
     const after = auditSnapshot(kept);

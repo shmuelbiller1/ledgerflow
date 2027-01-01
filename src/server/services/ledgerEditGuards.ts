@@ -250,6 +250,24 @@ export function postedDeletionRefusal(
   return null;
 }
 
+/** The financial identity of an entry: what a posted row may not have rewritten in place. */
+const POSTED_FINANCIAL_KEYS = ['lines', 'amountCents', 'totalAmountCents', 'date', 'currency', 'exchangeRate', 'baseAmountCents', 'homeAmountCents', 'type'] as const;
+
+/** A full edit of a posted entry may change notes or description, but not its ledger content. */
+export function postedEntryRewriteRefusal(
+  stored: Partial<Transaction> | null | undefined,
+  next: Partial<Transaction> | null | undefined,
+  admin = false,
+  recordedCorrection = false,
+): string | null {
+  if (!stored || !next || admin || recordedCorrection || !isPostedEntry(stored)) return null;
+  const before = stored as Record<string, unknown>;
+  const after = next as Record<string, unknown>;
+  const changed = POSTED_FINANCIAL_KEYS.some(key => JSON.stringify(before[key] ?? null) !== JSON.stringify(after[key] ?? null));
+  if (!changed) return null;
+  return 'A posted entry is not rewritten in place. Post a reversing entry and a corrected one instead.';
+}
+
 /** What an audit row records before and after an edit: the figures an auditor asks about first. */
 export function auditSnapshot(tx: Partial<Transaction> | null | undefined): Record<string, unknown> | null {
   if (!tx) return null;

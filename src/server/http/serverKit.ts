@@ -289,7 +289,7 @@ export async function authorizeWorkspace(req: AuthenticatedRequest, workspaceId:
 
       const method = req.method || "GET";
       const isMutation = ["POST", "PUT", "DELETE", "PATCH"].includes(method);
-      if (isMutation && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(data, currentUser.uid))) {
+      if (isMutation && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(data, req.user.uid))) {
         throw new Error("FORBIDDEN: your role in this workspace is read-only.");
       }
       const isCreditSensitive = isMutation || url.includes("/brain/");

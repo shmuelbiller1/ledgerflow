@@ -16234,7 +16234,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "c8afbe7e3793b6adb199624d32e90b5b9981ffbbe64edb1c00b7c1c635a1b3b6",
+      "fingerprint": "042c6e9e5e0e2dba905b9f3fbbf75845fc76799363b12c03b8a57a30ce007cc6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16261,7 +16261,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "c8afbe7e3793b6adb199624d32e90b5b9981ffbbe64edb1c00b7c1c635a1b3b6",
+      "fingerprint": "042c6e9e5e0e2dba905b9f3fbbf75845fc76799363b12c03b8a57a30ce007cc6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26330,7 +26330,7 @@
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
       "operation": "billingRouter.get \"/status\"",
-      "fingerprint": "b29fb9aa4272f546e8abf5da09f7c7b372c66af0f7b628c2f2f22569ac4ec805",
+      "fingerprint": "377d9685d9571ced82e43a1d0b83e94dc8acab6516f221792baf024c42e96475",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26350,7 +26350,7 @@
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
       "operation": "billingRouter.post \"/checkout\"",
-      "fingerprint": "734656137874c17e3fa10a327af33225ce8023eee8e8eadad37db81beb7cdab1",
+      "fingerprint": "833153d93598598cadfcc5186b4d85faddb5bc756370c7018e106f95f91655dd",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26370,7 +26370,7 @@
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
       "operation": "billingRouter.post \"/portal\"",
-      "fingerprint": "e7f6066d773c0a8e3952810dfbcb2f52008fd618b479a54b2fd0d5861c268cba",
+      "fingerprint": "0cdd83cba8b73d74faa5406e7f1caaea472db80a1d1bc2571df0eaac42d5b6c5",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26409,7 +26409,7 @@
       "kind": "express-route",
       "source": "src/server/routes/billingRoutes.ts",
       "operation": "billingRouter.post \"/verify-session\"",
-      "fingerprint": "3492647e2fd04bcc5ea74bba22863ce57622bd2ff817b6334f6e7e6089ca6a19",
+      "fingerprint": "0a308827cf6bcbf9348e95d2dede52bf83e85560cc64a69e615d53ae074f2b58",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
