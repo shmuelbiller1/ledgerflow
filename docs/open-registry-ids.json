@@ -3877,5 +3877,8 @@
   "github:1620:SF-81": "OPEN-3876",
   "github:1620:SF-82": "OPEN-3877",
   "github:1620:SF-83": "OPEN-3878",
-  "docs/FOR_YOU.md:31 Dec — Customer balance after payments (AI #3)": "OPEN-3879"
+  "docs/FOR_YOU.md:31 Dec — Customer balance after payments (AI #3)": "OPEN-3879",
+  "docs/FOR_YOU.md:1 Jan — RMA number year rollover (iss143 test)": "OPEN-3880",
+  "docs/FOR_YOU.md:31 Dec — Invoice row actions menu and the Hebrew invoice list baseline (#2144)": "OPEN-3881",
+  "docs/FOR_YOU.md:31 Dec — Journal expenses carry a vendor (AI #3, item 13)": "OPEN-3882"
 }
