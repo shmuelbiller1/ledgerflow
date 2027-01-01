@@ -12,7 +12,17 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2027-01-01 (F-5 fixed asset purchase design questions added; Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+
+## 1 Jan — F-5 fixed asset purchase: design questions (#2086)
+
+- [ ] **Should “Add a fixed asset” post the purchase entry itself?** The design note proposes `asset.create`: one action that adds the register row and posts debit fixed-asset / credit cash or bank, or links a posted bill line without posting a second entry. Supplier credit stays on a bill line. **Safe default used now:** direct purchase posts the entry; a posted bill line is linked with no second entry. Tell me if adding an asset should add only the register row and always leave the purchase to a separate bill or entry.
+- [ ] **What cost does a foreign-currency purchase show?** **Safe default used now:** the register cost is in the books’ currency at the purchase-day rate; the entry keeps the original currency and rate; a later payment difference is normal exchange gain/loss, not part of the asset cost.
+- [ ] **When may money fields be edited or an asset removed?** **Safe default used now:** name, tag, location and maintenance stay editable; cost, salvage, life, method, accounts, date and labels only before any depreciation, transfer, disposal or place-in-service entry, and only in an open period; after that use cost addition, transfer, disposal or a correcting entry. Remove voids the purchase entry and hides the asset, and undo restores it; a closed period refuses. Tell me if you want a different limit.
+- [ ] **What happens to old register-only assets?** **Safe default used now:** keep them unchanged with no back-posting; metadata edits work, financial edits are refused until linked to a posted entry or bill line, and remove/undo touches no ledger entry while there is no accounting activity.
+- [ ] **May `record.save` still create a fixed asset?** **Safe default used now:** yes for legacy/import and construction-in-progress records; the screen and connected assistant use `asset.create` for a new active asset, and the register marks an asset with no linked purchase entry.
+- [ ] **Who may add, edit or remove a fixed asset?** **Safe default used now:** owners, accountants and bookkeepers (same as disposal and transfer); viewers read only; cost addition stays with owners and accountants.
 
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
