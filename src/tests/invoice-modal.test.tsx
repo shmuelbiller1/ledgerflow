@@ -70,8 +70,41 @@ describe('Invoice dialog', () => {
     type(input('Item / Description'), 'Design revised');
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     await waitFor(() => assert.equal(saved.length, 1));
-    assert.equal(saved[0].status, 'partially_paid', 'the edit must not try to set a payment-managed status');
+    assert.equal('status' in saved[0], false, 'an untouched payment-managed status is not sent in the update');
+    assert.equal(saved[0].amountCents, 1000, 'the full record keeps its total');
+    assert.equal('amountPaidCents' in saved[0], false, 'the money already applied is not sent in the update');
     assert.equal(saved[0].items?.[0].description, 'Design revised');
+    assert.equal((screen.getByLabelText('Status') as HTMLSelectElement).disabled, true, 'partially paid status is payment-managed');
+  });
+
+  test('an edit that changes nothing sends the full record without its status or paid amount', async () => {
+    const saved = setup({
+      id: 'part-pay-noop', number: 'INV-PPN', customerId: 'c1', customerName: 'Acme Ltd', status: 'partially_paid',
+      amountCents: 1000, lineSumCents: 1000, amountPaidCents: 400, currency: 'USD', date: '2026-01-01', dueDate: '2026-01-31',
+      items: [{ id: 'l1', description: 'Design', quantity: 1, rateCents: 1000, amountCents: 1000, accountId: 'rev' }],
+    } as Partial<Invoice>);
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(saved[0].id, 'part-pay-noop');
+    assert.equal(saved[0].amountCents, 1000, 'the full record keeps its total');
+    assert.equal(saved[0].dueDate, '2026-01-31', 'the full record keeps its due date');
+    assert.equal('status' in saved[0], false, 'the untouched status is not sent');
+    assert.equal('amountPaidCents' in saved[0], false, 'the money already applied is not sent');
+  });
+
+  test('an unpaid draft edit saves the full record and does not send its untouched status', async () => {
+    const saved = setup({
+      id: 'draft-1', number: 'INV-D', customerId: 'c1', customerName: 'Acme Ltd', status: 'draft',
+      amountCents: 1000, lineSumCents: 1000, currency: 'USD', date: '2026-01-01', dueDate: '2026-01-31',
+      items: [{ id: 'l1', description: 'Design', quantity: 1, rateCents: 1000, amountCents: 1000, accountId: 'rev' }],
+    } as Partial<Invoice>);
+    type(input('Due Date'), '2026-02-28');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(saved[0].id, 'draft-1');
+    assert.equal(saved[0].dueDate, '2026-02-28');
+    assert.equal(saved[0].amountCents, 1000, 'the full record keeps its total');
+    assert.equal('status' in saved[0], false, 'the untouched status is not sent');
   });
 
   test('a zero-quantity invoice line is refused with a plain reason and is not saved', async () => {
