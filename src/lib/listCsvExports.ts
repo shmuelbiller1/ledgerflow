@@ -14,6 +14,7 @@
  */
 import type { Bill, Customer, InventoryItem, Invoice, Vendor } from '../types';
 import { calculateAmountDue } from './documentMath';
+import { stateWord } from './stateWord';
 import { csvMoneyForBook, csvMoneyIn, type CsvValue } from './csvExport';
 
 export interface ListExportConfig<TData> {
@@ -59,7 +60,7 @@ export function invoiceListExport(homeCurrency: string, label?: string): ListExp
     mapRow: inv => {
       const cur = inv.currency || homeCurrency;
       const money = csvMoneyIn(cur);
-      return [inv.number || '', inv.customerName || '', inv.date || '', inv.dueDate || '', inv.status, cur, money(inv.amountCents || 0), money(calculateAmountDue(inv))];
+      return [inv.number || '', inv.customerName || '', inv.date || '', inv.dueDate || '', stateWord(inv.status), cur, money(inv.amountCents || 0), money(calculateAmountDue(inv))];
     },
   };
 }
@@ -74,7 +75,7 @@ export function billListExport(homeCurrency: string, label?: string): ListExport
     mapRow: b => {
       const cur = b.currency || homeCurrency;
       const money = csvMoneyIn(cur);
-      return [b.vendorName || 'Unknown Vendor', b.number || b.id, b.date || '', b.dueDate || '', b.status || 'unpaid', money(b.amountCents || 0), money(calculateAmountDue(b)), cur];
+      return [b.vendorName || 'Unknown Vendor', b.number || b.id, b.date || '', b.dueDate || '', stateWord(b.status || 'unpaid'), money(b.amountCents || 0), money(calculateAmountDue(b)), cur];
     },
   };
 }

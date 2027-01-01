@@ -76,6 +76,8 @@
   "registeredReportsService.netCashFlow": "תזרים נטו",
   "registeredOperationalReports.grossInvoiced": "חיובים ברוטו",
   "registeredOperationalReports.grossBilled": "חיובים ברוטו",
+  "registeredOperationalReports.journalEntries": "פקודות יומן",
+  "registeredOperationalReports.journalExpenses": "הוצאות יומן",
   "registeredCloseReports.month-end-checklist.title": "רשימת בדיקות לסוף החודש",
   "registeredCloseReports.item": "שלב",
   "registeredCloseReports.state": "מצב",

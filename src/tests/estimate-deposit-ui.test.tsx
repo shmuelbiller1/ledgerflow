@@ -121,8 +121,8 @@ describe('Estimates and the invoice made from one', () => {
     useLedgerStore.setState({ accounts, invoices: [invoice, { ...invoice, id: 'i2', number: 'INV-2', status: 'draft' }], payments: [deposit] as never, customers: [{ id: 'c1', name: 'Acme' }] as never });
     render(<Sales />);
     fireEvent.click(screen.getByRole('button', { name: 'More actions for invoice INV-2' }));
-    assert.equal(screen.queryByRole('menuitem', { name: /^Apply deposit/ }), null);
-    fireEvent.keyDown(screen.getByRole('menu', { name: /More actions for invoice INV-2/ }), { key: 'Escape' });
+    assert.equal(screen.queryByRole('menuitem', { name: "Apply the estimate's deposit to invoice INV-2" }), null);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for invoice INV-2' }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions for invoice INV-1' }));
     const button = screen.getByRole('menuitem', { name: "Apply the estimate's deposit to invoice INV-1" });
     assert.equal(button.textContent, 'Apply deposit $200.00', 'only what the invoice still owes');

@@ -15,6 +15,7 @@ import { FieldValue, type DocumentData, type DocumentReference, type Firestore, 
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
 import { allocationLedgerReady, liveStoredRowsOf, liveStoredRowsOfSource, reverseAllocation } from './allocationLedger';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 import { PaymentApplyError } from './paymentService';
 import { planReturn, sharedLabels, type ReturnedByBank } from '../../areas/sales/server/returnedPayment';
 
@@ -277,8 +278,26 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       }, { workspaceId, user: { uid }, wsData }, undefined, tx) as unknown as Record<string, unknown>;
     }
 
-    // writes
     const now = new Date().toISOString();
+    const voidCustomers = new Set<string>();
+    if (received) {
+      const party = typeof payment.customerId === 'string' && payment.customerId ? payment.customerId : payment.contactId;
+      if (typeof party === 'string' && party) voidCustomers.add(party);
+      for (const doc of paidDocuments) if (typeof doc.customerId === 'string' && doc.customerId) voidCustomers.add(doc.customerId);
+    }
+    const voidInvoices = docUpdates
+      .filter(update => String((update.ref as { path?: string }).path || '').startsWith('invoices/'))
+      .map(update => ({ id: update.documentId, data: update.updates, merge: true }));
+    const voidBalancePlans: ContactBalancePlan[] = voidCustomers.size > 0
+      ? await prepareCustomerBalanceRefreshes(db, tx, workspaceId, [...voidCustomers].map(customerKey => ({
+        customerId: customerKey,
+        overlay: {
+          payments: [{ id: paymentId, data: { status: 'void', unappliedCents: 0, unappliedBaseCents: 0, voidDate: date, voidedAt: now, voidReason: reason || null }, merge: true }],
+          invoices: voidInvoices,
+        },
+      })), wsData) : [];
+
+    // writes
     if (feeEntry) ledgerCreate(tx, db.collection('transactions').doc(String(feeEntry.id)), { ...feeEntry, createdAt: now, updatedAt: now });
     for (const { original, chunks } of reversals) {
       for (const r of chunks) ledgerCreate(tx, db.collection('transactions').doc(String(r.id)), { ...r, createdAt: now, updatedAt: now });
@@ -306,6 +325,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       workspaceId, uid, action: 'PAYMENT_VOIDED', entityType: 'payment', entityId: paymentId,
       details: { description: returned ? `Payment ${payment.number || paymentId} returned by the bank on ${date}` : `Payment ${payment.number || paymentId} voided on ${date}${received ? '' : ' (payment made)'}`, transactionIds: result.transactionIds, documents: result.documents },
     }, { db, tx });
+    stageCustomerBalanceRefresh(tx, voidBalancePlans);
     return { ...result, replayed: false };
   });
 }

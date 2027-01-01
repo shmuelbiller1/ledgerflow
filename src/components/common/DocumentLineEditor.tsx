@@ -22,7 +22,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { toast } from 'sonner';
-import type { ChartAccount, DimensionDefinition, EntityMetadata, InventoryItem } from '../../types';
+import type { ChartAccount, DimensionDefinition, EntityMetadata, InventoryItem, Vendor } from '../../types';
 import type { TaxCode, TaxTreatment } from '../../areas/tax/domain/taxCodes';
 import { BillLineTaxFields, type BillTaxLineFields } from '../../areas/tax/ui/BillLineTaxFields';
 import { BudgetLeft } from './BudgetLeft';
@@ -31,6 +31,7 @@ import { LineLabels } from './LineLabels';
 import { LineSerialFields } from './LineSerialFields';
 import { LineUnitNote } from './LineUnitNote';
 import { useAccountRanking, useBillLineTexts, useItemRanking } from '../../hooks/useBestFirst';
+import { isExpenseAccount } from '../../lib/txFilters';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
 
@@ -74,6 +75,8 @@ export interface JournalEditorLine extends LineBase {
   accountName: string;
   debit: number;
   credit: number;
+  /** F-7: the supplier, on an expense line only. */
+  vendorId?: string;
   quantity?: number;
   class?: string;
   location?: string;
@@ -118,6 +121,8 @@ interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   priceCode?: string;
   /** Bill-only: whose earlier lines are offered first. */
   vendorId?: string;
+  /** Journal-only: the suppliers an expense line may name (F-7). */
+  vendors?: Vendor[];
   /** Bill-only budget conversion and duplicate-document exclusion. */
   workspaceCurrency?: string;
   exchangeRate?: number;
@@ -153,6 +158,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   fieldErrors = {},
   customerId,
   vendorId,
+  vendors = [],
   taxCodeIds = [],
   taxCodes = [],
   onTaxCodeFill,
@@ -272,6 +278,7 @@ columns={[
                               ...current,
                               accountId: acc ? acc.id : e.target.value,
                               accountName: acc?.name || '',
+                              ...(isExpenseAccount(acc) ? {} : { vendorId: undefined }),
                             }) as T);
                           }}
                           placeholder={t('documentLineEditor.selectAccount')}
@@ -282,6 +289,18 @@ columns={[
                             <option key={acc.id} value={`${acc.code} - ${acc.name}`} data-suggested={acc.id === best.guessId ? 'true' : undefined}>{acc.name}</option>
                           )); })()}
                         </datalist>
+                        {isExpenseAccount(matchedAcc) && (
+                          <select
+                            id={`je-line-vendor-${idx}`}
+                            aria-label={t('documentLineEditor.vendorLine', { idx: idx + 1 })}
+                            value={line.vendorId || ''}
+                            onChange={e => updateAt(idx, current => ({ ...current, vendorId: e.target.value || undefined }) as T)}
+                            className="input-field w-full mt-1 min-w-[150px] text-xs text-[var(--text)]"
+                          >
+                            <option value="">{t('documentLineEditor.noVendor')}</option>
+                            {vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                          </select>
+                        )}
                       </div>) },
 ...(dimensionsShown ? activeDimensions.map((dim) => ({key: dim.id, header: displayDimensionName(dim), headClassName: cn('p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs', dim.isWorld && 'text-[var(--brass-text)]'), className: "p-2.5 align-top", cell: ({ line, idx }: { line: T; idx: number }) => { const dimKey = dim.id.toLowerCase();
                       const dimValue = line.dimensions && dimKey in line.dimensions
@@ -405,7 +424,7 @@ return (<MoneyInput
               ? 'grid grid-cols-12 md:grid-cols-[repeat(10,minmax(0,1fr))_auto_auto] gap-3 items-end bg-[var(--ink)] p-4 rounded-xl border border-[var(--line)]'
               : 'grid grid-cols-12 gap-3 md:gap-4 items-end bg-[var(--ink)] p-3 sm:p-4 rounded-2xl sm:rounded-xl border border-[var(--line)]'}
           >
-            <div className={`${invoice ? 'col-span-12 md:col-span-4' : 'col-span-12 md:col-span-5'} min-w-0 space-y-1`}>
+            <div className={`${invoice ? 'col-span-12 md:col-span-3' : 'col-span-12 md:col-span-5'} min-w-0 space-y-1`}>
               <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-desc-${idx}`} className={`text-xs font-bold ${invoice ? 'text-[var(--faint)]' : 'text-[var(--muted)]'} uppercase`}>
                 {invoice ? t('documentLineEditor.itemDescription') : t('documentLineEditor.description')}
               </label>
@@ -584,9 +603,9 @@ return (<MoneyInput
             </div>
 
             {invoice && isInvoiceLine(line) ? (
-              <div className="col-span-10 md:col-span-1 space-y-1 flex flex-col justify-end">
-                <div className="whitespace-nowrap px-2 py-2 text-right font-mono font-bold text-[var(--text)] border border-transparent tabular-nums">
-                  {money(line.amountCents)}
+              <div className="col-span-10 md:col-span-2 min-w-0 space-y-1 flex flex-col justify-end overflow-hidden">
+                <div title={money(line.amountCents)} className="min-w-0 px-2 py-2 text-right border border-transparent tabular-nums whitespace-normal break-all">
+                  <span className="font-mono font-bold text-[var(--text)] whitespace-nowrap">{money(line.amountCents)}</span>
                 </div>
               </div>
             ) : !invoice ? (

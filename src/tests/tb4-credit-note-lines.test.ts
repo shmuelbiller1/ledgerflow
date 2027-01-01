@@ -161,6 +161,27 @@ test('TB-4: saving a credit against an id-less line persists its immutable snaps
   assert.equal(voided.document.status, 'void', 'an old credit with no source choice can be voided');
 });
 
+test('TB-4: an older credit note with null line fields can still be voided', async () => {
+  const book = 'tb4-null-lines';
+  const db = new MemoryDb();
+  seedBooks(db, book, 'USD');
+  const invoiceId = `${book}_inv`;
+  db.seed(`invoices/${invoiceId}`, {
+    id: invoiceId, workspaceId: book, customerId: `${book}_c1`, status: 'sent', currency: 'USD', amountCents: 10_000, date: '2026-09-01',
+    items: [{ description: 'Work', quantity: 1, amountCents: 10_000, accountId: `${book}_sales` }],
+  });
+  const creditId = `${book}_cn_null_lines`;
+  db.seed(`creditNotes/${creditId}`, {
+    id: creditId, workspaceId: book, customerId: `${book}_c1`, invoiceId, number: 'CN-NULL',
+    date: '2026-09-20', status: 'open', currency: 'USD', amountCents: 10_000, remainingCents: 10_000,
+    lines: [{ description: null, quantity: null, rateCents: null, amountCents: 10_000, accountId: null, dimensions: null }],
+  });
+  const voided = await prepareDocumentPost(db as never, owner, {
+    collection: 'creditNotes', docId: creditId, workspaceId: book, action: 'update', data: { status: 'void' },
+  });
+  assert.equal(voided.document.status, 'void', 'an older credit with null line fields can still be voided');
+});
+
 test('TB-4: a credit note over 500 lines is refused on every save path', async () => {
   const many = Array.from({ length: 501 }, (_, index) => ({ description: `Line ${index + 1}`, amountCents: 1, accountId: 'sales' }));
   assert.match(creditNoteSourceProblem(invoice, { invoiceId: 'i1', lines: many }) || '', /at most 500 lines/);

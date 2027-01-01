@@ -8,7 +8,8 @@ import { deriveScopedOperationKey } from '../utils/idempotency';
 import { isWithholdingAccount } from '../../areas/tax/domain/tax/withholding';
 import { openAmountCents, settledStatus } from '../../lib/documentMath';
 import { writeServerAuditLog } from './auditLogService';
-import { isBankAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { isBankAccount } from '../../areas/accounting/domain/accountClassification';
 import type { ChartAccount } from '../../types';
 import { assertPostingOpen, workspaceRole, worldValuesOfEntry, namedWorlds } from '../../lib/periodLock';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
@@ -22,6 +23,7 @@ import { advanceAccount } from '../../lib/advancePayments';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAllocations, type AllocationSide } from './allocationLedger';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError, PaymentRefusedError } from './paymentOffsetLines';
 import { documentOpen, settlingRate, takeFrom } from './openAmounts';
 import { effectiveDocument } from '../../areas/accounting/server/postedState';
@@ -583,6 +585,29 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
       ...(payload.withholdingRatePercent !== undefined ? { withholdingRatePercent: payload.withholdingRatePercent } : {}),
       ...(payload.withholdingCertificate ? { withholdingCertificate: payload.withholdingCertificate } : {}),
     });
+    const balanceCustomers = new Set<string>();
+    if (customerId) balanceCustomers.add(customerId);
+    allocations.forEach((alloc, i) => {
+      if (alloc.documentType === 'invoice' && allocDocs[i]?.partyId) balanceCustomers.add(String(allocDocs[i].partyId));
+    });
+    const balanceInvoices = docUpdates
+      .filter(update => String((update.ref as { path?: string }).path || '').startsWith('invoices/'))
+      .map(update => ({
+        id: String((update.ref as { id?: string }).id || String((update.ref as { path?: string }).path || '').split('/').at(-1) || ''),
+        data: update.updates,
+        merge: true,
+      }));
+    const balancePlans: ContactBalancePlan[] = balanceCustomers.size > 0
+      ? await prepareCustomerBalanceRefreshes(db, tx, workspaceId, [...balanceCustomers].map(customerKey => ({
+        customerId: customerKey,
+        overlay: {
+          payments: [{ id: paymentId, data: paymentData as unknown as Record<string, unknown>, merge: false }],
+          invoices: balanceInvoices,
+          ...(ledgerReady && totalAllocatedCents > 0 ? {
+            settlements: { payments: [{ sourceId: paymentId, date: paymentDate, cents: totalAllocatedCents, cleared: clearedBaseCents }] },
+          } : {}),
+        },
+      })), wsData) : [];
     const save = async (paymentNumber: string) => {
       paymentData.number = paymentNumber;
       const ledgerTxData = entryNamed(paymentNumber);
@@ -625,6 +650,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
         }, { db, tx });
       }
 
+      stageCustomerBalanceRefresh(tx, balancePlans);
       return { paymentId, transactionId: ledgerTxRef.id, payment: paymentData as DocumentData, ledgerTransaction: ledgerTxData as DocumentData };
     };
     return { paymentId, ledgerTransaction: planned as DocumentData, save };

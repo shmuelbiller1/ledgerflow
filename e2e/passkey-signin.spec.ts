@@ -83,6 +83,16 @@ async function stubAuthServer(page: Page, options: { refuse?: boolean } = {}) {
     }
     return json(200, rows);
   });
+  // The app also reads its workspace and profile from Supabase REST in the background; answer those so a
+  // reload does not throw failed fetches after the session is restored.
+  await page.route('**/rest/v1/**', route => {
+    const url = new URL(route.request().url());
+    const workspace = { id: 'passkey-browser', uid: 'passkey-browser-user', name: 'Passkey test', currency: 'USD', businessType: 'custom', createdAt: '2026-01-01' };
+    const user = { id: 'passkey-browser-user', uid: 'passkey-browser-user', email: 'passkey@example.test' };
+    const rowsForPath = url.pathname.includes('/workspaces') ? [{ id: workspace.id, data: workspace }]
+      : url.pathname.includes('/users') ? [{ id: user.id, data: user }] : [];
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rowsForPath) });
+  });
   return rows;
 }
 

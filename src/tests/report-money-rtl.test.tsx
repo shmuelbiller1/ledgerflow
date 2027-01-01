@@ -19,7 +19,7 @@ function setup(negativeStyle: 'minus' | 'accounting') {
   const workspace = setComponentWorkspace();
   useAuthStore.setState({ workspaces: [{ ...workspace, currency: 'ILS', moneyDisplay: { locale: 'he-IL', negativeStyle } }] });
   window.__ledgerBaseCurrency = 'ILS';
-  markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills');
+  markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills', 'transactions', 'accounts');
   useLedgerStore.setState({ baseCurrency: 'ILS', isDataTruncated: false, truncatedCollections: {}, vendors: [], bills: [] });
 }
 function isolated(element: Element) {

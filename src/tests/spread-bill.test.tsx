@@ -6,6 +6,7 @@
  * shows how far it has got with "Undo spread".
  */
 import { stubFetchWithBodies } from './helpers/dom';
+import { assertSpreadRowActions } from './helpers/rowActions';
 import { currencyBookCases } from './helpers/currencyBookCases';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -108,12 +109,7 @@ describe('The bills list', () => {
     const spread = { ...bill, id: 'b2', number: 'B-8', prepaidSchedule: { id: 's', amountCents: 120011, months: 12, startMonth: '2026-01', expenseAccountId: 'ins', prepaidAccountId: 'pre', transactionIds: [], createdAt: '' } };
     useLedgerStore.setState({ accounts, vendors: [{ id: 'v1', name: 'Shield' }] as never, bills: [bill, spread, { ...bill, id: 'b3', number: 'B-9', status: 'draft' }] });
     render(<Purchases />);
-    assert.ok(screen.getByRole('button', { name: 'Spread bill B-7 over months' }));
-    assert.ok(screen.getByRole('button', { name: 'Undo the spread of bill B-8' }));
-    assert.match(document.body.textContent || '', /Spread over 12 months from Jan 2026 · \d+ of 12 taken/);
-    assert.equal(screen.queryByRole('button', { name: 'Spread bill B-9 over months' }), null);
-    fireEvent.click(screen.getByRole('button', { name: 'Spread bill B-7 over months' }));
-    assert.ok(screen.getByRole('dialog', { name: 'Spread over months' }));
+    assertSpreadRowActions('bill', { spread: 'B-7', undo: 'B-8', draft: 'B-9' });
   });
 
   test('a viewer sees no Spread', () => {
@@ -121,7 +117,8 @@ describe('The bills list', () => {
     stubFetchWithBodies(200, []);
     useLedgerStore.setState({ accounts, vendors: [] as never, bills: [bill] });
     render(<Purchases />);
-    assert.equal(screen.queryByRole('button', { name: /Spread bill/ }), null);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for bill B-7' }));
+    assert.equal(screen.queryByRole('menuitem', { name: /Spread bill/ }), null);
   });
 });
 

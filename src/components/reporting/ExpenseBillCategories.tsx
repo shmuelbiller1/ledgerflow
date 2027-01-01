@@ -7,6 +7,7 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 interface Props {
   accounts: readonly ChartAccount[];
@@ -124,7 +125,7 @@ export default function ExpenseBillCategories({
               { header: reportText('r.vendor', 'Vendor'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.vendorName || bill.vendorId },
               { header: reportText('r.bill-2', 'Bill'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.number || bill.id },
               { header: reportText('r.date-2', 'Date'), className: "p-2", headClassName: "p-2", cell: (bill) => formatDate(bill.date || bill.issueDate) || t('expenseBillCategories.unknown') },
-              { header: reportText('r.status', 'Status'), className: "p-2", headClassName: "p-2", cell: (bill) => bill.status },
+              { header: reportText('r.status', 'Status'), className: "p-2", headClassName: "p-2", cell: (bill) => stateWord(bill.status) },
               { header: reportText('r.document-amount', 'Document amount'), align: 'right', className: "p-2", headClassName: "p-2", cell: (bill) => formatCurrency(bill.amountCents, bill.currency || currency) },
             ]}
           />
