@@ -442,7 +442,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
 
   test('all 131 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
         const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
-        // The 20261231000000 membership migration replaces two existing helpers, so the
+        // The 20270101010000 membership migration replaces two existing helpers, so the
         // historical declaration count grows by two while distinct operations stay unchanged.
         assert.equal(sqlSurfaces.length, 131, `Expected 131 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
 

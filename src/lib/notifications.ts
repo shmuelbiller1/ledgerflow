@@ -1,4 +1,5 @@
-import { workspaceMemberIds, workspaceRole } from '../areas/platform/domain/workspaceMembership';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../areas/platform/domain/workspaceRoster';
 
 import { BRAND_NAME } from '../config/brand';
 import { appShared } from '../locales/areas/app-shared';

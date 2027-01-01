@@ -285,6 +285,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
           <p className="font-semibold text-[var(--text)]">
             {t(payments.length === 1 ? paidCount === 1 ? 'paymentRunDialog.1Payment1Vendor1' : 'paymentRunDialog.1Payment1VendorBills' : paidCount === 1 ? 'paymentRunDialog.paymentsVendors1Bill' : 'paymentRunDialog.paymentsVendorsBills', { count: payments.length, paidCount, amount: formatCurrency(total, currency) })}
           </p>
+          <p className="text-xs text-[var(--muted)]">{t('paymentRunDialog.bankPayoutsOwnerOrAccountant')}</p>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => downloadBankFile()} disabled={payments.length === 0}
               className="px-3 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">

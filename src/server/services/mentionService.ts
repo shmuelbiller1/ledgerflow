@@ -1,6 +1,6 @@
 import type { Firestore } from '../db/firestore';
 import { mentionedPeople } from '../../lib/mentions';
-import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 import { notify } from './notificationService';
 
 /**

@@ -218,6 +218,7 @@
   "paymentRunDialog.1PaymentRecorded": "תשלום אחד נרשם ({amount})",
   "paymentRunDialog.1VendorAchPayoutSent": "נשלח תשלום ACH אחד לספק ({amount})",
   "paymentRunDialog.bankFileOnly": "קובץ בנק בלבד",
+  "paymentRunDialog.bankPayoutsOwnerOrAccountant": "תשלומים לבנק דורשים בעלים או רואה חשבון של סביבת העבודה, מחוברים עם אימות דו-שלבי.",
   "paymentRunDialog.billsDue": "חשבונות ספק לתשלום עד",
   "paymentRunDialog.billsDue2": "{count} חשבונות ספק לתשלום עד {dueBy}",
   "paymentRunDialog.closePaymentRun": "סגירת הרצת התשלומים",

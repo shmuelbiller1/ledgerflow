@@ -1,5 +1,6 @@
 import type { Firestore, Transaction } from '../db/firestore';
-import { isWorkspaceMember, workspaceMemberIds, workspaceRole } from '../../areas/platform/domain/workspaceMembership';
+import { isWorkspaceMember, workspaceRole } from '../../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 
 /** The creator and every explicit co-owner; a stale role key beside `members` is not an owner. */
 export function countWorkspaceOwners(workspaceData: { uid?: string; members?: unknown; roles?: Record<string, unknown>; admins?: unknown }): { count: number; ownerUids: string[] } {

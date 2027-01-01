@@ -24,7 +24,7 @@ import { fillNodes } from '../../../locales/fillNodes';
 import { screenLocale } from '../../../lib/monthTitle';
 import { serverAnswer } from '../../../locales/serverAnswer';
 import { stateWord } from '../../../lib/stateWord';
-import { workspaceMemberIds, workspaceRoleMap } from '../../../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds, workspaceRoleMap } from '../../../areas/platform/domain/workspaceRoster';
 
 export default function TeamSettings() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -75,7 +75,7 @@ function ScopedTeamSettings() {
   const newestRead = useRef(0);
   const reading = useRef(false);
   const currentWorkspaceRef = useRef(currentWorkspace);
-  currentWorkspaceRef.current = currentWorkspace;
+  useEffect(() => { currentWorkspaceRef.current = currentWorkspace; }, [currentWorkspace]);
   const fetchTeamData = useCallback(async () => {
     // nobody is signed in (a guest looking around): the page says so itself, a message over it would only be in the way
     if (!signedIn) { setLoading(false); return; }

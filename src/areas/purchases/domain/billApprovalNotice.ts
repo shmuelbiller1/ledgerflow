@@ -1,6 +1,7 @@
 import type { Bill } from '../../../types';
 import { approvesInPlace, workspaceToday } from '../../../lib/approvalDelegation';
-import { workspaceMemberIds, workspaceRole } from '../../platform/domain/workspaceMembership';
+import { workspaceRole } from '../../platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../../platform/domain/workspaceRoster';
 import { billBookCents, billLimitFor, type BillApprovalRecord } from '../../../lib/billApproval';
 
 type WorkspaceLike = { uid?: unknown; members?: unknown; roles?: unknown; approvalDelegates?: unknown; timezone?: unknown } | null | undefined;

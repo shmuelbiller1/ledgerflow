@@ -6,7 +6,7 @@
 import type { Firestore } from '../db/firestore';
 import { BRAND } from '../../config/brand';
 import type { Invoice } from '../../types';
-import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 import {
   buildSellerInvoiceDraft,
   computeSellerCharges,

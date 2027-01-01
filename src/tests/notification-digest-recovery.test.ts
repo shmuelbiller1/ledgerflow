@@ -236,6 +236,44 @@ describe('notification digest recovery', () => {
     assert.equal(db.read(`users/${uid}`)?.notificationDigestDeliveryId, undefined);
   });
 
+  test('a pending prepared retry rechecks membership in every saved workspace', async () => {
+    const { db, uid, workspaceId } = fixture();
+    const second = 'second-books';
+    db.seed(`workspaces/${second}`, {
+      id: second, uid, name: 'Second Books', currency: 'USD', members: [uid, 'co-owner'],
+      roles: { [uid]: 'owner', 'co-owner': 'owner' }, plan: 'pro', bypassBilling: true,
+    });
+    addNotices(db, workspaceId, uid, 1, 'First', 0, at(1));
+    addNotices(db, second, uid, 1, 'Second', 0, at(1));
+    const attempts: MailMessage[] = [];
+    let refuse = true;
+    setMailTransportForTests(async message => {
+      attempts.push(message);
+      if (refuse) throw new MailRejected('test', 422, 'temporary refusal', true);
+      return { delivered: true as const, provider: 'test' as const, messageId: `mail-${attempts.length}` };
+    });
+    assert.equal(await runNotificationDigest(live(db), new Date(at(2))), 0);
+    assert.equal(attempts.length, 1);
+    const pendingId = db.read(`users/${uid}`)?.notificationDigestDeliveryId;
+    assert.equal(typeof pendingId, 'string');
+    // A crash before the provider call leaves a prepared intent with both workspaces rendered.
+    db.seed(`emailEvents/${pendingId}`, { ...db.read(`emailEvents/${pendingId}`)!, deliveryStatus: 'prepared' });
+
+    db.seed(`workspaces/${second}`, {
+      ...db.read(`workspaces/${second}`)!,
+      uid: 'co-owner', members: ['co-owner'], roles: { 'co-owner': 'owner' },
+    });
+    refuse = false;
+    assert.equal(await runNotificationDigest(live(db), new Date(at(3))), 0);
+    assert.equal(attempts.length, 1, 'the removed workspace cancels the saved payload');
+    assert.equal(db.read(`users/${uid}`)?.notificationDigestDeliveryId, undefined);
+
+    assert.equal(await runNotificationDigest(live(db), new Date(at(4))), 1);
+    assert.equal(attempts.length, 2);
+    assert.deepEqual(titles(attempts[1]), ['First 0']);
+    assert.doesNotMatch(String(attempts[1].text), /Second 0/, 'fresh scan omits the workspace the person left');
+  });
+
   test('a known-unsent retry keeps the original payload while eligibility is unchanged', async () => {
     const { db, uid, workspaceId } = fixture();
     addNotices(db, workspaceId, uid, 1, 'Retry', 0, at(1));

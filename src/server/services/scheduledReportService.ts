@@ -20,7 +20,7 @@ import type { ChartAccount, Customer, Invoice, Transaction } from '../../types';
 import { isMailConfigured, sendMail } from './mailer';
 import { logger } from '../utils/logger';
 import { assertEmailAllowance } from './planLimitEnforcement';
-import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 
 import { BRAND_NAME } from '../../config/brand';
 /**

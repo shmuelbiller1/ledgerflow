@@ -14,7 +14,8 @@
  *   reading of their account.
  */
 import { auditTime } from './auditTime';
-import { workspaceMemberIds, workspaceRole } from '../areas/platform/domain/workspaceMembership';
+import { workspaceRole } from '../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../areas/platform/domain/workspaceRoster';
 import { BRAND } from '../config/brand';
 import type { ApprovalDelegate } from './approvalDelegation';
 import { peopleShared } from '../locales/areas/people-shared';

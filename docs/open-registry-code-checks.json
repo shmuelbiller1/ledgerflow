@@ -1457,12 +1457,6 @@
     "snippet": "workspaceId,",
     "at": "2026-12-14T22:18:46.394Z"
   },
-  "audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:A7N-08": {
-    "file": "src/server/routes/transactions/crudRoutes.ts",
-    "line": 440,
-    "snippet": "const result = outcome.data as { transactionId: string; transaction?: unknown; partial: boolean };",
-    "at": "2027-01-01T04:48:35.958Z"
-  },
   "audit/ai12/2026-11-19-payment-refusals/CHECKPOINT.md:AI12-N3-PAY-01 · Medium · UX defect": {
     "file": "src/server/services/paymentService.ts",
     "line": 306,

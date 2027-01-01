@@ -78,11 +78,11 @@ test('K1: a revoked directory grant cannot expose a foreign key through a stale 
   assert.deepEqual(result, { status: 404 }, 'the answer is indistinguishable from a missing key');
 });
 
-test('K1: a platform admin who is in no workspace still reaches the command', async () => {
+test('K1: a platform admin who is in no workspace gets the same 404 as a missing key', async () => {
   const admin = await renameKeyLookup(
     fakeDb({ id: 'k6', workspaceId: 'ws-b' }, { uid: 'owner-b', members: ['owner-b'] }),
     { uid: 'platform-admin', admin: true }, 'lf_id_ws-b_0006');
-  assert.deepEqual(admin, { status: 'run', workspaceId: 'ws-b' }, 'the same override the command runner gives');
+  assert.deepEqual(admin, { status: 404 }, 'platform admin is not a workspace member');
 });
 
 test('K1 revoke: a revoked directory grant cannot expose a foreign key through a stale admin claim', async () => {
@@ -100,7 +100,7 @@ test('K1 revoke: a revoked directory grant cannot expose a foreign key through a
   assert.deepEqual(result, { status: 404 }, 'revoke has the same missing-key answer as rename');
 });
 
-test('K1 revoke: a current directory administrator still reaches the command', async () => {
+test('K1 revoke: a current directory administrator who is not a member gets 404', async () => {
   const result = await revokeKeyLookup(
     fakeDb(
       { id: 'k9', workspaceId: 'ws-b' },
@@ -109,5 +109,5 @@ test('K1 revoke: a current directory administrator still reaches the command', a
     ),
     { uid: 'platform-admin', admin: true, role: 'admin', platformAdminDirectoryChecked: true }, 'lf_id_ws-b_0009',
   );
-  assert.deepEqual(result, { status: 'workspace', workspaceId: 'ws-b' });
+  assert.deepEqual(result, { status: 404 }, 'directory authority is not workspace membership');
 });

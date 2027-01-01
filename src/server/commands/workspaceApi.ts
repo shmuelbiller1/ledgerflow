@@ -10,7 +10,7 @@ import { AuthError, authAdmin } from '../auth/supabaseAuth';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import { countWorkspaceOwners } from '../services/workspaceOwners';
-import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 import { restoreWorkspaceBackup, type RestoreResult } from '../services/workspaceRestoreService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';

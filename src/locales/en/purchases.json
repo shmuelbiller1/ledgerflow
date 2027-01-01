@@ -218,6 +218,7 @@
   "paymentRunDialog.1PaymentRecorded": "1 payment recorded ({amount})",
   "paymentRunDialog.1VendorAchPayoutSent": "1 vendor ACH payout sent ({amount})",
   "paymentRunDialog.bankFileOnly": "Bank file only",
+  "paymentRunDialog.bankPayoutsOwnerOrAccountant": "Bank payouts need a workspace owner or accountant signed in with two-step verification.",
   "paymentRunDialog.billsDue": "Bills due by",
   "paymentRunDialog.billsDue2": "{count} bills due by {dueBy}",
   "paymentRunDialog.closePaymentRun": "Close payment run",

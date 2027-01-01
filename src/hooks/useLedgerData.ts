@@ -26,7 +26,7 @@ import { useUIStore } from "../stores/useUIStore";
 import { LEDGER_COLLECTIONS, closedThroughFrom, entryListPartial, keysToStart } from "../lib/ledgerCollections";
 import type { LedgerCollectionSpec, LedgerKey } from "../lib/ledgerCollections";
 import { effectiveLockDate } from '../lib/periodLock';
-import { isWorkspaceMember as isStoredWorkspaceMember, type WorkspaceMembership } from '../areas/platform/domain/workspaceMembership';
+import { isWorkspaceMember, type WorkspaceMembership } from '../areas/platform/domain/workspaceMembership';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';
@@ -40,9 +40,8 @@ type AnalyticalPattern = LedgerState['analyticalPatternCache'][string];
 
 /** Subscribes to workspace metadata, user profile, and on-demand ledger collections for the active session. */
 /** Owner, a listed member/legacy role, or an explicit additional owner. */
-export function isWorkspaceMember(w: WorkspaceMembership, uid: string): boolean {
-  return isStoredWorkspaceMember(w, uid);
-}
+export { isWorkspaceMember };
+export type { WorkspaceMembership };
 
 export function useLedgerData() {
   const user = useAuthStore(s => s.user);

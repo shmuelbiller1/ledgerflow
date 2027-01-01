@@ -8,7 +8,7 @@ import type { Transaction } from '../../../server/db/firestore';
 import { crmStagesOf, type CrmStage, type Deal } from '../model';
 import { companyScopeFor, dealInScope, type CompanyScope } from '../domain/companyScope';
 import type { AxisValue } from '../domain/rules';
-import { workspaceMemberIds } from '../../platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../../platform/domain/workspaceRoster';
 
 export function refuse(message: string, status: number, code: string): never {
   throw Object.assign(new HttpError(message, status), { code });

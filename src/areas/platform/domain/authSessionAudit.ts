@@ -40,8 +40,7 @@ export function sessionStartEvent(
   if (!markedFresh && storage.getItem(auditedKey(uid)) === '1') return null;
   // An OAuth redirect keeps the marker in sessionStorage. A recovery return is still a resumed
   // session even when that marker survived the redirect; only a real OAuth sign-in return is fresh.
-  const recovery = /[?&]type=recovery/.test(search);
-  const fresh = !recovery && (markedFresh || isOAuthReturn(search));
+  const fresh = !/[?&]type=recovery/.test(search) && (markedFresh || isOAuthReturn(search));
   storage.removeItem(FRESH_SIGN_IN_KEY);
   storage.setItem(auditedKey(uid), '1');
   return fresh ? 'login' : 'session_resumed';

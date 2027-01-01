@@ -242,14 +242,15 @@ export async function handlePayoutRun(
     // validator refreshes that grant and returns the same effective identity for the role check.
     const { data: wsData, user: currentUser } = await validateWorkspaceMember(db, rawWorkspaceId, authReq.user);
     authReq.user = currentUser;
-    // PAY-1: payouts are always limited to a workspace owner signed in as a person with two-step
-    // verification. A platform-admin override does not bypass the owner role, API-key refusal or aal2.
+    // PAY-1: payouts are limited to a workspace owner or accountant signed in as a person with
+    // fresh two-step verification. A platform-admin override does not bypass the role, API-key
+    // refusal or aal2; bookkeepers and viewers are refused.
     const userRole = roleInWorkspace(wsData, authReq.user.uid);
-    if (userRole !== 'owner') {
-      return res.status(403).json({ status: 'error', code: 'ROLE_REQUIRED', message: 'Forbidden: requires owner role' });
+    if (userRole !== 'owner' && userRole !== 'accountant') {
+      return res.status(403).json({ status: 'error', code: 'ROLE_REQUIRED', message: 'Forbidden: requires owner or accountant role' });
     }
     if (authReq.user.developerWorkspaceId || authReq.user.usedApiKeyId || authReq.user.aal !== 'aal2') {
-      return res.status(403).json({ status: 'error', code: 'TWO_STEP_REQUIRED', message: 'High-risk payouts require a workspace owner signed in as a person with two-step verification.' });
+      return res.status(403).json({ status: 'error', code: 'TWO_STEP_REQUIRED', message: 'High-risk payouts require a workspace owner or accountant signed in as a person with two-step verification.' });
     }
 
     const parsed = payoutRunSchema.safeParse(req.body);

@@ -113,6 +113,7 @@ describe('The payment run dialog', () => {
     assert.match(document.body.textContent || '', /EUR: it is in EUR: record it from the bill/);
     assert.match(screen.getByRole('alert').textContent || '', /No bank details for Ink Ltd/);
     assert.match(document.body.textContent || '', /2 payments to 2 vendors for 3 bills: \$169\.00/);
+    assert.match(document.body.textContent || '', /Bank payouts need a workspace owner or accountant signed in with two-step verification/);
     fireEvent.click(screen.getByLabelText('Pay bill B-3 from Ink Ltd'));
     assert.match(document.body.textContent || '', /1 payment to 1 vendor for 2 bills: \$70\.00/);
     assert.equal(screen.queryByRole('alert'), null, 'Paper Co has bank details');

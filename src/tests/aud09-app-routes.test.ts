@@ -1,7 +1,7 @@
 /**
  * AUD-09 step 3: the write routes registered on the app itself (not on a router), with real sign-in tokens.
- * API keys: only an owner makes one, and only an owner (or a platform admin) revokes one; before this, any member
- * who could post (accountant, bookkeeper) could revoke a workspace's key.
+ * API keys: only an owner makes one, and only an owner revokes one; a platform admin who is not a workspace
+ * member gets the missing-key 404. Before this, any member who could post (accountant, bookkeeper) could revoke a key.
  */
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -92,11 +92,11 @@ describe('AUD-09 step 3: API keys (routes on the app)', { skip: !url && 'needs L
     assert.equal((await db.collection('apiKeys').doc(key).get()).exists, true, 'the key is untouched');
   });
 
-  it('a platform admin who is not in the workspace can revoke its key', async () => {
+  it('a platform admin who is not in the workspace gets the missing-key 404', async () => {
     const key = `lf_id_${ws}_admin`;
     await seedKey(key);
-    assert.equal(await call(platformAdmin, 'DELETE', `/api/v1/keys/revoke/${key}`), 200);
-    assert.equal((await db.collection('apiKeys').doc(key).get()).exists, false);
+    assert.equal(await call(platformAdmin, 'DELETE', `/api/v1/keys/revoke/${key}`), 404);
+    assert.equal((await db.collection('apiKeys').doc(key).get()).exists, true, 'the key is still there');
   });
 
   // K1 (OPEN-3121): the rename answer must not depend on a key the caller may not know about

@@ -11,7 +11,7 @@ import { paymentVolumeUsage, type PaymentVolumeUsage } from '../services/payment
 import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import { effectiveGrantAiCredits } from '../services/platformGrantCredits';
 import { pendingInviteSeats, resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
-import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 
 export type MeteredResource =
   | 'entities'

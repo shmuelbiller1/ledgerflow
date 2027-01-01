@@ -11,7 +11,7 @@ import { seatLimitFor, type PlanId } from '../../lib/plans';
 import { resolveEffectiveEntitlement, type EffectiveEntitlement } from '../../lib/entitlements';
 import { workspaceGrantState, workspaceOwnerUids } from './platformGrantService';
 import type { Firestore, Transaction } from '../db/firestore';
-import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 
 export interface WorkspaceSeatPolicy {
   effective: EffectiveEntitlement;

@@ -16,7 +16,7 @@ import { releaseSignUpSlot } from '../../areas/platform/server/registrationSlots
 import { scheduledPurgeAt as purgeDate } from '../../lib/retention';
 import { forgetPerson } from './conversationStore';
 import type { Runner } from '../db/pg/sql';
-import { workspaceMemberIds, workspaceOwnerIds } from '../../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds, workspaceOwnerIds } from '../../areas/platform/domain/workspaceRoster';
 import { workspacesForPerson } from './workspaceOwners';
 
 export interface WorkspaceForDeletion { id: string; data: Record<string, unknown> }

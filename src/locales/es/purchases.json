@@ -218,6 +218,7 @@
   "paymentRunDialog.1PaymentRecorded": "1 pago registrado ({amount})",
   "paymentRunDialog.1VendorAchPayoutSent": "1 pago ACH a proveedor enviado ({amount})",
   "paymentRunDialog.bankFileOnly": "Solo archivo bancario",
+  "paymentRunDialog.bankPayoutsOwnerOrAccountant": "Los pagos bancarios requieren un propietario o contador del espacio de trabajo con sesión iniciada y verificación en dos pasos.",
   "paymentRunDialog.billsDue": "Facturas con vencimiento hasta",
   "paymentRunDialog.billsDue2": "{count} facturas con vencimiento hasta el {dueBy}",
   "paymentRunDialog.closePaymentRun": "Cerrar lote de pagos",

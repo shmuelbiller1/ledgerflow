@@ -24629,9 +24629,10 @@
       },
       "tests": [
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
-        "src/tests/advance-payments.test.ts"
+        "src/tests/advance-payments.test.ts",
+        "src/tests/payout-transfer-outcome.test.ts"
       ],
-      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. Re-reviewed for the multi-currency payment-volume follow-up: capacity admission converts at recorded rates, refuses missing rates, and preserves unknown-outcome recovery; caller roles and guards are unchanged.",
+      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. Re-reviewed for PAY-1: POST /payout-run permits only a workspace owner or accountant signed in as a person with fresh two-step verification (aal2); accountants without aal2, bookkeepers, viewers, outsiders and API keys are refused with zero payment writes or transfers.",
       "reviewedAtRevision": "af6ea7c3a75d1706dfbd2fd7cbc91d7c7ba12259",
       "reviewedFingerprint": "1b8afeb43ade6c10da87e907c813243a495b94448e72ee41468e932ed1c07ea6",
       "reviewedPolicy": "route-unreviewed"

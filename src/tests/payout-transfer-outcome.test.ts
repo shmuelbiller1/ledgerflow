@@ -75,12 +75,12 @@ type Answer = {
   status: string;
   httpStatus: number;
 };
-async function run(db: MemoryDb, processor: Processor, items: Array<[vendor: string, operationId: string]>): Promise<Answer> {
+async function run(db: MemoryDb, processor: Processor, items: Array<[vendor: string, operationId: string]>, user: { uid: string; aal?: string } = { uid: UID, aal: 'aal2' }): Promise<Answer> {
   let answer: unknown;
   let httpStatus = 200;
   const res = { status(code: number) { httpStatus = code; return this; }, json(body: unknown) { answer = body; return this; } };
   await handlePayoutRun({
-    user: { uid: UID, aal: 'aal2' }, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: items.map(([v, operationId]) => ({
+    user, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: items.map(([v, operationId]) => ({
       vendorId: v, vendorName: `Vendor ${v}`, amountCents: AMOUNT, operationId, allocations: [{ documentId: `bill_${v}`, documentType: 'bill', amountCents: AMOUNT }],
     })) },
   } as unknown as express.Request, res as unknown as express.Response, { db: db as unknown as Firestore, stripe: processor.stripe });
@@ -182,29 +182,54 @@ test('a vendor payout uses the workspace connected account balance and is refuse
   assert.equal(blockedBank.calls, 0, 'no platform-balance transfer is attempted');
 });
 
-test('payout-run requires a person with two-step verification and owner role', async () => {
+test('payout-run requires fresh two-step verification for owner and accountant, and refuses API keys', async () => {
   const db = books(); const bank = new Processor();
-  for (const user of [{ uid: UID, aal: 'aal1' }, { uid: UID, aal: 'aal2', developerWorkspaceId: WS }]) {
+  const ws = db.read(`workspaces/${WS}`)!;
+  db.seed(`workspaces/${WS}`, {
+    ...ws, members: [UID, 'accountant-1'], roles: { [UID]: 'owner', 'accountant-1': 'accountant' },
+  });
+  for (const [label, user] of [
+    ['owner without aal2', { uid: UID, aal: 'aal1' }],
+    ['accountant without aal2', { uid: 'accountant-1', aal: 'aal1' }],
+    ['owner API key', { uid: UID, aal: 'aal2', developerWorkspaceId: WS }],
+    ['accountant API key', { uid: 'accountant-1', aal: 'aal2', developerWorkspaceId: WS, usedApiKeyId: 'key-1' }],
+  ] as const) {
     let status = 200; let body: unknown;
     await handlePayoutRun({
-      user, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: `blocked-${user.aal}`, allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
+      user, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: `blocked-${label}`, allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
     } as unknown as express.Request, { status(code: number) { status = code; return this; }, json(value: unknown) { body = value; return this; } } as unknown as express.Response, { db: db as unknown as Firestore, stripe: bank.stripe });
-    assert.equal(status, 403);
-    assert.equal((body as { code?: string }).code, 'TWO_STEP_REQUIRED');
+    assert.equal(status, 403, label);
+    assert.equal((body as { code?: string }).code, 'TWO_STEP_REQUIRED', label);
   }
   assert.equal(bank.calls, 0);
+  assert.equal(db.entries('payments').length, 0);
 });
 
-test('payout-run refuses a bookkeeper even with two-step sign-in, and a platform admin is not an owner', async () => {
-  for (const [label, user] of [
-    ['bookkeeper', { uid: 'bookkeeper-1', aal: 'aal2' }],
-    ['platform admin', { uid: 'admin-1', aal: 'aal2', admin: true, platformAdminDirectoryChecked: true }],
+test('payout-run allows an accountant with two-step sign-in', async () => {
+  const db = books(); const bank = new Processor();
+  const ws = db.read(`workspaces/${WS}`)!;
+  db.seed(`workspaces/${WS}`, {
+    ...ws, members: [UID, 'accountant-1'], roles: { [UID]: 'owner', 'accountant-1': 'accountant' },
+  });
+  const answer = await run(db, bank, [['v1', 'accountant-op']], { uid: 'accountant-1', aal: 'aal2' });
+  assert.equal(answer.httpStatus, 200);
+  assert.equal(answer.completed.length, 1);
+  assert.equal(bank.calls, 1, 'the accountant sends the transfer');
+  assert.equal(payments(db).length, 1, 'the accountant records the payment');
+});
+
+test('payout-run refuses a bookkeeper, a viewer, and a platform admin who is not a member even with two-step sign-in', async () => {
+  for (const [label, user, expectedCode] of [
+    ['bookkeeper', { uid: 'bookkeeper-1', aal: 'aal2' }, 'ROLE_REQUIRED'],
+    ['viewer', { uid: 'viewer-1', aal: 'aal2' }, 'ROLE_REQUIRED'],
+    ['platform admin', { uid: 'admin-1', aal: 'aal2', admin: true, platformAdminDirectoryChecked: true }, undefined],
   ] as const) {
     const db = books(); const bank = new Processor();
     const ws = db.read(`workspaces/${WS}`)!;
+    const inWorkspace = label !== 'platform admin';
     db.seed(`workspaces/${WS}`, {
-      ...ws, members: [UID, user.uid],
-      roles: { [UID]: 'owner', [user.uid]: label === 'bookkeeper' ? 'bookkeeper' : 'accountant' },
+      ...ws, members: inWorkspace ? [UID, user.uid] : [UID],
+      roles: inWorkspace ? { [UID]: 'owner', [user.uid]: label === 'bookkeeper' ? 'bookkeeper' : 'viewer' } : { [UID]: 'owner' },
     });
     let status = 200; let body: unknown;
     await handlePayoutRun({
@@ -212,7 +237,7 @@ test('payout-run refuses a bookkeeper even with two-step sign-in, and a platform
       body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: `blocked-${label}`, allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
     } as unknown as express.Request, { status(code: number) { status = code; return this; }, json(value: unknown) { body = value; return this; } } as unknown as express.Response, { db: db as unknown as Firestore, stripe: bank.stripe });
     assert.equal(status, 403, label);
-    assert.equal((body as { code?: string }).code, 'ROLE_REQUIRED', label);
+    if (expectedCode) assert.equal((body as { code?: string }).code, expectedCode, label);
     assert.equal(bank.calls, 0, `${label} sends no transfer`);
     assert.equal(db.entries('payments').length, 0, `${label} writes no payment`);
   }

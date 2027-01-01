@@ -36123,9 +36123,9 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20261231000000_workspace_membership.sql:private.lf_mfa_ok#1",
+      "id": "sql-function-definition:supabase/migrations/20270101010000_workspace_membership.sql:private.lf_mfa_ok#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20261231000000_workspace_membership.sql",
+      "source": "supabase/migrations/20270101010000_workspace_membership.sql",
       "operation": "private.lf_mfa_ok",
       "fingerprint": "5ddb1ff129003cb72e82ae504c88fabaa0dac4c60a3ef87ec1bd933fabc567b1",
       "policy": "sql-unreviewed",
@@ -36136,9 +36136,9 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20261231000000_workspace_membership.sql:private.lf_ws_role#1",
+      "id": "sql-function-definition:supabase/migrations/20270101010000_workspace_membership.sql:private.lf_ws_role#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20261231000000_workspace_membership.sql",
+      "source": "supabase/migrations/20270101010000_workspace_membership.sql",
       "operation": "private.lf_ws_role",
       "fingerprint": "04776dc72ad92f1292964f65d2e1bbe52b3053439d86a462c175e7db28fb1071",
       "policy": "sql-unreviewed",

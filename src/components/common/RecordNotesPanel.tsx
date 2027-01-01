@@ -32,7 +32,7 @@ import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
 import { screenLocale } from '../../lib/monthTitle';
 import { sendOnEnter } from '../../lib/sendOnEnter';
-import { workspaceMemberIds } from '../../areas/platform/domain/workspaceMembership';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 
 const COMMENT_THREAD_METADATA_KEY = 'commentThread';
 
