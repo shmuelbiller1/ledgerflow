@@ -490,6 +490,7 @@ export const periodSignOffBodySchema = z.object({
   itemId: nonempty.max(40),
   note: optionalText500,
   remove: optionalBool,
+  world: worldValue,
 }).strict();
 export const periodSignOffInput = periodSignOffBodySchema.extend({ month: monthInput }).strict();
 type PeriodSignOffInput = z.output<typeof periodSignOffInput>;
@@ -509,7 +510,7 @@ export const periodSignOffCommand: CommandDefinition<typeof periodSignOffInput, 
       lines: [
         input.remove ? 'Remove the existing review mark.' : 'Record that this checklist item was reviewed.',
         ...(input.note?.trim() ? [`Note: ${input.note.trim()}`] : []),
-        `Current period state: ${monthCloseState(input.month, ctx.workspace as PeriodLockSettings)}.`,
+        `Current period state: ${monthCloseState(input.month, ctx.workspace as PeriodLockSettings, input.world)}.`,
       ],
     };
   },

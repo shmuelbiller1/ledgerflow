@@ -136,8 +136,10 @@ export function matchBankLines(input: MatchInput): BankLineMatch[] {
     if (rule?.accountId) reasons.add('ruleSaysOther');
     const lineDay = day(line.date), docDay = day(doc.date);
     if (!Number.isFinite(lineDay) || (Number.isFinite(docDay) && lineDay < docDay)) reasons.add('beforeDocument');
+    const docRateKnown = typeof doc.exchangeRate === 'number' && Number.isFinite(doc.exchangeRate) && doc.exchangeRate > 0;
     const sameMoney = line.currency === home ? recorded.get(line.amountCents) ?? []
-      : movements.filter(move => Math.sign(move.amountCents) === Math.sign(line.amountCents) && (homeCents === null || Math.abs(Math.abs(move.amountCents) / homeCents - 1) <= SAME_MONEY_APART));
+      : movements.filter(move => Math.sign(move.amountCents) === Math.sign(line.amountCents)
+        && (homeCents !== null ? Math.abs(Math.abs(move.amountCents) / homeCents - 1) <= SAME_MONEY_APART : docRateKnown));
     if (sameMoney.some(move => (!line.accountId || move.accountId === line.accountId)
       && !(Math.abs(day(move.date) - lineDay) > SAME_MONEY_DAYS * 86_400_000))) reasons.add('alreadyRecorded');
     for (const fit of fits) wantedBy.set(`${fit.kind}:${fit.id}`, (wantedBy.get(`${fit.kind}:${fit.id}`) ?? 0) + 1);

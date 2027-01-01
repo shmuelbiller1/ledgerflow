@@ -3535,5 +3535,11 @@
   "invoiceInputRefusal.quantityMustBeAboveZero": "כל שורת חשבונית צריכה כמות גדולה מאפס, כי שורה עם כמות 0 מוסיפה 0.00 לחשבונית",
   "invoiceInputRefusal.negativeQuantityUseCredit": "לשורת חשבונית לא יכולה להיות כמות שלילית. כמות שלילית שייכת לתעודת זיכוי; הזינו כמות גדולה מאפס בחשבונית הזו.",
   "invoiceInputRefusal.addLineBeforePosting": "הוסיפו לפחות שורה אחת עם תיאור או סכום לפני שליחת החשבונית, או שמרו אותה כטיוטה.",
-  "crudRoutes.invalidCursor": "הסמן אינו תקין"
+  "crudRoutes.invalidCursor": "הסמן אינו תקין",
+  "paymentService.amountWholeNumber": "סכום התשלום חייב להיות מספר שלם של אגורות מעל אפס",
+  "paymentService.allocationAmountWholeNumber": "כל הקצאת תשלום צריכה להיות מספר שלם של אגורות מעל אפס",
+  "cogsRecognitionService.quantityWholeNumber": "הכמות שנמכרה חייבת להיות מספר שלם מעל אפס",
+  "cogsRecognitionService.recordedCogs": "נרשמה עלות סחורות עבור {quantitySold} יחידות של {itemName} ({ws}) בתאריך {date}",
+  "correctCurrency.movedTo": "העסק כבר עבר למטבע ראשי אחר",
+  "paymentRoutes.payoutNoExchangeRate": "לתשלום הזה אין שער חליפין עבור המטבע שלו"
 }

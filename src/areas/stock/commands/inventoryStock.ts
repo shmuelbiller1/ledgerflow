@@ -56,6 +56,7 @@ export const inventoryCogsCommand: CommandDefinition<typeof inventoryCogsInput, 
   name: 'inventory.cogs', apiKeyScope: 'write:transactions',
   input: inventoryCogsInput,
   roles: STOCK_ROLES,
+  implicitIdempotency: true,
   dated: 'date',
   // the legacy route's operation type and key prefix, so an in-flight retry still replays
   operationType: 'INVENTORY_COGS',
