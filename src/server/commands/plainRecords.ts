@@ -10,6 +10,7 @@ import {
   PLAIN_RECORD_COLLECTIONS, PLAIN_RECORD_SERVER_KEYS, isPlainRecordCollection, type PlainRecordCollection,
 } from '../../lib/plainRecords';
 import { saveJobName } from '../../areas/work/server/saveJobName';
+import { INVOICE_LINE_ZERO_MESSAGE, invoiceLineProblem } from '../../areas/accounting/domain/invoiceLineRules';
 import type { CommandContext, CommandDefinition } from './types';
 
 /**
@@ -159,6 +160,21 @@ export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, Record
       }
     }
     guardPlainRecordSave(input.collection, existing, merged, ctx.workspace);
+    // APW-14: the API and Flo path for a recurring invoice template uses the same shared invoice line rule.
+    const touchesInvoiceTemplate = create
+      || Object.keys(data).some(key => key === 'invoiceTemplate' || key.startsWith('invoiceTemplate.'))
+      || (input.unset ?? []).some(field => field === 'invoiceTemplate' || field.startsWith('invoiceTemplate.'));
+    if (input.collection === 'recurring' && touchesInvoiceTemplate) {
+      const template = merged.invoiceTemplate && typeof merged.invoiceTemplate === 'object' ? merged.invoiceTemplate as Record<string, unknown> : undefined;
+      const lines = Array.isArray(template?.items) ? template.items : [];
+      const problem = invoiceLineProblem(lines);
+      if (problem?.code === 'zero-quantity') {
+        const line = lines[problem.lineIndex] as Record<string, unknown> | undefined;
+        throw Object.assign(new HttpError(INVOICE_LINE_ZERO_MESSAGE, 400), {
+          code: 'INVALID_INPUT', field: `invoiceTemplate.items.${problem.lineIndex}.quantity`, line: String(line?.description || ''),
+        });
+      }
+    }
     if (input.collection === 'purchaseOrders') guardPurchaseOrderApproval(existing, merged, { role: ctx.role, uid: ctx.user.uid, workspace: ctx.workspace, now });
     if (input.collection === 'projects' && merged.name !== existing?.name) merged.name = await saveJobName(ctx, tx, { id, name: merged.name, before: existing?.name, createdAt: existing?.createdAt });
     tx.set(ref, create

@@ -123,18 +123,21 @@ describe('TB-14 the inputs that are refused', () => {
       invoice: invoice({ lines: [{ description: 'Free line', quantity: 0, unitPriceCents: 10000, amountCents: 10000 }] }),
     }));
     assert.equal(zero.status, 400, zero.message);
-    assert.match(zero.message, /Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0\.00 to the invoice/);
-    assert.equal(h.db.read(`invoices/${id('inv-zero')}`), undefined, 'nothing was saved');
+    assert.match(zero.message, /Each invoice line needs a quantity other than 0, because a line with quantity 0 adds 0\.00 to the invoice/);
+    assert.equal(h.db.entries('invoices').length, 0, 'nothing was saved');
   });
 
-  test('a negative invoice quantity is refused and points to a credit note', async () => {
+  test('a negative invoice quantity is allowed as a return or credit', async () => {
     const h = await harness();
-    const negative = await refusal(await h.run(OWNER, 'invoice.create', {
-      invoice: invoice({ lines: [{ description: 'Returned work', quantity: -1, unitPriceCents: 10000, amountCents: 10000 }] }),
-    }));
-    assert.equal(negative.status, 400, negative.message);
-    assert.match(negative.message, /An invoice line cannot have a negative quantity\. A negative quantity goes to a credit note; enter a quantity greater than zero on this invoice\./);
-    assert.equal(h.db.read(`invoices/${id('inv-zero')}`), undefined, 'nothing was saved');
+    const negative = await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ number: 'INV-NEG', amountCents: 10000, lines: [
+        { description: 'Work', quantity: 2, unitPriceCents: 10000, amountCents: 20000 },
+        { description: 'Returned work', quantity: -1, unitPriceCents: 10000, amountCents: -10000 },
+      ] }),
+    });
+    assert.equal(negative.status, 200, await negative.clone().text());
+    const saved = h.db.entries('invoices')[0]?.data as { lines?: Array<{ quantity?: number }> } | undefined;
+    assert.equal(saved?.lines?.[1]?.quantity, -1);
   });
 
   test('quantity 0.5, quantity 1 at price 0 and an empty draft are allowed', async () => {
@@ -153,23 +156,30 @@ describe('TB-14 the inputs that are refused', () => {
     assert.equal(emptyDraft.status, 200, await emptyDraft.clone().text());
   });
 
-  test('posting an invoice with no meaningful lines is refused, while a described zero-price line can post', async () => {
+  test('posting refuses only no lines with no header amount, while zero-price and rounded-zero lines can post', async () => {
     const h = await harness();
     const empty = await refusal(await h.run(OWNER, 'invoice.create', {
       invoice: invoice({ number: 'INV-EMPTY-SENT', lines: [], amountCents: 0, status: 'pending' }),
     }));
     assert.equal(empty.status, 400, empty.message);
-    assert.match(empty.message, /Add at least one line with a description or an amount before posting this invoice, or save it as a draft\./);
-    const blankLine = await refusal(await h.run(OWNER, 'invoice.create', {
+    assert.match(empty.message, /Add at least one line before posting this invoice, or save it as a draft/);
+    const blankLine = await h.run(OWNER, 'invoice.create', {
       invoice: invoice({ number: 'INV-BLANK-SENT', lines: [{ description: '', quantity: 1, unitPriceCents: 0, amountCents: 0 }], amountCents: 0, status: 'pending' }),
-    }));
-    assert.equal(blankLine.status, 400, blankLine.message);
-    assert.match(blankLine.message, /Add at least one line with a description or an amount before posting/);
-    const free = await h.run(OWNER, 'invoice.create', {
+    });
+    assert.equal(blankLine.status, 200, await blankLine.clone().text());
+    const describedFree = await h.run(OWNER, 'invoice.create', {
       invoice: invoice({ number: 'INV-FREE-SENT', lines: [{ description: 'Free sample', quantity: 1, unitPriceCents: 0, amountCents: 0 }], amountCents: 0, status: 'pending' }),
     });
-    assert.equal(free.status, 200, await free.clone().text());
-    // the screen's post route saves an existing draft with an update; posting it still asks for a meaningful line
+    assert.equal(describedFree.status, 200, await describedFree.clone().text());
+    const roundedZero = await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ number: 'INV-ROUND-ZERO-SENT', lines: [{ description: 'Rounded to zero', quantity: 0.4, unitPriceCents: 1, amountCents: 0 }], amountCents: 0, status: 'pending' }),
+    });
+    assert.equal(roundedZero.status, 200, await roundedZero.clone().text());
+    const freeDraft = await h.run(OWNER, 'invoice.create', {
+      invoice: invoice({ number: 'INV-FREE-DRAFT', lines: [{ description: 'Free sample', quantity: 1, unitPriceCents: 0, amountCents: 0 }], amountCents: 0, status: 'draft' }),
+    });
+    assert.equal(freeDraft.status, 200, await freeDraft.clone().text());
+    // the screen's post route saves an existing draft with an update; posting it with no lines and no header amount is refused
     const docId = id('draft-empty');
     h.db.seed(`invoices/${docId}`, {
       id: docId, workspaceId: WS, uid: OWNER, number: 'INV-DRAFT-EMPTY', customerId: id('c1'), customerName: 'Acme',
@@ -177,7 +187,7 @@ describe('TB-14 the inputs that are refused', () => {
     });
     const posted = await refusal(await h.run(OWNER, 'document.post', { collection: 'invoices', docId, action: 'update', data: { status: 'pending' } }));
     assert.equal(posted.status, 400, posted.message);
-    assert.match(posted.message, /Add at least one line with a description or an amount before posting this invoice/);
+    assert.match(posted.message, /Add at least one line before posting this invoice/);
   });
 
   test('a legal correction on a partially paid invoice still saves', async () => {

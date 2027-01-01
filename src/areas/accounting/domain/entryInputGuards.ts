@@ -42,27 +42,6 @@ export interface EntryLineInput {
   amountCents?: unknown;
 }
 
-/** Why an ordinary invoice line's quantity is refused: zero, or negative (a return or credit belongs on a credit note). */
-export type InvoiceLineQuantityIssue = 'zero' | 'negative';
-
-export function invoiceLineQuantityIssue(quantity: unknown): InvoiceLineQuantityIssue | null {
-  if (quantity === undefined || quantity === null || quantity === '') return null;
-  const value = Number(quantity);
-  if (!Number.isFinite(value)) return null;
-  if (value === 0) return 'zero';
-  return value < 0 ? 'negative' : null;
-}
-
-/** A line someone would notice on the invoice: it names something, carries an amount or price, or links a stock item. */
-export function meaningfulInvoiceLines(rows: ReadonlyArray<Record<string, unknown>>): boolean {
-  return rows.some(row => {
-    const description = typeof row.description === 'string' ? row.description.trim() : '';
-    const itemId = typeof row.itemId === 'string' ? row.itemId.trim() : '';
-    const money = (key: string) => Number.isFinite(Number(row[key])) && Number(row[key]) !== 0;
-    return description !== '' || itemId !== '' || money('amountCents') || money('rateCents') || money('unitPriceCents');
-  });
-}
-
 /** Statuses other than draft/rejected/void/cancelled post to the ledger. */
 export function invoiceStatusPosts(status: unknown): boolean {
   const value = typeof status === 'string' && status ? status : 'pending';
