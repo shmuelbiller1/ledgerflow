@@ -1,8 +1,7 @@
 /**
  * F-0 (AI #21) on real PostgreSQL: the typed columns on transaction_lines (company_id, currency, exchange_rate),
- * the database checks on new writes, the balance check at commit entry (foreign rounding, restore, currency
- * correction), the preflight that only reads, and the API lifecycle of a ledger line (create, edit, remove, undo,
- * an old record, a foreign-currency entry with and without a saved rate).
+ * the backfill and rebuild, the read-only preflight, and the API lifecycle of a ledger line (create, edit,
+ * remove, undo, an old record, a foreign-currency entry with and without a saved rate).
  */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -36,7 +35,7 @@ describe('F-0 typed ledger lines (PostgreSQL)', { skip: !url && 'LF_TEST_DATABAS
   )).rows as Array<Row>;
   const line = (code: string, amountCents: number, company = 'Northfield') => ({ accountId: c.account(code), amountCents, dimensions: { world: company } });
 
-  test('the known-currency check matches the ISO reference: all 166 codes with a minor unit, no placeholders', async () => {
+  test('the known-currency helper matches the ISO reference: all 166 codes with a minor unit, no placeholders', async () => {
     const known = ISO_CURRENCY_REFERENCE.filter(currency => currency.minorUnitDigits !== null).map(currency => currency.code);
     assert.equal(known.length, 166);
     const { rows } = await app.db.pool.query(
@@ -213,11 +212,10 @@ describe('F-0 typed ledger lines (PostgreSQL)', { skip: !url && 'LF_TEST_DATABAS
     assert.deepEqual(await preflight(books.id), []);
   });
 
-  test('restore rebuild populates the typed columns and refuses an unbalanced posted entry at commit entry', async () => {
+  test('restore rebuild populates the typed columns', async () => {
     const client = new pg.Client({ connectionString: url });
     await client.connect();
     try {
-      // A balanced old-style book: rebuild writes the typed columns and passes the balance check.
       const good = `f0-restore-good-${randomUUID()}`;
       await client.query('begin');
       await client.query('insert into public.workspaces (id, data) values ($1, $2::jsonb)', [good, JSON.stringify({
@@ -230,7 +228,6 @@ describe('F-0 typed ledger lines (PostgreSQL)', { skip: !url && 'LF_TEST_DATABAS
       await client.query('delete from public.transaction_lines where workspace_id = $1', [good]);
       const rebuilt = await client.query('select public.lf_rebuild_workspace_transaction_lines($1) as n', [good]) as { rows: Array<{ n: string }> };
       assert.equal(Number(rebuilt.rows[0].n), 2);
-      await client.query('set constraints all immediate');
       const restored = await client.query(
         'select company_id, currency, exchange_rate::text as rate, base_amount_cents::int as base from public.transaction_lines where workspace_id = $1 order by line_idx', [good],
       ) as { rows: Array<Row> };
@@ -238,23 +235,6 @@ describe('F-0 typed ledger lines (PostgreSQL)', { skip: !url && 'LF_TEST_DATABAS
       assert.deepEqual(restored.rows.map(row => row.currency), ['USD', 'USD']);
       assert.deepEqual(restored.rows.map(row => row.rate), ['1', '1']);
       assert.deepEqual(restored.rows.map(row => row.base), [900, -900]);
-      await client.query('rollback');
-
-      // A corrupt old posted book: the rebuild is refused by the deferred balance check.
-      const bad = `f0-restore-bad-${randomUUID()}`;
-      await client.query('begin');
-      await client.query('alter table public.transactions disable trigger user');
-      await client.query('insert into public.workspaces (id, data) values ($1, $2::jsonb)', [bad, JSON.stringify({ uid: 'owner', currency: 'USD' })]);
-      await client.query('insert into public.transactions (id, data) values ($1, $2::jsonb)', [`${bad}-t1`, JSON.stringify({
-        workspaceId: bad, date: '2026-11-01', description: 'Corrupt old entry', status: 'completed', type: 'actual', currency: 'USD',
-        lines: [{ accountId: 'a', amountCents: 100 }, { accountId: 'b', amountCents: -99 }],
-      })]);
-      await client.query('alter table public.transactions enable trigger user');
-      await client.query('select public.lf_rebuild_workspace_transaction_lines($1)', [bad]);
-      await assert.rejects(
-        client.query('set constraints all immediate'),
-        (error: unknown) => (error as { code?: string; message?: string }).code === '23514' && /do not balance/.test(String((error as { message?: string }).message)),
-      );
       await client.query('rollback');
     } finally {
       await client.end();

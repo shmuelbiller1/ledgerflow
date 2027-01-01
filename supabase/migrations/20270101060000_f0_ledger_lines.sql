@@ -1,6 +1,6 @@
--- F-0 (AI #21, 1 Jan 2027): finish the ledger lines table with typed columns, database checks and a
--- preflight that reports old rows. Reports still read the JSON documents; this migration only fills the
--- columns on the existing public.transaction_lines copy (and its sandbox overlay) and checks new writes.
+-- F-0 (AI #21, 1 Jan 2027): first step - typed columns on the ledger lines, the backfill from the
+-- existing transaction JSON, the typed index and a read-only preflight that reports old rows.
+-- Reports still read the JSON documents.
 --
 -- Columns added:
 --   company_id     the line's value on the workspace's isWorld axis (id world preferred, else the first
@@ -10,15 +10,13 @@
 --   exchange_rate  the line's positive rate, else the entry's positive rate, else 1, as quoted (before
 --                  the CUR-1 minor-unit shift). Numeric, strictly positive.
 --
--- Checks for new or changed rows (constraints are NOT VALID so old rows stay exactly as they are; the
--- preflight below reports any old row that would not satisfy them):
---   real calendar day in book_date, a known ISO 4217 currency with a minor unit (no ZZZ, XXX, XTS),
---   positive exchange_rate, not-blank company_id;
---   and a deferred constraint trigger: every postable entry's copied lines sum to 0 in amount_cents and
---   base_amount_cents at commit (drafts, void, forecasts and ghost fixtures are not blocked).
+-- This step adds no checks and no balance trigger. The owner runs public.lf_f0_preflight() on the live
+-- database first; only after it returns no rows does a later PR add the database checks and the deferred
+-- balance trigger (and their timing tests). Nothing here changes any transaction document, and the
+-- migration is safe to run twice.
 --
 -- No report reads the new columns yet; each report moves in its own later PR with parity tests.
--- No unique invoice-number rule here (that rule is agreed after #2176). Safe to run twice.
+-- No unique invoice-number rule here (that rule is agreed after #2176).
 
 -- ============================================================================
 -- 1. Helpers: real day, known ISO 4217 currency, company axis
@@ -518,111 +516,8 @@ revoke execute on function public.lf_rebuild_workspace_transaction_lines(text)
 select public.lf_rebuild_workspace_transaction_lines(null);
 
 -- ============================================================================
--- 5. Database checks for new or changed rows (old rows are left as they are)
+-- 5. Keep the typed currency in step when the books' home currency changes
 -- ============================================================================
-
-alter table public.transaction_lines
-  alter column currency set not null;
-
-alter table sandbox.transaction_lines
-  alter column currency set not null;
-
-alter table public.transaction_lines
-  drop constraint if exists transaction_lines_book_date_real,
-  drop constraint if exists transaction_lines_currency_known,
-  drop constraint if exists transaction_lines_exchange_rate_positive,
-  drop constraint if exists transaction_lines_company_not_blank;
-
-alter table public.transaction_lines
-  add constraint transaction_lines_book_date_real check (public.lf_is_real_date(book_date)) not valid,
-  add constraint transaction_lines_currency_known check (currency = upper(btrim(currency)) and public.lf_is_known_currency(currency)) not valid,
-  add constraint transaction_lines_exchange_rate_positive check (exchange_rate > 0) not valid,
-  add constraint transaction_lines_company_not_blank check (company_id is null or btrim(company_id) <> '') not valid;
-
-alter table sandbox.transaction_lines
-  drop constraint if exists sandbox_transaction_lines_book_date_real,
-  drop constraint if exists sandbox_transaction_lines_currency_known,
-  drop constraint if exists sandbox_transaction_lines_exchange_rate_positive,
-  drop constraint if exists sandbox_transaction_lines_company_not_blank;
-
-alter table sandbox.transaction_lines
-  add constraint sandbox_transaction_lines_book_date_real check (public.lf_is_real_date(book_date)) not valid,
-  add constraint sandbox_transaction_lines_currency_known check (currency = upper(btrim(currency)) and public.lf_is_known_currency(currency)) not valid,
-  add constraint sandbox_transaction_lines_exchange_rate_positive check (exchange_rate > 0) not valid,
-  add constraint sandbox_transaction_lines_company_not_blank check (company_id is null or btrim(company_id) <> '') not valid;
-
--- Balance at commit entry: every postable entry's copied lines sum to 0 in both currencies. The trigger is
--- deferred, so all lines of a write are present when it checks. Drafts, void, forecasts and ghost fixtures
--- have is_postable = false and are not blocked.
-create or replace function public.lf_check_transaction_lines_balance()
-returns trigger
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  ws text;
-  tx_id text;
-  box_id uuid;
-  amount_sum bigint;
-  base_sum bigint;
-  any_postable boolean;
-begin
-  if tg_table_schema = 'sandbox' then
-    if tg_op = 'DELETE' then
-      ws := old.workspace_id;
-      tx_id := old.transaction_id;
-      box_id := old.sandbox_id;
-    else
-      ws := new.workspace_id;
-      tx_id := new.transaction_id;
-      box_id := new.sandbox_id;
-    end if;
-    select coalesce(sum(l.amount_cents), 0), coalesce(sum(l.base_amount_cents), 0), coalesce(bool_or(l.is_postable), false)
-      into amount_sum, base_sum, any_postable
-      from sandbox.transaction_lines l
-     where l.sandbox_id = box_id and l.workspace_id = ws and l.transaction_id = tx_id;
-  else
-    if tg_op = 'DELETE' then
-      ws := old.workspace_id;
-      tx_id := old.transaction_id;
-    else
-      ws := new.workspace_id;
-      tx_id := new.transaction_id;
-    end if;
-    select coalesce(sum(l.amount_cents), 0), coalesce(sum(l.base_amount_cents), 0), coalesce(bool_or(l.is_postable), false)
-      into amount_sum, base_sum, any_postable
-      from public.transaction_lines l
-     where l.workspace_id = ws and l.transaction_id = tx_id;
-  end if;
-
-  if not any_postable then
-    return null;
-  end if;
-  if amount_sum <> 0 then
-    raise exception 'Ledger lines for transaction % do not balance: amount_cents sum is % (must be 0)', tx_id, amount_sum
-      using errcode = '23514';
-  end if;
-  if base_sum <> 0 then
-    raise exception 'Ledger lines for transaction % do not balance: base_amount_cents sum is % (must be 0)', tx_id, base_sum
-      using errcode = '23514';
-  end if;
-  return null;
-end;
-$$;
-
-revoke execute on function public.lf_check_transaction_lines_balance()
-  from public, anon, authenticated, service_role, lf_sandbox;
-
-drop trigger if exists lf_transaction_lines_balanced on public.transaction_lines;
-create constraint trigger lf_transaction_lines_balanced
-  after insert or update or delete on public.transaction_lines
-  deferrable initially deferred
-  for each row execute function public.lf_check_transaction_lines_balance();
-
-drop trigger if exists lf_transaction_lines_balanced on sandbox.transaction_lines;
-create constraint trigger lf_transaction_lines_balanced
-  after insert or update or delete on sandbox.transaction_lines
-  deferrable initially deferred
-  for each row execute function public.lf_check_transaction_lines_balance();
 
 -- An entry that names no currency is in the books' own currency. When a workspace's home currency is corrected
 -- (#1319 ANY-8 a), those entries keep no currency field, so their copied lines must take the new home currency.
@@ -672,8 +567,7 @@ create trigger lf_workspace_currency_lines
   for each row execute function public.lf_sync_workspace_line_currency();
 
 -- ============================================================================
--- 6. Preflight: report old rows that do not satisfy the new columns and checks
---    (read-only; it never changes a row)
+-- 6. Preflight: report old rows that the later checks will care about (read-only; it never changes a row)
 -- ============================================================================
 
 create or replace function public.lf_f0_preflight()

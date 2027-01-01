@@ -36192,19 +36192,6 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_check_transaction_lines_balance#1",
-      "kind": "sql-function-definition",
-      "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
-      "operation": "public.lf_check_transaction_lines_balance",
-      "fingerprint": "a5fff85c951b2181e4354e088562465da23fea4d1fbf82bdeaf37b465580c1a3",
-      "policy": "sql-unreviewed",
-      "details": {
-        "securityDefiner": true,
-        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "sql-function-definition:supabase/migrations/20270101060000_f0_ledger_lines.sql:public.lf_company_axis_of#1",
       "kind": "sql-function-definition",
       "source": "supabase/migrations/20270101060000_f0_ledger_lines.sql",
