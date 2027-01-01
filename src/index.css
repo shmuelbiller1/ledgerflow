@@ -154,6 +154,11 @@
   /* High contrast preference (Settings → Appearance): stronger text, boundary and focus tokens in
      both themes. Applied by App.tsx as html.high-contrast; .light.high-contrast wins over both
      base blocks and the dark high-contrast defaults. */
+  /* Floating Ask Flo launcher: leave a clear strip at the end of the shared scroll content so it
+     never covers the last control. Values are the launcher's bottom offset + 44px button + 12px gap,
+     minus the shell's bottom chrome (phone nav 64px; status bar 32px from md up). */
+  :root { --flo-reserve: 4.5rem; }
+  @media (min-width: 1024px) { :root { --flo-reserve: 6.5rem; } }
   html.high-contrast, html.high-contrast [class~="bg-[var(--contrast-bg)]"] {
     --text: #FFFFFF; --muted: #D8E6E4; --faint: #C2D5D4;
     --line: #7FA2A5; --focus: #B3ECFF;
