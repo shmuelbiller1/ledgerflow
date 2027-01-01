@@ -1,6 +1,6 @@
 # 377,953 lines of live code
 
-Counted after the last merge: 2027-01-01 03:54 UTC, [`c4d15a3f48`](https://github.com/shmuelbiller1/ledgerflow/commit/c4d15a3f485412aa3843327bb988aa500ad11eca). This page renews itself; reload it to see the newest figure.
+Counted after the last merge: 2027-01-01 15:40 UTC, [`d277c0fd9b`](https://github.com/shmuelbiller1/ledgerflow/commit/d277c0fd9b6e8eaa4e45a9b7e8ad7c9c91e67e11). This page renews itself; reload it to see the newest figure.
 
 **Live** is the code the app really runs, in 2,817 files. Not in it: tests, documents, translations, data, tools, code written by a tool, comments and empty lines.
 
@@ -23,7 +23,7 @@ Counted after the last merge: 2027-01-01 03:54 UTC, [`c4d15a3f48`](https://githu
 | | Lines now | 1 day | 7 days | 30 days |
 |---|---:|---:|---:|---:|
 | Database (all updates since the start) | 8,053 | +89 | +1,636 | +3,730 |
-| Tests | 356,362 | +6,504 | +61,209 | +180,930 |
+| Tests | 356,382 | +6,524 | +61,229 | +180,950 |
 | Tools and checks | 25,801 | +8 | +1,644 | +15,496 |
 | Written by a tool | 9,586 | +28 | +9,021 | +8,945 |
 | App code that nothing uses | 1,588 | the same | +212 | +892 |
