@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T20:49:11.913Z",
+  "generatedAt": "2027-01-01T16:48:48.337Z",
   "issues": [
     {
       "number": 150,
@@ -3599,7 +3599,7 @@
       "number": 1620,
       "title": "Small findings from pull requests (inbox, stays open)",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #21",
       "checkboxes": [
         {
           "id": "SF-05",
@@ -3955,6 +3955,21 @@
           "id": "SF-77",
           "checked": false,
           "text": "SF-77 [P2] The type check needs about 5 GB on `main` (1.66 M types), at the edge of the default Node heap. Find what expands the most (test helpers are a large part) and trim it, then remove the raised heap."
+        },
+        {
+          "id": "SF-78",
+          "checked": false,
+          "text": "SF-78 [P2] A payout that was sent can be listed as failed: `baseCentsOf` runs after `sendTransfer` and throws for a foreign payment with no ledger amount and no saved rate (older data). Work out the amount before sending, or report it as sent with the total left out. Where: `src/server/routes/paymentRoutes.ts` (`handlePayoutRun`). From: #2156."
+        },
+        {
+          "id": "SF-79",
+          "checked": false,
+          "text": "SF-79 [P2] A customer or supplier statement converts a foreign document that has no saved rate at 1 (`exchangeRate ?? 1` in `inHome`). Check whether such a record can exist; if so, leave it in its own currency with a note. Where: `src/server/reports/computeReports.ts` (`computeStatement`). From: #2135."
+        },
+        {
+          "id": "SF-80",
+          "checked": false,
+          "text": "SF-80 [P3] Setting \"Who can run vendor payouts\": owner only, or owner and accountants (default: owner and accountants). Only an owner with two-step sign-in can change it, each change is recorded, and whoever runs a payout still needs two-step sign-in. Start after #2148 merges. (Owner, 31 Dec.)"
         }
       ]
     },
@@ -4020,20 +4035,20 @@
         },
         {
           "id": "BUG-02",
-          "checked": false,
-          "text": "BUG-02 — `createPaymentInTransaction` lacks positive safe-integer & allocation-sum checks (`src/server/services/paymentService.ts`)",
+          "checked": true,
+          "text": "BUG-02 — `createPaymentInTransaction` lacks positive safe-integer & allocation-sum checks (`src/server/services/paymentService.ts`) — fixed in #2156.",
           "grade": "P0"
         },
         {
           "id": "BUG-03",
-          "checked": false,
-          "text": "BUG-03 — Voiding a payment/deposit turns `'pending'`/`'unpaid'` bill into `'approved'` (`src/server/services/paymentVoidService.ts`)",
+          "checked": true,
+          "text": "BUG-03 — Voiding a payment/deposit turns `'pending'`/`'unpaid'` bill into `'approved'` (`src/server/services/paymentVoidService.ts`) — fixed in #2156.",
           "grade": "P0"
         },
         {
           "id": "BUG-04",
-          "checked": false,
-          "text": "BUG-04 — `payoutRun` mixes foreign-currency amounts into base-currency total (`src/server/routes/paymentRoutes.ts`)",
+          "checked": true,
+          "text": "BUG-04 — `payoutRun` mixes foreign-currency amounts into base-currency total (`src/server/routes/paymentRoutes.ts`) — fixed in #2156.",
           "grade": "P0"
         },
         {
@@ -4050,8 +4065,8 @@
         },
         {
           "id": "BUG-07",
-          "checked": false,
-          "text": "BUG-07 — COGS recognition & stock revaluation guard gaps (`src/server/services/cogsRecognitionService.ts`, `src/server/commands/inventoryStock.ts`)",
+          "checked": true,
+          "text": "BUG-07 — COGS recognition & stock revaluation guard gaps (`src/server/services/cogsRecognitionService.ts`, `src/server/commands/inventoryStock.ts`) — fixed in #2156.",
           "grade": "P0"
         },
         {
@@ -4080,8 +4095,8 @@
         },
         {
           "id": "BUG-12",
-          "checked": false,
-          "text": "BUG-12 — `planCurrencyCorrection` misses `movedTo`, Plaid `banks`, and active Stripe connections (`src/lib/homeCurrencyCorrection.ts`)",
+          "checked": true,
+          "text": "BUG-12 — `planCurrencyCorrection` misses `movedTo`, Plaid `banks`, and active Stripe connections (`src/lib/homeCurrencyCorrection.ts`) — fixed in #2156.",
           "grade": "P0"
         },
         {
@@ -4098,8 +4113,8 @@
         },
         {
           "id": "BUG-15",
-          "checked": false,
-          "text": "BUG-15 — Consolidated group `netIncome` and group explanation omit `eliminated.profitDifference` (`src/server/reports/groupReport.ts`)",
+          "checked": true,
+          "text": "BUG-15 — Consolidated group `netIncome` and group explanation omit `eliminated.profitDifference` (`src/server/reports/groupReport.ts`) — fixed in #2156.",
           "grade": "P0"
         },
         {
@@ -4134,26 +4149,26 @@
         },
         {
           "id": "BUG-21",
-          "checked": false,
-          "text": "BUG-21 — `bankLineMatches` treats `homeCents === null` as matching every same-direction movement (`src/lib/bankLineMatches.ts`)",
+          "checked": true,
+          "text": "BUG-21 — `bankLineMatches` treats `homeCents === null` as matching every same-direction movement (`src/lib/bankLineMatches.ts`) — fixed in #2156.",
           "grade": "P1"
         },
         {
           "id": "BUG-22",
-          "checked": false,
-          "text": "BUG-22 — `groupBulkService` ignores per-world period locks (`src/server/services/groupBulkService.ts`)",
+          "checked": true,
+          "text": "BUG-22 — `groupBulkService` ignores per-world period locks (`src/server/services/groupBulkService.ts`) — fixed in #2156.",
           "grade": "P1"
         },
         {
           "id": "BUG-23",
-          "checked": false,
-          "text": "BUG-23 — `periodCloseService.signOff` ignores `world` period lock (`src/server/services/periodCloseService.ts`, `src/server/commands/periods.ts`)",
+          "checked": true,
+          "text": "BUG-23 — `periodCloseService.signOff` ignores `world` period lock (`src/server/services/periodCloseService.ts`, `src/server/commands/periods.ts`) — fixed in #2156.",
           "grade": "P1"
         },
         {
           "id": "BUG-24",
-          "checked": false,
-          "text": "BUG-24 — `cashBasisBalanceSheet` omits `asOf: endDate` (`src/server/reports/cashBasis.ts`)",
+          "checked": true,
+          "text": "BUG-24 — `cashBasisBalanceSheet` omits `asOf: endDate` (`src/server/reports/cashBasis.ts`) — fixed in #2156.",
           "grade": "P1"
         },
         {
@@ -4182,8 +4197,8 @@
         },
         {
           "id": "BUG-29",
-          "checked": false,
-          "text": "BUG-29 — `openAmountInBase` omits `1e-9` rounding epsilon (`src/lib/openAmounts.ts`)",
+          "checked": true,
+          "text": "BUG-29 — `openAmountInBase` omits `1e-9` rounding epsilon (`src/lib/openAmounts.ts`) — fixed in #2156.",
           "grade": "P1"
         },
         {
@@ -4278,7 +4293,7 @@
       "number": 2086,
       "title": "Test-books findings (29 Dec): receivables, exchange gain, drafts, credit notes, record-without-asking",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #21",
       "checkboxes": [
         {
           "id": "TB-1",
@@ -4599,6 +4614,13 @@
           "text": "(Low) Six browser tests were flaky in the 31 Dec detector run (each passed on other runs): keyboard journey, passkey sign-in, phase9 inbox, guest contrast 390px, Hebrew selection contract, P4.2 estimate. — in #2144, not merged yet"
         }
       ]
+    },
+    {
+      "number": 2168,
+      "title": "Nightly full CI failed on main",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": []
     }
   ],
   "refs": {
@@ -4806,6 +4828,10 @@
       "type": "issue",
       "state": "open"
     },
+    "1671": {
+      "type": "issue",
+      "state": "open"
+    },
     "1672": {
       "type": "pr",
       "state": "merged"
@@ -4887,6 +4913,10 @@
       "state": "merged"
     },
     "2128": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "2148": {
       "type": "pr",
       "state": "merged"
     }
