@@ -319,7 +319,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.quantityMustNotBeZero'));
       return;
     }
-    if (lineProblem?.code === 'no-meaningful-line') {
+    if (lineProblem?.code === 'no-lines') {
       showFieldError(items.length ? 'inv-item-desc-0' : 'inv-items', t('invoiceModal.addLineBeforePosting'));
       return;
     }

@@ -3533,7 +3533,7 @@
   "onlinePaymentService.couldNotAllocateStripeClearing": "לא ניתן להקצות חשבון סליקת Stripe",
   "onlinePaymentService.couldNotAllocateCustomerDeposits": "לא ניתן להקצות חשבון מקדמות לקוחות",
   "invoiceInputRefusal.quantityMustNotBeZero": "כל שורת חשבונית צריכה כמות שונה מ-0, כי שורה עם כמות 0 מוסיפה 0.00 לחשבונית",
-  "invoiceInputRefusal.addLineBeforePosting": "הוסיפו לפחות שורה אחת עם כמות ומחיר שיוצרים סכום לפני שליחת החשבונית, או שמרו אותה כטיוטה",
+  "invoiceInputRefusal.addLineBeforePosting": "הוסיפו לפחות שורה אחת לפני שליחת החשבונית, או שמרו אותה כטיוטה",
   "crudRoutes.invalidCursor": "הסמן אינו תקין",
   "paymentService.amountWholeNumber": "סכום התשלום חייב להיות מספר שלם של אגורות מעל אפס",
   "paymentService.allocationAmountWholeNumber": "כל הקצאת תשלום צריכה להיות מספר שלם של אגורות מעל אפס",

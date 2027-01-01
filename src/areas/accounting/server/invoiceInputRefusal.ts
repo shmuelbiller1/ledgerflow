@@ -67,7 +67,7 @@ export async function invoiceInputRefusal(
     // is not a sales account, so a bank account there was a sale nobody could find. The posting's own rule, said out loud.
     const rows = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>;
     // APW-14: the shared invoice line rule. A quantity of 0 is refused; a negative quantity is a return or credit and stays
-    // allowed. A draft with no lines stays allowed; posting it needs at least one line with a real amount.
+    // allowed. A draft with no lines stays allowed; posting refuses only a document with no line rows and no header amount.
     const posts = invoiceStatusPosts(data.status);
     if (asked('lines', 'items', 'quantity') || (asked('status') && posts)) {
       const problem = invoiceLineProblem(rows);
@@ -76,10 +76,10 @@ export async function invoiceInputRefusal(
         throw new InvoiceInputRefusal(INVOICE_LINE_ZERO_MESSAGE, 400, 'INVALID_INPUT', { line: String(row?.description || '') });
       }
     }
-    // Imported and legacy invoices may carry their amount in the header (`amountCents` or `lineSumCents`) with no usable
-    // lines; posting them still passes. A zero-quantity line is refused above in every case.
+    // Imported and legacy invoices may carry their amount in the header (`amountCents` or `lineSumCents`) with no lines;
+    // posting them still passes. A zero-quantity line is refused above in every case; a zero-price line can post.
     if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents')
-      && invoiceLineProblem(rows, { posting: true, headerAmounts: [data.amountCents, data.lineSumCents] })?.code === 'no-meaningful-line') {
+      && invoiceLineProblem(rows, { posting: true, headerAmounts: [data.amountCents, data.lineSumCents] })?.code === 'no-lines') {
       throw new InvoiceInputRefusal(INVOICE_POSTING_NO_LINE_MESSAGE, 400, 'INVALID_INPUT');
     }
     for (const row of asked('lines', 'items', 'revenueAccountId') ? rows : []) {

@@ -118,7 +118,7 @@
   "invoiceModal.otherRate": "Otro tipo…",
   "invoiceModal.pleaseSelectCustomer": "Selecciona un cliente",
   "invoiceModal.quantityMustNotBeZero": "Cada línea de la factura necesita una cantidad distinta de 0, porque una línea con cantidad 0 añade 0.00 a la factura",
-  "invoiceModal.addLineBeforePosting": "Añade al menos una línea con una cantidad y un precio que produzcan un importe antes de emitir esta factura, o guárdala como borrador.",
+  "invoiceModal.addLineBeforePosting": "Añade al menos una línea antes de emitir esta factura, o guárdala como borrador.",
   "invoiceModal.pricesIncludeTax": "Los precios incluyen impuesto",
   "invoiceModal.printInvoice": "Imprimir factura",
   "invoiceModal.saleReceipt": "recibo de venta",

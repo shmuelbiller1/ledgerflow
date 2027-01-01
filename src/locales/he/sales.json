@@ -118,7 +118,7 @@
   "invoiceModal.otherRate": "שיעור אחר…",
   "invoiceModal.pleaseSelectCustomer": "בחרו לקוח",
   "invoiceModal.quantityMustNotBeZero": "כל שורת חשבונית צריכה כמות שונה מ-0, כי שורה עם כמות 0 מוסיפה 0.00 לחשבונית",
-  "invoiceModal.addLineBeforePosting": "הוסיפו לפחות שורה אחת עם כמות ומחיר שיוצרים סכום לפני שליחת החשבונית, או שמרו אותה כטיוטה.",
+  "invoiceModal.addLineBeforePosting": "הוסיפו לפחות שורה אחת לפני שליחת החשבונית, או שמרו אותה כטיוטה.",
   "invoiceModal.pricesIncludeTax": "המחירים כוללים מס",
   "invoiceModal.printInvoice": "הדפסת החשבונית",
   "invoiceModal.saleReceipt": "קבלת מכירה",

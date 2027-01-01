@@ -118,7 +118,7 @@
   "invoiceModal.otherRate": "Other rate…",
   "invoiceModal.pleaseSelectCustomer": "Please select a customer",
   "invoiceModal.quantityMustNotBeZero": "Each invoice line needs a quantity other than 0, because a line with quantity 0 adds 0.00 to the invoice",
-  "invoiceModal.addLineBeforePosting": "Add at least one line with a quantity and a price that produce an amount before posting this invoice, or save it as a draft.",
+  "invoiceModal.addLineBeforePosting": "Add at least one line before posting this invoice, or save it as a draft.",
   "invoiceModal.pricesIncludeTax": "Prices include tax",
   "invoiceModal.printInvoice": "Print invoice",
   "invoiceModal.saleReceipt": "sale receipt",

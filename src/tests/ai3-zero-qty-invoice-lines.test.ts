@@ -3,8 +3,8 @@
  *
  * One shared validator refuses quantity 0 in every path (screen, invoice commands, Flo record checks and API writes),
  * allows quantity 1 at price 0, 0.5 and negative quantities on ordinary invoice lines, allows an empty draft, and
- * refuses posting an invoice with no line whose quantity and price make a real rounded amount. Old records stay
- * editable for unrelated fields, and EUR/JPY rounding cannot sneak a zero amount through.
+ * refuses posting only an invoice with no line rows and no non-zero header amount. Old records stay editable for
+ * unrelated fields, and EUR/JPY rounded zero lines can post as corrections to zero.
  */
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
@@ -46,19 +46,18 @@ const refusal = async (answer: Response) => {
 };
 
 describe('APW-14 the shared zero-quantity invoice line rule', () => {
-  test('the shared validator refuses zero only and checks a posting line by quantity × price, rounded', () => {
+  test('the shared validator refuses quantity 0 and a posting with no line rows and no header amount', () => {
     assert.deepEqual(invoiceLineProblem([{ quantity: 0, rateCents: 100 }]), { code: 'zero-quantity', lineIndex: 0 });
     assert.deepEqual(invoiceLineProblem([{ quantity: '0.00', unitPriceCents: 100 }]), { code: 'zero-quantity', lineIndex: 0 });
     assert.equal(invoiceLineProblem([{ quantity: -1, rateCents: 100 }]), null, 'negative goes to credit and stays allowed');
     assert.equal(invoiceLineProblem([{ quantity: 0.5, rateCents: 100 }]), null);
     assert.equal(invoiceLineProblem([{ quantity: 1, rateCents: 0 }]), null, 'a draft free line is allowed');
-    assert.deepEqual(invoiceLineProblem([{ quantity: 1, rateCents: 0 }], { posting: true }), { code: 'no-meaningful-line' });
-    assert.equal(invoiceLineProblem([], { posting: true })?.code, 'no-meaningful-line');
-    assert.equal(invoiceLineProblem([{ quantity: 0.4, rateCents: 1 }], { posting: true })?.code, 'no-meaningful-line', 'rounding to 0 is not a real amount');
-    assert.equal(invoiceLineProblem([{ quantity: 0.5, rateCents: 1 }], { posting: true }), null, '0.5 of one cent rounds to one cent');
+    assert.equal(invoiceLineProblem([{ quantity: 1, rateCents: 0 }], { posting: true }), null, 'a real zero-price line can post');
+    assert.equal(invoiceLineProblem([{ quantity: 0.4, rateCents: 1 }], { posting: true }), null, 'a rounded zero amount can post');
+    assert.equal(invoiceLineProblem([], { posting: true })?.code, 'no-lines');
     assert.equal(invoiceLineProblem([], { posting: true, headerAmounts: [12345] }), null, 'an imported header amount can post');
     assert.equal(invoiceLineProblem([], { posting: true, headerAmounts: [0, 12345] }), null, 'lineSumCents can carry the header amount');
-    assert.equal(invoiceLineProblem([], { posting: true, headerAmounts: [0, '0'] })?.code, 'no-meaningful-line');
+    assert.equal(invoiceLineProblem([], { posting: true, headerAmounts: [0, '0'] })?.code, 'no-lines');
     assert.equal(invoiceLineProblem([{ quantity: 0, rateCents: 100 }], { posting: true, headerAmounts: [12345] })?.code, 'zero-quantity', 'a zero line is refused even with a header amount');
   });
 
@@ -190,7 +189,7 @@ describe('APW-14 the shared zero-quantity invoice line rule', () => {
     assert.match(zeroLine.message, /quantity other than 0/);
   });
 
-  test('foreign currency rounding: JPY 0.4 × 1 rounds to 0 and cannot post, while 0.5 × 1 and EUR 0.5 × 1.01 can', async () => {
+  test('foreign currency rounding: JPY 0.4 × 1 rounds to 0 and can post as a correction, while quantity 0 is still refused', async () => {
     const h = await harness();
     const jpyDraftId = id('inv-jpy-zero');
     h.db.seed(`invoices/${jpyDraftId}`, {
@@ -198,9 +197,8 @@ describe('APW-14 the shared zero-quantity invoice line rule', () => {
       status: 'draft', amountCents: 0, currency: 'JPY', exchangeRate: 0.01, date: '2026-03-10', dueDate: '2026-04-10',
       items: [{ description: 'Tiny rounded line', quantity: 0.4, rateCents: 1, amountCents: 0, accountId: id('sales') }],
     });
-    const refusedPost = await refusal(await h.run(OWNER, 'document.post', { collection: 'invoices', docId: jpyDraftId, action: 'update', data: { status: 'pending' } }));
-    assert.equal(refusedPost.status, 400, refusedPost.message);
-    assert.equal(refusedPost.message, INVOICE_POSTING_NO_LINE_MESSAGE);
+    const posted = await h.run(OWNER, 'document.post', { collection: 'invoices', docId: jpyDraftId, action: 'update', data: { status: 'pending' } });
+    assert.equal(posted.status, 200, await posted.clone().text());
     const zeroInJpy = await refusal(await h.run(OWNER, 'invoice.create', {
       invoice: invoice({ number: 'INV-JPY-ZERO', currency: 'JPY', exchangeRate: 0.01, amountCents: 0, lines: [{ description: 'Zero in yen', quantity: 0, unitPriceCents: 1, amountCents: 0, accountId: id('sales') }] }),
     }));

@@ -14689,7 +14689,7 @@
     },
     {
       "id": "command:src/server/commands/plainRecords.ts:record.delete#1",
-      "fingerprint": "b8ad655c87cb4c3ed0658476b04b1660a8d179906a4baa3562d4e2b235aa0c80",
+      "fingerprint": "6a8c4e4658170bafd4158a433c4eb368c872f602682df42cb02dd352798f5547",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14721,7 +14721,7 @@
     },
     {
       "id": "command:src/server/commands/plainRecords.ts:record.save#1",
-      "fingerprint": "b8ad655c87cb4c3ed0658476b04b1660a8d179906a4baa3562d4e2b235aa0c80",
+      "fingerprint": "6a8c4e4658170bafd4158a433c4eb368c872f602682df42cb02dd352798f5547",
       "policy": "command-workspace",
       "details": {
         "roles": [
