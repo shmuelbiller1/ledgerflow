@@ -1,4 +1,7 @@
 import type { Firestore, Transaction } from '../../../server/db/firestore';
+import { directoryAuthorityOf, type DirectoryAdminUser } from '../domain/adminAuthority';
+
+export { directoryAuthorityOf, type DirectoryAdminUser };
 
 /**
  * The platform-admin directory is the authority for both the admins index and the users profile.
@@ -26,40 +29,12 @@ export async function isDirectoryPlatformAdmin(db: Firestore, uid: string): Prom
     || (profileDoc.exists && profileDoc.data()?.role === 'admin');
 }
 
-export interface DirectoryAdminUser {
-  uid: string;
-  admin?: boolean;
-  role?: string;
-  /** Set by token verification for every external bearer token, including a failed directory read. */
-  platformAdminDirectoryChecked?: boolean;
-  /** API keys never receive the person's platform-admin override, even when their owner is an admin. */
-  developerWorkspaceId?: string;
-  usedApiKeyId?: string;
-  assistantSandboxId?: string;
-  agentGrantId?: string;
-}
-
 export function isApiKeyIdentity(user: object): boolean {
   // Empty markers are still caller-supplied credential state, not proof of a person identity.
   // Treat them as an incomplete key and fail closed instead of silently dropping the restriction.
   // `object` also accepts the decoded bearer-token type, which does not declare key markers.
   const key = user as Partial<DirectoryAdminUser>;
   return key.developerWorkspaceId !== undefined || key.usedApiKeyId !== undefined;
-}
-
-/**
- * The small authority projection used by command services. It deliberately excludes profile,
- * session and token metadata; the fields retained here are exactly those consulted by the
- * directory override and API-key/sandbox scope checks.
- */
-export function directoryAuthorityOf<T extends DirectoryAdminUser & { email?: string }>(user: T): DirectoryAdminUser & { email?: string } {
-  const projected: DirectoryAdminUser & { email?: string } = { uid: user.uid };
-  for (const key of ['admin', 'role', 'platformAdminDirectoryChecked', 'developerWorkspaceId', 'usedApiKeyId', 'assistantSandboxId', 'agentGrantId'] as const) {
-    if (user[key] !== undefined) projected[key] = user[key] as never;
-  }
-  // Audit rows use the email when it is present; it is not an authority input.
-  if (user.email !== undefined) projected.email = user.email;
-  return projected;
 }
 
 /** A key may act only in its own workspace; an incomplete key identity fails closed. */

@@ -10,7 +10,7 @@ import { cogsInTransaction, prepareCogs, type CogsAccounts, type CogsResult } fr
 import { adjustStockInTransaction, prepareAdjustStock, type StockAdjustmentAccounts } from '../server/stockAdjustmentService';
 import { prepareRevalueStock, revalueStockInTransaction, type StockRevaluationResult, type StockRevaluationSetup } from '../server/stockRevaluationService';
 import type { CommandContext, CommandDefinition } from '../../../server/commands/types';
-import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../platform/server/platformAdminDirectory';
+import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../platform/server';
 
 /**
  * The stock writes that move a quantity with their entry (K-13 BA-04, W-04 W-05, ISS-130):

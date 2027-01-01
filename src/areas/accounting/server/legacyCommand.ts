@@ -8,7 +8,7 @@ import {
 } from '../../../server/utils/idempotency';
 import { logSafe, logSafeDetail } from '../../../server/utils/logSafe';
 import { pendingEntries, quotaFailureBody, withMonthlyQuota } from '../../../server/quotaMeter';
-import { refreshDirectoryAdminAuthority } from '../../platform/server/platformAdminDirectory';
+import { refreshDirectoryAdminAuthority } from '../../platform/server';
 import { mayPostEntries } from '../../../server/http/ledgerWriter';
 
 interface CommandContext {

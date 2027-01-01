@@ -8,7 +8,7 @@ import {
 } from '../../server/services/journalDocumentService';
 import { createExtensionContext, safeExtensionKeySegment } from '../runtime';
 import { verticalAccountingManifest } from './manifest';
-import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
+import { directoryAuthorityOf } from '../../areas/platform/public';
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD format');
 const workspaceField = { workspaceId: z.string().min(1, 'workspaceId is required').optional() };

@@ -7,7 +7,7 @@ import { PRIVATE_PAPER_KINDS } from '../../work/server';
 import { companyScopeFor, dealInScope, type CompanyScope, type Deal } from '../../crm/server';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import { workspaceToday as workspaceDay } from '../../../lib/approvalDelegation';
-import { hasPlatformAdminOverride } from '../../platform/server/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../platform/server';
 
 export interface SearchHit {
   collection: string;

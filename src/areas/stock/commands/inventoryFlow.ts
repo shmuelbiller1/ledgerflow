@@ -21,7 +21,7 @@ import { prepareTransferStock, transferStockInTransaction } from '../server/stoc
 import { consignmentMoveInTransaction, prepareConsignmentMove } from '../server/consignmentMoveService';
 import type { CommandContext, CommandDefinition } from '../../../server/commands/types';
 import { money, STOCK_PERIOD_REFUSAL, STOCK_ROLES, todayIn } from './inventoryStock';
-import { directoryAuthorityOf } from '../../platform/server/platformAdminDirectory';
+import { directoryAuthorityOf } from '../../platform/server';
 
 /**
  * The stock settings and the goods that leave (W-06, BF-08, EG-6, EG-7, W-01): the negative-stock

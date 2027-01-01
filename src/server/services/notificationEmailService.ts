@@ -125,7 +125,7 @@ import {
   saveDigestIntent,
   updateDigestDelivery,
   validDigestTimestamp,
-} from './notificationDigestStore';
+} from '../../areas/platform/server';
 
 type DigestWorkspaceResult = {
   allowedRows: DigestNoticeRow[];

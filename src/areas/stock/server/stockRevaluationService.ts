@@ -17,7 +17,7 @@ import { formatTzDate } from '../../../lib/calendarDate';
 import type { ChartAccount } from '../../../types';
 import { byCodeUnit } from '../../../lib/codeUnitOrder';
 import { orderedMoves, ownedStockMoves, type StockMove } from '../../../lib/stockMoves';
-import { directoryAuthorityOf, type DirectoryAdminUser } from '../../platform/server/platformAdminDirectory';
+import { directoryAuthorityOf, type DirectoryAdminUser } from '../../platform/server';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string; timezone?: string };
 

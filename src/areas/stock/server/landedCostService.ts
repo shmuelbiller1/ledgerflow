@@ -41,7 +41,7 @@ import { datedMoves, ownedStockMoves, type StockMove } from '../../../lib/stockM
 import { isStandardizing } from '../../../lib/standardCostSettings';
 import { claimableTaxCents, type PurchaseTaxBooks } from '../../../lib/tax/purchaseTax';
 import { shareOverLines } from '../../../kernel/templates/TransactionTemplates';
-import { directoryAuthorityOf } from '../../platform/server/platformAdminDirectory';
+import { directoryAuthorityOf } from '../../platform/server';
 import type { ChartAccount } from '../../../types';
 import { averageAfter, unitCostMicroCentsOf } from '../../../lib/averageCost';
 import { canonicalJson } from '../../../lib/auditHashChain';
@@ -82,7 +82,7 @@ export type LandedCharge =
 
 export interface LandedCostInput {
   workspaceId: string;
-  user: import('../../platform/server/platformAdminDirectory').DirectoryAdminUser & { email?: string; developerWorkspaceId?: string };
+  user: import('../../platform/server').DirectoryAdminUser & { email?: string; developerWorkspaceId?: string };
   charge: LandedCharge;
   receiptBillIds: string[];
   basis: SpreadBasis;

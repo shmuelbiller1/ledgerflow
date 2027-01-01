@@ -16,7 +16,7 @@ import type { DimensionNode } from '../../../types';
 import { isStandardizing, validStandardCost } from '../../../lib/standardCostSettings';
 import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from '../../../server/services/budgetGuard';
 import type { Transaction as LedgerTransaction } from '../../../types';
-import { directoryAuthorityOf, type DirectoryAdminUser } from '../../platform/server/platformAdminDirectory';
+import { directoryAuthorityOf, type DirectoryAdminUser } from '../../platform/server';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string };
 

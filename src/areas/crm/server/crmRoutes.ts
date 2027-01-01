@@ -9,7 +9,7 @@ import { companyScopeFor, visibleDeals } from '../domain/companyScope';
 import { forecastRows, type ForecastRate } from '../domain/forecast';
 import { crmStagesOf, type Deal, type Lead } from '../model';
 import { paidReading } from '../domain/paid';
-import { workspaceMemberIds } from '../../platform/domain/workspaceRoster';
+import { workspaceMemberIds } from '../../platform/public';
 
 export const crmRouter = express.Router({ mergeParams: true });
 

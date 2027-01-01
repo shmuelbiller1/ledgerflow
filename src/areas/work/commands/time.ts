@@ -14,7 +14,7 @@ import {
 } from '../../../server/services/timeService';
 import { notify } from '../../../server/services/notificationService';
 import { changedByBoth } from '../../../server/commands/sharedRefusals';
-import { workspaceMemberIds } from '../../platform/domain/workspaceRoster';
+import { workspaceMemberIds } from '../../platform/public';
 import type { CommandDefinition } from '../../../server/commands/types';
 
 const timeEntryMissing = { code: 'NOT_FOUND', when: 'The time entry is not in the selected workspace.', next: 'Reload the time list and select an existing entry.' };

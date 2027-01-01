@@ -16,7 +16,7 @@ import { ledgerCreate } from '../../../server/services/ledgerDoor';
 import { stockMovesReady, writeStockMoves } from '../../../server/services/stockMoveService';
 import { writeServerAuditLog } from '../../../server/services/auditLogService';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../../lib/bookCurrency';
-import { directoryAuthorityOf, type DirectoryAdminUser } from '../../platform/server/platformAdminDirectory';
+import { directoryAuthorityOf, type DirectoryAdminUser } from '../../platform/server';
 import { workspaceIn } from '../../../server/db/oneSaving';
 import { assertPostingOpen, WORLDS_UNKNOWN } from '../../../lib/periodLock';
 

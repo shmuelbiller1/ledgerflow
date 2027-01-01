@@ -4,7 +4,7 @@ import { getLocalDateISO } from '../../../lib/utils';
 import { worldAxisId } from '../domain/companyScope';
 import { stageLabel } from '../domain/rules';
 import { crmStagesOf, type CrmStage, type Deal, type Lead } from '../model';
-import { workspaceMemberIds } from '../../platform/domain/workspaceRoster';
+import { workspaceMemberIds } from '../../platform/public';
 
 export type CrmT = (id: never, values?: Record<string, string | number>) => string;
 

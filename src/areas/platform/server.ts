@@ -1,2 +1,8 @@
 /** What the platform area offers other server code (docs/design/STRUCTURE.md). */
 export { grantScopeFor, setGrantLaterBooks } from './server/grantLaterBooks';
+export * from './server/notificationDigestStore';
+export {
+  apiKeyWorkspaceMatches, assertPlatformAdminAuthority, directoryAuthorityOf, hasPlatformAdminOverride,
+  isApiKeyIdentity, isDirectoryPlatformAdmin, refreshDirectoryAdminAuthority, withoutRevokedDirectoryAdmin,
+  type DirectoryAdminUser,
+} from './server/platformAdminDirectory';

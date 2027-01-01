@@ -51,7 +51,7 @@ import {
   type SplitBankLinePrepared,
 } from '../server/bankLineService';
 import { BankRuleError, prepareRerunBankRules, rerunBankRules } from '../server/bankRuleService';
-import { directoryAuthorityOf } from '../../platform/server/platformAdminDirectory';
+import { directoryAuthorityOf } from '../../platform/server';
 
 const actorOf = (ctx: Pick<CommandContext, 'user' | 'actor'>) => ({
   ...directoryAuthorityOf(ctx.user),
