@@ -150,7 +150,7 @@
   "invoiceModalOptionsAndFooter.included": "{name} {rate}% (כלול)",
   "invoiceModalOptionsAndFooter.invoiceFromUs": "חשבונית מאיתנו",
   "invoiceModalOptionsAndFooter.invoiceNumber": "מספר חשבונית",
-  "invoiceModalOptionsAndFooter.numberAssignedOnSave": "המספר הסופי נקבע בעת שמירת החשבונית.",
+  "invoiceModalOptionsAndFooter.numberAssignedOnSave": "מספר פנוי הבא, עדיין לא נשמר. המספר הסופי נקבע בעת שמירת החשבונית.",
   "invoiceModalOptionsAndFooter.invoiceTotals": "סיכומי החשבונית",
   "invoiceModalOptionsAndFooter.invoiceType": "סוג החשבונית",
   "invoiceModalOptionsAndFooter.messageCustomer": "הודעה ללקוח…",

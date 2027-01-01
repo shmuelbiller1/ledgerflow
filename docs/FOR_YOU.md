@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2027-01-01 (Provisional invoice number and duplicate-number refusal question added).
+
+## 1 Jan — Provisional invoice numbers and a clash on save
+
+- [ ] **A new invoice number is provisional until save; a repeated number on a new invoice is refused with the next free number.** Opening the new invoice form shows `INV-…` marked "Next free number, not saved yet" and uses no number. Saving or issuing takes the next free number; closing without saving uses none. Two people who open the form at once may see the same provisional number; the first save keeps its number and the other save is refused with a plain explanation and the next free number, which it can save with. Editing an existing invoice to a repeated number keeps the old warning and still saves, because imported books can hold duplicate numbers. **Safe default used now:** provisional number, reserve on save, and refuse a duplicate on a new invoice; tell me if a repeated number on a new invoice should stay only a warning.
 
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
