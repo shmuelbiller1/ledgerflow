@@ -379,6 +379,7 @@
   "salesColumns.reverseBadDebtWriteOff": "Reverse the bad debt write-off",
   "salesColumns.spreadUndone": "Spread undone",
   "salesColumns.undoSpreadInvoiceItsMonthly": "Undo the spread of invoice {number}? Its monthly entries are voided and the whole income is back in the invoice's month.",
+  "salesColumns.actionsForInvoice": "Actions for invoice {number}",
   "salesColumns.voidInvoice": "Void invoice",
   "salesColumns.voidInvoiceStaysRecordAs": "Void invoice {number} for {customerName} ({amount})? It stays on record as void and its entries are reversed.{spread}",
   "salesColumns.writeOffBadDebt": "Write Off Bad Debt",

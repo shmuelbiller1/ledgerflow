@@ -76,6 +76,8 @@
   "registeredReportsService.netCashFlow": "Flujo de caja neto",
   "registeredOperationalReports.grossInvoiced": "Importe facturado bruto",
   "registeredOperationalReports.grossBilled": "Gasto bruto facturado",
+  "registeredOperationalReports.journalEntries": "Asientos de diario",
+  "registeredOperationalReports.journalExpenses": "Gastos de diario",
   "registeredCloseReports.month-end-checklist.title": "Lista de cierre de mes",
   "registeredCloseReports.item": "Paso",
   "registeredCloseReports.state": "Estado",

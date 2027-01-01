@@ -124,5 +124,19 @@
   "paymentRefusals.title4": "Estos documentos tienen divisas o tipos de cambio distintos",
   "paymentRefusals.remedy4": "Registra pagos separados para documentos con divisas o tipos de cambio distintos.",
   "refusalCodeWords.TURN_UNCERTAIN.sandbox.title": "No se ha podido confirmar el turno",
-  "refusalCodeWords.TURN_UNCERTAIN.sandbox.remedy": "El turno puede haber preparado cambios en borrador. Revisa el borrador antes de iniciar otro turno."
+  "refusalCodeWords.TURN_UNCERTAIN.sandbox.remedy": "El turno puede haber preparado cambios en borrador. Revisa el borrador antes de iniciar otro turno.",
+  "refusalCodeWords.INVALID_DATE.title": "Esa fecha no es un día real del calendario",
+  "refusalCodeWords.INVALID_DATE.remedy": "Indica la fecha como AAAA-MM-DD, con un día que exista en ese mes.",
+  "refusalCodeWords.UNKNOWN_CURRENCY.title": "La aplicación no conoce ese código de moneda",
+  "refusalCodeWords.UNKNOWN_CURRENCY.remedy": "Usa un código ISO 4217 de tres letras, como USD, EUR o ILS.",
+  "refusalCodeWords.DUE_BEFORE_INVOICE_DATE.title": "La fecha de vencimiento es anterior a la fecha de la factura",
+  "refusalCodeWords.DUE_BEFORE_INVOICE_DATE.remedy": "Elige un vencimiento el día de emisión de la factura o posterior.",
+  "refusalCodeWords.EMPTY_JOURNAL_ENTRY.title": "Todas las líneas de este asiento son cero",
+  "refusalCodeWords.EMPTY_JOURNAL_ENTRY.remedy": "Da un importe a al menos una línea para que el asiento registre algo.",
+  "refusalCodeWords.REVENUE_ACCOUNT_INVALID.title": "No se pueden registrar ingresos en esa cuenta",
+  "refusalCodeWords.REVENUE_ACCOUNT_INVALID.remedy": "Elige una cuenta de ingresos (ventas), no una cuenta de banco, efectivo, gasto u otra.",
+  "refusalCodeWords.CUSTOMER_REQUIRED.title": "Esta cuenta por cobrar necesita un cliente",
+  "refusalCodeWords.CUSTOMER_REQUIRED.remedy": "Indica el cliente al que pertenece el asiento antes de guardar.",
+  "refusalCodeWords.PARTY_NOT_FOUND.title": "Ese cliente, proveedor o cuenta no está en estos libros",
+  "refusalCodeWords.PARTY_NOT_FOUND.remedy": "Elige un registro existente de la lista de clientes, proveedores o cuentas de esta empresa."
 }

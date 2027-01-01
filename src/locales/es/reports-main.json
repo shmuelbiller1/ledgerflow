@@ -475,5 +475,14 @@
   "r.reading-shown": "Se muestra en {currency} a 1 {home} = {rate} {currency}, el tipo de cambio del {day}. Es una estimación: los libros, los archivos descargados y los asientos detrás de una cifra siguen en {home}.",
   "r.reading-typed": "Se muestra en {currency} a 1 {home} = {rate} {currency}, el tipo que escribiste. Es una estimación: los libros, los archivos descargados y los asientos detrás de una cifra siguen en {home}.",
   "r.reading-rate": "1 {home} en {currency}",
-  "r.pl-link-labels-unread": "El enlace pedía etiquetas que esta página no puede mostrar, así que estas cifras son de toda la empresa. Elige una etiqueta arriba para acotarlas."
+  "r.pl-link-labels-unread": "El enlace pedía etiquetas que esta página no puede mostrar, así que estas cifras son de toda la empresa. Elige una etiqueta arriba para acotarlas.",
+  "r.cash-flow-unclassified": "Sin clasificar — se muestra en explotación",
+  "r.cash-flow-unclassified-note": "Un movimiento de caja que no se puede clasificar se muestra en explotación y se marca como sin clasificar.",
+  "r.cash-flow-lines": "Movimientos de caja",
+  "r.cash-flow-show-entries": "Ver asientos detrás de",
+  "r.cash-flow-drilldown-description": "Asientos registrados en este periodo, con el mismo filtro de etiqueta que el estado.",
+  "r.cash-flow-date": "Fecha",
+  "r.cash-flow-section": "Sección",
+  "r.cash-flow-close": "Cerrar",
+  "r.cash-flow-no-lines": "No hay líneas de detalle en esta sección."
 }

@@ -41,17 +41,24 @@ const waiting = () => makeBill({ id: 'b1', number: 'B-7', vendorId: 'v1', status
 
 test('a bill waiting for approval offers "Review and approve" in the list, which opens the bill', () => {
   const edited = renderActions(waiting());
-  assert.equal(screen.queryByText('Pay'), null, 'it cannot be paid yet');
-  fireEvent.click(screen.getByRole('button', { name: 'Review and approve bill B-7' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for bill B-7' }));
+  assert.equal(screen.queryByRole('menuitem', { name: 'Pay' }), null, 'it cannot be paid yet');
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Review and approve bill B-7' }));
   assert.deepEqual(edited, ['b1']);
 });
 
 test('the list offers no approval over the limit, to a viewer, or once approved', () => {
-  renderActions(waiting(), { held: true });
-  renderActions(waiting(), { canEdit: false });
-  renderActions({ ...waiting(), status: 'approved' });
-  assert.equal(screen.queryByText('Review and approve'), null);
-  assert.equal(screen.getAllByText('Pay').length, 1, 'the approved one can be paid');
+  for (const [options, status, payable] of [
+    [{ held: true }, 'pending', false],
+    [{ canEdit: false }, 'pending', false],
+    [{}, 'approved', true],
+  ] as const) {
+    renderActions({ ...waiting(), status }, options);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for bill B-7' }));
+    assert.equal(screen.queryByRole('menuitem', { name: 'Review and approve bill B-7' }), null);
+    assert.equal(Boolean(screen.queryByRole('menuitem', { name: 'Pay' })), payable);
+    cleanup();
+  }
 });
 
 test('a search says which dates it covers, and one press searches them all', () => {

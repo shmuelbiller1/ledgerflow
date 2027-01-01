@@ -13,6 +13,7 @@ import type { DocumentData, Firestore } from '../../db/firestore';
 import { getAbsoluteTotal, isPostable } from '../../../lib/txFilters';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../../utils/commandExecutor';
 import { executeLegacyCommand } from '../../../areas/accounting/server/legacyCommand';
+import { ledgerInputRefusal, loadLedgerChart } from '../../../areas/accounting/server/inputValueChecks';
 import { journalDeleteCommand, journalEditCommand } from '../../commands/journalEdit';
 import type { CommandExecutionOutcome } from '../../commands/types';
 import { deriveScopedOperationKey, extractCanonicalOperationId } from '../../utils/idempotency';
@@ -26,10 +27,13 @@ import { enforceDoubleEntrySafety, ifMatchVersion } from './helpers';
 import { FieldsError, parseFields, pickFields } from '../../http/sparseFields';
 import { refusedLabels, refusedLabelsMessage } from '../../../lib/requiredLabels';
 import { documentPostedByServer } from '../../services/serverPostedDocuments';
+import { journalLineVendorRefusal } from '../../../areas/accounting/server/journalLineVendorRefusal';
 import { stripServerOwnedEntryFields, unpostedRefusalEntry } from '../../services/ledgerEditGuards';
 import { asManualJournal } from '../../journalEntryClass';
 import { refuseEntryFromBilledFile } from '../../services/billSourceGuard';
 import { settlesUnpostedRefusal } from '../../../areas/banking/server/reconciliationAudit';
+import { duplicateMessage, findDuplicate, journalDuplicateCandidate } from '../../../areas/accounting/server/duplicateDetector';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../../areas/accounting/server/contactBalanceRefresh';
 import { mayPostEntries } from '../../http/ledgerWriter';
 import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../../areas/platform/server/platformAdminDirectory';
 import { hasFreshPlatformAdminOverride } from '../../services/adminStepUpService';
@@ -245,6 +249,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       }
     }
     let validatedTx: Transaction;
+    let journalWarning: string | undefined;
     try {
       if (!transaction || !transaction.workspaceId) throw new HttpError('Invalid payload', 400);
       // a copy: req.body stays the client's JSON, which the idempotency fingerprint is computed from
@@ -258,10 +263,14 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       if (docKey) throw new HttpError(`${docKey} are saved and posted by the server: POST /api/v1/documents/:type/:id/post with the document`, 400);
       const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection("transactions").doc().id } as Transaction;
       const { data: wsData, user: currentUser } = await validateWorkspaceMember(db, transactionToSave.workspaceId, user, { allowPlatformAdmin: true });
+      const vendorProblem = await journalLineVendorRefusal(db, transactionToSave.workspaceId, parsed.data);
+      if (vendorProblem) throw Object.assign(new HttpError(vendorProblem.message, vendorProblem.status), { code: vendorProblem.code });
       if (evidenceDocumentId) {
         if (evidenceDocumentId.includes('/') || evidenceDocumentId.includes('\0')) throw new HttpError('Invalid documentId', 400);
         assertEvidenceLinkRole(wsData, currentUser);
       }
+      const inputRefusal = await ledgerInputRefusal(db, transactionToSave.workspaceId, transactionToSave as unknown as Record<string, unknown>);
+      if (inputRefusal) throw Object.assign(new HttpError(inputRefusal.message, inputRefusal.status), { code: inputRefusal.code, details: inputRefusal.details });
       validatedTx = await TransactionValidator.validateAndPrepare(transactionToSave, { workspaceId: transactionToSave.workspaceId, user: directoryAuthorityOf(currentUser), wsData });
       // Z-12: a required label whose rule refuses
       const missing = refusedLabels(validatedTx, wsData?.dimensions);
@@ -269,11 +278,14 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       // OPEN-148 (BL1b): a new entry that is not posted cannot arrive cleared or reconciled
       const unposted = settlesUnpostedRefusal(String(validatedTx.id), null, unpostedRefusalEntry(transaction as Record<string, unknown>, validatedTx) as unknown as DocumentData);
       if (unposted) throw new HttpError(unposted, 409);
+      const duplicate = await findDuplicate(db, validatedTx.workspaceId, journalDuplicateCandidate(validatedTx, booksCurrency(wsData ?? {})));
+      if (duplicate) journalWarning = duplicateMessage(duplicate);
     } catch (err) {
       // answered as executeLegacyCommand answers a refusal (an unexpected error: 500 without its words)
       const status = (err as { status?: number }).status || 500;
       if (status >= 500) { console.error('[TRANSACTION_CREATE] prepare failed:', err); return res.status(status).json({ status: 'error', message: 'An internal server error occurred.' }); }
-      return res.status(status).json({ status: 'error', message: errorMessage(err), details: (err as { details?: unknown }).details });
+      const code = (err as { code?: unknown }).code;
+      return res.status(status).json({ status: 'error', message: errorMessage(err), ...(typeof code === 'string' ? { code } : {}), details: (err as { details?: unknown }).details });
     }
     if (evidenceDocumentId && beforeEvidenceLinkSaveForTests) {
       await beforeEvidenceLinkSaveForTests(validatedTx.workspaceId, user.uid);
@@ -318,6 +330,11 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         clearDeleteAfter = docData.deleteAfter != null;
       }
 
+      const balancePlans: ContactBalancePlan[] = typeof validatedTx.metadata?.customerId === 'string' && validatedTx.metadata.customerId
+        ? await prepareCustomerBalanceRefreshes(db, t, validatedTx.workspaceId, [{
+          customerId: validatedTx.metadata.customerId,
+          overlay: { transactions: [{ id: validatedTx.id, data: validatedTx as unknown as Record<string, unknown> }] },
+        }], wsNow) : [];
       // QT1: a gated journal create stamps the entry, so the API quota counts what it saved
       ledgerCreate(t, txRef, asManualJournal({
         ...validatedTx,
@@ -353,9 +370,12 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
           date: validatedTx.date,
         },
       }, { db, tx: t });
-
+      stageCustomerBalanceRefresh(t, balancePlans);
       return validatedTx;
-    }, () => (budgetWarnings.length > 0 ? { budgetWarnings } : {}),
+    }, () => ({
+      ...(budgetWarnings.length > 0 ? { budgetWarnings } : {}),
+      ...(journalWarning ? { warnings: [journalWarning] } : {}),
+    }),
       // ID-01 (audit PR #1002): a headerless retry of the same journal must replay, not post twice
       // QT1: the quota's slot is taken in the same transaction as the save (the middleware is the early refusal)
       { implicitIdempotency: true, capacity: 'transactions' });
@@ -381,6 +401,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       if (!mayPostEntries(wsData, user, workspaceId)) throw new HttpError('Only owners, accountants and bookkeepers post entries', 403);
       const prepared: Transaction[] = [];
       const ids = new Set<string>();
+      const chart = await loadLedgerChart(db, workspaceId);
       for (const [index, raw] of (transactions as Array<Record<string, unknown>>).entries()) {
         const entry: Record<string, unknown> = { ...stripServerOwnedEntryFields(raw || {}), workspaceId, uid: user.uid };
         if (!entry.totalAmountCents) entry.totalAmountCents = getAbsoluteTotal(entry as unknown as Transaction, booksCurrency(wsData));
@@ -391,10 +412,16 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         const id = parsed.data.id || db.collection('transactions').doc().id;
         if (ids.has(id)) throw new HttpError(`Entry ${index}: the id ${id} is used twice in this request`, 400);
         ids.add(id);
+        const vendorProblem = await journalLineVendorRefusal(db, workspaceId, parsed.data);
+        if (vendorProblem) throw Object.assign(new HttpError(`Entry ${index}: ${vendorProblem.message}`, vendorProblem.status), { code: vendorProblem.code });
         try {
+          const inputRefusal = await ledgerInputRefusal(db, workspaceId, { ...parsed.data, id }, chart);
+          if (inputRefusal) throw Object.assign(new HttpError(inputRefusal.message, inputRefusal.status), { code: inputRefusal.code, details: inputRefusal.details });
           prepared.push(await TransactionValidator.validateAndPrepare({ ...parsed.data, id } as Transaction, { workspaceId, user: directoryAuthorityOf(user), wsData }, undefined, t));
         } catch (err) {
-          throw new HttpError(`Entry ${index}: ${errorMessage(err)}`, /Period Locked/i.test(errorMessage(err)) ? 409 : 400);
+          const status = Number((err as { status?: unknown }).status) || (/Period Locked/i.test(errorMessage(err)) ? 409 : 400);
+          const code = (err as { code?: unknown }).code;
+          throw Object.assign(new HttpError(`Entry ${index}: ${errorMessage(err)}`, status), { ...(typeof code === 'string' ? { code } : {}), ...((err as { details?: unknown }).details !== undefined ? { details: (err as { details?: unknown }).details } : {}) });
         }
         const missing = refusedLabels(prepared[prepared.length - 1], wsData?.dimensions);
         if (missing.length > 0) throw new HttpError(`Entry ${index}: ${refusedLabelsMessage(missing)}`, 400);
@@ -402,6 +429,10 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         if (unposted) throw new HttpError(`Entry ${index}: ${unposted}`, 409);
         if ((await t.get(db.collection('transactions').doc(id))).exists) throw new HttpError(`Entry ${index}: an entry with the id ${id} already exists`, 409);
       }
+      const batchBalancePlans = await prepareCustomerBalanceRefreshes(db, t, workspaceId,
+        prepared.flatMap(entry => typeof entry.metadata?.customerId === 'string' && entry.metadata.customerId
+          ? [{ customerId: entry.metadata.customerId, overlay: { transactions: [{ id: entry.id, data: entry as unknown as Record<string, unknown> }] } }]
+          : []), wsData);
       for (const tx of prepared) {
         ledgerCreate(t, db.collection('transactions').doc(tx.id), asManualJournal({ ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
       }
@@ -417,6 +448,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
           count: prepared.length,
         },
       }, { db, tx: t });
+      stageCustomerBalanceRefresh(t, batchBalancePlans);
       return { created: prepared.length, ids: prepared.map(tx => tx.id) };
     }, undefined, { capacity: 'transactions' });
   });

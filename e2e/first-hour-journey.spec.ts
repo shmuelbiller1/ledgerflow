@@ -53,6 +53,16 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
       expect(reply.status(), path).toBe(200);
       return reply;
     };
+    const rowMenuAction = async (row: Locator, name: string) => {
+      const trigger = row.getByRole('button', { name: /^More actions for invoice / }).first();
+      await press(trigger);
+      const menu = page.getByRole('menu', { name: (await trigger.getAttribute('aria-label')) || '' });
+      await expect(menu).toBeVisible();
+      const action = menu.getByRole('menuitem', { name, exact: true });
+      await tabTo(page, action);
+      await page.keyboard.press('Enter');
+      await expect(menu).toHaveCount(0);
+    };
     const main = page.locator('#main-content'), dialog = page.getByRole('dialog');
     const nav = page.getByRole('navigation', { name: 'Main navigation', exact: true });
     // N-8 starts on a fresh Sales screen: the journey fixture seeds a sample "Acme" customer,
@@ -108,8 +118,7 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
     });
     const invoiceRow = main.getByRole('row').filter({ hasText: 'INV-FIRST' }).first();
     await expect(invoiceRow).toBeVisible();
-    await press(invoiceRow.getByRole('button', { name: /More actions for invoice INV-FIRST/ }));
-    await press(page.getByRole('menuitem', { name: 'Preview PDF', exact: true }));
+    await rowMenuAction(invoiceRow, 'Preview PDF');
     const preview = page.getByRole('dialog', { name: /Invoice INV-FIRST/ });
     await expect(preview).toBeVisible({ timeout: 30_000 });
     await expect(preview.getByText('invoice_INV-FIRST.pdf')).toBeVisible();
@@ -122,8 +131,7 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
     await page.unroute('**/api/v1/documents/invoice/*/pdf*');
     await server.refresh(page);
 
-    await press(invoiceRow.getByRole('button', { name: /More actions for invoice INV-FIRST/ }));
-    await press(page.getByRole('menuitem', { name: 'Email the invoice', exact: true }));
+    await rowMenuAction(invoiceRow, 'Email the invoice');
     await expect(dialog.getByLabel('To', { exact: true })).toHaveValue(recipient);
     await expect(dialog.getByLabel('Email', { exact: true })).toHaveValue('invoice');
     await submit(button('Send', dialog), `/emails/invoices/${invoices[0].id}`);
@@ -134,7 +142,7 @@ for (const width of [390, 1280]) test(`a first-time user at ${width}px, keyboard
     await expect(dialog).toHaveCount(0);
     await server.refresh(page);
 
-    await press(button('Receive payment for invoice INV-FIRST', main));
+    await rowMenuAction(invoiceRow, 'Receive payment for invoice INV-FIRST');
     const receipt = await submit(button('Record & Post Payment', dialog), '/api/v1/payments');
     expect(receipt.request().postDataJSON()).toMatchObject({
       workspaceId, amountCents: 90000, allocations: [{ documentId: invoices[0].id, amountCents: 90000 }],

@@ -19,7 +19,7 @@ import { useLabelFilterTexts } from '../common/useLabelFilterTexts';
  * `several`: the report reads the filter through labelExpression.ts, so it can take more labels and the values under one
  * (#1319 LAB-6); a report that scopes documents by one label (aging, the tax reports) leaves it out.
  */
-export function useReportLabelFilter({ several = false }: { several?: boolean } = {}): { filter: ReportLabelFilterValue | null; control: ReactElement | null; dimensions: ReadonlyArray<{ id: string; name?: string }>; nodes: DimensionNode[] } {
+export function useReportLabelFilter({ several = false }: { several?: boolean } = {}): { filter: ReportLabelFilterValue | null; control: ReactElement | null; dimensions: ReadonlyArray<{ id: string; name?: string; isWorld?: boolean }>; nodes: DimensionNode[] } {
   // the workspace's labels, else the P&L's usual four (AU-2), so the filter is there before any label is set up
   const workspaceLabels = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
   const labels = useMemo(() => reportFilterLabels(workspaceLabels), [workspaceLabels]);

@@ -408,17 +408,32 @@ export const cashFlowStatementReport = defineReport({
       ['investing', 'Investing Activities', cf.investing],
       ['financing', 'Financing Activities', cf.financing],
     ] as const;
-    const rows: ReportRow[] = secs.map(([k, label, s]) => ({
-      id: `section:${k}`,
-      cells: { section: label, inflowCents: s.inflow, outflowCents: s.outflow, netCents: s.total },
-    }));
-    if (cf.unexplained.total !== 0 || cf.unexplainedCash.count > 0) {
-      rows.push({
+    // F-26: each section row is followed by its lines. Every line carries its section (and says when it
+    // could not be placed), so a figure can be checked against the entry that made it.
+    const rows: ReportRow[] = [
+      ...secs.flatMap(([k, label, s]) => {
+        const summary: ReportRow = {
+          id: `section:${k}`,
+          cells: { section: label, inflowCents: s.inflow, outflowCents: s.outflow, netCents: s.total },
+        };
+        const lines: ReportRow[] = s.lines.map((line, index) => ({
+          id: `line:${k}:${line.transactionId}:${index}`,
+          depth: 1,
+          cells: {
+            section: `${label} — ${line.description || line.transactionId}${line.date ? ` (${line.date})` : ''}${line.unplaced ? ' (not placed)' : ''}`,
+            inflowCents: line.amount > 0 ? line.amount : 0,
+            outflowCents: line.amount < 0 ? -line.amount : 0,
+            netCents: line.amount,
+          },
+          ...(line.transactionId ? { drilldown: { kind: 'transaction' as const, targetId: line.transactionId, ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) } } : {}),
+        }));
+        return [summary, ...lines];
+      }),
+      ...(cf.unexplained.total !== 0 || cf.unexplainedCash.count > 0 ? [{
         id: 'section:unexplained',
         cells: { section: cf.unexplained.name, inflowCents: cf.unexplained.inflow, outflowCents: cf.unexplained.outflow, netCents: cf.unexplained.total },
-      });
-    }
-
+      }] : []),
+    ];
     return {
       rows,
       totals: {
@@ -434,6 +449,8 @@ export const cashFlowStatementReport = defineReport({
         unexplainedCashCents: cf.unexplained.total,
         unexplainedCashCount: cf.unexplainedCash.count,
         netChangeCents: cf.netChange,
+        unplacedCount: cf.unplaced.count,
+        unplacedAmountCents: cf.unplaced.amount,
       },
       scope: { basis: 'cash', period: { ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}) }, ...(labelFilter ? { labelFilter } : {}) },
     };

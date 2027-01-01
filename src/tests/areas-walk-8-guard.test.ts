@@ -73,7 +73,7 @@ test('Inventory/Stock/Payroll dialogs use the shared focus owner: exact leftover
   }
   assert.match(read('src/components/hr/PayrollView.tsx'), /useDialog\(closeEmployeeModal, isAddingEmployee\)/);
   assert.match(read('src/components/hr/PayrollView.tsx'), /useDialog\(closePayRunModal, isGeneratingRun\)/);
-  const hook = read('src/hooks/useDialog.ts');
+  const hook = read('src/ui/useDialog.ts');
   assert.match(hook, /e\.key !== 'Tab'/, 'useDialog handles Tab');
 });
 

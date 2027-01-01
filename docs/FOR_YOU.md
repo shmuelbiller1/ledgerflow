@@ -12,7 +12,12 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2027-01-01 (RMA year-rollover note added).
+
+## 1 Jan — RMA number year rollover (iss143 test)
+
+- [ ] **The RMA test now expects a 2026 number while the workspace date is 2027.** `src/tests/iss143-rma-server.test.ts` builds its expected number as `RMA-${workspaceYearMonth().year}-...`; on 1 Jan 2027 the workspace year is 2027, so the server correctly returns `RMA-2027-...` and the test fails waiting for `RMA-2026-...`. **Safe default used now:** keep the product behaviour (the RMA number uses the workspace's current calendar year and time zone), and leave the test untouched because the task says not to edit it. The test needs its expected year tied to the same date the server uses (or a fixed workspace date); tell me if you want that test updated or the RMA series to use a fiscal year instead.
+
 
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
@@ -601,10 +606,28 @@ This change keeps the existing approval and limit settings. These decisions are 
 - [ ] **Purchase tax that is not claimable (United States sales tax).** The existing rule stays the safe default: where the books are in the United States and the bill is state/local sales tax, it remains part of the cost and is left out of input tax. Tell me if you want a different country rule.
 - [ ] **Lines plus tax that do not equal the bill total.** A total below its lines is refused by the shared input check; a higher or lower total than lines plus tax is reported by the shared total-difference warning. **Safe default used now:** refuse what cannot be explained and warn on the rest rather than silently adjusting the tax or lines. Tell me if you want every mismatch refused.
 
+## 31 Dec — Invoice row actions menu and the Hebrew invoice list baseline (#2144)
+
+- [ ] **Hebrew invoice list at 1280 (`h1-hebrew invoices 1280`).** The invoice row now shows one actions menu button at the row end (left edge in Hebrew), where the old inline buttons were hidden until hover. Those old buttons were invisible but 375 px wide, so the table was 1072 px wide inside a 942 px container and 130 px of the row hung off the side. With the menu, the actions column is 84 px wide, the table fits in 940 px, the other columns get wider, and the row is 4 px shorter (69 px instead of 73 px). The row, columns and button are not misaligned or clipped; the change is the intended menu trigger. The visual baseline is not updated. **Safe default used now:** keep the menu and wait for the owner to approve a new baseline. Tell me if the columns should keep their old widths instead.
+
+## 31 Dec — Customer balance after payments (AI #3)
+
+- [ ] **Which customer balance the screen shows.** The customer list shows the computed party balance report (`customer balance summary`), never the stored `customers.balanceCents` field. Before this change, payments, partial payments, credit notes, write-offs and manual journals did not refresh the stored field; a second payment path also let the post-payment refresh overwrite the new value with the old open-invoice sum.
+- [ ] **What changed.** Every money path now refreshes the stored customer balance inside the same database transaction as the money change: invoice create/edit (amount, date, party)/delete, payment receive/part payment/second payment/apply/auto-apply/refund/void, credit note create and apply, write-off and reversal, and customer journal create/edit/delete/reverse when the entry names a customer. The browser is not asked to recompute it. A second payment on the same invoice, an applied payment later voided, an old record from an earlier year and a foreign-currency invoice are covered by tests.
+- [ ] **What the stored balance means.** Issued invoices less credits and payments (including unused credits and unapplied payments), less write-offs and cash marked paid on the invoice itself, plus manual Accounts Receivable journal lines that name the customer, in the books' currency. The statement, Customer Balance Summary, receivables aging and dashboard now count the same write-offs and customer journal lines, so all views agree, including after a journal reversal.
+- [ ] **Safe default used now.** The stored balance includes manual journal lines on Accounts Receivable that name the customer; open invoice outstanding shows only invoice documents and does not include those manual lines. No accounting rule or amount was changed. Existing stored values are not mass-overwritten; each customer is refreshed on its next money change or through `customer.balance`. Tell me if you want the stored balance to follow open invoices only, without manual journals.
+- [ ] **Performance and a migration that is not applied yet.** The refresh reads only that customer's invoices, credits, payments and payment allocations (by indexed customer or allocation party), not every payment in the workspace. An index-only migration `20270101020000_customer_balance_refresh_indexes.sql` adds indexes for those filters; its checksum is recorded, but no database update was run. **Safe default used now:** leave the database as it is until you apply the migration; the queries still work with the existing indexes. Tell me if you want the migration applied.
+- [ ] **Known difference left unchanged.** Unapplied customer credits and unapplied payments reduce the stored balance, ledger, statement and summary, but open-invoice aging shows only documents and not unused credit or unapplied cash.
+
 ## 31 Dec — A bill with a supplier name and an id in no books is accepted (AI #21, TB-14)
 
 - [ ] **Supplier id not saved yet, but a supplier name is beside it.** TB-14 refuses a bill whose supplier id is not saved in these books when the bill names no supplier. A bill that carries a non-empty `vendorName` still goes through, even when its `vendorId` is not a saved vendor. This keeps the existing paths that worked on main: Evidence Intake's `unmatched:` placeholders, an outside assistant's `unverified:` ids, sandbox corrections and label edits on draft bills. A vendor id saved in another set of books is still refused with 403. **Safe default used now:** accept a supplier id in no books when `vendorName` is present; refuse a bare made-up id with 400. Tell me if you want every unsaved supplier id refused, even when a name is given.
 
+## 31 Dec — Journal expenses carry a vendor (AI #3, item 13)
+
+- [ ] **A journal expense with no vendor in "expenses by vendor".** It is shown as an `unassigned` row and kept in the report totals (like a bill with no vendor), never guessed onto a named vendor. **Safe default used now:** keep the unassigned row and include it in the report totals so the report still adds up to all journal expenses. Tell me if unassigned journal expenses should be left out of the totals entirely.
+- [ ] **The 1099 preview and vendor 1099 readiness lists.** Only the 1099 totals view counts journal expense lines now (by the vendor named on the expense line). The separate 1099 preview and readiness screens still read payment records only, so a journal expense is not listed there yet. **Safe default used now:** leave those two screens payment-only; tell me if they should also count journal expense lines with a vendor.
+- [ ] **Journal entries posted before this change and reversals.** Old journal expenses keep no vendor and stay unassigned; nothing is guessed from payee or description. A reversal copies the line's vendor because it copies the whole line. **Safe default used now:** leave past entries untouched and copy the vendor on reversal.
 
 ## 31 Dec — Block 1 older money bugs (#1671, AI #21)
 

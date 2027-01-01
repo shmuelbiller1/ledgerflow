@@ -80,6 +80,18 @@ describe('Financial Report Math & Business Rules', () => {
     assert.equal(cust1?.balanceCents, 70000);
   });
 
+
+  it('counts an invoice write-off only from its writtenOffAt date', () => {
+    const written = makeInvoice({
+      id: 'inv-wo', customerId: 'cust-1', amountCents: 10000, status: 'paid', amountPaidCents: 5000,
+      writtenOffCents: 5000, writtenOffBaseCents: 5000, writtenOffAt: '2026-03-15', date: '2026-03-01',
+    });
+    const before = computeCustomerBalanceSummary([mockCustomers[0]], [written], [], [], 'USD', '2026-03-14')[0];
+    assert.equal(before.balanceCents, 10000, 'before the write-off date the invoice is still owed');
+    const after = computeCustomerBalanceSummary([mockCustomers[0]], [written], [], [], 'USD', '2026-03-15')[0];
+    assert.equal(after.balanceCents, 5000, 'from the write-off date on, the written-off part is not owed');
+  });
+
   it('computes Vendor Balance Summary with issued bills, vendor credits, and payments', () => {
     const bills: Bill[] = [
       makeBill({ id: 'bill-1', vendorId: 'vend-1', amountCents: 12000, status: 'pending', date: '2026-03-01' }),

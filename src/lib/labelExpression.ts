@@ -23,6 +23,7 @@ import type { DimensionNode, Transaction, TransactionLine } from '../types';
 import { stableLabelValue, storedLineDimension, valuesSharingName } from './dimensionUtils';
 import { isPostable, lineAmount } from './txFilters';
 import { lineAllocationParts } from './labelShares';
+import { allocateCents } from './Allocation';
 import { descendants } from './labelTree';
 import { recordShared } from '../locales/areas/record-shared';
 
@@ -149,7 +150,7 @@ export function singleLabelExpression(filter: (ScreenLabel & { and?: readonly Sc
 }
 
 export interface LabelCatalog {
-  dimensions: ReadonlyArray<{ id: string; name?: string }>;
+  dimensions: ReadonlyArray<{ id: string; name?: string; isWorld?: boolean }>;
   nodes: readonly DimensionNode[];
   /**
    * The books' currency. A split line with no stored home amount is split after conversion in it, so its parts add
@@ -163,6 +164,8 @@ export interface LabelCatalog {
 export interface ResolvedClause {
   dimensionId: string;
   dimensionName: string;
+  /** the company (world) label: its cash filter narrows by labelled cash and never refuses the report */
+  isWorld?: boolean;
   /** the values as written, resolved to node ids where a node knows them */
   values: string[];
   /** every value the clause covers (beneath included), compared NFC-lowercased */
@@ -268,7 +271,8 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
         if (!keys.has(norm(child.id))) { keys.add(norm(child.id)); expandedCount++; }
       }
     }
-    return { dimensionId: dim.id, dimensionName: dim.name || dim.id, values, keys, exclude: Boolean(c.exclude), beneath: Boolean(c.beneath), expandedCount };
+    const isWorld = dim.isWorld === true || norm(dim.id) === 'world';
+    return { dimensionId: dim.id, dimensionName: dim.name || dim.id, ...(isWorld ? { isWorld: true } : {}), values, keys, exclude: Boolean(c.exclude), beneath: Boolean(c.beneath), expandedCount };
   });
   const canonical: LabelExpression = { clauses: clauses.map(c => ({ dimensionId: c.dimensionId, values: c.values, ...(c.exclude ? { exclude: true } : {}), ...(c.beneath ? { beneath: true } : {}) })) };
   const describe = (c: ResolvedClause) => {
@@ -341,12 +345,27 @@ export function scopeTransactionsToExpression<T extends Transaction>(transaction
  * - no labelled part meets it: the cash is someone else's, so the unlabelled lines go too (for `department!=SALES`
  *   an unlabelled bank line of a SALES receipt is SALES cash, not "not SALES"), and X + not-X stays the whole;
  * - no part is labelled: the unlabelled lines follow the filter itself, as in the P&L;
- * - labelled parts on both sides and an unlabelled cash line: the books do not say how much of that cash is the
- *   filter's. The matching lines are kept and the unlabelled cash is marked as unexplained cash, so the cash flow
- *   shows the rest on its usual lines and that cash on its own named line (never a refusal or a guessed split).
- * Without `isCashLine`, every unlabelled line counts as cash.
+ * - labelled parts on both sides and an unlabelled cash line: for a company filter the cash is shared across the
+ *   labelled counterpart parts by amount (largest remainder), so each company gets its share and the shares add
+ *   up to the whole movement, rounding cent included. For any other label the books do not say how much of that
+ *   cash is the filter's. The matching lines are kept and the unlabelled cash is marked as unexplained cash, so the
+ *   cash flow shows the rest on its usual lines and that cash on its own named line (never a refusal or a guessed
+ *   split). Without `isCashLine`, every unlabelled line counts as cash.
  */
-export function scopeCashEntriesToExpression<T extends Transaction>(transactions: readonly T[], expr: ResolvedLabelExpression | null, isCashLine: (line: TransactionLine) => boolean = () => true): T[] {
+function signedShares(total: number, weights: number[]): number[] {
+  // weights are the signed cash effect of each labelled counterpart: a positive cash effect stays an inflow
+  // and a negative one stays an outflow. Any small difference from the cash line is shared by absolute size.
+  if (weights.length === 0) return [];
+  const base = weights.map(weight => Math.trunc(weight));
+  const drift = total - base.reduce((sum, weight) => sum + weight, 0);
+  const absWeights = weights.map(weight => Math.abs(weight));
+  if (drift === 0 || !absWeights.some(weight => weight > 0)) return base;
+  const spread = allocateCents(Math.abs(drift), absWeights);
+  const signedSpread = drift < 0 ? spread.map(value => 0 - value) : spread;
+  return base.map((value, index) => value + signedSpread[index]);
+}
+
+export function scopeCashEntriesToExpression<T extends Transaction>(transactions: readonly T[], expr: ResolvedLabelExpression | null, isCashLine: (line: TransactionLine) => boolean = () => true, options?: { companyLabel?: boolean }): T[] {
   if (!expr) return [...transactions];
   const dims = expr.clauses.map(c => c.dimensionId);
   const scoped: T[] = [];
@@ -361,10 +380,44 @@ export function scopeCashEntriesToExpression<T extends Transaction>(transactions
     else if (!outside) kept = parts;
     else if (!inside) kept = [];
     else {
-      kept = parts.flatMap((p, i) => {
-        if (labelled[i]) return matches[i] ? [p] : [];
-        return isCashLine(p) ? [markUnexplainedCashLine(p)] : [];
-      });
+      kept = parts.filter((_, i) => labelled[i] && matches[i]);
+      if (options?.companyLabel) {
+        // A company filter attributes the unlabelled cash by the labelled counterpart shares, in whole cents.
+        // The largest-remainder helper gives the leftover cent to one company, so the company shares still add
+        // up to the whole cash line; no cent is dropped.
+        const nonCashLabelled = parts.map((p, i) => ({ p, i })).filter(({ p, i }) => labelled[i] && !isCashLine(p));
+        // signed cash effect of each company line: a sale is cash in, an expense is cash out
+        const weights = nonCashLabelled.map(({ p }) => {
+          const counterpart = expr.homeCurrency ? lineAmount(p, t, expr.homeCurrency) : Number(p.amountCents) || 0;
+          return 0 - counterpart;
+        });
+        const matching = nonCashLabelled.filter(({ i }) => matches[i]);
+        if (matching.length && weights.some(weight => weight !== 0)) {
+          for (let ci = 0; ci < parts.length; ci++) {
+            const cashPart = parts[ci];
+            if (labelled[ci] || !isCashLine(cashPart)) continue;
+            const nativeTotal = Math.trunc(Number(cashPart.amountCents) || 0);
+            const nativeShares = signedShares(nativeTotal, weights);
+            const homeTotal = expr.homeCurrency ? Math.trunc(lineAmount(cashPart, t, expr.homeCurrency)) : undefined;
+            const homeShares = homeTotal === undefined ? null : signedShares(homeTotal, weights);
+            const { splitAllocations: _splits, ...cashRest } = cashPart;
+            nonCashLabelled.forEach(({ p, i }, index) => {
+              if (!matches[i]) return;
+              kept.push({
+                ...cashRest,
+                amountCents: nativeShares[index],
+                ...(homeShares ? { baseAmountCents: homeShares[index] } : {}),
+                dimensions: { ...(cashPart.dimensions || {}), ...(p.dimensions || {}) },
+              });
+            });
+          }
+        }
+      } else {
+        kept = parts.flatMap((p, i) => {
+          if (labelled[i]) return matches[i] ? [p] : [];
+          return isCashLine(p) ? [markUnexplainedCashLine(p)] : [];
+        });
+      }
     }
     if (kept.length) scoped.push({ ...t, lines: kept });
   }

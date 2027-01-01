@@ -73,7 +73,8 @@ describeSaveFailures({
   async open() {
     seedA();
     render(<Purchases />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit bill A-1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for bill A-1' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit bill A-1' }));
     type('Description', DRAFT_TEXT);
     type(/^Amount \(/, '55');
   },

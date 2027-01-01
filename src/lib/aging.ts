@@ -190,6 +190,8 @@ export function computePartyAging(
   baseCurrency: string,
   settlements?: SettlementEvent[],
   voidDates?: ReadonlyMap<string, string>,
+  /** customer journal adjustments: what Accounts Receivable holds for a customer beyond its documents, in the books' currency */
+  adjustments?: ReadonlyArray<{ partyId: string; cents: number }>,
 ): PartyAgingRow[] {
   const partyOf = (d: Invoice | Bill) => (side === 'customer' ? (d as Invoice).customerId : (d as Bill).vendorId);
   const rows = new Map<string, PartyAgingRow>();
@@ -202,6 +204,12 @@ export function computePartyAging(
     if (!row || owed === 0) continue;
     for (const part of agingParts(doc, owed, today, baseCurrency)) row.buckets[agingBucket(part.days)] += part.cents;
     row.total += owed;
+  }
+  for (const adjustment of adjustments || []) {
+    const row = rows.get(adjustment.partyId);
+    if (!row || !adjustment.cents) continue;
+    row.buckets.current += adjustment.cents;
+    row.total += adjustment.cents;
   }
   return [...rows.values()].filter(r => r.total !== 0 || Object.values(r.buckets).some(cents => cents !== 0)).sort((a, b) => a.partyName.localeCompare(b.partyName));
 }
