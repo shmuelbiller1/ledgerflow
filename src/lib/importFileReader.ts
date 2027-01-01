@@ -26,6 +26,8 @@ import {
 import { runCommand, ServerCommandError } from './runCommand';
 import { importWords } from '../locales/areas/import-words';
 import { serverAnswer } from '../locales/serverAnswer';
+import { useAuthStore } from '../stores/useAuthStore';
+import { isViewOnlyMember } from './guestActor';
 
 export type CsvSource = 'generic' | 'freshbooks' | 'quickbooks' | 'iif' | 'xero' | 'wave' | 'zoho' | 'sage' | 'odoo';
 
@@ -63,6 +65,9 @@ export async function post<T>(path: string, body: unknown, signal: AbortSignal, 
 
 export async function loadRecentImports(workspaceId: string): Promise<RecentImport[]> {
   if (!workspaceId) return [];
+  // RC-12 pre-migration guard: viewers do not query auditLogs from the browser before the
+  // writer-only read policy is applied in the database.
+  if (isViewOnlyMember(useAuthStore.getState())) return [];
   try {
     const snap = await getDocs(query(collection(db, 'auditLogs'), where('workspaceId', '==', workspaceId), where('action', '==', 'records_imported'), orderBy('timestamp', 'desc'), limit(8)));
     return snap.docs.map(d => {

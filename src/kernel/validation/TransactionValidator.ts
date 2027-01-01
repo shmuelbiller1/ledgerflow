@@ -14,6 +14,7 @@ import { lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
 import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
 import { companyBalanceGaps, companyBalanceRefusal, companyAxisId, settleCompanyRounding } from '../../areas/accounting/domain/companyBooks';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 import { isExpenseAccount } from '../../lib/txFilters';
 import { journalLineVendorPlacementProblem, lineVendorIds, missingPartyProblem } from '../../areas/accounting/domain/entryInputGuards';
 
@@ -29,7 +30,7 @@ export interface ValidationAccount {
 
 export interface ValidationContext {
   workspaceId: string;
-  user: { uid: string; admin?: boolean };
+  user: import('../../areas/platform/server/platformAdminDirectory').DirectoryAdminUser;
   wsData: import("../../lib/periodLock").PeriodLockSettings | undefined;
   db?: Firestore;
   accountsMap?: Map<string, ValidationAccount | undefined>;
@@ -146,7 +147,7 @@ export class TransactionValidator {
     }
 
     // 2. Status Locks
-    if ((existingTx.status === 'certified' || existingTx.status === 'void') && !context.user.admin) {
+    if ((existingTx.status === 'certified' || existingTx.status === 'void') && !hasPlatformAdminOverride(context.user)) {
       throw new Error(`Forbidden: Transaction ${existingTx.id} status is locked.`);
     }
 
@@ -213,11 +214,11 @@ export class TransactionValidator {
     if (lock) throw new PostingInputError(lockMessage(validatedTx.date, lock), 'PERIOD_LOCKED');
 
     // 2. Status Locks
-    if (existingTx && (existingTx.status === 'certified' || existingTx.status === 'void') && !context.user.admin) {
+    if (existingTx && (existingTx.status === 'certified' || existingTx.status === 'void') && !hasPlatformAdminOverride(context.user)) {
       throw new PostingInputError(`Forbidden: Transaction ${existingTx.id} status is locked.`);
     }
 
-    const certify = certifyRefusal(existingTx?.status, validatedTx.status, Boolean(context.user.admin));
+    const certify = certifyRefusal(existingTx?.status, validatedTx.status, hasPlatformAdminOverride(context.user));
     if (certify) throw new PostingInputError(`Forbidden: ${certify}`);
 
     // 3. Ownership / Immutability

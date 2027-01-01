@@ -177,11 +177,16 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     db = getDb();
     actor.uid = adminUid;
     actor.email = `admin.acc7.${tag}@example.test`;
+    const now = new Date().toISOString();
+    await db.collection('users').doc(adminUid).set({ uid: adminUid, email: actor.email, role: 'admin', updatedAt: now });
+    await db.collection('admins').doc(adminUid).set({ uid: adminUid, email: actor.email, isAdmin: true, updatedAt: now });
   });
 
   after(async () => {
     if (db) {
       await db.pool.query('delete from public."workspaces" where id = any($1::text[])', [wsIds]);
+      await db.pool.query('delete from public.admins where id = $1', [adminUid]);
+      await db.pool.query('delete from public.users where id = $1', [adminUid]);
       await db.pool.query(`delete from public."platformGrants" where data->>'uid' = any($1::text[])`, [grantUids]);
       await db.pool.query('delete from public."workspaceShards" where id like any($1::text[])', [wsIds.map(w => `shard_${w}_%`)]);
       await db.pool.query('delete from public."billingLedgerTraces" where workspace_id = any($1::text[])', [wsIds]);

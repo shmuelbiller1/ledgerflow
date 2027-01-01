@@ -94,7 +94,7 @@ function dashboardCloseState(month: string, locks: PeriodLockSettings): MonthClo
   if (base !== 'open') return base;
   const worldLocks = Object.values(locks.worldPeriodLocks || {});
   const anyWorldClosed = worldLocks.some(own => own && monthCloseState(month, {
-    uid: locks.uid, roles: locks.roles,
+    uid: locks.uid, roles: locks.roles, members: locks.members, admins: locks.admins,
     lockDate: own.lockDate ?? null, softLockDate: own.softLockDate ?? null, lockException: own.lockException ?? null,
   }) !== 'open');
   return anyWorldClosed ? 'worlds-closed' : base;

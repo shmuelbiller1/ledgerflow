@@ -1,4 +1,4 @@
-import type { Firestore } from '../../../server/db/firestore';
+import type { Firestore, Transaction as FirestoreTransaction } from '../../../server/db/firestore';
 import { isLineTaxMarked, planLineTaxes } from '../domain/lineTax';
 import { taxCodeFromRate } from '../domain/taxCodes';
 
@@ -15,12 +15,14 @@ export async function applyBillLineTaxOnSave(
   sanitizedData: Record<string, unknown>,
   document: Record<string, unknown>,
   clearedBillFields: string[],
+  transaction?: FirestoreTransaction,
 ): Promise<void> {
   const lines = (Array.isArray(document.splits) ? document.splits : []) as Array<Record<string, unknown>>;
   const linesMarked = lines.some(isLineTaxMarked);
   const existingLinesMarked = Array.isArray(existing?.splits) && (existing.splits as unknown[]).some(isLineTaxMarked);
   if (linesMarked) {
-    const rates = await db.collection('taxRates').where('workspaceId', '==', workspaceId).get()
+    const ratesQuery = db.collection('taxRates').where('workspaceId', '==', workspaceId);
+    const rates = await (transaction ? transaction.get(ratesQuery) : ratesQuery.get())
       .then(snapshot => snapshot.docs.map(doc => doc.data())).catch(() => [] as Record<string, unknown>[]);
     const codes = rates.map(row => taxCodeFromRate(row as never));
     const plan = planLineTaxes(lines as never, {

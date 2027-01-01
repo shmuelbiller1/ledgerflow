@@ -3,7 +3,7 @@
  * the pure rules in `entryInputGuards`. Every door (commands, REST routes, document post and Flo) calls this, so the
  * same bad value gets the same stable code and plain sentence whichever way it arrives.
  */
-import type { Firestore } from '../../../server/db/firestore';
+import type { Firestore, Transaction as FirestoreTransaction } from '../../../server/db/firestore';
 import type { ChartAccount } from '../../../types';
 import { resolveAccountRole } from '../../../lib/accountUtils';
 import { isOpeningBalanceEquity } from '../../../lib/openingBalances';
@@ -31,8 +31,9 @@ export async function loadLedgerChart(db: Firestore, workspaceId: string): Promi
   return chart;
 }
 
-async function readAccount(db: Firestore, workspaceId: string, accountId: string): Promise<{ account?: StoredAccount; foreign: boolean }> {
-  const snap = await db.collection('chartAccounts').doc(accountId).get();
+async function readAccount(db: Firestore, workspaceId: string, accountId: string, transaction?: FirestoreTransaction): Promise<{ account?: StoredAccount; foreign: boolean }> {
+  const ref = db.collection('chartAccounts').doc(accountId);
+  const snap = transaction ? await transaction.get(ref) : await ref.get();
   const data = snap.data() as StoredAccount | undefined;
   if (data && data.workspaceId === workspaceId) return { account: { ...data, id: accountId }, foreign: false };
   return { foreign: Boolean(data) };
@@ -50,18 +51,21 @@ async function partyRefusal(
   kind: 'customer' | 'supplier',
   id: string,
   foreignMessage?: string,
+  transaction?: FirestoreTransaction,
 ): Promise<InputValueRefusal | null> {
   // Connected apps and MCP deliberately build an unverified party id before a person accepts the draft.
   if (id.startsWith('unverified:')) return null;
   const collection = kind === 'customer' ? 'customers' : 'vendors';
-  const stored = (await db.collection(collection).doc(id).get()).data() as { workspaceId?: unknown } | undefined;
+  const ref = db.collection(collection).doc(id);
+  const stored = (transaction ? await transaction.get(ref) : await ref.get()).data() as { workspaceId?: unknown } | undefined;
   const found = Boolean(stored && stored.workspaceId === workspaceId);
   const foreign = Boolean(stored && stored.workspaceId !== workspaceId);
   const problem = missingPartyCheck(kind, id, found, foreign);
   if (!problem) return null;
   // A book with no party directory yet (an import, a legacy test book, a bare workspace) has no list to check an id against.
   if (!stored) {
-    const directory = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(1).get();
+    const directoryQuery = db.collection(collection).where('workspaceId', '==', workspaceId).limit(1);
+    const directory = transaction ? await transaction.get(directoryQuery) : await directoryQuery.get();
     if (directory.empty) return null;
   }
   const answer = refusal(foreign && foreignMessage ? { ...problem, message: foreignMessage } : problem);
@@ -73,11 +77,13 @@ async function savedPartyNameExists(
   workspaceId: string,
   kind: 'customer' | 'supplier',
   name: string,
+  transaction?: FirestoreTransaction,
 ): Promise<boolean> {
   const wanted = name.trim().toLowerCase();
   if (!wanted) return false;
   const collection = kind === 'customer' ? 'customers' : 'vendors';
-  const docs = (await db.collection(collection).where('workspaceId', '==', workspaceId).get()).docs;
+  const query = db.collection(collection).where('workspaceId', '==', workspaceId);
+  const docs = (transaction ? await transaction.get(query) : await query.get()).docs;
   return docs.some(doc => {
     const storedName = (doc.data() as { name?: unknown }).name;
     return typeof storedName === 'string' && storedName.trim().toLowerCase() === wanted;
@@ -169,6 +175,8 @@ export async function ledgerInputRefusal(
 export interface DocumentInputOptions {
   /** Skip party existence checks at the post door: an invoice saved before its customer was removed must still post. */
   parties?: boolean;
+  /** Use the command's open transaction for every authority and target read. */
+  transaction?: FirestoreTransaction;
 }
 
 /** Checks for an invoice, bill, credit note or vendor credit about to be saved or posted. */
@@ -209,12 +217,12 @@ export async function documentInputRefusal(
     const customerName = typeof data.customerName === 'string' ? data.customerName.trim() : '';
     if (customerId && !isDraftPlaceholderId(customerId)) {
       if (options.parties !== false && asked('customerId')) {
-        const missing = await partyRefusal(db, workspaceId, 'customer', customerId);
+        const missing = await partyRefusal(db, workspaceId, 'customer', customerId, undefined, options.transaction);
         if (missing) {
           // A name with no saved customer is allowed (imports, legacy books, a connected app): refuse only a
           // real wrong reference — a foreign record, or a name that already belongs to a saved customer.
           const namedButUnsaved = missing.code !== 'WRONG_WORKSPACE' && customerName
-            && !(await savedPartyNameExists(db, workspaceId, 'customer', customerName));
+            && !(await savedPartyNameExists(db, workspaceId, 'customer', customerName, options.transaction));
           if (!namedButUnsaved) return missing;
         }
       }
@@ -229,12 +237,12 @@ export async function documentInputRefusal(
     const vendorId = typeof data.vendorId === 'string' ? data.vendorId.trim() : '';
     const vendorName = typeof data.vendorName === 'string' ? data.vendorName.trim() : '';
     if (vendorId && !(draft && isDraftPlaceholderId(vendorId)) && asked('vendorId')) {
-      const missing = await partyRefusal(db, workspaceId, 'supplier', vendorId);
+      const missing = await partyRefusal(db, workspaceId, 'supplier', vendorId, undefined, options.transaction);
       if (missing) {
         // Same rule as customers: a new supplier named only on the bill is accepted; a saved name or a
         // foreign vendor id is a real wrong reference and is refused.
         const namedButUnsaved = missing.code !== 'WRONG_WORKSPACE' && vendorName
-          && !(await savedPartyNameExists(db, workspaceId, 'supplier', vendorName));
+          && !(await savedPartyNameExists(db, workspaceId, 'supplier', vendorName, options.transaction));
         if (!namedButUnsaved) return missing;
       }
     }
@@ -269,7 +277,7 @@ export async function documentInputRefusal(
     for (const [index, row] of rows.entries()) {
       const accountId = typeof row.accountId === 'string' ? row.accountId.trim() : '';
       if (!accountId) continue;
-      const { account, foreign } = await readAccount(db, workspaceId, accountId);
+      const { account, foreign } = await readAccount(db, workspaceId, accountId, options.transaction);
       if (!account) return refusal(missingPartyCheck('account', accountId, false, foreign)!, undefined);
       if (sales) {
         const chartAccount = { ...account, id: accountId } as never;
@@ -280,7 +288,7 @@ export async function documentInputRefusal(
     }
     const revenueAccountId = typeof data.revenueAccountId === 'string' ? data.revenueAccountId.trim() : '';
     if (sales && revenueAccountId) {
-      const { account, foreign } = await readAccount(db, workspaceId, revenueAccountId);
+      const { account, foreign } = await readAccount(db, workspaceId, revenueAccountId, options.transaction);
       if (!account) return refusal(missingPartyCheck('account', revenueAccountId, false, foreign)!);
       const chartAccount = { ...account, id: revenueAccountId } as never;
       if (resolveAccountRole(chartAccount) !== 'revenue' && !isOpeningBalanceEquity(chartAccount)) {

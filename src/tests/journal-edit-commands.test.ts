@@ -58,6 +58,73 @@ test('delete only removes a draft, keeps a deletion audit and replays safely', a
 });
 
 
+test('a full edit of a posted entry cannot rewrite its ledger lines or figures in place', async () => {
+  const db = setup();
+  const row = db.read('transactions/entry')!;
+  const rewritten = await run(db, journalEditCommand, {
+    id: 'entry',
+    transaction: { ...row, lines: [{ accountId: 'expense', amountCents: 250 }, { accountId: 'cash', amountCents: -250 }], totalAmountCents: 250 },
+  });
+  assert.equal(rewritten.ok, false);
+  if (!rewritten.ok) assert.equal(rewritten.status, 409);
+  assert.equal((db.read('transactions/entry')!.lines as Array<{ amountCents: number }>)[0].amountCents, 100);
+});
+
+test('a draft entry still accepts a full financial rewrite', async () => {
+  const db = setup('draft');
+  const row = db.read('transactions/entry')!;
+  const changed = await run(db, journalEditCommand, {
+    id: 'entry',
+    transaction: { ...row, lines: [{ accountId: 'expense', amountCents: 250 }, { accountId: 'cash', amountCents: -250 }], totalAmountCents: 250 },
+  });
+  assert.equal(changed.ok, true, !changed.ok ? changed.message : '');
+  assert.equal((db.read('transactions/entry')!.lines as Array<{ amountCents: number }>)[0].amountCents, 250);
+});
+
+test('server-owned metadata markers are stripped on create and edit, and kept when already stored', async () => {
+  const db = setup('draft');
+  const row = db.read('transactions/entry')!;
+  const created = await run(db, journalCreateCommand, {
+    transaction: {
+      id: 'created_ghost', workspaceId, date: '2026-01-05', description: 'Ordinary', currency: 'USD',
+      status: 'draft', type: 'actual', totalAmountCents: 100,
+      lines: [{ accountId: 'expense', amountCents: 100 }, { accountId: 'cash', amountCents: -100 }],
+      metadata: { memo: 'keep', isGhost: true, isYearEndClose: true },
+    },
+  });
+  assert.equal(created.ok, true, !created.ok ? created.message : '');
+  const storedCreated = db.read('transactions/created_ghost')!.metadata as Record<string, unknown>;
+  assert.equal(storedCreated.memo, 'keep');
+  assert.equal(storedCreated.isGhost, undefined);
+  assert.equal(storedCreated.isYearEndClose, undefined);
+
+  const full = await run(db, journalEditCommand, {
+    id: 'entry', transaction: { ...row, metadata: { ...(row.metadata as Record<string, unknown> || {}), isGhost: true, isYearEndClose: true } },
+  });
+  assert.equal(full.ok, true, !full.ok ? full.message : '');
+  const storedFull = db.read('transactions/entry')!.metadata as Record<string, unknown>;
+  assert.equal(storedFull.isGhost, undefined);
+  assert.equal(storedFull.isYearEndClose, undefined);
+
+  const partial = await run(db, journalEditCommand, {
+    id: 'entry', partialUpdate: { metadata: { memo: 'x', isGhost: true, isYearEndClose: true }, 'metadata.isGhost': false },
+  });
+  assert.equal(partial.ok, true, !partial.ok ? partial.message : '');
+  const storedPartial = db.read('transactions/entry')!.metadata as Record<string, unknown>;
+  assert.equal(storedPartial.memo, 'x');
+  assert.equal(storedPartial.isGhost, undefined);
+  assert.equal(storedPartial.isYearEndClose, undefined);
+
+  const hidden = db.read('transactions/entry')!;
+  db.seed('transactions/entry', { ...hidden, status: 'draft', metadata: { memo: 'm', isGhost: true, isYearEndClose: true } });
+  const edited = await run(db, journalEditCommand, { id: 'entry', partialUpdate: { description: 'Changed', metadata: { memo: 'n', isGhost: false, isYearEndClose: false } } });
+  assert.equal(edited.ok, true, !edited.ok ? edited.message : '');
+  const preserved = db.read('transactions/entry')!.metadata as Record<string, unknown>;
+  assert.equal(preserved.memo, 'n');
+  assert.equal(preserved.isGhost, true, 'stored marker is preserved against a clear attempt');
+  assert.equal(preserved.isYearEndClose, true);
+});
+
 test('a full edit cannot use an account removed or moved after preparation', async () => {
   const db = setup(); const transaction = { ...db.read('transactions/entry')!, description: 'Correction' };
   db.beforeTransaction = () => { db.beforeTransaction = undefined; db.seed('chartAccounts/cash', { id: 'cash', workspaceId: 'another-workspace', name: 'Cash' }); };

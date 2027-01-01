@@ -106,6 +106,13 @@ describe('E3/P1: the database boundary refuses a suspended person', { skip: !has
       uid, email, role: 'client', accountStatus: 'active',
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     });
+    // Suspension now checks the actor's current directory authority inside the write transaction.
+    await db.collection('users').doc(actor.uid).set({
+      uid: actor.uid, email: actor.email, role: 'admin', updatedAt: new Date().toISOString(),
+    });
+    await db.collection('admins').doc(actor.uid).set({
+      uid: actor.uid, email: actor.email, isAdmin: true, updatedAt: new Date().toISOString(),
+    });
     await db.collection('workspaces').doc(wsId).set({
       currency: 'USD', uid, name: 'E3 RLS Boundary', plan: 'free',
       members: [uid], createdAt: new Date().toISOString(),
@@ -118,8 +125,9 @@ describe('E3/P1: the database boundary refuses a suspended person', { skip: !has
       await db.pool.query('delete from auth.sessions where user_id = $1::uuid', [uid]);
       await db.pool.query('delete from auth.users where id = $1::uuid', [uid]);
       await db.pool.query('delete from public."workspaces" where id = $1', [wsId]);
-      await db.pool.query('delete from public."users" where id = $1', [uid]);
-      await db.pool.query(`delete from public."auditLogs" where workspace_id = 'system' and data->>'entityId' = $1`, [uid]);
+      await db.pool.query('delete from public."users" where id = any($1::text[])', [[uid, actor.uid]]);
+      await db.pool.query('delete from public.admins where id = $1', [actor.uid]);
+      await db.pool.query(`delete from public."auditLogs" where workspace_id = 'system' and (data->>'entityId' = $1 or data->>'uid' = $2)`, [uid, actor.uid]);
       await db.terminate();
     }
     for (const [k, v] of Object.entries(prevEnv)) {

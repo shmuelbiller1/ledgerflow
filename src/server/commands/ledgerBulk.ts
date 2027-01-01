@@ -3,12 +3,13 @@ import { optionalText, unknownDict, optionalDict, z } from '../../lib/validation
 import { BankLineImportSchema, TransactionSchema } from '../../schemas';
 import type { ChartAccount, Transaction } from '../../types';
 import { BulkRefusal, prepareLedgerBulkCommit, type BulkResult, type PreparedLedgerBulkCommit } from '../services/ledgerBulkCommit';
-import { ledgerInputRefusal, loadLedgerChart } from '../../areas/accounting/server/inputValueChecks';
+import { ledgerInputRefusal, type LedgerChart } from '../../areas/accounting/server/inputValueChecks';
 import { journalLineVendorRefusal } from '../../areas/accounting/server/journalLineVendorRefusal';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { requestPayloadHash } from '../utils/idempotency';
 import type { CommandContext, CommandDefinition } from './types';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 
 const legacyInputSchema = z.object({
   workspaceId: optionalText,
@@ -39,7 +40,34 @@ const inputSchema = legacyInputSchema.extend({
 });
 type Input = z.output<typeof legacyInputSchema>;
 type Result = BulkResult & { bankLineCount: number };
-type Context = Pick<CommandContext, 'db' | 'user' | 'workspaceId'>;
+type Context = Pick<CommandContext, 'db' | 'user' | 'workspaceId' | 'transaction'>;
+
+const ALLOWED_ENTITY_COLLECTIONS = ['invoices', 'bills', 'orders', 'projects', 'creditNotes', 'vendorCredits'] as const;
+
+/** Authorize every persisted target before a prepare/replay can use its stored result. */
+async function authorizeBulkTargets(ctx: Context, input: { transactions?: unknown; entityMutation?: unknown }): Promise<void> {
+  const rows = Array.isArray(input.transactions) ? input.transactions : [];
+  for (const row of rows) {
+    if (!row || typeof row !== 'object') continue;
+    const id = (row as Record<string, unknown>).id;
+    if (typeof id !== 'string' || !id) continue;
+    const ref = ctx.db.collection('transactions').doc(id);
+    const snapshot = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
+    if (snapshot.exists && snapshot.data()?.workspaceId !== ctx.workspaceId) {
+      throw new CommandRefusal(`Forbidden: Transaction ${id} does not belong to authorized workspace.`, 403, 'WORKSPACE_MISMATCH');
+    }
+  }
+  const mutation = input.entityMutation;
+  if (!mutation || typeof mutation !== 'object') return;
+  const collection = (mutation as Record<string, unknown>).collection;
+  const docId = (mutation as Record<string, unknown>).docId;
+  if (typeof collection !== 'string' || !ALLOWED_ENTITY_COLLECTIONS.includes(collection as typeof ALLOWED_ENTITY_COLLECTIONS[number]) || typeof docId !== 'string' || !docId) return;
+  const ref = ctx.db.collection(collection).doc(docId);
+  const snapshot = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
+  if (snapshot.exists && snapshot.data()?.workspaceId !== ctx.workspaceId) {
+    throw new CommandRefusal(`Forbidden: Entity ${docId} does not belong to authorized workspace.`, 403, 'WORKSPACE_MISMATCH');
+  }
+}
 
 async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey?: string; hashOf: unknown }) {
   const doc = documentPostedByServer({ ...input, entityMutation: input.entityMutation ?? undefined });
@@ -47,9 +75,15 @@ async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey
   // A batch is a door onto the ledger like any other, so each entry gets the same checks, code and words as
   // journal.create, naming which entry of the batch it was before anything is written.
   if (input.transactions?.length) {
-    const chart = await loadLedgerChart(ctx.db, ctx.workspaceId);
+    const chartQuery = ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId);
+    const chartSnapshot = ctx.transaction ? await ctx.transaction.get(chartQuery) : await chartQuery.get();
+    const chart: LedgerChart = new Map();
     const accounts = new Map<string, ChartAccount>();
-    for (const [accountId, account] of chart) accounts.set(accountId, { ...account, id: accountId } as ChartAccount);
+    for (const doc_ of chartSnapshot.docs) {
+      const account = { id: doc_.id, ...doc_.data() } as ChartAccount;
+      chart.set(doc_.id, account);
+      accounts.set(doc_.id, account);
+    }
     for (const [index, entry] of input.transactions.entries()) {
       const problem = await ledgerInputRefusal(ctx.db, ctx.workspaceId, entry as Record<string, unknown>, chart);
       if (problem) throw new BulkRefusal(problem.status, { error: `Entry ${index + 1} of ${input.transactions.length}: ${problem.message}`, details: problem.details }, problem.code);
@@ -62,7 +96,7 @@ async function prepareBulk(ctx: Context, input: Input, legacy?: { idempotencyKey
     bankLines: input.bankLines,
     transactions: input.transactions as Transaction[] | undefined,
     entityMutation: input.entityMutation ?? undefined,
-  }, legacy);
+  }, { ...(legacy || {}), ...(ctx.transaction ? { transaction: ctx.transaction } : {}) });
 }
 
 export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, PreparedLedgerBulkCommit> = {
@@ -74,6 +108,7 @@ export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, Pr
     if (input.transactions?.some(entry => entry.workspaceId !== undefined && entry.workspaceId !== ctx.workspaceId)) {
       throw new CommandRefusal('Entry workspaceId must match the command workspace', 400, 'WORKSPACE_MISMATCH');
     }
+    await authorizeBulkTargets(ctx, input);
   },
   // #1123 (S-5): a headerless retry of a batch of new entries replays instead of posting twice. A batch that
   // also updates or deletes a record keeps one execution per request (an identical update can be a fresh intention).
@@ -85,7 +120,7 @@ export const ledgerBulkCommand: CommandDefinition<typeof inputSchema, Result, Pr
   prepare: prepareBulk,
   async handler(ctx, tx) {
     const plan = ctx.prepared as PreparedLedgerBulkCommit;
-    const result = await plan.execute({ transaction: tx, afterCommit: ctx.afterCommit });
+    const result = await plan.execute({ transaction: tx, afterCommit: ctx.afterCommit, user: directoryAuthorityOf(ctx.user) });
     return { ...result, bankLineCount: result.committed ? plan.bankLineCount : 0 };
   },
   async preview(ctx, input) {
@@ -123,9 +158,9 @@ export function ledgerBulkWithLegacyKey(idempotencyKey: string | undefined, lega
   return {
     ...ledgerBulkCommand,
     input: legacyInputSchema,
-    // The legacy ledger middleware checks every workspace mentioned by the request; preflight
-    // then stamps every row with the inferred workspace, as that API has always done.
-    authorizeInput: undefined,
+    // Keep the legacy inference of a missing envelope workspaceId, but never discard target
+    // authorization: a stored replay or a changed entity target must be checked again.
+    authorizeInput: authorizeBulkTargets,
     // its own key and statement fingerprints (prepareLedgerBulkCommit) decide a retry: duplicates are
     // skipped before any replay, so the command door's implicit key (#1123) is not used here
     implicitIdempotencyFor: undefined,

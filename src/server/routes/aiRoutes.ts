@@ -49,8 +49,12 @@ aiRouter.post('/process', requireAiUser, brainRateLimiter, async (req: express.R
 
   const db = getDb();
   let wsData: Record<string, unknown>;
+  let currentUser: NonNullable<VerifiedAiRequest['user']> | undefined;
   try {
-    wsData = (await assertWorkspaceAccess(db, workspaceId, (req as VerifiedAiRequest).user!)).data;
+    const access = await assertWorkspaceAccess(db, workspaceId, (req as VerifiedAiRequest).user!);
+    wsData = access.data;
+    currentUser = access.user;
+    (req as VerifiedAiRequest).user = currentUser;
   } catch (err) {
     return res.status(403).json({ status: 'error', message: errorMessage(err) || 'Forbidden' });
   }
@@ -58,7 +62,7 @@ aiRouter.post('/process', requireAiUser, brainRateLimiter, async (req: express.R
   const task = OcrTask.safeParse(parsed.data.task);
   if (!task.success) return res.status(503).json({ status: 'error', code: 'LEGACY_AI_UNAVAILABLE', message: 'This legacy AI feature is unavailable while it is migrated to the configured provider. No credits were charged.' });
 
-  const uid = String((req as VerifiedAiRequest).user?.uid || '');
+  const uid = String(currentUser?.uid || '');
   const reserved = await reserveAssistantModelTurn(db, workspaceId, uid, wsData);
   if ('refusal' in reserved) return res.status(402).json({ status: 'error', ...reserved.refusal, usage: publicAssistantUsage(reserved.refusal.usage) });
 

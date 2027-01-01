@@ -202,7 +202,8 @@ plaidRouter.get("/banks", async (req, res) => {
     const workspaceId = String(req.query.workspaceId || '');
     if (!workspaceId) return sendError(res, "workspaceId is required", 400);
     const db = getDb();
-    await validateWorkspaceMember(db, workspaceId, (req as AuthedRequest).user);
+    const authReq = req as AuthedRequest;
+    authReq.user = (await validateWorkspaceMember(db, workspaceId, authReq.user)).user;
     const snap = await db.collection("banks").where("workspaceId", "==", workspaceId).get();
     res.json({ banks: snap.docs.map(d => ({ id: d.id, institutionName: d.data().institutionName || '', accountId: d.data().accountId || null, status: d.data().status || 'active', createdAt: d.data().createdAt, lastSyncedAt: d.data().lastSyncedAt || null, syncLog: readSyncLog(d.data().syncLog) })) });
   } catch (error) {
@@ -399,7 +400,8 @@ plaidRouter.post("/sync", ledgerWriters, async (req, res) => {
   }
   try {
     const db = getDb();
-    await validateWorkspaceMember(db, body.workspaceId, (req as AuthedRequest).user);
+    const authReq = req as AuthedRequest;
+    authReq.user = (await validateWorkspaceMember(db, body.workspaceId, authReq.user)).user;
     let query = db.collection("banks").where("workspaceId", "==", body.workspaceId);
     if (body.accountId) query = query.where("accountId", "==", body.accountId);
     const found = await query.get();

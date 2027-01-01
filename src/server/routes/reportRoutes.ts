@@ -112,7 +112,9 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   reportRouter.use(registeredReportRouter);
 
   async function authorizeWorkspace(req: AuthenticatedRequest, workspaceId: string) {
-    return scope.authorize(workspaceId, req.user);
+    const access = await scope.authorize(workspaceId, req.user);
+    if (access.user) req.user = { ...req.user, ...access.user };
+    return access;
   }
 
   /**

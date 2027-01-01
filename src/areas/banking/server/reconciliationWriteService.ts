@@ -14,6 +14,10 @@ import type { Transaction } from '../../../types';
 import { cashMovementRefusal, settlesUnpostedRefusal, unpostedEntryRefusal } from './reconciliationAudit';
 import { recordEntryEditRefusal, stripServerOwnedEntryFields } from '../../../server/services/ledgerEditGuards';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../../lib/bookCurrency';
+import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../platform/server';
+import { unpostedRefusalEntry } from '../../../server/services/ledgerEditGuards';
+
+type ReconciliationActor = DirectoryAdminUser & { email?: string; developerWorkspaceId?: string };
 
 export { cashMovementRefusal } from './reconciliationAudit';
 
@@ -88,7 +92,7 @@ export interface ReconcilePrepared {
  */
 export async function prepareReconcile(
   db: Firestore,
-  input: { workspaceId: string; operations: ReconcileOperation[]; uid: string },
+  input: { workspaceId: string; operations: ReconcileOperation[] } & ReconciliationActor,
 ): Promise<ReconcilePrepared> {
   const { workspaceId, operations, uid } = input;
   if (!workspaceId || !Array.isArray(operations) || operations.length === 0) {
@@ -101,7 +105,7 @@ export async function prepareReconcile(
   if (!wsDoc.exists) throw new ReconcileError(404, 'Workspace not found');
   const workspace = wsDoc.data() || {};
   const role = roleInWorkspace(workspace, uid);
-  if (!LEDGER_WRITER_ROLES.includes(role)) {
+  if (!hasPlatformAdminOverride(input) && (!isWorkspaceMemberData(workspace, input, workspaceId) || !LEDGER_WRITER_ROLES.includes(role))) {
     throw new ReconcileError(403, 'Forbidden: requires owner, accountant, or bookkeeper role');
   }
 
@@ -165,7 +169,7 @@ export async function reconcileInTransaction(
   t: FirebaseTx,
   input: ReconcileInput,
   prepared: ReconcilePrepared,
-  actor: { uid: string; email?: string; admin?: boolean },
+  actor: ReconciliationActor,
 ): Promise<{ operations: number }> {
   const { workspaceId, operations } = input;
 
@@ -173,7 +177,7 @@ export async function reconcileInTransaction(
   const wsSnapNow = await t.get(db.collection('workspaces').doc(workspaceId));
   if (!wsSnapNow.exists) throw new ReconcileError(404, 'Workspace not found');
   const wsNow = wsSnapNow.data() || {};
-  if (!actor.admin && (!isWorkspaceMemberData(wsNow, actor, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, actor.uid)))) {
+  if (!hasPlatformAdminOverride(actor) && (!isWorkspaceMemberData(wsNow, actor, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, actor.uid)))) {
     throw new ReconcileError(403, 'Forbidden: requires owner, accountant, or bookkeeper role');
   }
   const home = bookCurrencyFrom(wsNow);
@@ -401,7 +405,7 @@ export async function reconcileInTransaction(
       const existingTxData = txSnap.data() as unknown as Transaction;
       const revalLock = revaluationEntryLock(existingTxData);
       if (revalLock) throw new ReconcileError(400, revalLock);
-      if ((existingTxData.status === 'certified' || existingTxData.status === 'void') && !actor.admin) {
+      if ((existingTxData.status === 'certified' || existingTxData.status === 'void') && !hasPlatformAdminOverride(actor)) {
         throw new ReconcileError(403, `Forbidden: Transaction ${op.id} status is locked.`);
       }
 
@@ -415,7 +419,7 @@ export async function reconcileInTransaction(
       if (existingLines !== undefined && (existingMeta.invoiceId || existingMeta.billId || existingMeta.paymentId || existingMeta.creditNoteId || existingMeta.vendorCreditId)) {
         throw new ReconcileError(400, `Transaction ${op.id} belongs to a source document; lines cannot be rewritten during reconciliation.`);
       }
-      const recordRefusal = existingLines !== undefined ? recordEntryEditRefusal(existingTxData, Boolean(actor.admin), ['lines']) : null;
+      const recordRefusal = existingLines !== undefined ? recordEntryEditRefusal(existingTxData, hasPlatformAdminOverride(actor), ['lines']) : null;
       if (recordRefusal) throw new ReconcileError(400, recordRefusal);
 
       // Allow reconciliation-relevant fields including status for legitimate completed/reconciled transitions.
@@ -473,7 +477,7 @@ export async function reconcileInTransaction(
 
       const validatedTx = await validateForBatch(merged, {
         workspaceId,
-        user: { uid: actor.uid, admin: actor.admin },
+        user: actor,
         wsData: wsNow as never,
         accountsMap: accMap,
       }, existingTxData, t);
@@ -493,12 +497,12 @@ export async function reconcileInTransaction(
         uid: actor.uid,
         createdAt: (op.data?.createdAt as string) || new Date().toISOString(),
       } as unknown as Transaction;
-      const unpostedNew = settlesUnpostedRefusal(op.id, null, payload as unknown as DocumentData);
+      const unpostedNew = settlesUnpostedRefusal(op.id, null, unpostedRefusalEntry((op.data || {}) as Record<string, unknown>, payload) as unknown as DocumentData);
       if (unpostedNew) throw new ReconcileError(409, unpostedNew);
       settleHomeCurrency(payload, home);
       const validatedTx = await validateForBatch(payload, {
         workspaceId,
-        user: { uid: actor.uid, admin: actor.admin },
+        user: actor,
         wsData: wsNow as never,
         accountsMap: accMap,
       }, undefined, t);

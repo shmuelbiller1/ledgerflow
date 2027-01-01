@@ -41,6 +41,7 @@ import { datedMoves, ownedStockMoves, type StockMove } from '../../../lib/stockM
 import { isStandardizing } from '../../../lib/standardCostSettings';
 import { claimableTaxCents, type PurchaseTaxBooks } from '../../../lib/tax/purchaseTax';
 import { shareOverLines } from '../../../kernel/templates/TransactionTemplates';
+import { directoryAuthorityOf } from '../../platform/server';
 import type { ChartAccount } from '../../../types';
 import { averageAfter, unitCostMicroCentsOf } from '../../../lib/averageCost';
 import { canonicalJson } from '../../../lib/auditHashChain';
@@ -81,7 +82,7 @@ export type LandedCharge =
 
 export interface LandedCostInput {
   workspaceId: string;
-  user: { uid: string; email?: string; admin?: boolean };
+  user: import('../../platform/server').DirectoryAdminUser & { email?: string; developerWorkspaceId?: string };
   charge: LandedCharge;
   receiptBillIds: string[];
   basis: SpreadBasis;
@@ -400,7 +401,7 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
       costMicroBefore: Object.fromEntries(itemIds.map(id => [id, beforeMicroByItem.get(id) ?? unitCostMicroCentsOf(items.get(id))])),
     },
     lines: entryLines.map((l, i) => ({ id: `line-${i + 1}`, ...l })),
-  }, { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData: ws as never }, undefined, t);
+  }, { workspaceId, user: directoryAuthorityOf(user), wsData: ws as never }, undefined, t);
   // The final journal reflects stock changes and the actual posting date on every retry.
   enforceBudgetControl(ws, await budgetWarningsFor(db, workspaceId, ws, [tx], t));
   // not metadata.billId: that names a bill's own posting (billPosting.ts), which this entry is not
@@ -542,7 +543,7 @@ export async function undoLandedCostInTransaction(db: Firestore, t: DbTransactio
       description: `Undo of ${String(entry.description || 'landed cost')}`, totalAmountCents: Number(entry.totalAmountCents) || 0, createdAt: new Date().toISOString(),
       metadata: { type: LANDED_COST_UNDO_TYPE, reversesTxId: entryId, undoesLandedCost: entryId, entryDate: original, movedToOpenDay: Boolean(lock), itemIds },
       lines,
-    }, { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData: ws as never }, undefined, t);
+    }, { workspaceId, user: directoryAuthorityOf(user), wsData: ws as never }, undefined, t);
     await ledgerWrite(t, undoRef, { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() } as never);
     const back = new Map<string, number>();
     writeStockMoves(db, t, own.map(m => {

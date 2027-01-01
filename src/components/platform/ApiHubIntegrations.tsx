@@ -9,6 +9,7 @@ import { apiHubWords } from '../../locales/areas/api-hub';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { stateWord } from '../../lib/stateWord';
+import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 
 export interface ClientIntegrationConnection {
   id: string;
@@ -77,7 +78,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
 
   const currentUid = useAuthStore(s => s.user?.uid);
   const currentWs = useAuthStore(s => (workspaceId ? s.workspaces.find(w => w.id === workspaceId) : undefined));
-  const memberRole = currentUid ? currentWs?.roles?.[currentUid] : undefined;
+  const memberRole = currentUid && currentWs ? workspaceRole(currentWs, currentUid) : undefined;
   const canManage = Boolean(
     workspaceId && (
       !currentWs

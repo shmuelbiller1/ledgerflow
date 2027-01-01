@@ -21,6 +21,7 @@ import { prepareTransferStock, transferStockInTransaction } from '../server/stoc
 import { consignmentMoveInTransaction, prepareConsignmentMove } from '../server/consignmentMoveService';
 import type { CommandContext, CommandDefinition } from '../../../server/commands/types';
 import { money, STOCK_PERIOD_REFUSAL, STOCK_ROLES, todayIn } from './inventoryStock';
+import { directoryAuthorityOf } from '../../platform/server';
 
 /**
  * The stock settings and the goods that leave (W-06, BF-08, EG-6, EG-7, W-01): the negative-stock
@@ -392,10 +393,10 @@ type InventoryLandedCostInput = z.output<typeof inventoryLandedCostInput>;
 export const inventoryLandedCostUndoInput = z.object({ entryId: nonempty }).strict();
 type InventoryLandedCostUndoInput = z.output<typeof inventoryLandedCostUndoInput>;
 
-const landedCostFor = (ctx: { workspaceId: string; actor: string; email?: string; user: { admin?: boolean } }, input: InventoryLandedCostInput): LandedCostInput => ({
+const landedCostFor = (ctx: Pick<CommandContext, 'workspaceId' | 'actor' | 'email' | 'user'>, input: InventoryLandedCostInput): LandedCostInput => ({
   ...input,
   workspaceId: ctx.workspaceId,
-  user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+  user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
 } as LandedCostInput);
 
 export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLandedCostInput, Record<string, unknown>> = {
@@ -445,7 +446,7 @@ export const inventoryLandedCostUndoCommand: CommandDefinition<typeof inventoryL
   input: inventoryLandedCostUndoInput,
   roles: ACCOUNTANTS,
   async handler(ctx, tx, input: InventoryLandedCostUndoInput) {
-    const undoInput: LandedCostUndoInput = { workspaceId: ctx.workspaceId, user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin }, entryId: input.entryId };
+    const undoInput: LandedCostUndoInput = { workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, entryId: input.entryId };
     return { ...(await undoLandedCostInTransaction(ctx.db, tx, undoInput)) };
   },
   async preview(ctx, input: InventoryLandedCostUndoInput) {

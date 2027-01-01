@@ -22,6 +22,8 @@ import { computeLedgerCloseAnchor, verifyAuditHashChain, type HashChainableAudit
 import { z } from '../../lib/validation';
 import { sanitizeCsvCell } from '../../lib/csv';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
+import { workspaceMemberIds, workspaceRoleMap } from '../../areas/platform/domain/workspaceRoster';
+import { isApiKeyIdentity } from '../../areas/platform/server/platformAdminDirectory';
 
 const AuditVerifyQuerySchema = z.object({
   asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -37,20 +39,33 @@ function apiCommandError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>
 export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerContext): void {
   app.get("/api/v1/workspaces", apiAuthenticate, async (req: express.Request, res: express.Response) => {
     try {
-      const uid = (req as AuthenticatedRequest).user.uid;
+      const user = (req as AuthenticatedRequest).user;
+      const uid = user.uid;
+      const isKey = isApiKeyIdentity(user);
+      // KEY-LIST: a workspace-bound key sees only its own workspace, never the issuer's other books.
+      if (isKey && !user.developerWorkspaceId) {
+        return sendError(res, 'Forbidden: an API key must name its workspace', 403);
+      }
       const db = getDb();
       // AUP-10: a failed lookup is an error (the outer catch answers 500), never an empty success
-      const ownedWSQuery = await db.collection("workspaces").where("uid", "==", uid).get();
-      const ownedWorkspaces: Array<Record<string, unknown>> = ownedWSQuery.docs.map(doc => ({
+      const ownedWSQuery = isKey
+        ? { docs: await db.collection("workspaces").doc(user.developerWorkspaceId as string).get().then(doc => doc.exists && doc.data()?.uid === uid ? [doc] : []) }
+        : await db.collection("workspaces").where("uid", "==", uid).get();
+      const ownedWorkspaces: Array<Record<string, unknown>> = ownedWSQuery.docs
+        .filter(doc => !isApiKeyIdentity(user) || doc.id === user.developerWorkspaceId)
+        .map(doc => {
+        const data = doc.data() || {};
+        return {
           id: doc.id,
-          name: doc.data().name || "Unnamed Workspace",
+          name: data.name || "Unnamed Workspace",
           // the workspace's own; "" when it has none, so the list never shows a book as dollars by guess
-          currency: bookCurrencyFrom(doc.data()) ?? "",
-          businessType: doc.data().businessType || "general",
-          lockDate: doc.data().lockDate || null,
-          createdAt: doc.data().createdAt || null,
+          currency: bookCurrencyFrom(data) ?? "",
+          businessType: data.businessType || "general",
+          lockDate: data.lockDate || null,
+          createdAt: data.createdAt || null,
           role: "owner"
-        }));
+        };
+        });
 
       res.status(200).json({
         status: "success",
@@ -89,13 +104,19 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
         return sendError(res, "Workspace not found", 404);
       }
       const data = wsDoc.data() || {};
-      const members: string[] = Array.isArray(data.members) ? data.members : [];
+      const membersPresent = Array.isArray(data.members);
+      // Return the effective current roster and roles, not stale role keys or an empty legacy list.
+      // membersPresent still describes the stored shape so older clients can distinguish legacy rows.
+      const members = workspaceMemberIds(data);
       const ownerUid = data.uid;
+      const roles = workspaceRoleMap(data);
+      const people = members;
+      const total = people.length;
       // S-21: owners and accountants (who run the access review) also get each person's last
       // sign-in and whether they use two-step sign-in, straight from the auth provider.
       const role = roleInWorkspace(data, authReq.user.uid);
       const signIn = role === 'owner' || role === 'accountant'
-        ? await memberSignInFacts(db, [String(ownerUid || ''), ...members])
+        ? await memberSignInFacts(db, people)
         : undefined;
 
       res.json({
@@ -103,7 +124,12 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
         workspaceId,
         ownerUid,
         members,
-        total: members.length + 1,
+        membersPresent,
+        roles,
+        admins: data.admins && typeof data.admins === 'object' && !Array.isArray(data.admins)
+          ? data.admins
+          : {},
+        total,
         ...(signIn ? { signIn } : {}),
       });
     } catch (err) {

@@ -30,6 +30,7 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { isPostable } from '../../lib/txFilters';
 import { formatTzDate } from '../../lib/calendarDate';
+import type { RequestUser } from '../auth/requestUser';
 import { INVOICE_COGS_TYPE } from '../../services/invoiceCogs';
 import { DELIVERY_COGS_TYPE } from '../../lib/deliveries';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
@@ -41,6 +42,7 @@ import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
 import { REPOST_COGS_TYPE, REPOST_QUEUE, STOCK_COST_KIND, repostQueueReady, type RepostQueueRow } from './repostMarker';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 
 export { REPOST_COGS_TYPE };
 
@@ -103,7 +105,7 @@ export interface RepostKeyResult {
 
 export interface RepostRunInput {
   workspaceId: string;
-  user: { uid: string; email?: string; admin?: boolean };
+  user: RequestUser;
   runId: string;
   dryRun?: boolean;
   strictLock?: boolean;
@@ -387,7 +389,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
         itemId, itemName: result.name, ...keep,
       },
       lines: c.lines.map((l, i) => ({ id: `line-${i + 1}`, ...l, description: `${result.name}: cost of goods corrected` })),
-    }, { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData: ws as never }, undefined, t);
+    }, { workspaceId, user: directoryAuthorityOf(user), wsData: ws as never }, undefined, t);
     prepared.push({ c, tx, meta });
   }
   // writes

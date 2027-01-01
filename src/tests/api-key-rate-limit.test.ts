@@ -41,6 +41,7 @@ describe('Each API key has its own limit (database)', { skip: !url && 'LF_TEST_D
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb();
     await db.collection('workspaces').doc(ws).set({ uid: '44444444-4444-4444-8444-444444444444', name: 'Rate Co', currency: 'USD', members: ['44444444-4444-4444-8444-444444444444'], bypassBilling: true });
+    await db.pool.query("insert into auth.users (id, email, email_confirmed_at) values ('44444444-4444-4444-8444-444444444444', 'rate-owner@example.test', now()) on conflict (id) do nothing");
     const express = (await import('express')).default;
     const { apiAuthenticate } = await import('../server/auth/apiAuthenticate');
     const { transactionRouter } = await import('../server/routes/transactionRoutes');
@@ -56,6 +57,7 @@ describe('Each API key has its own limit (database)', { skip: !url && 'LF_TEST_D
   after(async () => {
     server?.close();
     for (const table of ['apiKeys', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    await db.pool.query("delete from auth.users where id = '44444444-4444-4444-8444-444444444444'");
     await db.terminate();
   });
 

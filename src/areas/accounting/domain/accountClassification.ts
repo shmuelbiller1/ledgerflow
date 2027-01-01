@@ -13,11 +13,12 @@ export const isNoSupplierDebt = (account: Pick<ChartAccount, 'type' | 'subtype' 
 /** A bank, checking or savings account: money that came through a bank, not a cash drawer. */
 export function isBankAccount(account: Pick<ChartAccount, 'type' | 'subtype' | 'category' | 'name'> | undefined | null): boolean {
   if (!account) return false;
+  const type = String(account.type || '').toLowerCase();
+  // Only an asset can be a bank account: an expense called "Bank Fees" or a liability is not one.
+  // Keep the legacy fallback for partial synthetic accounts, but never for a known type.
+  if (type && type !== 'asset') return false;
   const kind = chosenKind(account);
   if (kind) return kind === 'bank' || kind === 'savings';
-  const type = String(account.type || '').toLowerCase();
-  // Only an asset can be a bank account: an expense called "Bank Fees" is not one.
-  if (type && type !== 'asset') return false;
   const subtype = String(account.subtype || '').toLowerCase();
   if (subtype === 'bank' || subtype === 'checking' || subtype === 'savings') return true;
   const category = String(account.category || '').toLowerCase();
