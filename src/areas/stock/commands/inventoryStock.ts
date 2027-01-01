@@ -54,6 +54,7 @@ export const inventoryCogsCommand: CommandDefinition<typeof inventoryCogsInput, 
   name: 'inventory.cogs', apiKeyScope: 'write:transactions',
   input: inventoryCogsInput,
   roles: STOCK_ROLES,
+  implicitIdempotency: true,
   dated: 'date',
   // the legacy route's operation type and key prefix, so an in-flight retry still replays
   operationType: 'INVENTORY_COGS',
@@ -249,9 +250,9 @@ export const inventoryRevalueInput = z.object({
 }).strict();
 type InventoryRevalueInput = z.output<typeof inventoryRevalueInput>;
 
-const revalueFor = (ctx: { workspaceId: string; actor: string; workspace: Record<string, unknown> }, input: InventoryRevalueInput) => ({
+const revalueFor = (ctx: { workspaceId: string; actor: string; user: { admin?: boolean }; workspace: Record<string, unknown> }, input: InventoryRevalueInput) => ({
   workspaceId: ctx.workspaceId,
-  user: { uid: ctx.actor },
+  user: { uid: ctx.actor, admin: ctx.user.admin },
   wsData: ctx.workspace,
   date: input.date || todayIn(ctx.workspace),
   itemId: input.itemId,

@@ -121,7 +121,9 @@ test('late-only bills show only open late ones, oldest first, with Show all and 
   assert.ok(document.querySelector('tr[id="record-bill-bill-paid"]'));
 });
 
-test('sample company late-only lists have the first-page counts: 16 invoices and 8 bills', () => {
+test('sample company late-only lists have the first-page counts: 16 invoices and 8 bills', t => {
+
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-31T12:00:00Z') }); // the sample year restarts each January, so the counts depend on the day
   const fixture = buildSampleBusinessYear({ today: getLocalDateISO(), workspaceId: 'component-workspace' });
   markComponentCollectionsLoaded('creditNotes', 'customers', 'invoices', 'payments');
   markComponentCollectionsLoaded('bills', 'recurring', 'vendors');

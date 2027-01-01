@@ -17,6 +17,8 @@ import { getStripe, type Stripe } from '../services/stripeService';
 import { PayoutTransferError, sendPayoutTransfer } from '../services/payoutTransferService';
 import { PaymentRefusedError } from '../services/paymentOffsetLines';
 import { amountMoved } from '../../lib/openParts';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { booksCurrency } from '../../lib/bookCurrency';
 import { executeCommand } from '../utils/commandExecutor';
 import {
   paymentApplyCommand, paymentCreditApplyCommand, paymentCreditRefundCommand, paymentCreditsAutoApplyCommand,
@@ -283,6 +285,21 @@ export async function handlePayoutRun(
     const failed: Array<{ vendorId: string; vendorName: string; message: string; code?: string }> = [];
     let totalDisbursedCents = 0;
     const totalPlatformFeeCents = 0;
+    const books = booksCurrency(wsData as Record<string, unknown>);
+    /** A payout's amount in the books' currency: its ledger entry, or an older saved payment at its own rate. */
+    const baseCentsOf = (result: { ledgerTransaction?: Parameters<typeof amountMoved>[0]; payment?: Record<string, unknown> } | undefined, stored: Record<string, unknown>, itemAmount: number) => {
+      const fromLedger = amountMoved(result?.ledgerTransaction || {});
+      if (fromLedger > 0) return fromLedger;
+      const payment = result?.payment || stored;
+      const currency = String(payment.currency || books).toUpperCase();
+      const amount = Number(payment.amountCents ?? itemAmount);
+      if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
+      if (currency === books) return amount;
+      const rawRate = payment.paymentExchangeRate ?? payment.exchangeRate;
+      const rate = rawRate === undefined || rawRate === null || rawRate === '' ? Number.NaN : Number(rawRate);
+      if (!Number.isFinite(rate) || rate <= 0) throw new Error('The payout payment has no exchange rate for its currency');
+      return convertMinorUnits(amount, rate, currency, books);
+    };
 
     for (const item of payouts) {
       try {
@@ -327,7 +344,7 @@ export async function handlePayoutRun(
           const stored = (storedSnap.exists ? storedSnap.data() : r.payment) || {};
           const kept = (stored.payoutTransfer as { destination?: string } | undefined)?.destination;
           const ref = await sendTransfer(pid, stored.status === 'void' || stored.referenceNumber || kept ? kept || '' : requireConnectDest());
-          recordDone(pid, ref, amountMoved(r.ledgerTransaction || {}) || item.amountCents);
+          recordDone(pid, ref, baseCentsOf(r, stored, item.amountCents));
           continue;
         }
 
@@ -353,10 +370,10 @@ export async function handlePayoutRun(
           item.operationId,
           fp,
           { payoutTransferMetadataVersion: 1, payoutTransfer: { state: 'pending', operationId: item.operationId, batchId: payoutBatchId, destination: dest } },
-        ) as { paymentId?: string; id?: string; ledgerTransaction?: Parameters<typeof amountMoved>[0] };
+        ) as { paymentId?: string; id?: string; payment?: Record<string, unknown>; ledgerTransaction?: Parameters<typeof amountMoved>[0] };
         const pid = String(created.paymentId || created.id || item.operationId);
         const ref = await sendTransfer(pid, dest);
-        recordDone(pid, ref, amountMoved(created.ledgerTransaction || {}) || item.amountCents);
+        recordDone(pid, ref, baseCentsOf(created, {}, item.amountCents));
       } catch (itemErr) {
         console.error('[Payout run] payout item failed:', { vendorId: item.vendorId, operationId: item.operationId }, itemErr);
         failed.push({

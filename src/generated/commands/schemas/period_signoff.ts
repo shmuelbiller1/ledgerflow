@@ -7,6 +7,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "itemId": COMMAND_SCHEMA_PARTS.part103,
     "note": COMMAND_SCHEMA_PARTS.part68,
     "remove": COMMAND_SCHEMA_PARTS.part30,
+    "world": COMMAND_SCHEMA_PARTS.part109,
     "month": COMMAND_SCHEMA_PARTS.part138
   },
   "required": [

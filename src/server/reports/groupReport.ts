@@ -416,7 +416,7 @@ export async function groupSummary(db: Firestore, input: { uid: string; groupId:
     const picked = (associates || { profit: 0, equity: 0 }) as Associates;
     return {
       currency, ...t, income: t.income - income, cogs: t.cogs - cogs - icCogsToEliminate, grossProfit: t.grossProfit - income + cogs + icCogsToEliminate, expense: t.expense - expense,
-      netIncome: t.netIncome + picked.profit - unrealizedChange,
+      netIncome: t.netIncome + picked.profit - eliminated.profitDifference,
       ...(unrealizedChange ? { unrealizedProfitChange: unrealizedChange } : {}),
       totalAssets: t.totalAssets - owedBy - investment + goodwill + picked.equity - unrealizedProfit, totalLiabilities: t.totalLiabilities - owedTo,
       totalEquity: t.totalEquity - eliminated.difference - investment + goodwill + picked.equity - unrealizedProfit, eliminated, ...otherOwners, ...(associates ? { associates: picked } : {}),
@@ -603,7 +603,7 @@ export async function groupExplanation(db: Firestore, input: {
     check('cogs', contributions.cogs, elim.cogs, total.cogs),
     check('expense', contributions.expense, elim.expense, total.expense),
     check('grossProfit', contributions.grossProfit, elim.income - elim.cogs, total.grossProfit),
-    check('netIncome', contributions.netIncome + (total.associates?.profit || 0), total.unrealizedProfitChange || 0, total.netIncome),
+    check('netIncome', contributions.netIncome + (total.associates?.profit || 0), elim.profitDifference, total.netIncome),
   ] : [];
   const totalReconciled = Boolean(total) && checks.length > 0 && checks.every(row => row.reconciled);
   const completeCoverage = summary.notIncluded === 0;
