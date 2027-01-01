@@ -117,7 +117,9 @@ function plainRefusalMessage(err: unknown): string {
     try {
       const parsed = JSON.parse(raw) as { error?: unknown };
       if (typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error;
-    } catch { /* keep the raw message */ }
+    } catch {
+      return raw;
+    }
   }
   return raw || salesWords.t('invoiceModalOptionsAndFooter.numberTaken');
 }

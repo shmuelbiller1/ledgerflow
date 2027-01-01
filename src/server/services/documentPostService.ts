@@ -588,9 +588,10 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
   const beforeWrite: BeforeWrite = async (t, state) => {
-    // A new invoice may not take a number another live invoice already has. Two people who saw the same provisional
-    // number and save at once are settled here: the first saves, the second is refused plainly with the next free number.
-    if (collection === 'invoices' && guardAction === 'create' && !state.existingEntity && typeof document.number === 'string' && document.number.trim()) {
+    // A new invoice may not take a numbered series label another live invoice already has. Two people who saw the same
+    // provisional number and save at once are settled here: the first saves, the second is refused with the next free
+    // number. An ad-hoc text label and a document keeping its own number keep the repeated-number warning.
+    if (collection === 'invoices' && guardAction === 'create' && !state.existingEntity && typeof document.number === 'string' && /\d/.test(document.number)) {
       const wanted = document.number.trim();
       const existingInvoices = (await t.get(db.collection('invoices').where('workspaceId', '==', workspaceId))).docs
         .map(d => ({ ...(d.data() || {}), id: d.id } as Record<string, unknown>));
