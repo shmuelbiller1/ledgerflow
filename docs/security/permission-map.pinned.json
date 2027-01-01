@@ -13,7 +13,7 @@
     "browser_rpc": 4,
     "total": 1231
   },
-  "doorsDigest": "2dc6b0533930f4b3214109f58d0e124af912e73cc3f282e803938acc0df60537",
+  "doorsDigest": "260c3a97f8ae6b03bdd164f8e35797bc872a7c5a44b04a795cc281dca2206555",
   "actions": [
     {
       "id": "apikey.scope.read",

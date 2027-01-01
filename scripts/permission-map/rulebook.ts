@@ -104,9 +104,6 @@ export function evaluateRulebook(input: RulebookInput): RuleFinding[] {
   }
 
   for (const door of input.baseline.doors) {
-    if (!['keep', 'known_wrong', 'open_question'].includes(door.classification)) {
-      emit(findings, 'declared-door-refused', `Door ${door.id} has no classification`, { doorId: door.id });
-    }
     if (door.actions.length === 0) {
       emit(findings, 'declared-door-refused', `Door ${door.id} has no declared action yet (baseline row kept for phase review)`, { doorId: door.id });
     }

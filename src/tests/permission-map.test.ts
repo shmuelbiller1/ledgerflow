@@ -30,7 +30,7 @@ describe('permission map baseline and pinned snapshot', () => {
     assert.ok(fs.existsSync(PINNED_FILE));
   });
 
-  test('every door is captured and every row is classified as keep, known_wrong or open_question', async () => {
+  test('every door is captured and has an action list, with no review classification in the public baseline', async () => {
     const baseline = loadCommittedBaseline();
     const inventory = readJson<{ runtimeRoutes: Array<{ method: string; path: string }> }>('docs/security/authz-inventory.json');
     assert.equal(baseline.counts.route + baseline.counts.webhook, inventory.runtimeRoutes.length);
@@ -42,7 +42,7 @@ describe('permission map baseline and pinned snapshot', () => {
     assert.equal(baseline.counts.total, baseline.doors.length);
     assert.equal(new Set(baseline.doors.map(door => door.id)).size, baseline.doors.length);
     for (const door of baseline.doors) {
-      assert.ok(['keep', 'known_wrong', 'open_question'].includes(door.classification), `${door.id} is unclassified`);
+      assert.ok(!('classification' in door), `${door.id} must not carry a review classification`);
       assert.ok(Array.isArray(door.actions));
     }
     const kinds = new Set(baseline.doors.map(door => door.kind));
