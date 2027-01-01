@@ -23,10 +23,41 @@ export interface CreditLineSnapshot extends CreditSourceLine {
 
 export const CREDIT_LINE_LIMIT = 500;
 
-/** The same line cap as CreditNoteSchema, enforced on every save path including direct browser writes. */
+/** The same line cap and shape as CreditNoteSchema, enforced on every save path including direct browser writes. */
 export function creditLinesCountProblem(creditNote: Record<string, unknown>): string | null {
-  if (Array.isArray(creditNote.lines) && creditNote.lines.length > CREDIT_LINE_LIMIT) {
+  const lines = creditNote.lines;
+  if (lines === undefined || lines === null) return null;
+  if (!Array.isArray(lines)) return 'Credit note lines must be a list.';
+  if (lines.length > CREDIT_LINE_LIMIT) {
     return `A credit note can have at most ${CREDIT_LINE_LIMIT} lines.`;
+  }
+  const allowedKeys = new Set(['description', 'quantity', 'rateCents', 'amountCents', 'accountId', 'dimensions']);
+  for (const [index, raw] of lines.entries()) {
+    const where = `Credit note line ${index + 1}`;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return `${where} must be an object.`;
+    const line = raw as Record<string, unknown>;
+    const extra = Object.keys(line).find(key => !allowedKeys.has(key));
+    if (extra) return `${where} has an unsupported field "${extra}".`;
+    // The database trigger allows null for these optional fields, so older lines with null still save and void.
+    if (line.description !== undefined && line.description !== null && typeof line.description !== 'string') return `${where} description must be text.`;
+    if (line.accountId !== undefined && line.accountId !== null && typeof line.accountId !== 'string') return `${where} accountId must be text.`;
+    if (line.quantity !== undefined && line.quantity !== null && (typeof line.quantity !== 'number' || !Number.isFinite(line.quantity) || line.quantity <= 0)) {
+      return `${where} quantity must be a positive number.`;
+    }
+    if (line.rateCents !== undefined && line.rateCents !== null && (typeof line.rateCents !== 'number' || !Number.isSafeInteger(line.rateCents) || line.rateCents < 0)) {
+      return `${where} rateCents must be a non-negative whole number of cents.`;
+    }
+    if (typeof line.amountCents !== 'number' || !Number.isSafeInteger(line.amountCents) || line.amountCents < 0) {
+      return `${where} amountCents must be a non-negative whole number of cents.`;
+    }
+    if (line.dimensions !== undefined && line.dimensions !== null) {
+      if (!line.dimensions || typeof line.dimensions !== 'object' || Array.isArray(line.dimensions)) {
+        return `${where} dimensions must be a label map.`;
+      }
+      if (Object.values(line.dimensions as Record<string, unknown>).some(value => typeof value !== 'string')) {
+        return `${where} dimensions values must be text.`;
+      }
+    }
   }
   return null;
 }

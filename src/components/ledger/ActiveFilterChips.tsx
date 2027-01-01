@@ -5,6 +5,7 @@ import { ledgerWords } from '../../locales/areas/ledger';
 import { useEntryLabels } from '../../areas/reports/ui/useEntryLabels';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 const LABELS: Record<keyof FilterCriteria, string> = { get searchTerm() { return ledgerWords.t('activeFilterChips.search'); }, get startDate() { return ledgerWords.t('activeFilterChips.from'); }, get endDate() { return ledgerWords.t('activeFilterChips.to'); }, get minAmount() { return ledgerWords.t('activeFilterChips.minimumAmount'); }, get maxAmount() { return ledgerWords.t('activeFilterChips.maximumAmount'); }, get category() { return ledgerWords.t('accountantQueueView.category'); }, get account() { return ledgerWords.t('activeFilterChips.account'); }, get project() { return ledgerWords.t('activeFilterChips.project'); }, get status() { return ledgerWords.t('activeFilterChips.status'); }, get type() { return ledgerWords.t('activeFilterChips.type'); }, get selectedCategories() { return ledgerWords.t('activeFilterChips.account'); }, get selectedProjects() { return ledgerWords.t('activeFilterChips.project'); }, get selectedStatuses() { return ledgerWords.t('activeFilterChips.status'); }, get selectedTypes() { return ledgerWords.t('activeFilterChips.type'); }, get selectedClasses() { return ledgerWords.t('activeFilterChips.class'); }, get selectedLocations() { return ledgerWords.t('activeFilterChips.location'); }, get enteredVia() { return ledgerWords.t('activeFilterChips.howWasEntered'); }, get includeSimulations() { return ledgerWords.t('activeFilterChips.includeSimulations'); } };
 const accountFilters: Array<keyof FilterCriteria> = ['account', 'category', 'selectedCategories'];
@@ -15,6 +16,7 @@ export function ActiveFilterChips({ filters, search, onFilters, onSearch }: { fi
   const accounts = useLedgerStore(s => s.accounts);
   const labels = useEntryLabels();
   const said = (key: keyof FilterCriteria, item: unknown) => item === true ? 'On' : key === 'enteredVia' ? wayText(item as EntryOriginFilterValue)
+    : key === 'status' || key === 'selectedStatuses' ? stateWord(String(item ?? ''))
     : labelOf[key] ? (item ? labels[labelOf[key]!].title(String(item)) : t('transactionGridBody.unassigned'))
     : (accountFilters.includes(key) && accounts?.find(account => account.id === item)?.name) || String(item);
   const chips = (Object.keys(filters || {}) as (keyof FilterCriteria)[]).flatMap(key => {

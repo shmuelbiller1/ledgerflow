@@ -56,7 +56,8 @@ describe('P4.2 inline edit walk', () => {
     } as unknown as Bill;
     useLedgerStore.setState({ bills: [draft], vendors: [], payments: [] });
     render(<Purchases />);
-    const del = await screen.findByRole('button', { name: 'Delete draft bill B-9' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for bill B-9' }));
+    const del = await screen.findByRole('menuitem', { name: 'Delete draft bill B-9' });
     fireEvent.click(del);
     await waitFor(() => assert.equal(useLedgerStore.getState().bills.length, 0));
     assert.equal(confirmCalls.length, 0, 'deleting a draft bill acts at once with Undo, no question');

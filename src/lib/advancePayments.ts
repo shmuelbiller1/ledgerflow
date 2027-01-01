@@ -4,7 +4,8 @@
  * is kept in its own account (Customer Deposits, a liability; Vendor Prepayments, an asset) and is
  * applied to the invoice or bill later. Without such an account it stays on A/R or A/P (as before).
  */
-import { isCustomerDepositsAccount, isVendorPrepaymentsAccount } from './accountUtils';
+import { isCustomerDepositsAccount } from './accountUtils';
+import { isVendorPrepaymentsAccount } from '../areas/accounting/domain/accountClassification';
 import type { ChartAccount } from '../types';
 import { calculateAmountDue } from './documentMath';
 

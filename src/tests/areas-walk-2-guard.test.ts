@@ -45,7 +45,7 @@ test('Sales/Purchases clipped lists are keyboard regions: exact leftovers that c
 test('Sales/Purchases dialogs use the shared focus owner: exact leftovers that can only shrink', () => {
   const leftovers = filesWhere(source => /role=["']dialog["']/.test(source) && !/useDialog\(/.test(source));
   assert.deepEqual(leftovers, []);
-  const hook = read('src/hooks/useDialog.ts');
+  const hook = read('src/ui/useDialog.ts');
   assert.match(hook, /e\.key === 'Tab'[\s\S]*active !== node[\s\S]*focusables\(\)/, 'useDialog must recover Tab when focus drifted to the body');
 });
 

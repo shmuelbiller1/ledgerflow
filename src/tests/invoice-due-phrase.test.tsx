@@ -72,6 +72,12 @@ test('step 20: the invoice list shows the phrase in red when overdue and never T
   const soon = render(<>{Cell({ row: { original: invoice(day(10)) } })}</>);
   assert.match(soon.container.textContent || '', /Due in 10 days/);
   assert.equal(soon.container.querySelector('.text-\\[var\\(--neg\\)\\]'), null, 'a future date is not red');
+  soon.unmount();
+
+  const todayCell = render(<>{Cell({ row: { original: invoice(day(0)) } })}</>);
+  assert.match(todayCell.container.textContent || '', /Due today/);
+  assert.doesNotMatch(todayCell.container.textContent || '', /0 days|\\b0\\b/);
+  assert.equal(todayCell.container.querySelector('.text-\\[var\\(--neg\\)\\]'), null, 'today is not red');
 });
 
 test('step 20: the phrase is translated in Spanish and Hebrew with correct plurals', () => {

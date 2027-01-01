@@ -6,7 +6,7 @@ import { writerRoleRequired } from './sharedRefusals';
 import { optionalText, z } from '../../lib/validation';
 import { TransactionLineSchema, TransactionSchema } from '../../schemas';
 import type { ChartAccount, DimensionDefinition, Transaction } from '../../types';
-import { getAbsoluteTotal } from '../../lib/txFilters';
+import { getAbsoluteTotal, entryCurrencyTotal } from '../../lib/txFilters';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { ledgerCreate } from '../services/ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -18,9 +18,11 @@ import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliatio
 import { stripServerOwnedEntryFields, unpostedRefusalEntry } from '../services/ledgerEditGuards';
 import { refuseEntryFromBilledFile } from '../services/billSourceGuard';
 import { asManualJournal } from '../journalEntryClass';
-import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { ledgerInputRefusal, loadLedgerChart } from '../../areas/accounting/server/inputValueChecks';
+import { journalLineVendorRefusal } from '../../areas/accounting/server/journalLineVendorRefusal';
+import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
+import { duplicateMessage, findDuplicate, journalDuplicateCandidate } from '../../areas/accounting/server/duplicateDetector';
 import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 
 const JournalEntryInputSchema = TransactionSchema.extend({
@@ -32,8 +34,8 @@ const JournalEntryInputSchema = TransactionSchema.extend({
 export const journalCreateInput = z.object({ transaction: JournalEntryInputSchema }).strict();
 
 type JournalInput = z.output<typeof journalCreateInput>;
-type JournalPrepared = { transaction: Transaction; planned: BudgetWarning[] };
-type JournalResult = { transaction: Transaction; budgetWarnings: BudgetWarning[] };
+type JournalPrepared = { transaction: Transaction; planned: BudgetWarning[]; duplicateWarning?: string };
+type JournalResult = { transaction: Transaction; budgetWarnings: BudgetWarning[]; warnings?: string[] };
 
 async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: JournalInput): Promise<JournalPrepared> {
   const db = ctx.db;
@@ -47,14 +49,15 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   if (!parsed.success) throw Object.assign(new HttpError('Schema validation failed', 400), { details: parsed.error.issues });
   const docKey = documentPostedByServer({ transactions: [parsed.data] });
   if (docKey) throw new HttpError(`${docKey} are saved and posted by the server; use the document command instead of journal.create.`, 400);
-  // TB-14 (#2086): inputs that were saved without a word — no day on the calendar, no currency, an entry of nothing,
-  // and an entry that takes money off what customers owe with nobody named. Asked here, so every route and a preview
-  // get it, and by the same helper the entry's other doors use (journal.bulk, journal.edit).
-  const chart = (await db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
-    .map(doc => ({ id: doc.id, ...doc.data() } as ChartAccount));
-  const roles = new Map(chart.map(account => [account.id, resolveAccountRole(account)]));
-  const problem = entryInputProblem(parsed.data as never, accountId => roles.get(accountId));
-  if (problem) throw new HttpError(problem, 400);
+  // The shared value checks: no day on the calendar, no currency, an entry of nothing, an unnamed receivable, and
+  // references that do not exist in these books. Asked here, so every route and a preview get the same code.
+  const chart = await loadLedgerChart(db, ctx.workspaceId);
+  const refusal = await ledgerInputRefusal(db, ctx.workspaceId, parsed.data as Record<string, unknown>, chart);
+  if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
+  const accounts = new Map<string, ChartAccount>();
+  for (const [accountId, account] of chart) accounts.set(accountId, { ...account, id: accountId } as ChartAccount);
+  const vendorProblem = await journalLineVendorRefusal(db, ctx.workspaceId, parsed.data, accounts);
+  if (vendorProblem) throw Object.assign(new HttpError(vendorProblem.message, vendorProblem.status), { code: vendorProblem.code });
   const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection('transactions').doc().id } as Transaction;
   const validated = await TransactionValidator.validateAndPrepare(transactionToSave, {
     db,
@@ -69,7 +72,12 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   const missing = refusedLabels(validated, dimensions);
   if (missing.length > 0) throw new HttpError(refusedLabelsMessage(missing), 400);
   const planned = await budgetWarningsFor(db, validated.workspaceId, ctx.workspace, [validated]);
-  return { transaction: validated, planned };
+  // A draft in a sandbox checks only the saved books: staged draft rows are not saved entries, and reading
+  // them here would tie this step to another draft step (and mark it changed when that step moves).
+  const duplicate = !db.sandboxId
+    ? await findDuplicate(db, validated.workspaceId, journalDuplicateCandidate(validated, booksCurrency(ctx.workspace)))
+    : null;
+  return { transaction: validated, planned, ...(duplicate ? { duplicateWarning: duplicateMessage(duplicate) } : {}) };
 }
 
 function accountNameFor(line: Transaction['lines'][number], accounts: Array<Record<string, unknown>>): string | undefined {
@@ -108,7 +116,7 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
         updatedAt: FieldValue.serverTimestamp(),
       }));
       stageCustomerBalanceRefresh(tx, journalBalancePlans);
-      return { transaction: prepared.transaction, budgetWarnings };
+      return { transaction: prepared.transaction, budgetWarnings, ...(prepared.duplicateWarning ? { warnings: [prepared.duplicateWarning] } : {}) };
     } catch (error) {
       if (error instanceof BudgetBlocked) throw Object.assign(new HttpError(error.message, 409), { code: 'OVER_BUDGET' });
       throw error;
@@ -117,11 +125,15 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
   async preview(ctx, input) {
     const prepared = await prepareJournal(ctx, input);
     const tx = prepared.transaction;
+    const books = booksCurrency(ctx.workspace);
+    const currency = tx.currency || books;
+    // For a foreign entry the stored total is in the books' currency; the preview shows the entry's own total.
+    const totalCents = entryCurrencyTotal(tx, books);
     const accounts = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs.map(doc => ({ id: doc.id, ...doc.data() }));
     return {
       title: `Create journal entry ${tx.description || tx.id}`,
-      lines: [String(tx.date), tx.description || 'Journal entry', `Total ${formatMoney(tx.totalAmountCents ?? 0, booksCurrency(ctx.workspace))}`],
-      accounts: tx.lines.map(line => ({ accountId: line.accountId, accountName: accountNameFor(line, accounts), amountCents: line.amountCents, ...(line.description ? { description: line.description } : {}) })),
+      lines: [String(tx.date), tx.description || 'Journal entry', `Total ${formatMoney(totalCents, currency)}`],
+      accounts: tx.lines.map(line => ({ accountId: line.accountId, accountName: accountNameFor(line, accounts), amountCents: line.amountCents, currency, ...(line.description ? { description: line.description } : {}) })),
     };
   },
   audit(_input, result) {

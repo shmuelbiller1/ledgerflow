@@ -129,6 +129,8 @@ export interface TransactionLine {
   isHeuristicTagged?: boolean; // Pattern match
   isAnalyticalTagged?: boolean; // Analytical telemetry tagging
   confidence?: number;
+  /** F-7: on an expense line of a journal entry, the supplier this cost belongs to (optional). */
+  vendorId?: string;
   isTransfer?: boolean; // Exclude from P&L and operating expense/income calculations
 }
 
@@ -318,6 +320,8 @@ export interface JournalLine {
   accountName: string;
   debit: number;
   credit: number;
+  /** F-7: the supplier, on an expense line only. */
+  vendorId?: string;
   project?: string;
   class?: string;
   location?: string;
@@ -485,6 +489,8 @@ export interface BankStatementLine {
   date: string;
   description: string;
   amountCents: number;
+  /** Bank or statement reference (check number, bank reference, FITID). */
+  reference?: string;
   exchangeRate?: number;
   matchedTransactionId?: string;
   /** entries shown with the matched one (a posting and its reversal) that the same match reconciled */

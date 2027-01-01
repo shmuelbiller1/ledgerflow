@@ -137,7 +137,14 @@ describe('Bulk and document command compatibility (database)', { skip: !url && '
       for (const suffix of ['', '/preview']) {
         const result = await call(`${path}${suffix}`, { workspaceId: ws, input }, 'bad-bulk');
         assert.equal(result.status, 400, JSON.stringify(result.body));
-        assert.equal(result.body.code, 'INVALID_INPUT');
+        const expected = (input.transactions as Array<Record<string, unknown>> | undefined)?.[0]?.currency === 'XYZ'
+          ? 'UNKNOWN_CURRENCY'
+          : (input.transactions as Array<{ lines?: Array<{ amountCents?: number }> }> | undefined)?.[0]?.lines?.every(line => line.amountCents === 0)
+            ? 'EMPTY_JOURNAL_ENTRY'
+            : (input.transactions as Array<{ date?: string }> | undefined)?.[0]?.date === 'not-a-date'
+              ? 'INVALID_DATE'
+              : 'INVALID_INPUT';
+        assert.equal(result.body.code, expected, JSON.stringify(result.body));
       }
     }
     const wrongWorkspace = await call(path, { workspaceId: ws, input: { transactions: [{ ...entry, workspaceId: `${ws}_other` }] } }, 'bad-bulk');

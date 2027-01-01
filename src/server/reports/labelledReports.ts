@@ -63,9 +63,9 @@ async function labelValues(db: Firestore, workspaceId: string): Promise<{ nodes:
 /** The workspace's labels and their values (the node's own code is its id, not the storage row id). */
 export async function loadLabelCatalog(db: Firestore, workspaceId: string, workspaceData: Record<string, unknown>) {
   const configured = Array.isArray(workspaceData.dimensions)
-    ? (workspaceData.dimensions as Array<{ id?: unknown; name?: unknown }>)
+    ? (workspaceData.dimensions as Array<{ id?: unknown; name?: unknown; isWorld?: unknown }>)
       .filter(d => typeof d?.id === 'string' && d.id)
-      .map(d => ({ id: String(d.id), ...(typeof d.name === 'string' ? { name: d.name } : {}) }))
+      .map(d => ({ id: String(d.id), ...(typeof d.name === 'string' ? { name: d.name } : {}), ...(d.isWorld === true ? { isWorld: true } : {}) }))
     : [];
   // the report filter's own rule (reportFilterLabels): a workspace with no labels of its own (Category aside) filters
   // by the app's built-in labels, as the screens offer them, rather than refusing every label as unknown; configured labels

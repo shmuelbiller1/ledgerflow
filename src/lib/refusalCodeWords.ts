@@ -268,5 +268,33 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
     en: { title: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.title'].en, remedy: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.remedy'].en },
     he: { title: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.title'].he, remedy: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.remedy'].he },
     es: { title: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.title'].es, remedy: refusalsRows['refusalCodeWords.ASSISTANT_WORLD_SCOPE.remedy'].es } },
+  INVALID_DATE: {
+    en: { title: refusalsRows['refusalCodeWords.INVALID_DATE.title'].en, remedy: refusalsRows['refusalCodeWords.INVALID_DATE.remedy'].en },
+    he: { title: refusalsRows['refusalCodeWords.INVALID_DATE.title'].he, remedy: refusalsRows['refusalCodeWords.INVALID_DATE.remedy'].he },
+    es: { title: refusalsRows['refusalCodeWords.INVALID_DATE.title'].es, remedy: refusalsRows['refusalCodeWords.INVALID_DATE.remedy'].es } },
+  UNKNOWN_CURRENCY: {
+    en: { title: refusalsRows['refusalCodeWords.UNKNOWN_CURRENCY.title'].en, remedy: refusalsRows['refusalCodeWords.UNKNOWN_CURRENCY.remedy'].en },
+    he: { title: refusalsRows['refusalCodeWords.UNKNOWN_CURRENCY.title'].he, remedy: refusalsRows['refusalCodeWords.UNKNOWN_CURRENCY.remedy'].he },
+    es: { title: refusalsRows['refusalCodeWords.UNKNOWN_CURRENCY.title'].es, remedy: refusalsRows['refusalCodeWords.UNKNOWN_CURRENCY.remedy'].es } },
+  DUE_BEFORE_INVOICE_DATE: {
+    en: { title: refusalsRows['refusalCodeWords.DUE_BEFORE_INVOICE_DATE.title'].en, remedy: refusalsRows['refusalCodeWords.DUE_BEFORE_INVOICE_DATE.remedy'].en },
+    he: { title: refusalsRows['refusalCodeWords.DUE_BEFORE_INVOICE_DATE.title'].he, remedy: refusalsRows['refusalCodeWords.DUE_BEFORE_INVOICE_DATE.remedy'].he },
+    es: { title: refusalsRows['refusalCodeWords.DUE_BEFORE_INVOICE_DATE.title'].es, remedy: refusalsRows['refusalCodeWords.DUE_BEFORE_INVOICE_DATE.remedy'].es } },
+  EMPTY_JOURNAL_ENTRY: {
+    en: { title: refusalsRows['refusalCodeWords.EMPTY_JOURNAL_ENTRY.title'].en, remedy: refusalsRows['refusalCodeWords.EMPTY_JOURNAL_ENTRY.remedy'].en },
+    he: { title: refusalsRows['refusalCodeWords.EMPTY_JOURNAL_ENTRY.title'].he, remedy: refusalsRows['refusalCodeWords.EMPTY_JOURNAL_ENTRY.remedy'].he },
+    es: { title: refusalsRows['refusalCodeWords.EMPTY_JOURNAL_ENTRY.title'].es, remedy: refusalsRows['refusalCodeWords.EMPTY_JOURNAL_ENTRY.remedy'].es } },
+  REVENUE_ACCOUNT_INVALID: {
+    en: { title: refusalsRows['refusalCodeWords.REVENUE_ACCOUNT_INVALID.title'].en, remedy: refusalsRows['refusalCodeWords.REVENUE_ACCOUNT_INVALID.remedy'].en },
+    he: { title: refusalsRows['refusalCodeWords.REVENUE_ACCOUNT_INVALID.title'].he, remedy: refusalsRows['refusalCodeWords.REVENUE_ACCOUNT_INVALID.remedy'].he },
+    es: { title: refusalsRows['refusalCodeWords.REVENUE_ACCOUNT_INVALID.title'].es, remedy: refusalsRows['refusalCodeWords.REVENUE_ACCOUNT_INVALID.remedy'].es } },
+  CUSTOMER_REQUIRED: {
+    en: { title: refusalsRows['refusalCodeWords.CUSTOMER_REQUIRED.title'].en, remedy: refusalsRows['refusalCodeWords.CUSTOMER_REQUIRED.remedy'].en },
+    he: { title: refusalsRows['refusalCodeWords.CUSTOMER_REQUIRED.title'].he, remedy: refusalsRows['refusalCodeWords.CUSTOMER_REQUIRED.remedy'].he },
+    es: { title: refusalsRows['refusalCodeWords.CUSTOMER_REQUIRED.title'].es, remedy: refusalsRows['refusalCodeWords.CUSTOMER_REQUIRED.remedy'].es } },
+  PARTY_NOT_FOUND: {
+    en: { title: refusalsRows['refusalCodeWords.PARTY_NOT_FOUND.title'].en, remedy: refusalsRows['refusalCodeWords.PARTY_NOT_FOUND.remedy'].en },
+    he: { title: refusalsRows['refusalCodeWords.PARTY_NOT_FOUND.title'].he, remedy: refusalsRows['refusalCodeWords.PARTY_NOT_FOUND.remedy'].he },
+    es: { title: refusalsRows['refusalCodeWords.PARTY_NOT_FOUND.title'].es, remedy: refusalsRows['refusalCodeWords.PARTY_NOT_FOUND.remedy'].es } },
 };
 

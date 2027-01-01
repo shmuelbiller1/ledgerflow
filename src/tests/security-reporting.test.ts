@@ -25,7 +25,7 @@ test('security problems have a private reporting path and no public issue path',
   const txt = fs.readFileSync('public/.well-known/security.txt', 'utf8');
   assert.match(txt, new RegExp(`^Contact: ${advisory.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'));
   const expires = /^Expires: (.+)$/m.exec(txt)?.[1] || '';
-  assert.ok(Date.parse(expires) > Date.parse('2027-01-01T00:00:00.000Z'), 'security.txt expiry is in the future');
+  assert.ok(Date.parse(expires) > Date.now(), 'security.txt expiry is in the future');
   assert.match(txt, /^Preferred-Languages: en$/m);
   assert.match(txt, /^Policy: https:\/\/github\.com\/shmuelbiller1\/ledgerflow\/blob\/main\/SECURITY\.md$/m);
 

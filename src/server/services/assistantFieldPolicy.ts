@@ -205,7 +205,8 @@ function openByAge(d: Row, who: 'customers' | 'suppliers'): Row {
 /** Sales by customer and spending by supplier, the largest first (the report's own order). */
 function partyVolume(d: Row, side: 'customer' | 'vendor'): Row {
   const [count, gross, credits, net] = side === 'customer' ? ['invoiceCount', 'grossSalesCents', 'creditNotesCents', 'netSalesCents'] : ['billCount', 'grossBilledCents', 'vendorCreditsCents', 'netExpensesCents'];
-  const figures = (cells: Row): Row => ({ documentCount: num(cells[count]), documentsCents: num(cells[gross]), creditsCents: num(cells[credits]), netCents: num(cells[net]) });
+  const figures = (cells: Row): Row => ({ documentCount: num(cells[count]), documentsCents: num(cells[gross]), creditsCents: num(cells[credits]),
+    ...(side === 'vendor' ? { journalEntries: num(cells.journalExpenseCount), journalExpensesCents: num(cells.journalExpensesCents) } : {}), netCents: num(cells[net]) });
   return { ...capped(side === 'customer' ? 'customers' : 'suppliers', rows(d.rows).map(r => ({ partyId: str(row(r.drilldown).targetId), name: str(row(r.cells)[side]), ...figures(row(r.cells)),
     ...(num(row(r.cells).shareBps) === undefined ? {} : { sharePercent: (row(r.cells).shareBps as number) / 100 }) }))),
     total: figures(row(d.totals)), ...(str(row(row(d.scope).labelFilter).expression) ? { onlyFor: str(row(row(d.scope).labelFilter).expression), amountsAre: 'the part of each document under these labels, with its sales tax, by document date; not what was paid' }

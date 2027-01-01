@@ -2,6 +2,7 @@ import { mountJourney } from './support/journeyFixture';
 import { seedCountryDemoWorkspace } from '../src/lib/countryDemoWorkspace';
 import { test, expect, type Page } from '@playwright/test';
 import { seedDemoBooks } from './helpers/demoBooks';
+import { rowAction } from './support/rowActions';
 
 /**
  * A-271: an invoice, a statement and the five main reports print on A4 and on US Letter — the page
@@ -196,8 +197,7 @@ test('A-273: printing an invoice document gives the loaded document alone, not t
   const row = page.getByRole('row').filter({ hasText: 'DEMO-US-001' }).first();
   await expect(row).toBeVisible({ timeout: 30_000 });
   // the row's own PDF-preview control opens the document preview
-  await row.getByRole('button', { name: 'More actions for invoice DEMO-US-001', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Preview PDF', exact: true }).click();
+  await (await rowAction(page, row, 'Preview PDF')).click();
   const dialog = page.getByRole('dialog', { name: /Invoice DEMO-US-001/ });
   await expect(dialog).toBeVisible({ timeout: 30_000 });
 

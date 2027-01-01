@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T16:48:48.337Z",
+  "generatedAt": "2027-01-01T19:57:00.845Z",
   "issues": [
     {
       "number": 150,
@@ -3970,6 +3970,21 @@
           "id": "SF-80",
           "checked": false,
           "text": "SF-80 [P3] Setting \"Who can run vendor payouts\": owner only, or owner and accountants (default: owner and accountants). Only an owner with two-step sign-in can change it, each change is recorded, and whoever runs a payout still needs two-step sign-in. Start after #2148 merges. (Owner, 31 Dec.)"
+        },
+        {
+          "id": "SF-81",
+          "checked": false,
+          "text": "SF-81 [P2] Merging two customers moves the invoices but not the stored customer balance (`contact.merge`); recalculate both in the same transaction. From #2149."
+        },
+        {
+          "id": "SF-82",
+          "checked": false,
+          "text": "SF-82 [P3] `lineBaseCents` converts at rate 1 when a foreign-currency line has no base amount and its entry has no rate (`customerJournalAdjustments.ts`); do not assume a rate. From #2149."
+        },
+        {
+          "id": "SF-83",
+          "checked": false,
+          "text": "SF-83 [P3] The balance refresh locks several customers in the order found (`contactBalanceRefresh.ts`); lock them sorted by id. From #2149."
         }
       ]
     },
@@ -4915,6 +4930,10 @@
     "2128": {
       "type": "pr",
       "state": "merged"
+    },
+    "2144": {
+      "type": "pr",
+      "state": "open"
     },
     "2148": {
       "type": "pr",

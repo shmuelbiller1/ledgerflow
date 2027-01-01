@@ -14937,7 +14937,7 @@
       "kind": "command",
       "operation": "document.post",
       "source": "src/server/commands/documentPost.ts",
-      "fingerprint": "16259cfcbaae05acea875ccbff2a9a9e50127cbf2dfd1f6e675ccf65d517db36",
+      "fingerprint": "0efb2b16683da9f03df51d6f7de26e76180dd5aa1de2c59998a38f86bcb381e7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14964,7 +14964,7 @@
       "kind": "command",
       "operation": "bill.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14991,7 +14991,7 @@
       "kind": "command",
       "operation": "bill.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15018,7 +15018,7 @@
       "kind": "command",
       "operation": "bill.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15045,7 +15045,7 @@
       "kind": "command",
       "operation": "creditnote.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15072,7 +15072,7 @@
       "kind": "command",
       "operation": "creditnote.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15099,7 +15099,7 @@
       "kind": "command",
       "operation": "creditnote.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15126,7 +15126,7 @@
       "kind": "command",
       "operation": "invoice.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15153,7 +15153,7 @@
       "kind": "command",
       "operation": "invoice.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15180,7 +15180,7 @@
       "kind": "command",
       "operation": "invoice.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15207,7 +15207,7 @@
       "kind": "command",
       "operation": "vendorcredit.create",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15234,7 +15234,7 @@
       "kind": "command",
       "operation": "vendorcredit.delete",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15261,7 +15261,7 @@
       "kind": "command",
       "operation": "vendorcredit.update",
       "source": "src/server/commands/documents.ts",
-      "fingerprint": "ca03666932afe15abe6c4d6e17fcaea96052156c352af88200a8122072914461",
+      "fingerprint": "de07de81f016442b4057fc90befd898d893b2e29298f2deaa01bf1d86b49c1dc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16234,7 +16234,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "9880e26f7126cbf69890649d42fc79185e2595f51df8bd765515eef2f9fc7ccc",
+      "fingerprint": "a0fe5762ca72690caf53f8f23c3cf8f86f5e7c4eb80c94cf6dccde408bce2e1c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16261,7 +16261,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "9880e26f7126cbf69890649d42fc79185e2595f51df8bd765515eef2f9fc7ccc",
+      "fingerprint": "a0fe5762ca72690caf53f8f23c3cf8f86f5e7c4eb80c94cf6dccde408bce2e1c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16342,7 +16342,7 @@
       "kind": "command",
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
-      "fingerprint": "3330aa7ba1b17c382fd2a7c5d05c16b8efa428583eb649f261274689e501e44f",
+      "fingerprint": "446cf07b3fa2cf3270d20f8f5fc53da767ecf5647521fbd8688b40157543bb0c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16369,7 +16369,7 @@
       "kind": "command",
       "operation": "journal.bulk",
       "source": "src/server/commands/ledgerBulk.ts",
-      "fingerprint": "b3ca80eb74eea841ee63f4870b158335aa58188929a967958fc358d3f0891dd7",
+      "fingerprint": "92d356e3b66799925f257afda1a2d1aa36e1125e0685cc6613ba0d6109af14eb",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16497,7 +16497,7 @@
       "kind": "command",
       "operation": "payment.apply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e327aa1695fce2d9a972e0691faadcc723a43f0bbfb15ba09cdcdb41987ee90c",
+      "fingerprint": "30633090bcb5af7d5983b71268a987d279fa09651f4efd49c7f5c860f2724857",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16524,7 +16524,7 @@
       "kind": "command",
       "operation": "payment.creditapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e327aa1695fce2d9a972e0691faadcc723a43f0bbfb15ba09cdcdb41987ee90c",
+      "fingerprint": "30633090bcb5af7d5983b71268a987d279fa09651f4efd49c7f5c860f2724857",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16551,7 +16551,7 @@
       "kind": "command",
       "operation": "payment.creditrefund",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e327aa1695fce2d9a972e0691faadcc723a43f0bbfb15ba09cdcdb41987ee90c",
+      "fingerprint": "30633090bcb5af7d5983b71268a987d279fa09651f4efd49c7f5c860f2724857",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16578,7 +16578,7 @@
       "kind": "command",
       "operation": "payment.creditsautoapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e327aa1695fce2d9a972e0691faadcc723a43f0bbfb15ba09cdcdb41987ee90c",
+      "fingerprint": "30633090bcb5af7d5983b71268a987d279fa09651f4efd49c7f5c860f2724857",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16605,7 +16605,7 @@
       "kind": "command",
       "operation": "payment.deposit",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e327aa1695fce2d9a972e0691faadcc723a43f0bbfb15ba09cdcdb41987ee90c",
+      "fingerprint": "30633090bcb5af7d5983b71268a987d279fa09651f4efd49c7f5c860f2724857",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16632,7 +16632,7 @@
       "kind": "command",
       "operation": "payment.receive",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e327aa1695fce2d9a972e0691faadcc723a43f0bbfb15ba09cdcdb41987ee90c",
+      "fingerprint": "30633090bcb5af7d5983b71268a987d279fa09651f4efd49c7f5c860f2724857",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16659,7 +16659,7 @@
       "kind": "command",
       "operation": "payment.void",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "e327aa1695fce2d9a972e0691faadcc723a43f0bbfb15ba09cdcdb41987ee90c",
+      "fingerprint": "30633090bcb5af7d5983b71268a987d279fa09651f4efd49c7f5c860f2724857",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23049,6 +23049,23 @@
       "details": {
         "method": "PUT",
         "pathExpression": "'/rates'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/http/serveApp.ts:app.get '/.well-known/security.txt'#1",
+      "kind": "express-route",
+      "source": "src/server/http/serveApp.ts",
+      "operation": "app.get '/.well-known/security.txt'",
+      "fingerprint": "0dd6fad03267da470c06801d116ccf1861e2fbb36723b0f73fb3770a2d0fceaf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/.well-known/security.txt'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -31366,7 +31383,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "40545f29fd6205ee5fa0f9c06630d33f523831bff5795b036fafc7ed3ed90690",
+      "fingerprint": "aa9a855e2de5cb01ad744058b1f45c8144076644484894e6980c77642dc23c2c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31395,7 +31412,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/batch-create'",
-      "fingerprint": "426c208463602c85f9685cd62d5a52c249abf06073b43698dad697f000603fec",
+      "fingerprint": "9753080c80d9276a71affc03d0c80731280527652e06cb494eb55fd2dd81a7d1",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -36141,6 +36158,32 @@
       "source": "supabase/migrations/20270101010000_workspace_membership.sql",
       "operation": "private.lf_ws_role",
       "fingerprint": "04776dc72ad92f1292964f65d2e1bbe52b3053439d86a462c175e7db28fb1071",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101030000_credit_note_lines_shape_guard.sql:public.lf_credit_note_lines_guard#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101030000_credit_note_lines_shape_guard.sql",
+      "operation": "public.lf_credit_note_lines_guard",
+      "fingerprint": "09940a5ce9938c4e21129dd6df664186a8e937e6ec27f48104ca6f3a97321c1a",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101040000_journal_line_vendor.sql:public.lf_transactions_ledger_integrity#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101040000_journal_line_vendor.sql",
+      "operation": "public.lf_transactions_ledger_integrity",
+      "fingerprint": "92d0148e45b1d2005abb936c2c47de47562adff4520fc596af3fe68827f08600",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,

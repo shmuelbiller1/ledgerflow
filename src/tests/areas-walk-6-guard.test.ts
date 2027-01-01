@@ -50,7 +50,7 @@ test('Estimates/Orders/Tax scrollable lists are keyboard reachable: exact leftov
 test('Estimates/Orders/Tax dialogs use the shared focus owner: exact leftovers that can only shrink', () => {
   const leftovers = filesWhere(areaFiles, source => /role=["']dialog["']/.test(source) && !/useDialog\(/.test(source));
   assert.deepEqual(leftovers, []);
-  const hook = read('src/hooks/useDialog.ts');
+  const hook = read('src/ui/useDialog.ts');
   assert.match(hook, /e\.key !== 'Tab'/, 'useDialog handles Tab');
   assert.match(hook, /document\.activeElement === last[\s\S]*first\.focus\(\)/, 'Tab at the last control returns to the first');
   assert.match(hook, /document\.activeElement === first[\s\S]*last\.focus\(\)/, 'Shift+Tab at the first control returns to the last');
