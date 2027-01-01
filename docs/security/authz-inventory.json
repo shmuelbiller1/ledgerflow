@@ -4556,13 +4556,12 @@
         "command": "employee.create",
         "roles": [
           "owner",
-          "accountant",
-          "bookkeeper"
+          "accountant"
         ],
         "scope": "workspace",
-        "risk": "normal",
+        "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -9125,13 +9124,12 @@
         "command": "vendor.update",
         "roles": [
           "owner",
-          "accountant",
-          "bookkeeper"
+          "accountant"
         ],
         "scope": "workspace",
-        "risk": "normal",
+        "risk": "high",
         "apiKeyScope": "write:vendors",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -9643,14 +9641,14 @@
           "accountant"
         ],
         "scope": "workspace",
-        "risk": "normal",
+        "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
         "recentSignInSec": null,
-        "authorizeInput": false,
+        "authorizeInput": true,
         "dated": null,
         "capacity": null
       },
@@ -9670,14 +9668,14 @@
           "accountant"
         ],
         "scope": "workspace",
-        "risk": "normal",
+        "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
         "recentSignInSec": null,
-        "authorizeInput": false,
+        "authorizeInput": true,
         "dated": null,
         "capacity": null
       },
@@ -15290,18 +15288,17 @@
       "kind": "command",
       "operation": "employee.create",
       "source": "src/server/commands/employees.ts",
-      "fingerprint": "a8a172714db5e3c63133fce13d6dea14f45c5f34f6e6dfba3dfde146f4960670",
+      "fingerprint": "dfd057327cbc83ae4e870b0e7d43e963a1c04b39ca3901e0c545415fbd8103a4",
       "policy": "command-workspace",
       "details": {
         "roles": [
           "owner",
-          "accountant",
-          "bookkeeper"
+          "accountant"
         ],
         "scope": "workspace",
-        "risk": "normal",
+        "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -15317,7 +15314,7 @@
       "kind": "command",
       "operation": "employee.update",
       "source": "src/server/commands/employees.ts",
-      "fingerprint": "a8a172714db5e3c63133fce13d6dea14f45c5f34f6e6dfba3dfde146f4960670",
+      "fingerprint": "dfd057327cbc83ae4e870b0e7d43e963a1c04b39ca3901e0c545415fbd8103a4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18115,7 +18112,7 @@
       "kind": "command",
       "operation": "vendor.create",
       "source": "src/server/commands/vendors.ts",
-      "fingerprint": "0cb09d2873cc7163da1d4103567f6141caf7fed8363fd20cd97c05761a0734af",
+      "fingerprint": "d93ebfe72b5996ef276b4bce5f44cce07fa8c289a69f8ac559c82d8faa70621c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18142,18 +18139,17 @@
       "kind": "command",
       "operation": "vendor.update",
       "source": "src/server/commands/vendors.ts",
-      "fingerprint": "0cb09d2873cc7163da1d4103567f6141caf7fed8363fd20cd97c05761a0734af",
+      "fingerprint": "d93ebfe72b5996ef276b4bce5f44cce07fa8c289a69f8ac559c82d8faa70621c",
       "policy": "command-workspace",
       "details": {
         "roles": [
           "owner",
-          "accountant",
-          "bookkeeper"
+          "accountant"
         ],
         "scope": "workspace",
-        "risk": "normal",
+        "risk": "high",
         "apiKeyScope": "write:vendors",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -18656,7 +18652,7 @@
       "kind": "command",
       "operation": "account.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18682,7 +18678,7 @@
       "kind": "command",
       "operation": "account.mergepreview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18708,7 +18704,7 @@
       "kind": "command",
       "operation": "contact.delete",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18735,7 +18731,7 @@
       "kind": "command",
       "operation": "contact.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18761,7 +18757,7 @@
       "kind": "command",
       "operation": "estimate.signlink",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18788,7 +18784,7 @@
       "kind": "command",
       "operation": "invoice.paylinkrevoke",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18815,7 +18811,7 @@
       "kind": "command",
       "operation": "journaltemplate.remove",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18842,7 +18838,7 @@
       "kind": "command",
       "operation": "journaltemplate.save",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18869,7 +18865,7 @@
       "kind": "command",
       "operation": "portal.linkcreate",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18896,7 +18892,7 @@
       "kind": "command",
       "operation": "portal.linkrevoke",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18923,7 +18919,7 @@
       "kind": "command",
       "operation": "reportschedule.preview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18949,7 +18945,7 @@
       "kind": "command",
       "operation": "reportschedule.send",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18975,7 +18971,7 @@
       "kind": "command",
       "operation": "security.twoperson",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19000,7 +18996,7 @@
       "kind": "command",
       "operation": "security.twostep",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19025,7 +19021,7 @@
       "kind": "command",
       "operation": "workspace.branding",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19033,14 +19029,14 @@
           "accountant"
         ],
         "scope": "workspace",
-        "risk": "normal",
+        "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
         "recentSignInSec": null,
-        "authorizeInput": false,
+        "authorizeInput": true,
         "dated": null,
         "capacity": null
       },
@@ -19051,7 +19047,7 @@
       "kind": "command",
       "operation": "workspace.brandingprofiles",
       "source": "src/server/commands/workspaceHousekeeping.ts",
-      "fingerprint": "607eb63d91c1d23f8e72f46350aff689d6ed27f9188a1def7e35662a201a79c6",
+      "fingerprint": "221cd00a7490fed6063d8b12383cf414bd162dacac7c9bfce6172b6dad30d01a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -19059,14 +19055,14 @@
           "accountant"
         ],
         "scope": "workspace",
-        "risk": "normal",
+        "risk": "high",
         "apiKeyScope": "write:workspaces",
-        "peopleOnly": false,
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
         "recentSignInSec": null,
-        "authorizeInput": false,
+        "authorizeInput": true,
         "dated": null,
         "capacity": null
       },
@@ -20768,25 +20764,6 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#2",
-      "kind": "express-mount",
-      "source": "src/server/routes/sandboxRoutes.ts",
-      "operation": "router.use (pathless middleware)",
-      "fingerprint": "99391b4e123fd6a6fc4e31955eeafb5c76b8afc8ddf9dab03fc1e679ec4ba371",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "USE",
-        "pathExpression": "(pathless middleware)",
-        "middleware": [
-          "assistantAuthenticate"
-        ],
-        "guardCallCandidates": [],
-        "pathResolution": "pathless",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use `/:sandboxId/${source}`#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
@@ -20803,6 +20780,25 @@
           "configuredAssistantWorldScope",
           "readableSandbox"
         ],
+        "pathResolution": "expression-needs-expansion",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use bindAssistantDatabase(live)#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/sandboxRoutes.ts",
+      "operation": "router.use bindAssistantDatabase(live)",
+      "fingerprint": "9b77cdd882531f86572a28776f4c1ffbcaa47701e2ee852145df5c9b8ae5d96a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "bindAssistantDatabase(live)",
+        "middleware": [
+          "assistantAuthenticate"
+        ],
+        "guardCallCandidates": [],
         "pathResolution": "expression-needs-expansion",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -31073,7 +31069,7 @@
       "kind": "express-route",
       "source": "src/server/routes/stripeWebhookRoutes.ts",
       "operation": "app.post '/api/webhook/stripe'",
-      "fingerprint": "24341753ffea294fa6d8e680c42191bdb23db6aedc1600d2959f09a65b03fa2d",
+      "fingerprint": "2bb6c01a75c8ad9d75fa67358e93c08ff455fd51e9523af6c1c04cbcc0e8e9e4",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

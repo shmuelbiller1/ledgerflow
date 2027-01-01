@@ -100,6 +100,7 @@ export const employeeUpdateInput = z.object({
 }).strict();
 
 const ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
+const PAY_ROLES = ['owner', 'accountant'] as const;
 type CreateInput = z.output<typeof employeeCreateInput>;
 type UpdateInput = z.output<typeof employeeUpdateInput>;
 type EmployeeRow = Record<string, unknown> & { id?: string };
@@ -127,9 +128,9 @@ function assertEmployeePayAuthority(ctx: Pick<CommandContext, 'user' | 'role'>):
 }
 
 export const employeeCreateCommand: CommandDefinition<typeof employeeCreateInput, EmployeeSaved> = {
-  name: 'employee.create', apiKeyScope: 'write:workspaces',
+  name: 'employee.create', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: employeeCreateInput,
-  roles: ROLES,
+  roles: PAY_ROLES,
   async authorizeInput(ctx) {
     // salaryCents is required on creation, so every create is a pay-field change.
     assertEmployeePayAuthority(ctx);
@@ -168,14 +169,14 @@ export const employeeCreateCommand: CommandDefinition<typeof employeeCreateInput
     };
   },
   inverse() { return null; },
-  risk: 'normal',
+  risk: 'high',
   describe: {
     sentence: 'Add one person to the payroll roster with their salary and filing details; do not use it to pay them, which a pay run does.',
     example: { id: 'emp_1', name: 'Dana Ruiz', salaryCents: 7200000, payFrequency: 'monthly', filingStatus: 'Single', workerType: 'employee' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The salary is not whole cents, the pay frequency or the filing status is not one this payroll supports, or the email is not an address.', next: 'Send the salary in cents and one of weekly/biweekly/semimonthly/monthly, and Single, Married or Head of Household.' },
       { code: 'CONFLICT', when: 'The roster id is already used in another workspace.', next: 'Let the screen mint a fresh id for this workspace.' },
-      { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to add the person.' },
+      { code: 'ROLE_REQUIRED', when: 'The caller is not an owner or accountant.', next: 'Ask an owner or accountant to add the person.' },
     ],
     next: [{ command: 'employee.update', label: 'Change their details' }],
   },

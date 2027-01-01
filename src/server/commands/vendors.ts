@@ -144,9 +144,9 @@ function maskedBank(value: unknown): Record<string, string> | null {
 }
 
 export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, VendorResult> = {
-  name: 'vendor.update', apiKeyScope: 'write:vendors',
+  name: 'vendor.update', apiKeyScope: 'write:vendors', peopleOnly: true,
   input: vendorUpdateInput,
-  roles: WRITERS,
+  roles: ['owner', 'accountant'] as const,
   async authorizeInput(ctx, input) {
     if (input.data.bankDetails !== undefined) assertVendorBankAuthority(ctx);
   },
@@ -204,7 +204,7 @@ export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, Ve
     };
   },
   inverse() { return null; },
-  risk: 'normal',
+  risk: 'high',
   describe: {
     sentence: 'Update a vendor profile without changing its server-managed balance or recording a bill payment.',
     next: [{ command: 'bill.create', label: 'Record a bill' }],

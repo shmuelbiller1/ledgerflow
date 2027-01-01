@@ -31,7 +31,7 @@ import { commandStageId } from '../db/pg/commandStage';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { JOURNAL_TEMPLATE_KIND, MAX_TEMPLATE_LINES, templateProblem, type JournalTemplate } from '../../lib/journalTemplates';
 import { contactsLookAlike } from '../../lib/contactLikeness';
-import type { AnyCommandDefinition, CommandDefinition } from './types';
+import type { AnyCommandDefinition, CommandContext, CommandDefinition } from './types';
 
 const customerMissing = { code: 'NOT_FOUND', when: 'The customer is not in this workspace.', next: 'Reload the customer list.' };
 
@@ -471,10 +471,25 @@ export const brandingSaveInput = identity.extend({
   branding: z.unknown(),
 }).loose();
 
+function namesHowToPay(value: unknown, depth = 0): boolean {
+  if (!value || typeof value !== 'object' || depth > 6) return false;
+  if (Array.isArray(value)) return value.some(item => namesHowToPay(item, depth + 1));
+  return Object.entries(value as Record<string, unknown>).some(([key, inner]) => key === 'howToPay' || namesHowToPay(inner, depth + 1));
+}
+
+function assertBrandingPaymentAuthority(ctx: Pick<CommandContext, 'role'>, input: unknown): void {
+  if (namesHowToPay(input) && ctx.role !== 'owner') {
+    throw Object.assign(new Error('Only a workspace owner can change the payment details printed on invoices.'), { status: 403, code: 'ROLE_REQUIRED' });
+  }
+}
+
 export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { branding: unknown }> = {
-  name: 'workspace.branding', apiKeyScope: 'write:workspaces',
+  name: 'workspace.branding', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: brandingSaveInput,
   roles: ACCOUNTANTS,
+  async authorizeInput(ctx, input) {
+    assertBrandingPaymentAuthority(ctx, input);
+  },
   async handler(ctx, tx, input) {
     const { BrandingSchema } = await import('../../lib/branding');
     const { compactBranding, howToPayChange, keepUnmentioned } = await import('../services/brandingService');
@@ -510,7 +525,7 @@ export const brandingSaveCommand: CommandDefinition<typeof brandingSaveInput, { 
   },
   audit() { return null; },
   inverse() { return null; },
-  risk: 'normal',
+  risk: 'high',
   describe: {
     sentence: 'Save the logo, colour, address, footer and payment terms printed on documents; it changes what documents look like, never what they say.',
     example: { branding: { color: '#1F6FEB', footer: 'Thank you' } },
@@ -594,9 +609,12 @@ export const brandingProfilesSaveInput = identity.extend({
  * label under it) use it, and the books' branding fills in what it leaves blank. workspace.branding is untouched.
  */
 export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfilesSaveInput, { profiles: unknown }> = {
-  name: 'workspace.brandingprofiles', apiKeyScope: 'write:workspaces',
+  name: 'workspace.brandingprofiles', apiKeyScope: 'write:workspaces', peopleOnly: true,
   input: brandingProfilesSaveInput,
   roles: ACCOUNTANTS,
+  async authorizeInput(ctx, input) {
+    assertBrandingPaymentAuthority(ctx, input);
+  },
   async handler(ctx, tx, input) {
     const { BrandingSchema } = await import('../../lib/branding');
     const { compactBranding, howToPayChange, keepUnmentioned } = await import('../services/brandingService');
@@ -656,7 +674,7 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
   },
   audit() { return null; },
   inverse() { return null; },
-  risk: 'normal',
+  risk: 'high',
   describe: {
     sentence: 'Save the branding a label (for example one branch or one brand) prints on its documents instead of the books\' branding; it changes what documents look like, never what they say.',
     example: { profiles: { labels: { 'brand:A': { color: '#0E7C66', footer: 'Brand A' } } } },

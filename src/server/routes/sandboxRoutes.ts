@@ -1,7 +1,7 @@
 import { recordFloSteps } from '../services/floRecordingService';
 import express from 'express';
 import { id200, z } from '../../lib/validation';
-import { assistantAuthenticate, assistantClaims, issueAssistantToken } from '../auth/assistantToken';
+import { assistantAuthenticate, assistantClaims, bindAssistantDatabase, issueAssistantToken } from '../auth/assistantToken';
 import { personIsSuspended } from '../../areas/platform/server/personSuspension';
 import { requestUser } from '../auth/requestUser';
 import { openSandbox, previewSandboxSelection, reviewSandbox, undoSandboxStep } from '../commands/sandboxReview';
@@ -469,7 +469,7 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
 /** Mounted under /api/v1/sandboxes behind `assistantAuthenticate` only. */
 export function createSandboxAssistantRouter(live: Firestore = getDb()): express.Router {
   const router = express.Router();
-  router.use(assistantAuthenticate);
+  router.use(bindAssistantDatabase(live), assistantAuthenticate);
   draftRoutes(router, live);
   toolRoutes(router, live);
   return router;

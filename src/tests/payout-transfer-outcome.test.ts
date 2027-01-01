@@ -195,6 +195,29 @@ test('payout-run requires a person with two-step verification and owner role', a
   assert.equal(bank.calls, 0);
 });
 
+test('payout-run refuses a bookkeeper even with two-step sign-in, and a platform admin is not an owner', async () => {
+  for (const [label, user] of [
+    ['bookkeeper', { uid: 'bookkeeper-1', aal: 'aal2' }],
+    ['platform admin', { uid: 'admin-1', aal: 'aal2', admin: true, platformAdminDirectoryChecked: true }],
+  ] as const) {
+    const db = books(); const bank = new Processor();
+    const ws = db.read(`workspaces/${WS}`)!;
+    db.seed(`workspaces/${WS}`, {
+      ...ws, members: [UID, user.uid],
+      roles: { [UID]: 'owner', [user.uid]: label === 'bookkeeper' ? 'bookkeeper' : 'accountant' },
+    });
+    let status = 200; let body: unknown;
+    await handlePayoutRun({
+      user,
+      body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: [{ vendorId: 'v1', vendorName: 'Vendor v1', amountCents: AMOUNT, operationId: `blocked-${label}`, allocations: [{ documentId: 'bill_v1', documentType: 'bill', amountCents: AMOUNT }] }] },
+    } as unknown as express.Request, { status(code: number) { status = code; return this; }, json(value: unknown) { body = value; return this; } } as unknown as express.Response, { db: db as unknown as Firestore, stripe: bank.stripe });
+    assert.equal(status, 403, label);
+    assert.equal((body as { code?: string }).code, 'ROLE_REQUIRED', label);
+    assert.equal(bank.calls, 0, `${label} sends no transfer`);
+    assert.equal(db.entries('payments').length, 0, `${label} writes no payment`);
+  }
+});
+
 test('each completed vendor payout writes its own audit row once, including through settlement', async () => {
   const db = books(); const bank = new Processor();
   const result = await run(db, bank, [['v1', 'op-a'], ['v2', 'op-b']]);

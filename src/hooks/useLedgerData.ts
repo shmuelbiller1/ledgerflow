@@ -294,10 +294,21 @@ export function useLedgerData() {
     active.current.delete('vendors');
   }, [viewOnly]);
   useEffect(() => {
+    if (!viewOnly) return;
+    // RC-12 pre-migration guard: the browser does not subscribe to auditLogs for a view-only member.
+    active.current.get('auditLogs')?.();
+    active.current.delete('auditLogs');
+    useDataNeedsStore.getState().markLoaded('auditLogs');
+  }, [viewOnly]);
+  useEffect(() => {
     if (!userUid || !currentWorkspaceId) return;
     // a failed collection waits for "Try again" (useDataNeedsStore.retry) before starting over
     const skip = new Set([...active.current.keys(), ...Object.keys(failed)]);
     for (const key of keysToStart(asked, skip)) {
+      if (key === 'auditLogs' && viewOnly) {
+        useDataNeedsStore.getState().markLoaded('auditLogs');
+        continue;
+      }
       const subscriptions = active.current;
       let unsub: (() => void) | null = null;
       let failedSynchronously = false;
