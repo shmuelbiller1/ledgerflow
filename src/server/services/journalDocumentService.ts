@@ -20,7 +20,7 @@
 import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import type { z, ZodType } from 'zod';
-import { assertPeriodOpen, FieldValue, isWorkspaceMemberData, validateWorkspaceMember } from '../db/firestore';
+import { assertPeriodOpen, FieldValue, validateWorkspaceMember } from '../db/firestore';
 import type { Firestore, Transaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
@@ -93,7 +93,7 @@ export async function prepareJournalDocument<Schema extends ZodType>(
   // 1. Authorize workspace membership & API-key workspace scope (#82), using the current
   // directory grant rather than an admin flag captured when the JWT was issued. The validator
   // refreshes the identity and returns that same effective caller for the posting decision.
-  const { data: wsData, user: validatedCaller } = await validateWorkspaceMember(db, workspaceId, caller);
+  const { data: wsData, user: validatedCaller } = await validateWorkspaceMember(db, workspaceId, caller, { allowPlatformAdmin: true });
   caller = validatedCaller;
   if (!mayPostEntries(wsData, caller, workspaceId)) throw Object.assign(new Error(POST_REFUSAL), { status: 403 });
 
@@ -148,7 +148,7 @@ export async function postJournalDocumentInTransaction<Schema extends ZodType>(
   const workspaceId = String((input as { workspaceId: string }).workspaceId);
   caller = await refreshDirectoryAdminAuthority(db, caller, t);
   const wsNow = await workspaceIn(db, t, workspaceId);
-  if (!isWorkspaceMemberData(wsNow, caller, workspaceId) || !mayPostEntries(wsNow, caller, workspaceId)) {
+  if (!mayPostEntries(wsNow, caller, workspaceId)) {
     throw Object.assign(new Error(POST_REFUSAL), { status: 403 });
   }
   const lock = postingLock(prepared.txDate, wsNow as never, caller.uid, worldValuesOfEntry(prepared.transaction as never, wsNow as never));
@@ -195,7 +195,7 @@ export async function postJournalDocument<Schema extends ZodType>(
       shouldReplay: async t => {
         const currentCaller = await refreshDirectoryAdminAuthority(db, caller, t);
         const wsNow = await workspaceIn(db, t, workspaceId);
-        if (!wsNow || !isWorkspaceMemberData(wsNow, currentCaller, workspaceId) || !mayPostEntries(wsNow, currentCaller, workspaceId)) {
+        if (!wsNow || !mayPostEntries(wsNow, currentCaller, workspaceId)) {
           throw Object.assign(new Error(POST_REFUSAL), { status: 403 });
         }
         return true;

@@ -26,12 +26,12 @@ import { enforceDoubleEntrySafety, ifMatchVersion } from './helpers';
 import { FieldsError, parseFields, pickFields } from '../../http/sparseFields';
 import { refusedLabels, refusedLabelsMessage } from '../../../lib/requiredLabels';
 import { documentPostedByServer } from '../../services/serverPostedDocuments';
-import { stripServerOwnedEntryFields } from '../../services/ledgerEditGuards';
+import { stripServerOwnedEntryFields, unpostedRefusalEntry } from '../../services/ledgerEditGuards';
 import { asManualJournal } from '../../journalEntryClass';
 import { refuseEntryFromBilledFile } from '../../services/billSourceGuard';
 import { settlesUnpostedRefusal } from '../../../areas/banking/server/reconciliationAudit';
 import { mayPostEntries } from '../../http/ledgerWriter';
-import { directoryAuthorityOf } from '../../../areas/platform/server/platformAdminDirectory';
+import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../../areas/platform/server/platformAdminDirectory';
 import { hasFreshPlatformAdminOverride } from '../../services/adminStepUpService';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
@@ -49,7 +49,7 @@ function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }
  * still a member, and every date the save touches is open for them (hard close, or the soft close for their role).
  */
 function assertStillOpen(ws: DocumentData | undefined, user: import('../../../areas/platform/server/platformAdminDirectory').DirectoryAdminUser, workspaceId: string, dates: Array<string | null | undefined>, entries: Array<Parameters<typeof worldValuesOfEntry>[0]> = []): void {
-  if (!isWorkspaceMemberData(ws, user, workspaceId)) throw new HttpError('Not a member', 403);
+  if (!isWorkspaceMemberData(ws, user, workspaceId) && !hasPlatformAdminOverride(user)) throw new HttpError('Not a member', 403);
   if (!mayPostEntries(ws, user, workspaceId)) throw new HttpError('Only owners, accountants and bookkeepers post entries', 403);
   const worlds = entries.flatMap(entry => worldValuesOfEntry(entry, ws));
   for (const date of dates) {
@@ -110,7 +110,7 @@ export async function authorizeTransactionMutation(req: express.Request, res: ex
   let missingWorkspace = false;
   try {
     for (const workspaceId of candidates) {
-      const { data, user: currentUser } = await validateWorkspaceMember(db, workspaceId, user);
+      const { data, user: currentUser } = await validateWorkspaceMember(db, workspaceId, user, { allowPlatformAdmin: true });
       effectiveUser = currentUser;
       if (!mayPostEntries(data, currentUser, workspaceId)) {
         res.status(403).json({ error: 'Forbidden workspace access' });
@@ -151,7 +151,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       }
 
       const db = getDb();
-      const { wsDoc, user: currentUser } = await validateWorkspaceMember(db, workspaceId, user);
+      const { wsDoc, user: currentUser } = await validateWorkspaceMember(db, workspaceId, user, { allowPlatformAdmin: true });
       (req as express.Request & { user: typeof currentUser }).user = currentUser;
 
       // #827: a query parameter without a name is a malformed request, not an ignorable one
@@ -257,7 +257,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const docKey = documentPostedByServer({ transactions: [parsed.data] });
       if (docKey) throw new HttpError(`${docKey} are saved and posted by the server: POST /api/v1/documents/:type/:id/post with the document`, 400);
       const transactionToSave = { ...parsed.data, id: parsed.data.id || db.collection("transactions").doc().id } as Transaction;
-      const { data: wsData, user: currentUser } = await validateWorkspaceMember(db, transactionToSave.workspaceId, user);
+      const { data: wsData, user: currentUser } = await validateWorkspaceMember(db, transactionToSave.workspaceId, user, { allowPlatformAdmin: true });
       if (evidenceDocumentId) {
         if (evidenceDocumentId.includes('/') || evidenceDocumentId.includes('\0')) throw new HttpError('Invalid documentId', 400);
         assertEvidenceLinkRole(wsData, currentUser);
@@ -267,7 +267,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const missing = refusedLabels(validatedTx, wsData?.dimensions);
       if (missing.length > 0) throw new HttpError(refusedLabelsMessage(missing), 400);
       // OPEN-148 (BL1b): a new entry that is not posted cannot arrive cleared or reconciled
-      const unposted = settlesUnpostedRefusal(String(validatedTx.id), null, validatedTx as unknown as DocumentData);
+      const unposted = settlesUnpostedRefusal(String(validatedTx.id), null, unpostedRefusalEntry(transaction as Record<string, unknown>, validatedTx) as unknown as DocumentData);
       if (unposted) throw new HttpError(unposted, 409);
     } catch (err) {
       // answered as executeLegacyCommand answers a refusal (an unexpected error: 500 without its words)
@@ -377,7 +377,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const db = getDb();
       const wsDoc = await t.get(db.collection('workspaces').doc(workspaceId));
       const wsData = wsDoc.data();
-      if (!wsDoc.exists || !isWorkspaceMemberData(wsData, user, workspaceId)) throw new HttpError('Not a member', 403);
+      if (!wsDoc.exists || (!isWorkspaceMemberData(wsData, user, workspaceId) && !hasPlatformAdminOverride(user))) throw new HttpError('Not a member', 403);
       if (!mayPostEntries(wsData, user, workspaceId)) throw new HttpError('Only owners, accountants and bookkeepers post entries', 403);
       const prepared: Transaction[] = [];
       const ids = new Set<string>();
@@ -398,7 +398,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         }
         const missing = refusedLabels(prepared[prepared.length - 1], wsData?.dimensions);
         if (missing.length > 0) throw new HttpError(`Entry ${index}: ${refusedLabelsMessage(missing)}`, 400);
-        const unposted = settlesUnpostedRefusal(id, null, prepared[prepared.length - 1] as unknown as DocumentData);
+        const unposted = settlesUnpostedRefusal(id, null, unpostedRefusalEntry(raw || {}, prepared[prepared.length - 1]) as unknown as DocumentData);
         if (unposted) throw new HttpError(`Entry ${index}: ${unposted}`, 409);
         if ((await t.get(db.collection('transactions').doc(id))).exists) throw new HttpError(`Entry ${index}: an entry with the id ${id} already exists`, 409);
       }

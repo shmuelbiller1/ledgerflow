@@ -20,7 +20,7 @@ import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { isPostable } from '../../lib/txFilters';
 import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliationAudit';
-import { stripServerOwnedEntryFields } from './ledgerEditGuards';
+import { stripServerOwnedEntryFields, unpostedRefusalEntry } from './ledgerEditGuards';
 import { errorMessage, type RequestUser } from '../auth/requestUser';
 import { assertSameRequest, requestPayloadHash } from '../utils/idempotency';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
@@ -149,7 +149,7 @@ async function authorizeLegacyBulkReplayAccess(
   const workspaceRef = db.collection('workspaces').doc(workspaceId);
   const workspaceSnap = tx ? await tx.get(workspaceRef) : await workspaceRef.get();
   const workspace = workspaceSnap.data();
-  if (!workspaceSnap.exists || !isWorkspaceMemberData(workspace, user, workspaceId)
+  if (!workspaceSnap.exists || (!isWorkspaceMemberData(workspace, user, workspaceId) && !hasPlatformAdminOverride(user))
     || (!hasPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid)))) {
     throw refusal('Not a member');
   }
@@ -228,7 +228,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   if (!wsData) {
     const wsRef = db.collection('workspaces').doc(wsId);
     const wsDoc = options.transaction ? await options.transaction.get(wsRef) : await wsRef.get();
-    if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data(), user, wsId)) {
+    if (!wsDoc.exists || (!isWorkspaceMemberData(wsDoc.data(), user, wsId) && !hasPlatformAdminOverride(user))) {
       throw new BulkRefusal(403, { error: 'Not a member' });
     }
     wsData = wsDoc.data();
@@ -280,6 +280,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   const seenTxIds = new Set<string>();
   const validatedTransactions: Transaction[] = options.preflight ? [...options.preflight.transactions] : [];
   const validationSource = options.preflight?.transactions || transactions || [];
+  const rawById = new Map<string, Record<string, unknown>>();
   for (const raw of validationSource) {
     // RV2: a bulk entry is hand-made too; the server alone marks an entry reversed or a correction of another
     const tx = options.preflight ? raw : stripServerOwnedEntryFields(raw);
@@ -288,6 +289,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         throw new BulkRefusal(400, { error: `Duplicate transaction ID '${tx.id}' in bulk request payload.` });
       }
       seenTxIds.add(tx.id);
+      rawById.set(tx.id, raw as unknown as Record<string, unknown>);
     }
     tx.uid = user.uid;
     tx.workspaceId = wsId;
@@ -312,7 +314,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
 
   // OPEN-148 (BL1b): an entry that is not posted cannot be saved cleared or reconciled against the bank
   for (const tx of validatedTransactions) {
-    const unposted = settlesUnpostedRefusal(tx.id, null, tx as unknown as Record<string, unknown>);
+    const unposted = settlesUnpostedRefusal(tx.id, null, unpostedRefusalEntry(rawById.get(tx.id) || {}, tx) as unknown as Record<string, unknown>);
     if (unposted) throw new BulkRefusal(409, { error: unposted, transactionId: tx.id });
   }
 
@@ -360,7 +362,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     const wsNow = (await t.get(db.collection('workspaces').doc(wsId))).data();
     // authority at commit: the role and membership as they are now, read in this transaction, so a
     // role taken away after the first check (middleware) cannot still let this save through
-    if (!wsNow || !isWorkspaceMemberData(wsNow, user, wsId)
+    if (!wsNow || (!isWorkspaceMemberData(wsNow, user, wsId) && !hasPlatformAdminOverride(user))
       || (!hasPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, user.uid)))) {
       throw new LedgerPostingError(403, 'You no longer have permission to change these books');
     }

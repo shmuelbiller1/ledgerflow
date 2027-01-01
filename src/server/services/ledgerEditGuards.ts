@@ -85,6 +85,20 @@ export function isPostedConsolidationEntry(entry: Partial<Transaction> | null | 
   return isPostable({ ...entry, metadata } as Transaction);
 }
 
+
+/** Restore the server-owned metadata markers a raw create sent, for the clearance refusal only. */
+export function unpostedRefusalEntry<T extends object>(raw: Record<string, unknown>, entry: T): T {
+  const rawMetadata = metadataObject(raw.metadata);
+  if (!rawMetadata) return entry;
+  const markers: Record<string, unknown> = {};
+  for (const key of SERVER_OWNED_METADATA_MARKERS) {
+    if (Object.prototype.hasOwnProperty.call(rawMetadata, key)) markers[key] = rawMetadata[key];
+  }
+  if (Object.keys(markers).length === 0) return entry;
+  const entryMetadata = metadataObject((entry as { metadata?: unknown }).metadata);
+  return { ...entry, metadata: { ...(entryMetadata || {}), ...markers } };
+}
+
 export function stripServerOwnedEntryFields<T extends object>(entry: T): T {
   const copy = { ...entry } as Record<string, unknown>;
   for (const key of SERVER_OWNED_ENTRY_FIELDS) delete copy[key];

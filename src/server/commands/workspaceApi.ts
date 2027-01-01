@@ -109,13 +109,13 @@ export const workspaceMemberRemoveCommand: CommandDefinition<typeof memberRemove
     };
     const members = workspaceMemberIds(nextData);
     const apiKeys = await tx.get(ctx.db.collection('apiKeys').where('workspaceId', '==', ctx.workspaceId).where('uid', '==', input.memberUid));
-    for (const key of apiKeys.docs) tx.delete(key.ref);
     // PR-037: a delegation must not outlive its delegator or its delegate, so drop every grant that
     // names the removed member on either side before the workspace row is written.
     const delegates = Array.isArray(data.approvalDelegates) ? data.approvalDelegates as Array<{ from: string; to: string; until: string }> : [];
     const keptDelegates = delegates.filter(d => d.from !== input.memberUid && d.to !== input.memberUid);
     // R4: a removed member's address must not stay on a scheduled report in this workspace.
     const removedProfile = (await tx.get(ctx.db.collection('users').doc(input.memberUid))).data();
+    for (const key of apiKeys.docs) tx.delete(key.ref);
     const removedEmail = typeof removedProfile?.email === 'string' ? removedProfile.email.trim().toLowerCase() : '';
     const scheduledReports = Array.isArray(data.scheduledReports) && removedEmail
       ? (data.scheduledReports as Array<Record<string, unknown>>).map(schedule => {

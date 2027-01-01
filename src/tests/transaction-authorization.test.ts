@@ -4,7 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { authorizeTransactionMutation } from '../server/routes/transactions/crudRoutes';
 import { requireOpenPeriod } from '../server/middleware/periodLock';
 import type { RequestUser } from '../server/auth/requestUser';
-import { refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../areas/platform/server/platformAdminDirectory';
+import type { DirectoryAdminUser } from '../areas/platform/server/platformAdminDirectory';
 import { TransactionValidator } from '../kernel/validation/TransactionValidator';
 import type { Transaction } from '../types';
 import type { Firestore } from '../server/db/firestore';

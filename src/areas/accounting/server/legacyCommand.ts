@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { errorMessage, HttpError, requestUser, type RequestUser, type UserRequest } from '../../../server/auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../../../server/db/firestore';
+import { hasPlatformAdminOverride } from '../../../areas/platform/server/platformAdminDirectory';
 import { withResponseRequestId } from '../../../server/utils/commandExecutor';
 import {
   deriveScopedOperationKey, executeIdempotent, extractCanonicalOperationId, IMPLICIT_REPLAY_WINDOW_MS, requestPayloadHash,
@@ -82,7 +83,7 @@ export async function executeLegacyCommand<T>(
     const latest = snap.data();
     // A workspace that is gone is refused as before (the route's own membership check: 403), never saved
     // unmetered; a present document whose policy cannot be read is refused inside withMonthlyQuota (D5BW1).
-    if (!snap.exists || !isWorkspaceMemberData(latest, currentUser, ctx.workspaceId)) {
+    if (!snap.exists || (!isWorkspaceMemberData(latest, currentUser, ctx.workspaceId) && !hasPlatformAdminOverride(currentUser))) {
       throw new HttpError('Not a member', 403);
     }
     return withMonthlyQuota(t as never, db, ctx.workspaceId, latest, pendingEntries(req.body), () => action(ctx, t));
@@ -132,7 +133,7 @@ export async function executeLegacyCommand<T>(
         // actionInTransaction below. These are not two checks on the same write.
         const currentUser = await refreshUser(t);
         const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
-        if (!snap.exists || !isWorkspaceMemberData(snap.data(), currentUser, ctx.workspaceId) || !mayPostEntries(snap.data(), currentUser, ctx.workspaceId)) {
+        if (!snap.exists || !mayPostEntries(snap.data(), currentUser, ctx.workspaceId)) {
           throw new HttpError('Not a member or no longer allowed to post entries', 403);
         }
         return true;

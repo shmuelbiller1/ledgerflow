@@ -292,6 +292,15 @@ export async function handlePayoutRun(
     const billById = new Map<string, Record<string, unknown> | undefined>();
     for (const snap of billSnaps) billById.set(snap.id, snap.exists ? (snap.data() || {}) : undefined);
     for (const item of payouts) {
+      const replayFingerprint = {
+        workspaceId, uid: authReq.user.uid, vendorId: item.vendorId, amountCents: item.amountCents,
+        paymentDate: effectiveDate, cashAccountId, allocations: item.allocations,
+      };
+      let replayForItem: Record<string, unknown> | null = null;
+      try {
+        replayForItem = await committedPaymentReplay(db, workspaceId, item.operationId, authReq.user.uid, replayFingerprint);
+      } catch { /* let the item loop report a mismatched idempotency key */ }
+      if (replayForItem) continue;
       const vendor = vendorById.get(item.vendorId);
       if (!vendor) return res.status(404).json({ status: 'error', message: 'Payout vendor not found' });
       if (vendor.workspaceId !== workspaceId) {
@@ -318,6 +327,7 @@ export async function handlePayoutRun(
       payoutReference: string;
     }> = [];
     const failed: Array<{ vendorId: string; vendorName: string; message: string; code?: string }> = [];
+    let legacyOnlyFailures = true;
     let totalDisbursedCents = 0;
     const totalPlatformFeeCents = 0;
     const books = booksCurrency(wsData as Record<string, unknown>);
@@ -411,6 +421,8 @@ export async function handlePayoutRun(
         recordDone(pid, ref, baseCentsOf(created, {}, item.amountCents));
       } catch (itemErr) {
         console.error('[Payout run] payout item failed:', { vendorId: item.vendorId, operationId: item.operationId }, itemErr);
+        const typedFailure = itemErr instanceof PayoutTransferError || typeof (itemErr as { status?: unknown } | null)?.status === 'number';
+        if (typedFailure) legacyOnlyFailures = false;
         failed.push({
           vendorId: item.vendorId,
           vendorName: item.vendorName,
@@ -445,9 +457,11 @@ export async function handlePayoutRun(
     const allFailed = completed.length === 0;
     const uncertain = failed.some(item => item.code === 'PAYOUT_UNCONFIRMED' || item.code === 'PAYOUT_VOIDED_UNKNOWN');
     const voided = failed.some(item => item.code === 'PAYOUT_VOIDED');
-    const httpStatus = allCompleted ? 200 : !allFailed ? 207 : uncertain ? 502 : voided ? 409 : 422;
+    // An older per-item failure without a typed payout outcome keeps the legacy 200 answer.
+    const legacyItemFailure = allFailed && legacyOnlyFailures;
+    const httpStatus = allCompleted || legacyItemFailure ? 200 : !allFailed ? 207 : uncertain ? 502 : voided ? 409 : 422;
     res.status(httpStatus).json({
-      status: allCompleted ? 'success' : allFailed ? 'error' : 'partial',
+      status: allCompleted || legacyItemFailure ? 'success' : allFailed ? 'error' : 'partial',
       payoutBatchId,
       completed,
       failed,

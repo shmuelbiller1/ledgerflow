@@ -138,25 +138,38 @@ class QueryableMockDb extends MockTransactionalDb {
 }
 
 const adminFixtureUids: string[] = [];
+const authFixtureUids: string[] = [];
 
 async function mintAnonJwt(uid: string, admin = false): Promise<string> {
   const configuredDbUrl = process.env.LF_TEST_DATABASE_URL || process.env.DATABASE_URL || '';
-  if (admin && configuredDbUrl.startsWith('postgres')) {
-    // #1335 C2: admin rights are verified against the directory, so the fixture writes the rows a
-    // real administrator has (grant-admin writes users.role + the admins index alongside claims).
+  if (configuredDbUrl.startsWith('postgres')) {
+    // A valid signed token needs a live auth row (missing/deleted rows fail closed).
     try {
       const { getDb } = await import('../server/db/firestore');
       const now = new Date().toISOString();
       const db = getDb();
-      await db.collection('users').doc(uid).set({ uid, email: `${uid}@sec13.test`, role: 'admin', updatedAt: now }, { merge: true });
-      await db.collection('admins').doc(uid).set({ uid, email: `${uid}@sec13.test`, isAdmin: true, updatedAt: now }, { merge: true });
-      adminFixtureUids.push(uid);
+      await db.pool.query(
+        `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values ($1::uuid, $2, now(), '{}'::jsonb) on conflict (id) do update set email_confirmed_at = now()`,
+        [uid, `${uid}@sec13.test`],
+      );
+      authFixtureUids.push(uid);
+      if (admin) {
+        // #1335 C2: admin rights are verified against the directory, so the fixture writes the rows a
+        // real administrator has (grant-admin writes users.role + the admins index alongside claims).
+        await db.collection('users').doc(uid).set({ uid, email: `${uid}@sec13.test`, role: 'admin', updatedAt: now }, { merge: true });
+        await db.collection('admins').doc(uid).set({ uid, email: `${uid}@sec13.test`, isAdmin: true, updatedAt: now }, { merge: true });
+        adminFixtureUids.push(uid);
+      }
     } catch { /* no usable database: the claims fast path is the only path */ }
   }
+  const nowSec = Math.floor(Date.now() / 1000);
   return new TestSignIn({
     is_anonymous: true,
+    email_verified: true,
     aal: 'aal2',
     role: 'authenticated',
+    auth_time: nowSec,
+    amr: [{ method: 'password', timestamp: nowSec }],
     app_metadata: admin ? { admin: true, role: 'admin', provider: 'anonymous' } : { provider: 'anonymous' },
   })
     .setSubject(uid)
@@ -213,14 +226,17 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
     else process.env.CRON_SECRET = prevCron;
     restoreEnv(savedEnv);
     // the minted admin directories exist only for this suite
-    if (adminFixtureUids.length && (process.env.LF_TEST_DATABASE_URL || '').startsWith('postgres')) {
+    if ((authFixtureUids.length || adminFixtureUids.length) && (process.env.LF_TEST_DATABASE_URL || '').startsWith('postgres')) {
       try {
         const { getDb } = await import('../server/db/firestore');
         const db = getDb();
-        await Promise.all(adminFixtureUids.flatMap(uid => [
-          db.collection('admins').doc(uid).delete(),
-          db.collection('users').doc(uid).delete(),
-        ]));
+        await Promise.all([
+          ...adminFixtureUids.flatMap(uid => [
+            db.collection('admins').doc(uid).delete(),
+            db.collection('users').doc(uid).delete(),
+          ]),
+          ...authFixtureUids.map(uid => db.pool.query('delete from auth.users where id = $1::uuid', [uid])),
+        ]);
       } catch { /* best effort */ }
     }
   });

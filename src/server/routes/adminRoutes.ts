@@ -1,6 +1,6 @@
 import { booksCurrency } from '../../lib/bookCurrency';
 import { writeServerAuditLog } from "../services/auditLogService";
-import { globalAdminConfig, sendError, handleApiError, authenticate, requireAdmin, writeAuditLogStrict, getReportContext } from "../http/serverKit";
+import { globalAdminConfig, sendError, handleApiError, authenticate, requireAdmin, writeAuditLogStrict } from "../http/serverKit";
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import express from "express";
 import type { DocumentData, Firestore } from "../db/firestore";
@@ -611,9 +611,18 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       }
       await writeServerAuditLog({ workspaceId, uid: authReq.user.uid, email: authReq.user.email ?? '', action: "ADMIN_ORPHAN_SCAN", entityType: 'system',
         entityId: workspaceId, details: { description: `Ran an orphan scan on ${workspaceId}`, before: null, after: null } });
-      const { accounts, transactions } = await getReportContext(authReq, workspaceId);
-      const homeCurrency = booksCurrency((await getDb().collection('workspaces').doc(workspaceId).get()).data());
-      const scanResult = TruthEngine.scanOrphanedAccountReferences(accounts, transactions, homeCurrency);
+      const db = getDb();
+      // The admin route is already guarded by authenticate + requireAdmin + step-up; an integrity
+      // scan reads the named books without requiring the operator to be a workspace member.
+      const accountsSnap = await db.collection("chartAccounts").where("workspaceId", "==", workspaceId).get();
+      const accounts = accountsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })) as never[];
+      const transactions: Array<Record<string, unknown>> = [];
+      const txStream = db.collection("transactions").where("workspaceId", "==", workspaceId).stream();
+      for await (const chunk of txStream as AsyncIterable<{ id: string; data: () => DocumentData }>) {
+        transactions.push({ ...chunk.data(), id: chunk.id });
+      }
+      const homeCurrency = booksCurrency((await db.collection('workspaces').doc(workspaceId).get()).data());
+      const scanResult = TruthEngine.scanOrphanedAccountReferences(accounts, transactions as never, homeCurrency);
       res.json({
         status: "success",
         workspaceId,

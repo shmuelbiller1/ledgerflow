@@ -15,7 +15,7 @@ import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { HttpError } from '../auth/requestUser';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
 import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliationAudit';
-import { stripServerOwnedEntryFields } from '../services/ledgerEditGuards';
+import { stripServerOwnedEntryFields, unpostedRefusalEntry } from '../services/ledgerEditGuards';
 import { refuseEntryFromBilledFile } from '../services/billSourceGuard';
 import { asManualJournal } from '../journalEntryClass';
 import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
@@ -62,7 +62,7 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
     wsData: ctx.workspace,
   });
   // OPEN-148 (BL1b): a new entry that is not posted cannot arrive cleared or reconciled
-  const unposted = settlesUnpostedRefusal(validated.id, null, validated as unknown as Record<string, unknown>);
+  const unposted = settlesUnpostedRefusal(validated.id, null, unpostedRefusalEntry(raw as unknown as Record<string, unknown>, validated) as unknown as Record<string, unknown>);
   if (unposted) throw new HttpError(unposted, 409);
   const dimensions = Array.isArray(ctx.workspace.dimensions) ? ctx.workspace.dimensions as DimensionDefinition[] : undefined;
   const missing = refusedLabels(validated, dimensions);

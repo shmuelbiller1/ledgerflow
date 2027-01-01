@@ -151,7 +151,9 @@ function ScopedTeamSettings() {
     return () => clearTimeout(scheduled);
   }, [fetchTeamData]);
 
-  const activeSeatCount = new Set([ownerUid || currentWorkspace?.uid || '', ...members].filter(Boolean)).size; // unique people, owner counted once (ACC-1b)
+  const ownerKey = ownerUid || currentWorkspace?.uid || '';
+  const otherMembers = [...new Set(members)].filter(mUid => mUid !== ownerKey);
+  const activeSeatCount = new Set([ownerKey, ...members].filter(Boolean)).size; // unique people, owner counted once (ACC-1b)
   // #1335 B7: the effective policy decides the seat cap and the bypass the same way enforcement does
   const effectiveSeatLimit = effectivePolicy?.seatLimit ?? maxSeats;
   const effectiveUnlimited = effectivePolicy?.bypassed ?? unlimitedSeats;
@@ -442,7 +444,7 @@ function ScopedTeamSettings() {
             </div>
 
             {/* Invited Members Rows */}
-            {[...new Set(members)].filter(mUid => mUid !== (ownerUid || currentWorkspace?.uid)).map((mUid) => { /* owner shown once, in its own row (ACC-1b) */
+            {otherMembers.map((mUid) => { /* owner shown once, in its own row (ACC-1b) */
               const currentRole = roles[mUid] || (mUid === ownerUid ? 'owner' : 'viewer');
               const isOwner = mUid === ownerUid;
 
@@ -491,7 +493,7 @@ function ScopedTeamSettings() {
               );
             })}
 
-            {members.length === 0 && (
+            {otherMembers.length === 0 && (
               <EmptyState
                 title={t('teamSettings.noTeamMembersYet')}
                 description={t('teamSettings.bookkeepersAccountantsYouInviteShow')}

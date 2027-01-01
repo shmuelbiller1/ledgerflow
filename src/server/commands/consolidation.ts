@@ -50,7 +50,7 @@ function assertEntityAccess(user: CommandContext['user'], id: string, data: Reco
     throw new CommandRefusal(`Forbidden: API key is scoped strictly to workspace ${user.developerWorkspaceId}`, 403, 'WORKSPACE_SCOPE');
   }
   if (!data) throw new CommandRefusal('Workspace not found.', 404, 'WORKSPACE_NOT_FOUND');
-  if (!isWorkspaceMemberData(data, user, id)) {
+  if (!isWorkspaceMemberData(data, user, id) && !hasPlatformAdminOverride(user)) {
     throw new CommandRefusal('Unauthorized: You are not a member of this workspace.', 403, 'NOT_A_MEMBER');
   }
   if (!hasPlatformAdminOverride(user) && !roles.some(role => role === roleInWorkspace(data, user.uid))) {

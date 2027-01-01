@@ -25,9 +25,7 @@ import { forgetRecentAdminViews } from '../server/services/adminViewLog';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
-test('the directory routes register exactly one mounted entry point', () => {
-  assert.equal(typeof registerAdminDirectoryRoutes, 'function');
-});
+test('the directory routes register exactly one mounted entry point', () => { assert.equal(typeof registerAdminDirectoryRoutes, 'function'); });
 
 test('grant route contracts accept every offered plan and enforce scope, reasons and operation ids', () => {
   for (const level of ['full', 'growth', 'pro'] as const) {

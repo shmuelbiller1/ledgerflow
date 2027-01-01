@@ -14,7 +14,7 @@ export function reportReadScope(live: Firestore, db: Firestore) {
       if (!user?.uid || user.developerWorkspaceId || !(await sandboxBelongsTo(db, workspaceId, user.uid))) {
         throw new Error('FORBIDDEN');
       }
-      let currentUser = user;
+      let currentUser: RequestUser;
       try {
         // Report settings are overlaid; membership is not. A pending role change grants nothing.
         currentUser = (await validateWorkspaceMember(live, workspaceId, user)).user;

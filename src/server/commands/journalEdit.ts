@@ -210,7 +210,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     if (current.workspaceId !== ctx.workspaceId) fail('Workspace mismatch', 403);
     checkVersion(input, current, snap.id);
     const ws = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
-    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId)) fail('Not a member', 403);
+    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId) && !hasPlatformAdminOverride(ctx.user)) fail('Not a member', 403);
     const before = auditSnapshot(current as Partial<Entry>);
     if (input.partialUpdate) {
       const partial = input.partialUpdate;
@@ -319,7 +319,7 @@ export const journalDeleteCommand: CommandDefinition<typeof deleteInput, DeleteR
     if (!data.workspaceId) fail('Corrupt transaction: missing workspaceId');
     if (data.workspaceId !== ctx.workspaceId) fail('Workspace mismatch: transaction belongs to a different workspace', 403);
     const ws = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
-    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId)) fail('Not a member', 403);
+    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId) && !hasPlatformAdminOverride(ctx.user)) fail('Not a member', 403);
     // The legacy route's requireOpenPeriod middleware refuses every non-draft deletion, including admins.
     if (data.status && data.status !== 'draft') fail(`Forbidden: Only draft documents can be deleted. Current status: ${data.status}. Posted documents must be voided, never deleted.`, 403);
     const lock = data.date ? postingLock(data.date, ws, ctx.actor, worldValuesOfEntry(data as never, ws)) : null;

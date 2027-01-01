@@ -34,7 +34,7 @@ async function authorizeTarget(ctx: Parameters<NonNullable<CommandDefinition<typ
   const target = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
   if (!target.exists) throw new HttpError('Workspace not found', 404);
   const data = target.data() || {};
-  if (!isWorkspaceMemberData(data, ctx.user, targetId) || (!hasPlatformAdminOverride(ctx.user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(data, ctx.actor)))) throw new HttpError('Forbidden: changing the books requires the owner, accountant or bookkeeper role', 403);
+  if ((!isWorkspaceMemberData(data, ctx.user, targetId) && !hasPlatformAdminOverride(ctx.user)) || (!hasPlatformAdminOverride(ctx.user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(data, ctx.actor)))) throw new HttpError('Forbidden: changing the books requires the owner, accountant or bookkeeper role', 403);
   return data;
 }
 
@@ -268,7 +268,7 @@ export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyIn
   async handler(ctx, tx, input) {
     const p = ctx.prepared as IntercompanyPrepared;
     const targetWs = (await tx.get(ctx.db.collection('workspaces').doc(input.targetWorkspaceId))).data();
-    if (!targetWs || !isWorkspaceMemberData(targetWs, ctx.user, input.targetWorkspaceId) || (!hasPlatformAdminOverride(ctx.user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(targetWs, ctx.actor)))) throw new HttpError('Forbidden: changing the books requires the owner, accountant or bookkeeper role', 403);
+    if (!targetWs || (!isWorkspaceMemberData(targetWs, ctx.user, input.targetWorkspaceId) && !hasPlatformAdminOverride(ctx.user)) || (!hasPlatformAdminOverride(ctx.user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(targetWs, ctx.actor)))) throw new HttpError('Forbidden: changing the books requires the owner, accountant or bookkeeper role', 403);
     // Validate the exact chart used for preparation again inside the serializable commit. A clearing
     // account or posting account changed while the entries were prepared must not slip past validation.
     const [sourceChart, targetChart] = await Promise.all([

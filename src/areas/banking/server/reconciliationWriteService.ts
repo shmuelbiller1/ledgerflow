@@ -15,6 +15,7 @@ import { cashMovementRefusal, settlesUnpostedRefusal, unpostedEntryRefusal } fro
 import { recordEntryEditRefusal, stripServerOwnedEntryFields } from '../../../server/services/ledgerEditGuards';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../../lib/bookCurrency';
 import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../platform/server';
+import { unpostedRefusalEntry } from '../../../server/services/ledgerEditGuards';
 
 type ReconciliationActor = DirectoryAdminUser & { email?: string; developerWorkspaceId?: string };
 
@@ -496,7 +497,7 @@ export async function reconcileInTransaction(
         uid: actor.uid,
         createdAt: (op.data?.createdAt as string) || new Date().toISOString(),
       } as unknown as Transaction;
-      const unpostedNew = settlesUnpostedRefusal(op.id, null, payload as unknown as DocumentData);
+      const unpostedNew = settlesUnpostedRefusal(op.id, null, unpostedRefusalEntry((op.data || {}) as Record<string, unknown>, payload) as unknown as DocumentData);
       if (unpostedNew) throw new ReconcileError(409, unpostedNew);
       settleHomeCurrency(payload, home);
       const validatedTx = await validateForBatch(payload, {

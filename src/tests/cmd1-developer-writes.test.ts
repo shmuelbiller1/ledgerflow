@@ -27,6 +27,7 @@ describe('Developer API compatibility (database)', { skip: !url && 'LF_TEST_DATA
     const { commandRouter } = await import('../server/routes/commandRoutes');
     db = getDb();
     await db.collection('workspaces').doc(ws).set({ currency: 'USD', uid: owner, name: 'Developer test', bypassBilling: true });
+    await db.pool.query("insert into auth.users (id, email, email_confirmed_at) values ($1::uuid, $2, now()) on conflict (id) do nothing", [owner, `dev-${owner.slice(0, 8)}@example.test`]);
     await db.collection('apiKeys').doc(keyId).set({ workspaceId: ws, uid: owner, keyHash: crypto.createHash('sha256').update(seed).digest('hex'), scopes: ['write:projects', 'write:ledger', 'write:transactions', 'read:transactions'] });
     const app = express();
     app.use(express.json());
@@ -42,6 +43,7 @@ describe('Developer API compatibility (database)', { skip: !url && 'LF_TEST_DATA
     for (const table of ['projects', 'chartAccounts', 'apiKeys', 'idempotencyKeys', 'auditLogs', 'deepAuditJobs', 'billingLedgerTraces', 'workspaceShards', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     }
+    await db.pool.query('delete from auth.users where id = $1::uuid', [owner]);
     await db.terminate();
   });
 

@@ -58,7 +58,7 @@ async function postingWorkspace(
   const db = getDb();
   let workspace: Awaited<ReturnType<typeof validateWorkspaceMember>>;
   try {
-    workspace = await validateWorkspaceMember(db, workspaceId, user);
+    workspace = await validateWorkspaceMember(db, workspaceId, user, { allowPlatformAdmin: true });
   } catch {
     res.status(403).json({ error: 'Not a member' });
     return undefined;

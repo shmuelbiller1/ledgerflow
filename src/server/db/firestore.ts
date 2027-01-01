@@ -3,7 +3,7 @@
 import { Firestore, FirestoreError, type DocumentData } from './pgFirestore';
 import { assertPostingOpen, type PostingWorlds } from '../../lib/periodLock';
 import { isWorkspaceMember as isStoredWorkspaceMember } from '../../areas/platform/domain/workspaceMembership';
-import { apiKeyWorkspaceMatches, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 
 export {
   AggregateQuery, CollectionReference, DocumentReference, DocumentSnapshot, FieldPath, FieldValue,
@@ -54,10 +54,11 @@ export function isWorkspaceMemberData(
   return isStoredWorkspaceMember(data, user.uid);
 }
 
-export async function validateWorkspaceMember<T extends { uid: string; admin?: boolean; role?: string; platformAdminDirectoryChecked?: boolean; developerWorkspaceId?: string; usedApiKeyId?: string }>(
+export async function validateWorkspaceMember<T extends { uid: string; admin?: boolean; role?: string; platformAdminDirectoryChecked?: boolean; developerWorkspaceId?: string; usedApiKeyId?: string; assistantSandboxId?: string; agentGrantId?: string }>(
   db: Firestore,
   workspaceId: string,
   user: T,
+  options?: { allowPlatformAdmin?: boolean },
 ) {
   if (!workspaceId) throw new Error('Workspace ID is required.');
   const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
@@ -77,7 +78,8 @@ export async function validateWorkspaceMember<T extends { uid: string; admin?: b
     throw new Error('Workspace not found.');
   }
   const data: DocumentData = wsDoc.data() || {};
-  if (!isWorkspaceMemberData(data, user, workspaceId)) {
+  if (!isWorkspaceMemberData(data, user, workspaceId)
+    && !(options?.allowPlatformAdmin === true && hasPlatformAdminOverride(user))) {
     throw new Error('Unauthorized: You are not a member of this workspace.');
   }
   return { wsDoc, data, user: effectiveUser };
