@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T21:25:29.611Z",
+  "generatedAt": "2027-01-01T22:24:52.552Z",
   "issues": [
     {
       "number": 150,
@@ -4308,7 +4308,7 @@
       "number": 2086,
       "title": "Test-books findings (29 Dec): receivables, exchange gain, drafts, credit notes, record-without-asking",
       "state": "open",
-      "owner": "AI #21",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "TB-1",
