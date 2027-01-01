@@ -1,0 +1,223 @@
+import type { Firestore, Transaction } from '../../../../server/db/firestore';
+import type { ActionDeclaration } from '../../domain/authz/definition';
+import { evaluateAction, type EvaluationFacts, type FieldCheck } from '../../domain/authz/evaluate';
+import { fieldActionFor } from '../../domain/authz/sensitiveFields';
+import type { Runtime } from '../../domain/authz/runtimePorts';
+import type { ActionId, AllowDecision, AuthzRequest, Decision, Role } from '../../domain/authz/types';
+import { refusal } from '../../domain/authz/types';
+import { personIsSuspended } from '../personSuspension';
+import { isWorkspaceMember, workspaceRole } from '../../domain/workspaceMembership';
+import { recordAuthzDecision } from './audit';
+import { getDeclaredAction, loadSensitiveFieldRegistry } from './declarations';
+import { AuthzRefusal } from './errors';
+
+export interface DecideContext {
+  db: Firestore;
+  tx?: Transaction;
+  /** Epoch ms. Never read Date.now() inside decide(): pass now or runtime.clock. */
+  now?: number;
+  runtime?: Runtime;
+  /** Door id for authzDecisions, e.g. 'command:vendor.update'. */
+  door?: string;
+  /** Internal: sub-decisions for field actions and rechecks write no row. */
+  record?: boolean;
+  /** Internal: field-action recursion guard. */
+  visited?: ReadonlySet<string>;
+  /** Optional facts already read by the caller (action-specific checks). */
+  actionFacts?: EvaluationFacts['actionFacts'];
+}
+
+interface SnapshotLike {
+  exists?: boolean;
+  data(): Record<string, unknown> | undefined;
+}
+
+const PERSON_BACKED = new Set(['person', 'flo', 'partner_app', 'connection_key', 'api_key']);
+const CREDENTIAL_COLLECTION: Record<string, string> = {
+  api_key: 'apiKeys',
+  partner_app: 'agentGrants',
+  connection_key: 'agentGrants',
+};
+const VALID_ROLES = new Set(['owner', 'accountant', 'bookkeeper', 'viewer']);
+const decisionTraces = new WeakMap<AllowDecision, { req: AuthzRequest; ctx: DecideContext }>();
+
+async function readDoc(ctx: DecideContext, collection: string, id: string): Promise<SnapshotLike> {
+  const ref = ctx.db.collection(collection).doc(id);
+  const snap = ctx.tx ? await ctx.tx.get(ref) : await ref.get();
+  return snap as unknown as SnapshotLike;
+}
+
+function dataOf(snapshot: SnapshotLike | undefined): Record<string, unknown> | undefined {
+  return snapshot?.exists === false ? undefined : snapshot?.data();
+}
+
+function roleOf(value: unknown): Role | undefined {
+  return typeof value === 'string' && VALID_ROLES.has(value) ? value as Role : undefined;
+}
+
+function credentialFacts(kind: string, data: Record<string, unknown> | undefined, now: number): Pick<EvaluationFacts, 'credential'> {
+  if (!CREDENTIAL_COLLECTION[kind]) return {};
+  if (!data) return { credential: { revoked: true } };
+  const revoked = data.revoked === true || data.status === 'revoked' || data.active === false;
+  const expiresAt = typeof data.expiresAt === 'number'
+    ? data.expiresAt
+    : typeof data.expiresAt === 'string' && data.expiresAt ? Date.parse(data.expiresAt) : NaN;
+  const expired = Number.isFinite(expiresAt) && expiresAt <= now;
+  return { credential: { revoked, expired } };
+}
+
+function clockOf(ctx: DecideContext): number {
+  const now = ctx.now ?? ctx.runtime?.clock.now();
+  if (typeof now !== 'number' || !Number.isFinite(now)) {
+    throw new Error('decide() requires a clock: pass ctx.now or ctx.runtime.clock');
+  }
+  return now;
+}
+
+/**
+ * The one decision function (spec "Decision function"). It never throws for a refusal; it returns
+ * one. It throws only on a programming error. A failed read of a fact returns AUTHZ_UNAVAILABLE.
+ */
+export async function decide(req: AuthzRequest, ctx: DecideContext): Promise<Decision> {
+  const now = clockOf(ctx);
+  const declaration = getDeclaredAction(req.action);
+  let decision: Decision;
+  try {
+    decision = await decideWithFacts(req, ctx, declaration, now);
+  } catch {
+    decision = refusal(req.action, 'AUTHZ_UNAVAILABLE', 'Authorization facts could not be read');
+  }
+  if (ctx.record !== false) {
+    await recordAuthzDecision(ctx.db, req, decision, declaration, now, ctx.door ?? 'direct');
+  }
+  if (decision.allow) decisionTraces.set(decision, { req, ctx });
+  return decision;
+}
+
+async function decideWithFacts(
+  req: AuthzRequest,
+  ctx: DecideContext,
+  declaration: ActionDeclaration | undefined,
+  now: number,
+): Promise<Decision> {
+  // A missing or proposed action is refused before any database read.
+  if (!declaration || declaration.status === 'proposed') {
+    return evaluateAction(declaration, req, { now });
+  }
+  const { principal } = req;
+  const personBacked = PERSON_BACKED.has(principal.kind);
+  const personUid = personBacked ? principal.actingFor ?? principal.id : undefined;
+  const facts: EvaluationFacts = { now, actionFacts: ctx.actionFacts };
+
+  // Workspace and membership are read live, never from a role-only shortcut.
+  const boundWorkspace = declaration.tenant === 'signed_sender' || declaration.tenant === 'link_bound'
+    ? principal.boundWorkspaceId
+      ?? (typeof req.facts?.boundWorkspaceId === 'string' ? req.facts.boundWorkspaceId : null)
+    : null;
+  const resolvedWorkspaceId = declaration.tenant === 'person' || declaration.tenant === 'none'
+    ? null
+    : declaration.tenant === 'workspace'
+      ? req.workspaceId
+      : boundWorkspace;
+  facts.resolvedWorkspaceId = resolvedWorkspaceId;
+  let workspaceData: Record<string, unknown> | undefined;
+  if (resolvedWorkspaceId) {
+    const snapshot = await readDoc(ctx, 'workspaces', resolvedWorkspaceId);
+    workspaceData = dataOf(snapshot);
+    const member = personUid ? isWorkspaceMember(workspaceData, personUid) : false;
+    const liveRole = member && personUid ? roleOf(workspaceRole(workspaceData, personUid)) ?? 'viewer' : undefined;
+    facts.workspace = {
+      exists: Boolean(workspaceData),
+      member,
+      ...(liveRole ? { role: liveRole } : {}),
+      active: !(workspaceData?.status === 'frozen' || workspaceData?.status === 'deleting' || workspaceData?.frozen === true),
+      automationStop: workspaceData?.automationStop === true,
+    };
+  }
+
+  // Credential state for key and grant kinds.
+  if (CREDENTIAL_COLLECTION[principal.kind]) {
+    const snapshot = await readDoc(ctx, CREDENTIAL_COLLECTION[principal.kind], principal.credentialId);
+    Object.assign(facts, credentialFacts(principal.kind, dataOf(snapshot), now));
+  }
+
+  // Person suspension and deletion.
+  if (personUid) {
+    const profile = dataOf(await readDoc(ctx, 'users', personUid));
+    const suspended = await personIsSuspended(ctx.db, personUid, ctx.tx);
+    facts.person = {
+      suspended,
+      deleted: profile?.accountStatus === 'deleted' || profile?.deleted === true,
+    };
+  }
+
+  // Target workspace and existence, loaded by the caller.
+  if (declaration.target && req.target) {
+    const targetData = dataOf(await readDoc(ctx, declaration.target.table, req.target.id));
+    facts.target = {
+      exists: Boolean(targetData),
+      workspaceId: typeof targetData?.workspaceId === 'string' ? targetData.workspaceId : req.target.workspaceId,
+    };
+  }
+
+  // Field checks: sensitive paths in input need their own field action allowed.
+  if (req.fields && req.fields.length > 0) {
+    const registry = loadSensitiveFieldRegistry();
+    const effect = declaration.effect === 'read' ? 'read' : 'write';
+    const fieldChecks: FieldCheck[] = [];
+    for (const path of req.fields) {
+      const found = fieldActionFor(registry, path, effect);
+      if (found) fieldChecks.push({ path, group: found.group, action: found.action });
+    }
+    facts.fieldChecks = fieldChecks;
+    const allowed = new Set<string>();
+    const visited = new Set(ctx.visited ?? []);
+    visited.add(req.action);
+    for (const check of fieldChecks) {
+      if (check.action === req.action) {
+        allowed.add(check.action);
+        continue;
+      }
+      if (visited.has(check.action)) continue;
+      const sub = await decide(
+        { ...req, action: check.action, fields: undefined },
+        { ...ctx, record: false, visited, actionFacts: undefined },
+      );
+      if (sub.allow) allowed.add(check.action);
+    }
+    facts.allowedFieldActions = [...allowed];
+  }
+
+  if (declaration.limits?.plan) {
+    const plan = declaration.limits.plan;
+    facts.planAllowed = workspaceData?.plan === plan
+      || (workspaceData?.features as Record<string, unknown> | undefined)?.[plan] === true;
+  }
+  if (personUid && (principal.kind === 'connection_key' || principal.kind === 'api_key')) {
+    facts.issuerIsOwner = workspaceData ? workspaceRole(workspaceData, personUid) === 'owner' : false;
+  }
+  if (typeof req.facts?.amountMinor === 'number') facts.amountMinor = req.facts.amountMinor;
+
+  return evaluateAction(declaration, req, facts);
+}
+
+/**
+ * Re-check the same request inside the write transaction (spec "The rule"). The membership,
+ * suspension and credential facts are read again through the transaction, never from a snapshot.
+ */
+export async function recheckInTransaction(decision: Decision, tx: Transaction): Promise<void> {
+  if (!decision.allow) throw new AuthzRefusal(decision);
+  const trace = decisionTraces.get(decision);
+  if (!trace) throw new Error('recheckInTransaction requires a decision returned by decide()');
+  const next = await decide(trace.req, {
+    ...trace.ctx,
+    tx,
+    record: false,
+    visited: undefined,
+  });
+  if (!next.allow) throw new AuthzRefusal(next);
+}
+
+export function decisionActionOf(decision: Decision): ActionId {
+  return decision.action;
+}

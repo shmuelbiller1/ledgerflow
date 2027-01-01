@@ -4,3 +4,4 @@
  */
 export { heldBackCents, heldBackDay, keptBackCents, HELD_BACK_DAY } from './domain/heldBack';
 export type { HeldBackDocument, HeldBackState, HeldBackRow } from './domain/heldBack';
+export { SALES_AUTHZ_ACTIONS } from './domain/actions';

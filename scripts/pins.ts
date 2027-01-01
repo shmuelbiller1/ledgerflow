@@ -4,6 +4,7 @@
  *   npm run pins                     adds what is new, drops what is gone, lists what changed
  *   npm run pins -- --accept-changed <name>…  also takes over the changed rules of these commands or entry points
  *   npm run pins -- --reviewed <name>…        after you read them: these reviewed entry points are still proven by their tests
+ *   npm run pins -- --accept-action <id>…     after you read them: accept these new or changed action declarations by name
  *
  * A <name> is a command, or a part of an entry point's name such as a file. Nothing is accepted without one, and what was
  * accepted is printed.
@@ -125,6 +126,28 @@ async function main() {
     look.push(`${what} ${taken ? 'changed, accepted' : 'changed and was NOT taken over'}: ${name}\n      was ${JSON.stringify(was)}\n      now ${JSON.stringify(now)}${taken ? '' : `\n      If you meant it: npm run pins -- --accept-changed "${name}"`}`);
   };
   for (const name of changed) difference('who may run a command', name, PINNED_COMMAND_POLICY[name], actual[name]);
+
+  // Permission map: one line per action declaration with its hash and doors. Regenerating never accepts.
+  const pinnedMapFile = 'docs/security/permission-map.pinned.json';
+  if (fs.existsSync(pinnedMapFile)) {
+    const { allDeclaredActions } = await import('../src/areas/platform/server/authz/declarations');
+    const { pinnedActionsOf } = await import('./permission-map/collect');
+    const { nextPinnedActions, pinExactNames } = await import('./permission-map/pin');
+    const acceptAction = pinExactNames(process.argv, '--accept-action');
+    const pinnedMap = JSON.parse(fs.readFileSync(pinnedMapFile, 'utf8')) as {
+      actions: ReturnType<typeof pinnedActionsOf>; [key: string]: unknown;
+    };
+    const currentActions = pinnedActionsOf(allDeclaredActions().map(action => ({ ...action, doors: action.doors ?? [] })));
+    const nextActions = nextPinnedActions(pinnedMap.actions, currentActions, acceptAction);
+    write(pinnedMapFile, `${JSON.stringify({ ...pinnedMap, actions: nextActions.actions }, null, 2)}\n`);
+    for (const id of nextActions.accepted) look.push(`action declaration accepted: ${id}`);
+    for (const id of nextActions.added) look.push(`new action declaration ${id}: read what it allows and what it refuses`);
+    for (const id of nextActions.removed) look.push(`action declaration removed ${id}: ${acceptAction(id) ? 'accepted' : `if you meant it: npm run pins -- --accept-action ${id}`}`);
+    for (const id of nextActions.changed) {
+      const was = pinnedMap.actions.find(line => line.id === id), now = currentActions.find(line => line.id === id);
+      if (!acceptAction(id)) look.push(`action declaration changed and was NOT taken over: ${id}\n      was ${JSON.stringify(was)}\n      now ${JSON.stringify(now)}\n      If you meant it: npm run pins -- --accept-action ${id}`);
+    }
+  }
 
   const { AUTHZ_POLICIES, collectAuthzInventory, recordedSurface } = await import('../src/tests/helpers/authzInventory');
   const { collectRuntimeRoutes } = await import('../src/tests/helpers/authzRuntimeRoutes');
