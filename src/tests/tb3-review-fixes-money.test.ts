@@ -21,8 +21,8 @@ import { startCompanies, type Companies, type Company, type Row } from './helper
 import { computeStatement } from '../server/reports/computeReports';
 import { runCheckBooks } from '../areas/reports/server/checkBooksTool';
 import type { BooksToolsContext } from '../areas/reports/server/booksTools';
-import type { Workspace } from '../types';
-import { isBankAccount } from '../lib/accountUtils';
+import type { ChartAccount, Workspace } from '../types';
+import { inChartOrder, isBankAccount } from '../lib/accountUtils';
 
 const NO_EUR_RATE = 'No exchange rate for EUR is known for this account, so the whole statement stays in USD, the books\' currency.';
 const nativeFetch = globalThis.fetch;
@@ -170,9 +170,11 @@ describe('TB-3 money cases on real PostgreSQL', { skip: !process.env.LF_TEST_DAT
 
   test('old month with recurring-problem and negative bank balance needs sign-off, not a block, by the API', { timeout: 120_000 }, async () => {
     const c = monthEnd;
-    const chart = await c.rows('chartAccounts');
-    const expenseCode = String(chart.find(a => a.type === 'expense')!.code);
+    const chart = inChartOrder(await c.rows('chartAccounts') as ChartAccount[]);
+    // isBankAccount matches "Bank Fees" by name in this chart; the expense line must be another account,
+    // and chart order makes the choice the same whatever order the rows come back in.
     const bankCode = String(chart.find(a => isBankAccount(a as never))!.code);
+    const expenseCode = String(chart.find(a => a.type === 'expense' && a.code !== bankCode)!.code);
     await c.entry('2026-05-10', 'Bank fee', [[bankCode, -5_000], [expenseCode, 5_000]]);
     // Not due: a daily recurring job in another test must not pick up this fixture and clear its error.
     await put(c, 'recurring', 'rent', { description: 'Studio rent', isActive: true, lastErrorCode: 'CARD_DECLINED', type: 'bill', frequency: 'monthly', nextOccurrence: '2099-05-01', amountCents: 10_000, template: {} });
@@ -197,9 +199,9 @@ describe('TB-3 money cases on real PostgreSQL', { skip: !process.env.LF_TEST_DAT
 
   test('an unbalanced entry in an old month still blocks, by the API', { timeout: 120_000 }, async () => {
     const c = monthEnd;
-    const chart = await c.rows('chartAccounts');
-    const expenseCode = String(chart.find(a => a.type === 'expense')!.code);
+    const chart = inChartOrder(await c.rows('chartAccounts') as ChartAccount[]);
     const bankCode = String(chart.find(a => isBankAccount(a as never))!.code);
+    const expenseCode = String(chart.find(a => a.type === 'expense' && a.code !== bankCode)!.code);
     // A corrupt row saved outside the normal commands (the database's double-entry trigger would refuse it).
     const broken = {
       workspaceId: c.id, date: '2026-06-10', description: 'Hand entry', status: 'posted', currency: 'USD', totalAmountCents: 5_000,
