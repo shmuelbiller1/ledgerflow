@@ -32,6 +32,7 @@ import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../areas/tax/domain/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown as percentShown, taxPercentStored as percentStored, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
 import { invoiceLineProblem } from '../../areas/accounting/domain/invoiceLineRules';
+import { nextFreeInvoiceNumberFromRefusal } from '../../areas/sales/domain/invoiceNumberRefusal';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import DocumentLineEditor, { type InvoiceEditorLine } from '../common/DocumentLineEditor';
@@ -107,25 +108,6 @@ function createInvoiceFormState(initialInvoice?: Partial<Invoice>): Partial<Invo
     // Older records may predate dueDate. Match aging's fallback instead of blocking an unrelated edit.
     dueDate: initialInvoice?.dueDate || initialInvoice?.date || today,
   };
-}
-
-/** The next free number a conflict refusal offers, so the form can be saved again with one click. */
-function nextFreeInvoiceNumberFromRefusal(err: unknown): string | undefined {
-  const recordOf = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
-  const record = recordOf(err);
-  const details = recordOf(record?.details);
-  const body = recordOf(record?.body);
-  const bodyDetails = recordOf(body?.details);
-  const bodyInnerDetails = recordOf(bodyDetails?.details);
-  const nestedError = recordOf(record?.error);
-  const nestedErrorBody = recordOf(nestedError?.body);
-  const nestedErrorDetails = recordOf(nestedError?.details);
-  for (const candidate of [record?.nextNumber, details?.nextNumber, body?.nextNumber, bodyDetails?.nextNumber, bodyInnerDetails?.nextNumber, nestedError?.nextNumber, nestedErrorBody?.nextNumber, nestedErrorDetails?.nextNumber]) {
-    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
-  }
-  const message = typeof record?.message === 'string' ? record.message : err instanceof Error ? err.message : '';
-  const match = /next free (?:invoice )?number(?:,| is)?\s*([^\s.;,]+)/i.exec(message);
-  return match?.[1];
 }
 
 /** The server's sentence, unwrapped from the JSON envelope the save error handler adds for support. */
@@ -370,8 +352,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       return;
     }
     // APW-14: the shared invoice line rule, defined once in accounting/domain and used by every door.
-    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
-    const lineProblem = invoiceLineProblem(items, { posting: postingStatus, headerAmounts: [invoice.amountCents, invoice.lineSumCents] });
+    const linePosting = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
+    const lineProblem = invoiceLineProblem(items, { posting: linePosting, headerAmounts: [invoice.amountCents, invoice.lineSumCents] });
     if (lineProblem?.code === 'zero-quantity') {
       showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.quantityMustNotBeZero'));
       return;
@@ -393,12 +375,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     }
     if ((invoice.depositCents || 0) > totals.amountCents) {
       showFieldError('inv-deposit', t('invoiceModal.depositCantBeMoreThan'));
-      return;
-    }
-    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionToSave));
-    const meaningfulLine = items.some(item => Boolean(item.description.trim() || item.itemId || Number(item.rateCents) !== 0 || Number(item.amountCents) !== 0));
-    if (postingStatus && !meaningfulLine) {
-      showFieldError('inv-item-desc-0', t('invoiceModal.addLineBeforePosting'));
       return;
     }
     if (receipt && !paidIntoId) {
