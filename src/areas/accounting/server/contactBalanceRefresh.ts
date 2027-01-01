@@ -100,17 +100,21 @@ export async function prepareCustomerBalanceRefresh(
   // In a sandbox draft, settlements and the ledger come from the posted books plus this step's overlay:
   // a waiting settlement must not change what is open or make another step depend on its draft rows.
   const inDraft = Boolean(db.sandboxId);
-  const draftRows = async (collection: string, field: string) => (await tx.get(
+  type LoadedRow = { id: string; data: Record<string, unknown> };
+  const draftRows = async (collection: string, field: string): Promise<LoadedRow[]> => (await tx.get(
     db.collection(collection).where('workspaceId', '==', workspaceId).where(field, '==', customerId),
-  )).docs.map(d => ({ id: d.id, data: d.data() || {} }));
-  const postedOrDraftRows = async (collection: string, field: string) => inDraft
-    ? postedWhere(db, tx, collection, workspaceId, field, customerId)
+  )).docs.map(d => ({ id: d.id, data: { ...((d.data() || {}) as Record<string, unknown>), id: d.id } }));
+  const postedOrDraftRows = async (collection: string, field: string): Promise<LoadedRow[]> => inDraft
+    ? postedWhere(db, tx, collection, workspaceId, field, customerId).then(rows => rows.map(row => ({ id: row.id, data: { ...row.data, id: row.id } as Record<string, unknown> })))
     : draftRows(collection, field);
   // Existing documents take their posted figures plus this step's overlay; a document that exists
   // only in the draft still counts. A waiting settlement must not change what a later step sees.
-  const postedWithDraftCreated = async (collection: string, field: string) => {
+  const postedWithDraftCreated = async (collection: string, field: string): Promise<LoadedRow[]> => {
     if (!inDraft) return draftRows(collection, field);
-    const [posted, draft] = await Promise.all([postedWhere(db, tx, collection, workspaceId, field, customerId), draftRows(collection, field)]);
+    const [posted, draft] = await Promise.all([
+      postedWhere(db, tx, collection, workspaceId, field, customerId).then(rows => rows.map(row => ({ id: row.id, data: { ...row.data, id: row.id } as Record<string, unknown> }))),
+      draftRows(collection, field),
+    ]);
     const postedIds = new Set(posted.map(row => row.id));
     return [...posted, ...draft.filter(row => !postedIds.has(row.id))];
   };
@@ -133,7 +137,10 @@ export async function prepareCustomerBalanceRefresh(
   const paymentById = new Map<string, Record<string, unknown>>();
   for (const row of paymentByRowId.values()) paymentById.set(row.id, row.data);
   const postedById = async (collection: string, id: string): Promise<Record<string, unknown> | undefined> => {
-    if (inDraft) return await postedDocument(db, tx, collection, id, workspaceId);
+    if (inDraft) {
+      const row = await postedDocument(db, tx, collection, id, workspaceId);
+      return row ? { ...row, id } : undefined;
+    }
     const snap = await tx.get(db.collection(collection).doc(id));
     return snap.exists ? rowData(snap as never) : undefined;
   };
