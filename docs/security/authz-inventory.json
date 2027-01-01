@@ -28061,7 +28061,7 @@
       "kind": "express-route",
       "source": "src/server/routes/invitePublicRoutes.ts",
       "operation": "invitePublicRouter.post '/:token/accept'",
-      "fingerprint": "b821cb67d901b255e8e403f5b008a72e3968fa67ecaaa9f37bb94dcb1c26fee3",
+      "fingerprint": "8cb7f90d46ae840e35cb3de50d4003d5bc75261dc800e4cffaa9bd2bf74797bf",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
