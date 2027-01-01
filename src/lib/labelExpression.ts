@@ -353,8 +353,16 @@ export function scopeTransactionsToExpression<T extends Transaction>(transaction
  *   split). Without `isCashLine`, every unlabelled line counts as cash.
  */
 function signedShares(total: number, weights: number[]): number[] {
-  const positive = allocateCents(Math.abs(total), weights);
-  return total < 0 ? positive.map(value => 0 - value) : positive;
+  // weights are the signed cash effect of each labelled counterpart: a positive cash effect stays an inflow
+  // and a negative one stays an outflow. Any small difference from the cash line is shared by absolute size.
+  if (weights.length === 0) return [];
+  const base = weights.map(weight => Math.trunc(weight));
+  const drift = total - base.reduce((sum, weight) => sum + weight, 0);
+  const absWeights = weights.map(weight => Math.abs(weight));
+  if (drift === 0 || !absWeights.some(weight => weight > 0)) return base;
+  const spread = allocateCents(Math.abs(drift), absWeights);
+  const signedSpread = drift < 0 ? spread.map(value => 0 - value) : spread;
+  return base.map((value, index) => value + signedSpread[index]);
 }
 
 export function scopeCashEntriesToExpression<T extends Transaction>(transactions: readonly T[], expr: ResolvedLabelExpression | null, isCashLine: (line: TransactionLine) => boolean = () => true, options?: { companyLabel?: boolean }): T[] {
@@ -378,9 +386,13 @@ export function scopeCashEntriesToExpression<T extends Transaction>(transactions
         // The largest-remainder helper gives the leftover cent to one company, so the company shares still add
         // up to the whole cash line; no cent is dropped.
         const nonCashLabelled = parts.map((p, i) => ({ p, i })).filter(({ p, i }) => labelled[i] && !isCashLine(p));
-        const weights = nonCashLabelled.map(({ p }) => Math.abs(expr.homeCurrency ? lineAmount(p, t, expr.homeCurrency) : Number(p.amountCents) || 0));
+        // signed cash effect of each company line: a sale is cash in, an expense is cash out
+        const weights = nonCashLabelled.map(({ p }) => {
+          const counterpart = expr.homeCurrency ? lineAmount(p, t, expr.homeCurrency) : Number(p.amountCents) || 0;
+          return 0 - counterpart;
+        });
         const matching = nonCashLabelled.filter(({ i }) => matches[i]);
-        if (matching.length && weights.some(weight => weight > 0)) {
+        if (matching.length && weights.some(weight => weight !== 0)) {
           for (let ci = 0; ci < parts.length; ci++) {
             const cashPart = parts[ci];
             if (labelled[ci] || !isCashLine(cashPart)) continue;

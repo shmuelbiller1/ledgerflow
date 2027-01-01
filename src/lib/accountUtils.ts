@@ -146,6 +146,12 @@ export function resolveAccountRole(account: ChartAccount | undefined | null): Ac
   return 'unknown';
 }
 
+/** Bank and cash accounts for the cash flow statement, including money received but not yet deposited. */
+export function isCashFlowCashAccount(acc: ChartAccount): boolean {
+  // the usual number (10xx) counts only while nobody said what the account is
+  return resolveAccountRole(acc) === 'cash' || isUndepositedFundsAccount(acc) || (acc.type === 'asset' && !chosenKind(acc) && Boolean(acc.code?.startsWith('10')));
+}
+
 /**
  * The holding account for payments received but not yet taken to the bank ("Undeposited Funds"):
  * an asset account with subtype undeposited_funds, or named so. "Make deposit" moves its payments

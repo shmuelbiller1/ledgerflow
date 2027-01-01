@@ -16,9 +16,11 @@ export function createBankImportDuplicateMatcher(
   // Older entries without a bank reference keep the plain date/amount/text match. A reference is matched strictly.
   const keyOf = (date: string, cents: number, description: string) => `${date}-${Math.abs(cents)}-${description.toLowerCase().trim()}`;
   const inBooks = new Map<string, number>();
-  existingTransactions.filter(et => !et.reference).forEach(et => {
+  const inBooksAny = new Map<string, number>();
+  existingTransactions.forEach(et => {
     const key = keyOf(et.date, et.totalAmountCents, et.description);
-    inBooks.set(key, (inBooks.get(key) ?? 0) + 1);
+    inBooksAny.set(key, (inBooksAny.get(key) ?? 0) + 1);
+    if (!et.reference) inBooks.set(key, (inBooks.get(key) ?? 0) + 1);
   });
 
   // AI #3 item 4: a bank line is a likely duplicate when its reference, date and amount match a line
@@ -33,7 +35,9 @@ export function createBankImportDuplicateMatcher(
     const repeatedInFile = Boolean(referenceKey && seenReferenceKeys.has(referenceKey));
     if (referenceKey) seenReferenceKeys.add(referenceKey);
     const referenceDuplicate = Boolean(referenceKey && (existingReferenceKeys.has(referenceKey) || existingTransactionAbsKeys.has(referenceKey)));
-    const isDuplicate = referenceDuplicate || occIndex < (inBooks.get(keyOf(tx.date, tx.amountCents, tx.description)) ?? 0);
+    // An incoming row with no reference also matches a saved transaction that has one, by date, amount and text.
+    const fallback = referenceKey ? inBooks : inBooksAny;
+    const isDuplicate = referenceDuplicate || occIndex < (fallback.get(keyOf(tx.date, tx.amountCents, tx.description)) ?? 0);
     const referenceWarning = repeatedInFile && !isDuplicate;
     return { isDuplicate, referenceWarning };
   };

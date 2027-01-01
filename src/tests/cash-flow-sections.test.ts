@@ -150,6 +150,25 @@ test('F-26 P1: a $300 receipt split between Company A and B shows each company i
   assert.equal(shares.A + shares.B, overall.netChange, 'the company shares add to the whole $300 receipt');
 });
 
+test('F-26 P1: mixed-direction company movements keep each company sign', () => {
+  const mixed = entry([
+    ['bank', 10_000],
+    ['sales', -20_000, { world: 'A' }],
+    ['rent', 10_000, { world: 'B' }],
+  ], 'mixed direction receipt and payment');
+  const overall = computeCashFlow(accounts, [mixed], '2026-05-01', '2026-05-31', 'USD');
+  assert.equal(overall.netChange, 10_000);
+  const shares: Record<string, number> = {};
+  for (const id of ['A', 'B']) {
+    const scoped = scopeCashFlowToLabels(accounts, [mixed], company(id), 'USD', { startDate: '2026-05-01', endDate: '2026-05-31' });
+    const cf = computeCashFlow(accounts, scoped, '2026-05-01', '2026-05-31', 'USD');
+    shares[id] = cf.netChange;
+  }
+  assert.equal(shares.A, 20_000, 'company A sold, so its cash share is an inflow');
+  assert.equal(shares.B, -10_000, 'company B paid an expense, so its cash share is an outflow');
+  assert.equal(shares.A + shares.B, overall.netChange, 'the company shares add to the whole movement');
+});
+
 test('F-26 P1: when a split leaves a rounding remainder, each company still shows its share and no cent is dropped', () => {
   const receipt = makeTransaction({
     id: `f26-rounding-${++n}`, date: '2026-05-10', description: '$100 receipt split three ways',
@@ -192,6 +211,24 @@ test('F-26 P2: one entry with two financing categories splits its cash by counte
     'loan-received': 3_000,
   });
   assert.equal(cf.netChange, 8_000);
+  assert.equal(cf.financing.lines.reduce((sum, line) => sum + line.amount, 0), 8_000);
+});
+
+test('F-26 P2: a mixed-section entry also splits its financing categories by counterpart', () => {
+  const journal = entry([
+    ['bank', 7_990],
+    ['capital', -5_000],
+    ['loan', -3_000],
+    ['rent', 10],
+  ], 'owner contribution, loan and bank fee');
+  const cf = computeCashFlow(accounts, [journal], '2026-05-01', '2026-05-31', 'USD');
+  assert.equal(cf.financing.total, 8_000);
+  assert.equal(cf.operating.total, -10);
+  assert.deepEqual(Object.fromEntries(cf.financing.categories.map(c => [c.key, c.amount])), {
+    'owner-contributions': 5_000,
+    'loan-received': 3_000,
+  });
+  assert.equal(cf.netChange, 7_990);
   assert.equal(cf.financing.lines.reduce((sum, line) => sum + line.amount, 0), 8_000);
 });
 

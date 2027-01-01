@@ -1,16 +1,12 @@
 import { chosenCashFlowSection, chosenKind } from '../../accounting/public';
 import { isPostable, lineAmount, isTransactionInDateRange } from "../../../lib/txFilters";
-import { isUndepositedFundsAccount, resolveAccountRole } from "../../../lib/accountUtils";
+import { isCashFlowCashAccount } from "../../../lib/accountUtils";
 import type { Transaction, ChartAccount, TransactionLine } from "../../../types";
 import { isUnexplainedCashLine, markUnexplainedCashLine, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../../lib/labelExpression";
 import { accountLabel, accountText, CATEGORY_LABEL, type CashFlowCategoryLine, type CashFlowLine, type CashFlowLineCategory, type CashFlowSectionKey, type CashFlowSectionResult } from '../domain/cashFlow';
 export type { CashFlowCategoryLine, CashFlowLine, CashFlowLineCategory, CashFlowSectionKey, CashFlowSectionResult };
 
-/** Bank and cash accounts for the cash flow statement, including money received but not yet deposited. */
-export function isCashFlowCashAccount(acc: ChartAccount): boolean {
-  // the usual number (10xx) counts only while nobody said what the account is
-  return resolveAccountRole(acc) === 'cash' || isUndepositedFundsAccount(acc) || (acc.type === 'asset' && !chosenKind(acc) && Boolean(acc.code?.startsWith('10')));
-}
+export { isCashFlowCashAccount };
 
 /**
  * RCC-1: a label filter's cash flow, the one rule the cash-flow routes, the registry, Flo and the Cash flow screen share.
@@ -202,29 +198,31 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
       assign('operating', cashDelta, [], 'no-counterpart');
       return;
     }
+    // F-26 P2: one entry can have counterparts in two categories of the same flow section (an owner
+    // contribution and a loan, or equipment and shares). Split that section's amount by each counterpart's own
+    // amount and category so neither category absorbs the other. Used for a single section and for the
+    // financing or investing part of a mixed-section entry.
+    const assignByCategory = (sectionKey: SectionKey, amount: number, unplacedReason?: CashFlowLine['unplacedReason']): boolean => {
+      if (sectionKey !== 'financing' && sectionKey !== 'investing') return false;
+      const byCategory = new Map<CashFlowLineCategory, { amount: number; accounts: ChartAccount[] }>();
+      for (const l of nonCashLines) {
+        const a = byId.get(l.accountId);
+        if (!a || cashFlowSection(a) !== sectionKey) continue;
+        const flow = -lineAmount(l, tx, homeCurrency);
+        if (flow === 0) continue;
+        const category = cashFlowLineCategory(sectionKey, flow, [a]);
+        const part = byCategory.get(category);
+        if (part) { part.amount += flow; part.accounts.push(a); }
+        else byCategory.set(category, { amount: flow, accounts: [a] });
+      }
+      const total = [...byCategory.values()].reduce((sum, part) => sum + part.amount, 0);
+      if (byCategory.size <= 1 || total !== amount) return false;
+      for (const [category, part] of byCategory) assign(sectionKey, part.amount, part.accounts, unplacedReason, category);
+      return true;
+    };
     if (sections.size === 1) {
       const onlySection = [...sections][0] as SectionKey;
-      // F-26 P2: one entry can have counterparts in two categories of the same flow section (an owner
-      // contribution and a loan, or equipment and shares). Split the cash by each counterpart's own amount and
-      // category so neither category absorbs the other.
-      if (onlySection === 'financing' || onlySection === 'investing') {
-        const byCategory = new Map<CashFlowLineCategory, { amount: number; accounts: ChartAccount[] }>();
-        for (const l of nonCashLines) {
-          const a = byId.get(l.accountId);
-          if (!a || cashFlowSection(a) !== onlySection) continue;
-          const flow = -lineAmount(l, tx, homeCurrency);
-          if (flow === 0) continue;
-          const category = cashFlowLineCategory(onlySection, flow, [a]);
-          const part = byCategory.get(category);
-          if (part) { part.amount += flow; part.accounts.push(a); }
-          else byCategory.set(category, { amount: flow, accounts: [a] });
-        }
-        const total = [...byCategory.values()].reduce((sum, part) => sum + part.amount, 0);
-        if (byCategory.size > 1 && total === cashDelta) {
-          for (const [category, part] of byCategory) assign(onlySection, part.amount, part.accounts, undefined, category);
-          return;
-        }
-      }
+      if (assignByCategory(onlySection, cashDelta)) return;
       assign(onlySection, cashDelta, sectionLines);
       return;
     }
@@ -260,7 +258,10 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
       parts[largest] = [parts[largest][0], parts[largest][1] + drift];
       if (!unplacedBySection.has(parts[largest][0])) unplacedBySection.set(parts[largest][0], 'residual');
     }
-    for (const [sec, amount] of parts) assign(sec, amount, accountsBySection.get(sec) || [], unplacedBySection.get(sec));
+    for (const [sec, amount] of parts) {
+      const unplacedReason = unplacedBySection.get(sec);
+      if (!assignByCategory(sec, amount, unplacedReason)) assign(sec, amount, accountsBySection.get(sec) || [], unplacedReason);
+    }
   });
 
   if (cashFlow.unexplained.total !== 0 || cashFlow.unexplainedCash.entries.length > 0) {

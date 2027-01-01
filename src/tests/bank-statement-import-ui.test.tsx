@@ -171,6 +171,22 @@ test('AI #3: saved-entry reference matching keeps the sign, so money in does not
   assert.ok(screen.getByRole('button', { name: 'Import 0 Entries' }));
 });
 
+test('AI #3: an incoming row with no reference still matches a saved transaction that has one', async () => {
+  setComponentWorkspace('owner', 'USD');
+  const account = makeChartAccount({ id: 'bank-1', name: 'Checking', category: 'Cash', currency: 'USD', workspaceId: 'component-workspace' });
+  const savedPayment = makeTransaction({
+    id: 'saved-check', date: '2026-10-05', description: 'Office supplies', totalAmountCents: 5000, reference: 'CHK-17',
+    lines: [{ accountId: 'bank-1', amountCents: -5000 }, { accountId: 'expenses', amountCents: 5000 }],
+  } as never);
+  useLedgerStore.setState({ accounts: [account], transactions: [savedPayment], bankLines: [] });
+  render(<StatementImporter isOpen onClose={() => {}} onImport={() => {}}
+    existingTransactions={[savedPayment]} existingBankLines={[]} businessContext="" accounts={[account]} patternCache={{}} />);
+  await upload('three-column.csv', 'Date,Description,Amount\n2026-10-05,Office supplies,-50.00\n');
+  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' })); });
+  assert.equal((await screen.findAllByText('Duplicate Detected')).length, 1, 'the referenced saved payment still matches by date, amount and text');
+  assert.ok(screen.getByRole('button', { name: 'Import 0 Entries' }), 'the duplicate row is excluded by default');
+});
+
 test('AI #3: the same statement twice adds nothing, and two real payments on different days both stay', async () => {
   setComponentWorkspace('owner', 'USD');
   const account = makeChartAccount({ id: 'bank-1', name: 'Checking', category: 'Cash', currency: 'USD', workspaceId: 'component-workspace' });

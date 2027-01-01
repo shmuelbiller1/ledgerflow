@@ -115,6 +115,31 @@ describe('F-7 journal expense vendor', () => {
     assert.ok(lines.some(line => line.vendorId === id('v1')), 'the reversal copies the journal line vendor');
   });
 
+  test('a journal payment and its reversal in the same year net to zero in 1099 totals', async () => {
+    const h = await harness();
+    const made = await h.run(OWNER, 'journal.create', journal([
+      { accountId: id('rent'), amountCents: 300000, vendorId: id('v1') },
+      { accountId: id('bank'), amountCents: -300000 },
+    ]));
+    assert.equal(made.status, 200, await made.clone().text());
+    const original = h.db.entries('transactions').find(entry => JSON.stringify(entry.data).includes(id('v1')));
+    assert.ok(original, 'the saved journal names the vendor');
+    const reversed = await h.run(OWNER, 'journal.reverse', { id: original!.id, reversalDate: '2026-03-11', reason: 'Undo' });
+    assert.equal(reversed.status, 200, await reversed.clone().text());
+    const transactions = h.db.entries('transactions').map(entry => entry.data as unknown as Transaction);
+    const accounts = [
+      { id: id('bank'), name: 'Harbor Bank', type: 'asset', category: 'Cash', code: '1010' },
+      { id: id('rent'), name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
+    ] as unknown as ChartAccount[];
+    const ctx = buildAlgorithmContext(transactions, accounts, '2026-12-31', { start: '2026-01-01', end: '2026-12-31' }, 'USD',
+      { vendors: [{ id: id('v1'), name: 'Pipes Ltd', is1099: true }], bills: [], payments: [] } as never);
+    const out = COMPLIANCE_1099_ALGO.compute(ctx, { year: '2026', threshold: 600 });
+    assert.deepEqual(out.rows, [], 'the payment and its reversal net to zero');
+    const total = out.metrics.find(m => /Total 1099/i.test(String(m.label)));
+    assert.ok(total, 'the total metric is present');
+    assert.match(String(total!.value), /0\.00/);
+  });
+
   test('journal.bulk refuses the same bad vendor per entry', async () => {
     const h = await harness();
     const { workspaceId: _workspaceId, ...entry } = journal([
@@ -206,6 +231,29 @@ describe('F-7 journal expense in reports', () => {
     assert.ok(total, 'the total metric is present');
     assert.match(String(total!.value), /3,000\.00/);
     assert.doesNotMatch(String(total!.value), /7,000|4,000/);
+  });
+
+  test('the 1099 total requires the journal credit to be a real cash or bank account', () => {
+    const vendors = [{ id: 'v1', name: 'Pipes Ltd', is1099: true }];
+    const accounts = [
+      { id: 'rent', name: 'Rent', type: 'expense', category: 'Expenses', code: '5000' },
+      { id: 'bank', name: 'Bank', type: 'asset', category: 'Cash', code: '1010' },
+      { id: 'loan', name: 'Bank Loan', type: 'liability', category: 'Long Term Liabilities', code: '2500' },
+    ] as unknown as ChartAccount[];
+    const journalTx = (id: string, credit: string): Transaction => ({
+      id, workspaceId: 'w', date: '2026-03-10', status: 'completed', type: 'journal', currency: 'USD',
+      lines: [
+        { id: 'l1', accountId: 'rent', amountCents: 300000, vendorId: 'v1' },
+        { id: 'l2', accountId: credit, amountCents: -300000 },
+      ],
+    } as unknown as Transaction);
+    const run = (credit: string) => {
+      const ctx = buildAlgorithmContext([journalTx('t', credit)], accounts, '2026-12-31', { start: '2026-01-01', end: '2026-12-31' }, 'USD',
+        { vendors, bills: [], payments: [] } as never);
+      return COMPLIANCE_1099_ALGO.compute(ctx, { year: '2026', threshold: 600 }).rows as Array<{ amount: string }>;
+    };
+    assert.deepEqual(run('loan'), [], 'an expense against a loan moved no cash');
+    assert.match(String(run('bank')[0]?.amount), /3,000\.00/, 'an expense paid from the bank counts');
   });
 });
 
