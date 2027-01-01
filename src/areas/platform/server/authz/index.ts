@@ -7,7 +7,7 @@ export {
   routeEffectsMode, activeEffectsContext, assertRouteEffect, reportEffect,
   type EffectTouch, type EffectTouchKind,
 } from './effects';
-export { loadRouteTarget, type RouteTargetSpec, type LoadedRouteTarget } from './routeTarget';
+export { loadRouteTarget, loadRouteTargets, type RouteTargetSpec, type RouteTargetsSpec, type LoadedRouteTarget } from './routeTarget';
 export { authzMode, authzModeKey, isEnforcing, AUTHZ_AREAS, type AuthzMode } from './modes';
 export {
   authzCounters, resetAuthzCounters, authzAllowRowRequired, authzRowFor, recordAuthzDecision,

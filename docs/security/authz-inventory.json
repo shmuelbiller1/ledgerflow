@@ -28912,13 +28912,13 @@
       "kind": "express-route",
       "source": "src/server/routes/paymentRoutes.ts",
       "operation": "paymentRouter.post '/payout-run'",
-      "fingerprint": "d6e7f851e98b696a94c0ca946b6ccec10b33fae9909881c6ca289a0eeed7c26a",
+      "fingerprint": "ca007ced22ca137c500db6e03f894293a5b7d48aa222bfa1812d64b5b4917f7c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/payout-run'",
         "middleware": [
-          "doorHandler({ action: 'payments.payout.run', targetRecord: { table: 'bills', id: (req) => { const payouts = (req.body as { payouts?: Array<{ allocations?: Array<{ documentId?: unknown }> }> } | undefined)?.payouts; const first = Array.isArray(payouts) ? payouts[0]?.allocations?.[0]?.documentId : undefined; return typeof first === 'string' ? first : undefined; }, }, }, (req, res) => handlePayoutRun(req, res))"
+          "doorHandler({ action: 'payments.payout.run', targetRecords: { table: 'bills', ids: (req) => { const payouts = (req.body as { payouts?: unknown } | undefined)?.payouts; if (!Array.isArray(payouts)) return []; const ids: Array<string | undefined> = []; for (const item of payouts) { const allocations = (item as { allocations?: unknown } | null)?.allocations; if (!Array.isArray(allocations)) continue; for (const allocation of allocations) { const documentId = (allocation as { documentId?: unknown } | null)?.documentId; ids.push(typeof documentId === 'string' ? documentId : undefined); } } return ids; }, }, }, (req, res) => handlePayoutRun(req, res))"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",

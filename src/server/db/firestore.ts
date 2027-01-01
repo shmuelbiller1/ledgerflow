@@ -4,7 +4,7 @@ import { Firestore, FirestoreError, type DocumentData } from './pgFirestore';
 import { assertPostingOpen, type PostingWorlds } from '../../lib/periodLock';
 import { isWorkspaceMember as isStoredWorkspaceMember } from '../../areas/platform/domain/workspaceMembership';
 import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
-import { guardEffectsDb } from '../../areas/platform/server/authz/effects';
+import { activeEffectsContext, guardEffectsDb } from '../../areas/platform/server/authz/effects';
 
 export {
   AggregateQuery, CollectionReference, DocumentReference, DocumentSnapshot, FieldPath, FieldValue,
@@ -16,6 +16,8 @@ let defaultDb: Firestore | null = null;
 
 /** A sandbox id here is a server-authorized scope, not an HTTP request parameter. */
 export const getDb = (scope?: { sandboxId: string }): Firestore => {
+  const active = activeEffectsContext();
+  if (active && !scope) return guardEffectsDb(active.db);
   if (!defaultDb) defaultDb = new Firestore();
   const db = scope ? defaultDb.forSandbox(scope.sandboxId) : defaultDb;
   // Inside a route door that declares effects, every table read and write is checked against them.

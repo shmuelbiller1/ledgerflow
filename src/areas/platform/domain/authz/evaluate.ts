@@ -26,6 +26,7 @@ export interface EvaluationFacts {
   resolvedWorkspaceId?: string | null;
   workspace?: { exists?: boolean; member?: boolean; role?: Role; active?: boolean; automationStop?: boolean };
   target?: { exists?: boolean; workspaceId?: string | null };
+  targets?: Array<{ exists?: boolean; workspaceId?: string | null }>;
   planAllowed?: boolean;
   /** Field actions decide() already allowed for this principal. */
   allowedFieldActions?: string[];
@@ -139,15 +140,19 @@ export function evaluateAction(
     }
   }
 
-  // 10. Target: loaded target's workspace equals the decided workspace.
+  // 10. Target: every loaded target's workspace equals the decided workspace.
   if (declaration.target && !facts.skipTargetCheck) {
-    if (!req.target) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
-    if (decidedWorkspace !== null && req.target.workspaceId !== decidedWorkspace) {
-      return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
-    }
-    if (facts.target?.exists === false) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
-    if (facts.target && decidedWorkspace !== null && facts.target.workspaceId !== decidedWorkspace) {
-      return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+    const targets = req.targets && req.targets.length > 0 ? req.targets : req.target ? [req.target] : [];
+    if (targets.length === 0) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+    for (const [index, target] of targets.entries()) {
+      if (decidedWorkspace !== null && target.workspaceId !== decidedWorkspace) {
+        return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+      }
+      const fact = facts.targets?.[index] ?? (index === 0 ? facts.target : undefined);
+      if (fact?.exists === false) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+      if (fact && decidedWorkspace !== null && fact.workspaceId !== decidedWorkspace) {
+        return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+      }
     }
   }
 

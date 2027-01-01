@@ -24619,13 +24619,13 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/payout-run'#1",
-      "fingerprint": "d6e7f851e98b696a94c0ca946b6ccec10b33fae9909881c6ca289a0eeed7c26a",
+      "fingerprint": "ca007ced22ca137c500db6e03f894293a5b7d48aa222bfa1812d64b5b4917f7c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/payout-run'",
         "middleware": [
-          "doorHandler({ action: 'payments.payout.run', targetRecord: { table: 'bills', id: (req) => { const payouts = (req.body as { payouts?: Array<{ allocations?: Array<{ documentId?: unknown }> }> } | undefined)?.payouts; const first = Array.isArray(payouts) ? payouts[0]?.allocations?.[0]?.documentId : undefined; return typeof first === 'string' ? first : undefined; }, }, }, (req, res) => handlePayoutRun(req, res))"
+          "doorHandler({ action: 'payments.payout.run', targetRecords: { table: 'bills', ids: (req) => { const payouts = (req.body as { payouts?: unknown } | undefined)?.payouts; if (!Array.isArray(payouts)) return []; const ids: Array<string | undefined> = []; for (const item of payouts) { const allocations = (item as { allocations?: unknown } | null)?.allocations; if (!Array.isArray(allocations)) continue; for (const allocation of allocations) { const documentId = (allocation as { documentId?: unknown } | null)?.documentId; ids.push(typeof documentId === 'string' ? documentId : undefined); } } return ids; }, }, }, (req, res) => handlePayoutRun(req, res))"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -24636,7 +24636,7 @@
         "src/tests/advance-payments.test.ts",
         "src/tests/payout-transfer-outcome.test.ts"
       ],
-      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. Re-reviewed for PAY-1: POST /payout-run permits only a workspace owner or accountant signed in as a person with fresh two-step verification (aal2); accountants without aal2, bookkeepers, viewers, outsiders and API keys are refused with zero payment writes or transfers. Phase 2: reviewed again because the route now enters through the authz door with declared effects and a workspace-scoped target loader.",
+      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. Re-reviewed for PAY-1: POST /payout-run permits only a workspace owner or accountant signed in as a person with fresh two-step verification (aal2); accountants without aal2, bookkeepers, viewers, outsiders and API keys are refused with zero payment writes or transfers. Phase 2: reviewed again because the route now enters through the authz door with declared effects and a workspace-scoped target loader that covers every bill in the run.",
       "reviewedAtRevision": "af6ea7c3a75d1706dfbd2fd7cbc91d7c7ba12259",
       "reviewedFingerprint": "1b8afeb43ade6c10da87e907c813243a495b94448e72ee41468e932ed1c07ea6",
       "reviewedPolicy": "route-unreviewed"

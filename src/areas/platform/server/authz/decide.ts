@@ -153,13 +153,20 @@ async function decideWithFacts(
     };
   }
 
-  // Target workspace and existence, loaded by the caller.
-  if (declaration.target && req.target && !ctx.fieldCheck) {
-    const targetData = dataOf(await readDoc(ctx, declaration.target.table, req.target.id));
-    facts.target = {
-      exists: Boolean(targetData),
-      workspaceId: typeof targetData?.workspaceId === 'string' ? targetData.workspaceId : req.target.workspaceId,
-    };
+  // Target workspace and existence, loaded by the caller. A request may cover several records
+  // (for example every bill in a payout run); each one is read and checked.
+  const targetRefs = req.targets && req.targets.length > 0 ? req.targets : req.target ? [req.target] : [];
+  if (declaration.target && targetRefs.length > 0 && !ctx.fieldCheck) {
+    const targetFacts: Array<{ exists: boolean; workspaceId: string | null }> = [];
+    for (const target of targetRefs) {
+      const targetData = dataOf(await readDoc(ctx, declaration.target.table, target.id));
+      targetFacts.push({
+        exists: Boolean(targetData),
+        workspaceId: typeof targetData?.workspaceId === 'string' ? targetData.workspaceId : target.workspaceId,
+      });
+    }
+    facts.targets = targetFacts;
+    if (!req.targets || req.targets.length === 0) facts.target = targetFacts[0];
   }
 
   // Field checks: sensitive paths in input need their own field action allowed.

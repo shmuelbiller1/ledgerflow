@@ -42,6 +42,8 @@ export interface AuthzRequest {
   workspaceId: string | null;
   /** The record acted on, loaded by the caller. */
   target?: TargetRef;
+  /** Every record acted on when one request covers more than one (for example every bill in a payout run). */
+  targets?: TargetRef[];
   /** Input field paths present, for field actions. */
   fields?: string[];
   /** Extra facts an action's declaration names, e.g. amountMinor. */

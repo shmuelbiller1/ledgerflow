@@ -12,7 +12,7 @@ export function authzMode(area: string, env: NodeJS.ProcessEnv = process.env): A
   const raw = env[key]?.trim().toLowerCase();
   if (!raw) return 'shadow';
   if (raw === 'off' || raw === 'warn' || raw === 'shadow' || raw === 'enforce') return raw;
-  throw new Error(`${key} must be "shadow" or "enforce"`);
+  throw new Error(`${key} must be "off", "warn", "shadow" or "enforce"`);
 }
 
 export function isEnforcing(area: string, env: NodeJS.ProcessEnv = process.env): boolean {

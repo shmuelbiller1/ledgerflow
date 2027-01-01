@@ -19,7 +19,7 @@ import { decide } from './decide';
 import { withRouteEffects } from './effects';
 import { AuthzRefusal, isAuthzRefusal } from './errors';
 import { authzMode } from './modes';
-import { loadRouteTarget, type RouteTargetSpec } from './routeTarget';
+import { loadRouteTarget, loadRouteTargets, type RouteTargetSpec, type RouteTargetsSpec } from './routeTarget';
 
 export const AUTHZ_DOOR = Symbol('ledgerflow.authzDoor');
 
@@ -32,6 +32,8 @@ export interface DoorSpec {
   target?: (req: express.Request) => Promise<TargetRef | undefined> | TargetRef | undefined;
   /** Workspace-scoped record target loader: reads the record and proves its workspace. */
   targetRecord?: RouteTargetSpec;
+  /** Workspace-scoped loader for a route that acts on several records of one table. */
+  targetRecords?: RouteTargetsSpec;
   /** Optional adapter for doors whose principal comes from something other than req.user. */
   principal?: (req: express.Request) => Promise<Principal | undefined> | Principal | undefined;
   /** Middleware that must run before the door (for example apiAuthenticate). */
@@ -155,27 +157,37 @@ function buildDoorHandler(marker: DoorMarker, spec: DoorSpec, handler: express.R
           ...(spec.fields ? { fields: spec.fields(req) } : {}),
           ...(spec.facts ? { facts: spec.facts(req) } : {}),
         };
-        if (spec.targetRecord) {
-          try {
+        try {
+          if (spec.targetRecords) {
+            const loaded = await loadRouteTargets(
+              db, workspaceId, spec.targetRecords.table, spec.targetRecords.ids(req), spec.action!,
+            );
+            request.targets = loaded;
+            request.target = loaded[0];
+          } else if (spec.targetRecord) {
             request.target = await loadRouteTarget(
               db, workspaceId, spec.targetRecord.table, spec.targetRecord.id(req), spec.action!,
             );
-          } catch (error) {
-            if (!isAuthzRefusal(error)) throw error;
+          } else if (spec.target) {
+            request.target = await spec.target(req);
+          }
+          decision = await decide(request, {
+            db, runtime, now, door: doorId,
+          });
+        } catch (error) {
+          if (isAuthzRefusal(error)) {
             decision = error.decision;
             await recordAuthzDecision(db, request, error.decision, getDeclaredAction(spec.action!), now, doorId);
+          } else if (mode === 'enforce') {
+            throw error;
           }
-        } else if (spec.target) {
-          request.target = await spec.target(req);
+          // In shadow and warn a failed decision or target load never changes how the route runs.
         }
-        decision ??= await decide(request, {
-          db, runtime, now, door: doorId,
-        });
-        if (!decision.allow && mode === 'enforce') {
+        if (decision && !decision.allow && mode === 'enforce') {
           res.status(decision.status).json({ error: decision.reason, code: decision.code });
           return;
         }
-        res.locals.authzDecision = decision;
+        if (decision) res.locals.authzDecision = decision;
       }
       const declaration: ActionDeclaration | undefined = getDeclaredAction(spec.action!);
       try {

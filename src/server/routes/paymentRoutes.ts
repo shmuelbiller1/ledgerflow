@@ -13,6 +13,7 @@ import { CreditError } from '../services/creditService';
 import { DepositError } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { doorHandler } from '../../areas/platform/server/authz/door';
+import { isAuthzRefusal } from '../../areas/platform/server/authz/errors';
 
 import { summarizePaymentVolume } from '../../lib/paymentVolumeFee';
 import { getStripe, type Stripe } from '../services/stripeService';
@@ -421,6 +422,7 @@ export async function handlePayoutRun(
         const ref = await sendTransfer(pid, dest);
         recordDone(pid, ref, baseCentsOf(created, {}, item.amountCents));
       } catch (itemErr) {
+        if (isAuthzRefusal(itemErr)) throw itemErr;
         console.error('[Payout run] payout item failed:', { vendorId: item.vendorId, operationId: item.operationId }, itemErr);
         const typedFailure = itemErr instanceof PayoutTransferError || typeof (itemErr as { status?: unknown } | null)?.status === 'number';
         if (typedFailure) legacyOnlyFailures = false;
@@ -470,6 +472,7 @@ export async function handlePayoutRun(
       totalPlatformFeeCents,
     });
   } catch (err) {
+    if (isAuthzRefusal(err)) throw err;
     const message = err instanceof Error ? err.message : String(err);
     // the refusal's code decides the status: a stranger's attempt to pay vendors is a 403, as it always was,
     // and it no longer depends on the guard's wording surviving into the message (and a vendor named
@@ -487,12 +490,21 @@ export async function handlePayoutRun(
 
 paymentRouter.post('/payout-run', doorHandler({
   action: 'payments.payout.run',
-  targetRecord: {
+  targetRecords: {
     table: 'bills',
-    id: (req) => {
-      const payouts = (req.body as { payouts?: Array<{ allocations?: Array<{ documentId?: unknown }> }> } | undefined)?.payouts;
-      const first = Array.isArray(payouts) ? payouts[0]?.allocations?.[0]?.documentId : undefined;
-      return typeof first === 'string' ? first : undefined;
+    ids: (req) => {
+      const payouts = (req.body as { payouts?: unknown } | undefined)?.payouts;
+      if (!Array.isArray(payouts)) return [];
+      const ids: Array<string | undefined> = [];
+      for (const item of payouts) {
+        const allocations = (item as { allocations?: unknown } | null)?.allocations;
+        if (!Array.isArray(allocations)) continue;
+        for (const allocation of allocations) {
+          const documentId = (allocation as { documentId?: unknown } | null)?.documentId;
+          ids.push(typeof documentId === 'string' ? documentId : undefined);
+        }
+      }
+      return ids;
     },
   },
 }, (req, res) => handlePayoutRun(req, res)));

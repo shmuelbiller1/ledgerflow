@@ -36,6 +36,112 @@ function apiCommandError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>
   return { status: outcome.status, body: { status: 'error', message: outcome.message } };
 }
 
+// --- Workspace Full Complete Export Endpoint (Server-Side Streaming & Authoritative Checksum) ---
+export const handleWorkspaceExport = async (req: express.Request, res: express.Response) => {
+  try {
+    const { workspaceId } = req.params as Record<string, string>;
+    const authReq = req as AuthenticatedRequest;
+    await authorizeWorkspace(authReq, workspaceId);
+
+    const db = getDb();
+    const wsDoc = await db.collection("workspaces").doc(workspaceId).get();
+    const wsData = wsDoc.exists ? wsDoc.data() : { id: workspaceId };
+
+    // Helper to stream all documents of a collection scoped to this workspace
+    const streamCollection = async (collectionName: string): Promise<Array<DocumentData & { id: string }>> => {
+      try {
+        const query = db.collection(collectionName).where("workspaceId", "==", workspaceId);
+        const items: Array<DocumentData & { id: string }> = [];
+        return await new Promise<Array<DocumentData & { id: string }>>((resolve, reject) => {
+          const stream = query.stream();
+          stream.on("data", (doc: { id: string; data: () => DocumentData }) => {
+            items.push({ id: doc.id, ...doc.data() });
+          });
+          stream.on("end", () => resolve(items));
+          stream.on("error", async (err: unknown) => {
+            try {
+              const snap = await query.get();
+              resolve(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+            } catch {
+              reject(err);
+            }
+          });
+        });
+      } catch {
+        return [];
+      }
+    };
+
+    const format = (req.query.format as string)?.toLowerCase();
+    // PR-035: the JSON backup is the input to an owner-only restore, so it carries payroll and
+    // employee bank data that RLS keeps off viewers. Only a writer (the roles a restore itself
+    // needs) may read the full dump; the CSV branch exports transactions only and stays open.
+    if (format !== "csv") {
+      const callerRole = roleInWorkspace(wsData, authReq.user?.uid || '');
+      if (!LEDGER_WRITER_ROLES.includes(callerRole)) {
+        res.status(403).json({ status: 'error', code: 'FORBIDDEN', message: 'Forbidden: the backup export requires one of roles [' + LEDGER_WRITER_ROLES.join(', ') + ']' });
+        return;
+      }
+    }
+    const [transactions, accounts] = format === "csv"
+      ? await Promise.all([streamCollection("transactions"), streamCollection("chartAccounts")])
+      : [[], []];
+
+    const todayIso = formatTzDate(new Date(), wsData?.settings?.timezone || wsData?.timezone);
+
+    if (format === "csv") {
+      // AF6-20261120-01 (Agent #6): the same rules as the shared writer the screens use.
+      // (1) A description, category or reference that begins with =, +, -, @ — also behind the
+      // whitespace a spreadsheet skips — is text, never a formula the reader's Excel runs
+      // (CWE-1236). This builder quoted the cell and doubled its quotes, which protects the CSV
+      // structure but not the spreadsheet.
+      // (2) An amount is written with the decimals of the currency it is stored in: `/ 100` then
+      // `toFixed(2)` wrote ¥100,000 (stored as 100000 minor units) as "1000.00" and KWD 12.345 as
+      // "12.35". The row's own currency wins; the workspace's currency is the fallback.
+      // A posted foreign entry stores its total in the books' currency, so the amount is read from its lines, and the
+      // last column names the currency.
+      // the book's own currency, '' when none is set; a row with neither its own nor the book's is
+      // refused below rather than written as dollars
+      const bookCurrency = String(bookCurrencyFrom(wsData) || bookCurrencyFrom((wsData as { settings?: unknown } | undefined)?.settings as never) || "").toUpperCase();
+      const accountsMap = new Map(accounts.map((a) => [a.id, a.name || a.code || a.id]));
+      const rows: Array<Array<string | number>> = [["Date", "Amount", "Description", "Category", "Type", "Status", "Reference", "Currency"]];
+      transactions.forEach((t) => {
+        const categoryName = t.lines && t.lines.length > 0 ? (accountsMap.get(t.lines[0].accountId) || t.lines[0].accountName || 'Uncategorized') : 'Uncategorized';
+        const rowCurrency = /^[A-Z]{3}$/.test(String(t.currency || "").toUpperCase()) ? String(t.currency).toUpperCase() : bookCurrency;
+        // no currency on the row and none on the book: its amount has no decimals to say, so the row is refused
+        if (!/^[A-Z]{3}$/.test(rowCurrency)) throw new Error(BOOK_CURRENCY_MISSING);
+        rows.push([
+          String(t.date || ''),
+          minorToMajor(entryCurrencyTotal(t as unknown as Transaction, bookCurrency), rowCurrency).toFixed(currencyDigits(rowCurrency)),
+          String(t.description || ''),
+          String(categoryName),
+          String(t.type || 'actual'),
+          String(t.status || 'posted'),
+          String(t.reference || ''),
+          rowCurrency,
+        ]);
+      });
+      const csvContent = rows.map((row) => row.map((cell) => sanitizeCsvCell(cell)).join(",")).join("\r\n") + "\r\n";
+      // SEC-12: more than 1,000 entries tells the owners (and is audited)
+      await alertLargeExport(db, { workspaceId, uid: authReq.user?.uid || '', email: authReq.user?.email, what: 'the transactions list', rows: transactions.length, format: 'CSV' });
+      res.setHeader("Content-Disposition", `attachment; filename="${BRAND.fileSlug}-transactions-${workspaceId}-${todayIso}.csv"`);
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      return res.send(csvContent);
+    }
+
+    // JSON backup: every collection the restore brings back (workspaceRestoreService.ts, L-07)
+    const payload = await exportWorkspaceBackup(db, workspaceId, authReq.user?.uid || 'user');
+    // SEC-12: a full backup is every record: the owners are told (and it is audited)
+    await alertLargeExport(db, { workspaceId, uid: authReq.user?.uid || '', email: authReq.user?.email, what: 'a full backup of the workspace', rows: 'all', format: 'JSON' });
+
+    res.setHeader("Content-Disposition", `attachment; filename="${BRAND.fileSlug}-backup-${workspaceId}-${todayIso}.json"`);
+    res.setHeader("Content-Type", "application/json");
+    return res.send(JSON.stringify(payload, null, 2));
+  } catch (err) {
+    handleApiError(res, err);
+  }
+};
+
 /** Routes moved out of server.ts (F-01), registered in the same place and order. */
 export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerContext): void {
   app.get("/api/v1/workspaces", apiAuthenticate, async (req: express.Request, res: express.Response) => {
@@ -137,112 +243,6 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
       handleApiError(res, err);
     }
   });
-
-  // --- Workspace Full Complete Export Endpoint (Server-Side Streaming & Authoritative Checksum) ---
-  const handleWorkspaceExport = async (req: express.Request, res: express.Response) => {
-    try {
-      const { workspaceId } = req.params as Record<string, string>;
-      const authReq = req as AuthenticatedRequest;
-      await authorizeWorkspace(authReq, workspaceId);
-
-      const db = getDb();
-      const wsDoc = await db.collection("workspaces").doc(workspaceId).get();
-      const wsData = wsDoc.exists ? wsDoc.data() : { id: workspaceId };
-
-      // Helper to stream all documents of a collection scoped to this workspace
-      const streamCollection = async (collectionName: string): Promise<Array<DocumentData & { id: string }>> => {
-        try {
-          const query = db.collection(collectionName).where("workspaceId", "==", workspaceId);
-          const items: Array<DocumentData & { id: string }> = [];
-          return await new Promise<Array<DocumentData & { id: string }>>((resolve, reject) => {
-            const stream = query.stream();
-            stream.on("data", (doc: { id: string; data: () => DocumentData }) => {
-              items.push({ id: doc.id, ...doc.data() });
-            });
-            stream.on("end", () => resolve(items));
-            stream.on("error", async (err: unknown) => {
-              try {
-                const snap = await query.get();
-                resolve(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-              } catch {
-                reject(err);
-              }
-            });
-          });
-        } catch {
-          return [];
-        }
-      };
-
-      const format = (req.query.format as string)?.toLowerCase();
-      // PR-035: the JSON backup is the input to an owner-only restore, so it carries payroll and
-      // employee bank data that RLS keeps off viewers. Only a writer (the roles a restore itself
-      // needs) may read the full dump; the CSV branch exports transactions only and stays open.
-      if (format !== "csv") {
-        const callerRole = roleInWorkspace(wsData, authReq.user?.uid || '');
-        if (!LEDGER_WRITER_ROLES.includes(callerRole)) {
-          res.status(403).json({ status: 'error', code: 'FORBIDDEN', message: 'Forbidden: the backup export requires one of roles [' + LEDGER_WRITER_ROLES.join(', ') + ']' });
-          return;
-        }
-      }
-      const [transactions, accounts] = format === "csv"
-        ? await Promise.all([streamCollection("transactions"), streamCollection("chartAccounts")])
-        : [[], []];
-
-      const todayIso = formatTzDate(new Date(), wsData?.settings?.timezone || wsData?.timezone);
-
-      if (format === "csv") {
-        // AF6-20261120-01 (Agent #6): the same rules as the shared writer the screens use.
-        // (1) A description, category or reference that begins with =, +, -, @ — also behind the
-        // whitespace a spreadsheet skips — is text, never a formula the reader's Excel runs
-        // (CWE-1236). This builder quoted the cell and doubled its quotes, which protects the CSV
-        // structure but not the spreadsheet.
-        // (2) An amount is written with the decimals of the currency it is stored in: `/ 100` then
-        // `toFixed(2)` wrote ¥100,000 (stored as 100000 minor units) as "1000.00" and KWD 12.345 as
-        // "12.35". The row's own currency wins; the workspace's currency is the fallback.
-        // A posted foreign entry stores its total in the books' currency, so the amount is read from its lines, and the
-        // last column names the currency.
-        // the book's own currency, '' when none is set; a row with neither its own nor the book's is
-        // refused below rather than written as dollars
-        const bookCurrency = String(bookCurrencyFrom(wsData) || bookCurrencyFrom((wsData as { settings?: unknown } | undefined)?.settings as never) || "").toUpperCase();
-        const accountsMap = new Map(accounts.map((a) => [a.id, a.name || a.code || a.id]));
-        const rows: Array<Array<string | number>> = [["Date", "Amount", "Description", "Category", "Type", "Status", "Reference", "Currency"]];
-        transactions.forEach((t) => {
-          const categoryName = t.lines && t.lines.length > 0 ? (accountsMap.get(t.lines[0].accountId) || t.lines[0].accountName || 'Uncategorized') : 'Uncategorized';
-          const rowCurrency = /^[A-Z]{3}$/.test(String(t.currency || "").toUpperCase()) ? String(t.currency).toUpperCase() : bookCurrency;
-          // no currency on the row and none on the book: its amount has no decimals to say, so the row is refused
-          if (!/^[A-Z]{3}$/.test(rowCurrency)) throw new Error(BOOK_CURRENCY_MISSING);
-          rows.push([
-            String(t.date || ''),
-            minorToMajor(entryCurrencyTotal(t as unknown as Transaction, bookCurrency), rowCurrency).toFixed(currencyDigits(rowCurrency)),
-            String(t.description || ''),
-            String(categoryName),
-            String(t.type || 'actual'),
-            String(t.status || 'posted'),
-            String(t.reference || ''),
-            rowCurrency,
-          ]);
-        });
-        const csvContent = rows.map((row) => row.map((cell) => sanitizeCsvCell(cell)).join(",")).join("\r\n") + "\r\n";
-        // SEC-12: more than 1,000 entries tells the owners (and is audited)
-        await alertLargeExport(db, { workspaceId, uid: authReq.user?.uid || '', email: authReq.user?.email, what: 'the transactions list', rows: transactions.length, format: 'CSV' });
-        res.setHeader("Content-Disposition", `attachment; filename="${BRAND.fileSlug}-transactions-${workspaceId}-${todayIso}.csv"`);
-        res.setHeader("Content-Type", "text/csv; charset=utf-8");
-        return res.send(csvContent);
-      }
-
-      // JSON backup: every collection the restore brings back (workspaceRestoreService.ts, L-07)
-      const payload = await exportWorkspaceBackup(db, workspaceId, authReq.user?.uid || 'user');
-      // SEC-12: a full backup is every record: the owners are told (and it is audited)
-      await alertLargeExport(db, { workspaceId, uid: authReq.user?.uid || '', email: authReq.user?.email, what: 'a full backup of the workspace', rows: 'all', format: 'JSON' });
-
-      res.setHeader("Content-Disposition", `attachment; filename="${BRAND.fileSlug}-backup-${workspaceId}-${todayIso}.json"`);
-      res.setHeader("Content-Type", "application/json");
-      return res.send(JSON.stringify(payload, null, 2));
-    } catch (err) {
-      handleApiError(res, err);
-    }
-  };
 
   app.get("/api/v1/workspaces/:workspaceId/export", apiAuthenticate, doorHandler({
     action: 'workspace.backup.export',

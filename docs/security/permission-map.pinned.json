@@ -1289,7 +1289,7 @@
     },
     {
       "id": "payments.payout.run",
-      "declarationHash": "00501a9f575fd332a4e049117c7dc1d05cd6e71fccab96ed63f1226a5eefc76b",
+      "declarationHash": "fc6670995b85f3df44c3494a7ae2fa5ab814e22f69585ed3bef78741c60abb63",
       "doorList": [],
       "status": "approved",
       "effect": "money_out",

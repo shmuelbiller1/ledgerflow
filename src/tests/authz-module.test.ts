@@ -11,7 +11,7 @@ import { authzMode, authzModeKey, isEnforcing, AUTHZ_AREAS } from '../areas/plat
 import { createRuntime } from '../areas/platform/server/authz/runtime';
 import { requireAction, authzMiddleware } from '../areas/platform/server/authz/refusal';
 import { AuthzRefusal } from '../areas/platform/server/authz/errors';
-import { door, findUndeclaredRoutes, installAuthzGate } from '../areas/platform/server/authz/door';
+import { door, doorHandler, findUndeclaredRoutes, installAuthzGate } from '../areas/platform/server/authz/door';
 import { withRouteEffects, guardEffectsDb, effectExceededReason } from '../areas/platform/server/authz/effects';
 import { loadRouteTarget } from '../areas/platform/server/authz/routeTarget';
 import { decide } from '../areas/platform/server/authz/decide';
@@ -26,7 +26,12 @@ import { createFakeRuntime, fakeClock } from './fakes/authzRuntime';
 import { FakeAuthzDb, fakeTransaction } from './fakes/authzDb';
 import { filesIn } from './helpers/repoScan';
 import type { Principal } from '../areas/platform/domain/authz/types';
-import type { Transaction } from '../server/db/firestore';
+import type { Firestore, Transaction } from '../server/db/firestore';
+import { MemoryDb } from './helpers/commandTestUtils';
+import { handleWorkspaceExport } from '../server/routes/workspaceApiRoutes';
+import { brandingRouter } from '../server/routes/brandingRoutes';
+import { paymentRouter } from '../server/routes/paymentRoutes';
+import { setStripeForTest } from '../server/services/stripeService';
 
 const NOW = 1_800_000_000_000;
 
@@ -120,8 +125,10 @@ describe('rollout switch and runtime', () => {
     assert.equal(authzModeKey('commands'), 'AUTHZ_MODE_COMMANDS');
     assert.equal(authzMode('COMMANDS', {}), 'shadow');
     assert.equal(authzMode('commands', { AUTHZ_MODE_COMMANDS: 'enforce' }), 'enforce');
+    assert.equal(authzMode('routes', { AUTHZ_MODE_ROUTES: 'off' }), 'off');
+    assert.equal(authzMode('routes', { AUTHZ_MODE_ROUTES: 'warn' }), 'warn');
     assert.equal(isEnforcing('ROUTES', { AUTHZ_MODE_ROUTES: 'enforce' }), true);
-    assert.throws(() => authzMode('ADMIN', { AUTHZ_MODE_ADMIN: 'on' }), /shadow.*enforce/);
+    assert.throws(() => authzMode('ADMIN', { AUTHZ_MODE_ADMIN: 'on' }), /off.*warn.*shadow.*enforce/);
     assert.deepEqual([...AUTHZ_AREAS], ['COMMANDS', 'ROUTES', 'DELEGATED', 'ADMIN', 'BROWSER']);
   });
 
@@ -347,6 +354,73 @@ describe('phase 2: declared effects and route target loaders', () => {
     );
   });
 
+  test('door targetRecords checks every record of a multi-target route', async () => {
+    const db = seededDb();
+    db.seed('bills', 'b_a', { workspaceId: 'ws_a' });
+    db.seed('bills', 'b_a2', { workspaceId: 'ws_a' });
+    db.seed('bills', 'b_b', { workspaceId: 'ws_b' });
+    const app = authzApp(db);
+    app.use(express.json());
+    const router = express.Router();
+    door(router, 'post', '/payout-run', {
+      action: 'payments.payout.run',
+      targetRecords: { table: 'bills', ids: req => ((req.body as { ids?: string[] }).ids ?? []) },
+    }, (_req, res) => { res.json({ ok: true }); });
+    app.use('/api', router);
+    const previous = process.env.AUTHZ_MODE_ROUTES;
+    process.env.AUTHZ_MODE_ROUTES = 'enforce';
+    try {
+      await withServer(app, async (base) => {
+        const allowed = await fetch(`${base}/api/payout-run`, {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: ['b_a', 'b_a2'] }),
+        });
+        assert.equal(allowed.status, 200);
+        const foreign = await fetch(`${base}/api/payout-run`, {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: ['b_a', 'b_b'] }),
+        });
+        assert.equal(foreign.status, 404);
+        assert.equal((await foreign.json() as { code: string }).code, 'TARGET_NOT_FOUND');
+      });
+    } finally {
+      if (previous === undefined) delete process.env.AUTHZ_MODE_ROUTES;
+      else process.env.AUTHZ_MODE_ROUTES = previous;
+    }
+  });
+
+  test('money route refuses an undeclared touch before the first write and records only after it', async () => {
+    const db = seededDb();
+    db.seed('bills', 'bill_a', { workspaceId: 'ws_a' });
+    const declaration = (await import('../areas/platform/server/authz/declarations')).getDeclaredAction('payments.payout.run')!;
+    const previous = process.env.AUTHZ_MODE_ROUTES;
+    process.env.AUTHZ_MODE_ROUTES = 'enforce';
+    try {
+      await assert.rejects(
+        () => withRouteEffects(declaration, {
+          action: 'payments.payout.run', door: 'route:POST /early', workspaceId: 'ws_a', principalId: 'u_owner', db: db.asFirestore(), now: NOW,
+        }, async () => {
+          const guarded = guardEffectsDb(db.asFirestore());
+          await guarded.collection('secrets').add({ workspaceId: 'ws_a' });
+        }),
+        (error: unknown) => error instanceof AuthzRefusal && error.code === 'effects-exceeded',
+      );
+      assert.equal(db.docs.get('secrets')?.size ?? 0, 0, 'refused before the first write');
+
+      const result = await withRouteEffects(declaration, {
+        action: 'payments.payout.run', door: 'route:POST /late', workspaceId: 'ws_a', principalId: 'u_owner', db: db.asFirestore(), now: NOW,
+      }, async () => {
+        const guarded = guardEffectsDb(db.asFirestore());
+        await guarded.collection('bills').doc('bill_a').set({ workspaceId: 'ws_a', status: 'paid' });
+        await guarded.collection('secrets').add({ workspaceId: 'ws_a' });
+        return 'finished';
+      });
+      assert.equal(result, 'finished', 'an undeclared touch after the first write does not stop the run');
+      assert.ok(db.added.some(entry => entry.collection === 'authorityEvents' && entry.data.kind === 'effects_exceeded'));
+    } finally {
+      if (previous === undefined) delete process.env.AUTHZ_MODE_ROUTES;
+      else process.env.AUTHZ_MODE_ROUTES = previous;
+    }
+  });
+
   test('door targetRecord refuses a foreign-workspace id through the authz error path', async () => {
     const db = seededDb();
     db.seed('vendors', 'v_b', { workspaceId: 'ws_b' });
@@ -370,6 +444,210 @@ describe('phase 2: declared effects and route target loaders', () => {
     } finally {
       if (previous === undefined) delete process.env.AUTHZ_MODE_ROUTES;
       else process.env.AUTHZ_MODE_ROUTES = previous;
+    }
+  });
+});
+
+async function inRoutesMode<T>(mode: string, run: () => Promise<T>): Promise<T> {
+  const previous = process.env.AUTHZ_MODE_ROUTES;
+  process.env.AUTHZ_MODE_ROUTES = mode;
+  try {
+    return await run();
+  } finally {
+    if (previous === undefined) delete process.env.AUTHZ_MODE_ROUTES;
+    else process.env.AUTHZ_MODE_ROUTES = previous;
+  }
+}
+
+/** Express app with an owner request, a request-scoped fake database and the authz carrier. */
+function routeTestApp(db: MemoryDb, register: (app: express.Express) => void): express.Express {
+  const runtime = createFakeRuntime({ now: NOW });
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    const carrier = req as express.Request & Record<string, unknown>;
+    carrier.user = { uid: 'u_owner', email: 'owner@example.test', aal: 'aal2', auth_time: Math.floor(NOW / 1000) - 10 };
+    carrier.authzPrincipal = owner();
+    carrier.authzWorkspaceId = 'ws_a';
+    carrier.authzDb = db as unknown as Firestore;
+    carrier.authzRuntime = runtime;
+    carrier.authzNow = NOW;
+    next();
+  });
+  register(app);
+  return app;
+}
+
+function seedRouteBooks(db: MemoryDb): void {
+  db.seed('workspaces/ws_a', {
+    id: 'ws_a', name: 'Route Books', uid: 'u_owner', currency: 'USD', baseCurrency: 'USD',
+    members: ['u_owner'], roles: { u_owner: 'owner' }, plan: 'enterprise', bypassBilling: true,
+  });
+  db.seed('users/u_owner', { accountStatus: 'active', email: 'owner@example.test' });
+}
+
+describe('phase 2: wired routes keep their result with the effects guard in shadow', () => {
+  test('export route returns the same backup in shadow and off', async () => {
+    const run = (mode: string) => {
+      const db = new MemoryDb();
+      seedRouteBooks(db);
+      db.seed('transactions/tx_1', {
+        id: 'tx_1', workspaceId: 'ws_a', date: '2026-12-01', description: 'Consulting income',
+        totalAmountCents: 125000, currency: 'USD', status: 'posted', type: 'actual',
+        lines: [{ accountId: 'ws_a_cash', debit: 125000, credit: 0 }, { accountId: 'ws_a_sales', credit: 125000 }],
+      });
+      const app = routeTestApp(db, (a) => {
+        a.get('/api/v1/workspaces/:workspaceId/export', doorHandler({ action: 'workspace.backup.export' }, handleWorkspaceExport));
+      });
+      return inRoutesMode(mode, () => withServer(app, async (base) => {
+        const res = await fetch(`${base}/api/v1/workspaces/ws_a/export`);
+        const body = await res.json() as { workspace?: { id?: string }; metadata?: { counts?: Record<string, number>; transactionCount?: number }; transactions?: unknown[] };
+        return {
+          status: res.status,
+          contentType: res.headers.get('content-type'),
+          workspaceId: body.workspace?.id,
+          transactionCount: body.metadata?.transactionCount,
+          transactionRows: body.transactions?.length,
+        };
+      }));
+    };
+    const off = await run('off');
+    const shadow = await run('shadow');
+    assert.deepEqual(shadow, off);
+    assert.equal(off.status, 200);
+    assert.equal(off.transactionCount, 1);
+  });
+
+  test('branding save route returns the same answer in shadow and off', async () => {
+    const run = (mode: string) => {
+      const db = new MemoryDb();
+      seedRouteBooks(db);
+      const app = routeTestApp(db, (a) => {
+        a.use('/api/v1/workspaces/:workspaceId/branding', brandingRouter);
+      });
+      return inRoutesMode(mode, () => withServer(app, async (base) => {
+        const res = await fetch(`${base}/api/v1/workspaces/ws_a/branding`, {
+          method: 'PUT', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ branding: { color: '#1d4ed8', footer: 'Thank you' } }),
+        });
+        const body = await res.json() as { status?: string; branding?: { color?: string; footer?: string } };
+        const stored = db.read('workspaces/ws_a')?.branding as { color?: string; footer?: string } | undefined;
+        return {
+          status: res.status,
+          bodyStatus: body.status,
+          branding: { color: body.branding?.color, footer: body.branding?.footer },
+          stored: { color: stored?.color, footer: stored?.footer },
+        };
+      }));
+    };
+    const off = await run('off');
+    const shadow = await run('shadow');
+    assert.deepEqual(shadow, off);
+    assert.equal(off.status, 200);
+    assert.equal(off.stored.color, '#1D4ED8');
+  });
+
+  test('payout route pays every bill in the run in shadow and off', async () => {
+    const run = (mode: string) => {
+      const db = new MemoryDb();
+      seedRouteBooks(db);
+      db.seed('chartAccounts/ws_a_cash', {
+        id: 'ws_a_cash', workspaceId: 'ws_a', name: 'Operating Bank', type: 'asset', category: 'Cash',
+        code: '1010', currency: 'USD', status: 'active', isActive: true, createdAt: '2026-11-15T10:00:00.000Z',
+      });
+      db.seed('chartAccounts/ws_a_ap', {
+        id: 'ws_a_ap', workspaceId: 'ws_a', name: 'Accounts Payable', type: 'liability', category: 'Payables',
+        code: '2010', currency: 'USD', status: 'active', isActive: true, createdAt: '2026-11-15T10:00:00.000Z',
+      });
+      db.seed('vendors/v_a', {
+        id: 'v_a', workspaceId: 'ws_a', name: 'Acme Industrial Ltd', stripeConnectAccountId: 'acct_test_connect',
+        createdAt: '2026-11-15T10:00:00.000Z',
+      });
+      db.seed('integrationConnections/ws_a_stripe', {
+        id: 'ws_a_stripe', workspaceId: 'ws_a', provider: 'stripe', displayName: 'Stripe',
+        externalAccountId: 'acct_test_platform', status: 'connected', scopes: [], credentialsEncrypted: null,
+        credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null,
+        metadata: {}, createdBy: 'u_owner', createdAt: '2026-11-15T10:00:00.000Z', updatedAt: '2026-11-15T10:00:00.000Z',
+      });
+      for (const bill of [{ id: 'b_1', amountCents: 12500 }, { id: 'b_2', amountCents: 4800 }]) {
+        db.seed(`bills/${bill.id}`, {
+          id: bill.id, workspaceId: 'ws_a', vendorId: 'v_a', vendorName: 'Acme Industrial Ltd',
+          number: `BIL-${bill.id}`, date: '2026-11-01', dueDate: '2026-12-01', status: 'open',
+          amountCents: bill.amountCents, totalAmountCents: bill.amountCents, amountPaidCents: 0,
+          currency: 'USD', createdAt: '2026-11-15T10:00:00.000Z',
+        });
+      }
+      const transfers: Array<Record<string, unknown>> = [];
+      const stripe = { transfers: { create: async (params: Record<string, unknown>) => { transfers.push(params); return { id: `tr_${transfers.length}` }; } } };
+      const app = routeTestApp(db, (a) => { a.use('/api/v1/payments', paymentRouter); });
+      return inRoutesMode(mode, async () => {
+        setStripeForTest(stripe as never);
+        try {
+          return await withServer(app, async (base) => {
+            const res = await fetch(`${base}/api/v1/payments/payout-run`, {
+              method: 'POST', headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                workspaceId: 'ws_a', cashAccountId: 'ws_a_cash', paymentDate: '2026-11-20',
+                payouts: [
+                  { vendorId: 'v_a', vendorName: 'Acme Industrial Ltd', amountCents: 12500, operationId: 'op_one', allocations: [{ documentId: 'b_1', documentType: 'bill', amountCents: 12500 }] },
+                  { vendorId: 'v_a', vendorName: 'Acme Industrial Ltd', amountCents: 4800, operationId: 'op_two', allocations: [{ documentId: 'b_2', documentType: 'bill', amountCents: 4800 }] },
+                ],
+              }),
+            });
+            const body = await res.json() as { status?: string; completed?: Array<{ vendorId?: string; amountCents?: number; payoutReference?: string }>; failed?: unknown[]; totalDisbursedCents?: number };
+            return {
+              status: res.status,
+              bodyStatus: body.status,
+              completed: (body.completed ?? []).map(item => ({ vendorId: item.vendorId, amountCents: item.amountCents, payoutReference: item.payoutReference })),
+              failed: body.failed?.length ?? 0,
+              totalDisbursedCents: body.totalDisbursedCents,
+              transfers: transfers.map(params => ({ amount: params.amount, destination: params.destination })),
+            };
+          });
+        } finally {
+          setStripeForTest(null);
+        }
+      });
+    };
+    const off = await run('off');
+    const shadow = await run('shadow');
+    assert.deepEqual(shadow, off);
+    assert.equal(off.status, 200);
+    assert.equal(off.completed.length, 2);
+    assert.equal(off.totalDisbursedCents, 17300);
+    const enforce = await run('enforce');
+    assert.deepEqual(enforce, off, 'enforce does not stop a payout run halfway');
+  });
+
+  test('payout door loads every bill in the run and refuses a foreign second bill before any write', async () => {
+    const db = new MemoryDb();
+    seedRouteBooks(db);
+    db.seed('workspaces/ws_b', { id: 'ws_b', uid: 'u_other', members: ['u_other'], roles: { u_other: 'owner' }, currency: 'USD' });
+    db.seed('bills/b_a', { id: 'b_a', workspaceId: 'ws_a', vendorId: 'v_a', status: 'open', amountCents: 100, currency: 'USD' });
+    db.seed('bills/b_b', { id: 'b_b', workspaceId: 'ws_b', vendorId: 'v_b', status: 'open', amountCents: 100, currency: 'USD' });
+    let transfers = 0;
+    setStripeForTest({ transfers: { create: async () => { transfers += 1; return { id: 'tr_x' }; } } } as never);
+    try {
+      const app = routeTestApp(db, (a) => { a.use('/api/v1/payments', paymentRouter); });
+      const response = await inRoutesMode('enforce', () => withServer(app, async (base) => {
+        const res = await fetch(`${base}/api/v1/payments/payout-run`, {
+          method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            workspaceId: 'ws_a', cashAccountId: 'ws_a_cash', paymentDate: '2026-11-20',
+            payouts: [
+              { vendorId: 'v_a', vendorName: 'Acme Industrial Ltd', amountCents: 100, operationId: 'op_one', allocations: [{ documentId: 'b_a', documentType: 'bill', amountCents: 100 }] },
+              { vendorId: 'v_a', vendorName: 'Acme Industrial Ltd', amountCents: 100, operationId: 'op_two', allocations: [{ documentId: 'b_b', documentType: 'bill', amountCents: 100 }] },
+            ],
+          }),
+        });
+        return { status: res.status, body: await res.json() as { code?: string } };
+      }));
+      assert.equal(response.status, 404);
+      assert.equal(response.body.code, 'TARGET_NOT_FOUND');
+      assert.equal(transfers, 0, 'no transfer on a refused run');
+      assert.equal(db.entries('payments').length, 0, 'no payment written on a refused run');
+    } finally {
+      setStripeForTest(null);
     }
   });
 });

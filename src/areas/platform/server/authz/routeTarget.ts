@@ -15,6 +15,12 @@ export interface RouteTargetSpec {
   id: (req: express.Request) => string | undefined | null;
 }
 
+/** A route that acts on several records of one table, such as every bill in a payout run. */
+export interface RouteTargetsSpec {
+  table: string;
+  ids: (req: express.Request) => Array<string | undefined | null>;
+}
+
 export interface LoadedRouteTarget extends TargetRef {
   id: RecordId<string>;
 }
@@ -38,4 +44,23 @@ export async function loadRouteTarget(
   }
   const id = parseIdIn(workspaceIdOf(workspaceId), table, rawId, storedWorkspace);
   return { table, id, workspaceId: storedWorkspace };
+}
+
+/** Load every record a request names; one foreign, missing or empty target refuses the whole request. */
+export async function loadRouteTargets(
+  db: Firestore,
+  workspaceId: string | null,
+  table: string,
+  rawIds: Array<string | undefined | null>,
+  action: ActionId,
+): Promise<LoadedRouteTarget[]> {
+  const uniqueIds = [...new Set(rawIds)];
+  if (uniqueIds.length === 0) {
+    throw new AuthzRefusal(refusal(action, 'TARGET_NOT_FOUND', 'Target record not found'));
+  }
+  const targets: LoadedRouteTarget[] = [];
+  for (const rawId of uniqueIds) {
+    targets.push(await loadRouteTarget(db, workspaceId, table, rawId, action));
+  }
+  return targets;
 }

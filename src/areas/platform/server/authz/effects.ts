@@ -31,6 +31,8 @@ export interface EffectsContext {
   db: Firestore;
   now?: number;
   reported?: Set<string>;
+  /** Set once a write or money transfer has started, so a money run is never stopped halfway. */
+  writeStarted?: boolean;
 }
 
 const storage = new AsyncLocalStorage<EffectsContext>();
@@ -82,7 +84,8 @@ export async function withRouteEffects<T>(
   context: Omit<EffectsContext, 'declaration'>,
   handler: () => Promise<T> | T,
 ): Promise<T> {
-  if (!declaration?.effects || routeEffectsMode() === 'off') return await handler();
+  if (!declaration?.effects) return await handler();
+  // The context also scopes the request database, even when the guard is off.
   return await storage.run({ ...context, declaration }, async () => await handler());
 }
 
@@ -94,7 +97,7 @@ function effectsRefusal(context: EffectsContext, reason: string): AuthzRefusal {
   return new AuthzRefusal(refusal(context.action, 'effects-exceeded', `effects-exceeded: ${reason}`, 500));
 }
 
-async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch, reason: string): Promise<void> {
+async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch, reason: string, recordDecision: boolean): Promise<void> {
   const at = context.now ?? systemRuntime.clock.now();
   const row = {
     kind: 'effects_exceeded',
@@ -111,7 +114,7 @@ async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch
   } catch {
     // A logging failure never hides the refusal or changes the handler's effects.
   }
-  if (routeEffectsMode() !== 'enforce') {
+  if (recordDecision) {
     try {
       await context.db.collection('authzDecisions').add({
         ...row,
@@ -123,6 +126,16 @@ async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch
       // Shadow recording is best effort, like authzDecisions logging.
     }
   }
+}
+
+/** Money routes refuse before the first write; after it starts, an undeclared touch is recorded only. */
+function recordOnlyAfterWrite(context: EffectsContext, mode: 'off' | 'warn' | 'enforce'): boolean {
+  return mode === 'enforce' && context.declaration.effects?.moneyOut === true && context.writeStarted === true;
+}
+
+function markWriteStarted(): void {
+  const context = storage.getStore();
+  if (context) context.writeStarted = true;
 }
 
 interface UndeclaredTouch {
@@ -145,18 +158,31 @@ function undeclaredTouch(touch: EffectTouch): UndeclaredTouch | undefined {
 }
 
 async function enforceTouch(touch: EffectTouch): Promise<void> {
-  const found = undeclaredTouch(touch);
-  if (!found) return;
-  if (found.first) await recordEffectsExceeded(found.context, touch, found.reason);
-  if (routeEffectsMode() === 'enforce') throw effectsRefusal(found.context, found.reason);
+  const mode = routeEffectsMode();
+  try {
+    const found = undeclaredTouch(touch);
+    if (!found) return;
+    const recordOnly = recordOnlyAfterWrite(found.context, mode);
+    if (found.first) await recordEffectsExceeded(found.context, touch, found.reason, mode !== 'enforce' || recordOnly);
+    if (mode === 'enforce' && !recordOnly) throw effectsRefusal(found.context, found.reason);
+  } catch (error) {
+    // Shadow and warn never change how the route runs, even if the guard itself faults.
+    if (mode === 'enforce') throw error;
+  }
 }
 
 /** Report a touch from a synchronous call site. Throws only in enforce mode. */
 export function reportEffect(touch: EffectTouch): void {
-  const found = undeclaredTouch(touch);
-  if (!found) return;
-  if (found.first) void recordEffectsExceeded(found.context, touch, found.reason).catch(() => undefined);
-  if (routeEffectsMode() === 'enforce') throw effectsRefusal(found.context, found.reason);
+  const mode = routeEffectsMode();
+  try {
+    const found = undeclaredTouch(touch);
+    if (!found) return;
+    const recordOnly = recordOnlyAfterWrite(found.context, mode);
+    if (found.first) void recordEffectsExceeded(found.context, touch, found.reason, mode !== 'enforce' || recordOnly).catch(() => undefined);
+    if (mode === 'enforce' && !recordOnly) throw effectsRefusal(found.context, found.reason);
+  } catch (error) {
+    if (mode === 'enforce') throw error;
+  }
 }
 
 /** Async touch check for wrappers around database and provider calls. */
@@ -208,6 +234,7 @@ function methodProxy<T extends object>(target: T, wrapMethod: ProxyMethod, wrapO
 function asyncWriteCall(name: string, target: object, value: (...args: unknown[]) => unknown): (...args: unknown[]) => Promise<unknown> {
   return async (...args: unknown[]) => {
     await checkWrites(name, args[0]);
+    markWriteStarted();
     return await value.apply(target, args);
   };
 }
@@ -215,6 +242,7 @@ function asyncWriteCall(name: string, target: object, value: (...args: unknown[]
 function reportRefWrite(target: object, value: (...args: unknown[]) => unknown, prop: string, args: unknown[]): unknown {
   const name = collectionOfRef(args[0]);
   if (name) reportWrites(name, prop === 'set' || prop === 'create' ? args[1] : undefined);
+  markWriteStarted();
   return value.apply(target, args);
 }
 
@@ -333,10 +361,10 @@ export function guardEffectsStripe<T extends object>(stripe: T): T {
   const wrapObject = (target: object, path: string[]): object => methodProxy(target, (value, prop) => {
     const method = [...path, prop].join('.');
     return (...args: unknown[]) => {
+      const transfer = /transfer/i.test(method) && /create/i.test(method);
       reportEffect({ kind: 'external', target: 'stripe' });
-      if (/transfer/i.test(method) && /create/i.test(method)) {
-        reportEffect({ kind: 'money_out', target: 'stripe' });
-      }
+      if (transfer) reportEffect({ kind: 'money_out', target: 'stripe' });
+      if (transfer) markWriteStarted();
       return value.apply(target, args);
     };
   }, (value, prop) => wrapObject(value, [...path, prop]));
