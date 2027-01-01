@@ -36,7 +36,7 @@ export async function saveSetupInvoiceNumbering(args: {
   db: Firestore;
   workspaceId: string;
   prefix: string;
-  hash: string;
+  runId: string;
   workspace: Record<string, unknown>;
   command: (name: string, input: Record<string, unknown>, opId: string) => Promise<unknown>;
 }): Promise<void> {
@@ -46,6 +46,6 @@ export async function saveSetupInvoiceNumbering(args: {
   await args.command(
     "numbering.update",
     { type: "invoice", prefix: args.prefix, nextNumber: series.nextNumber, padding: series.padding },
-    `setup-invoice-numbering-${args.hash}`,
+    `setup-invoice-numbering-${args.runId}`,
   );
 }
