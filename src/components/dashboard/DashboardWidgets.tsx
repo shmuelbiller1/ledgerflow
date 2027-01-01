@@ -21,7 +21,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { AGING_BUCKETS, partyStats } from '../../lib/aging';
 import { reportVariance, reportPercent } from '../../lib/reportColumns';
 import { formatDate, formatCurrency, getLocalDateISO } from '../../lib/utils';
-import { baseAbsoluteTotal, isPostable, isTransactionInDateRange } from '../../lib/txFilters';
+import { baseAbsoluteTotal, isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { useScenarioStore } from '../../lib/scenarioStore';
 import BankFeedHealth from './BankFeedHealth';
 import DashboardTrendChart from './DashboardTrendChart';
@@ -307,8 +307,9 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
   }, [valid, scoped, period, effectiveOpening, currency]);
   const arAdjustments = useMemo(() => customerJournalAdjustments(
     scoped.accounts as unknown as Array<Record<string, unknown>>,
-    scoped.transactions.map(tx => ({ id: tx.id, data: tx as unknown as Record<string, unknown> })),
+    scoped.transactions.filter(isPostable).map(tx => ({ id: tx.id, data: tx as unknown as Record<string, unknown> })),
     currency,
+    (line, tx, base) => lineAmount(line as never, tx as never, base),
   ).filter(row => !row.date || row.date <= period.endDate).map(row => ({ partyId: row.customerId, cents: row.amountCents })), [scoped.accounts, scoped.transactions, currency, period.endDate]);
   const ar = useMemo(() => valid ? dashboardAging(scoped.customers, scoped.invoices, 'customer', period.endDate, currency, arAdjustments) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency, arAdjustments]);
   const ap = useMemo(() => valid ? dashboardAging(scoped.vendors, scoped.bills, 'vendor', period.endDate, currency) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency]);

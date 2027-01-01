@@ -14165,7 +14165,7 @@
       "kind": "command",
       "operation": "customer.balance",
       "source": "src/server/commands/contactBalances.ts",
-      "fingerprint": "48887cd7ffbfdf37b4dd07affe98d78a09e5b48b4cdf9661b7969dad29703a3e",
+      "fingerprint": "b94c079fd968e15c3301b9e8d6d772271b35dd5b65963d83fd3e16188876cbca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14192,7 +14192,7 @@
       "kind": "command",
       "operation": "vendor.balance",
       "source": "src/server/commands/contactBalances.ts",
-      "fingerprint": "48887cd7ffbfdf37b4dd07affe98d78a09e5b48b4cdf9661b7969dad29703a3e",
+      "fingerprint": "b94c079fd968e15c3301b9e8d6d772271b35dd5b65963d83fd3e16188876cbca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16237,7 +16237,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "a88a8377e654c564c3dbf15ad9fd7a2858ee036f140fec5eade66320f407bc33",
+      "fingerprint": "d717041d077e204a48e844b8c2306e9d34b052c9508aa7c9bd6a8526448a63a3",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16264,7 +16264,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "a88a8377e654c564c3dbf15ad9fd7a2858ee036f140fec5eade66320f407bc33",
+      "fingerprint": "d717041d077e204a48e844b8c2306e9d34b052c9508aa7c9bd6a8526448a63a3",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16318,7 +16318,7 @@
       "kind": "command",
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
-      "fingerprint": "1edfe7bfdef87f0306b0e08eb1be413e14a59a9bf3878427299cd64b7ccea29e",
+      "fingerprint": "f9e39cb64d1c047470788a90413143170c242c4d1a68ca5e49af68d14511d483",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16345,7 +16345,7 @@
       "kind": "command",
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
-      "fingerprint": "bf63b38f2ae8980bd1df7b4380bcae150024852879738e8314e8739eb5a50acb",
+      "fingerprint": "28827e5c863dab63ac7a9b8c1f250d32ae3d202914bbaae6776ab4fbc64882df",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28674,7 +28674,7 @@
       "kind": "express-route",
       "source": "src/server/routes/operationalReportRoutes.ts",
       "operation": "operationalReportRouter.get '/party-aging'",
-      "fingerprint": "aa4cdbb019dba3b2c6cce19535784e9d614aab3b7cde404b117a93a1afc17abb",
+      "fingerprint": "624feab95237d3ebf61e3b8f71db983135142ba84b71f2cc3c268c81f31fcc9e",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -28693,7 +28693,7 @@
       "kind": "express-route",
       "source": "src/server/routes/operationalReportRoutes.ts",
       "operation": "operationalReportRouter.get '/party-balances'",
-      "fingerprint": "50cbe2bf5bba4aae49a2efa31f401a94490be2f51ef0ad06eac0df62ce9de0e9",
+      "fingerprint": "022f95353275fce6ee8e03d64b92b2e327cda686319b38f55d7545a56f9d8c23",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -31360,7 +31360,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "9330a8d1f2a0353add0d5b07ad58014a2a9ade6aafaa018bce1a2e8ce119aaee",
+      "fingerprint": "2947ea45bfeb2b5945ec63cd71941b9590739dc196f430b8346414055ce2fd8b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -31388,7 +31388,7 @@
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "operation": "transactionRouter.post '/batch-create'",
-      "fingerprint": "f764dade220e503ee65b638fafefde926a62e01c18b0a8f3f488f35ef1b5b039",
+      "fingerprint": "85fb0ba3a2114a418f23899b19374b0bc8a0aa7caf8db7b0c6e8e066e1fe67ed",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

@@ -20,7 +20,7 @@ export interface CustomerJournalAdjustment {
 export const DOCUMENT_LINK_KEYS = ['invoiceId', 'billId', 'paymentId', 'creditNoteId', 'vendorCreditId', 'refundOfCreditId'] as const;
 
 export function hasDocumentLink(metadata: Record<string, unknown>): boolean {
-  if (metadata.type === 'credit-refund') return true;
+  if (metadata.type === 'credit-refund' || metadata.type === 'credit-application-transfer' || metadata.type === 'credit-application-fx') return true;
   return DOCUMENT_LINK_KEYS.some(key => typeof metadata[key] === 'string' && metadata[key] !== '');
 }
 
@@ -47,6 +47,7 @@ export function customerJournalAdjustments(
   accounts: ReadonlyArray<Record<string, unknown>>,
   entries: ReadonlyArray<JournalLineSource>,
   base: string,
+  amountOf: (line: Record<string, unknown>, tx: Record<string, unknown>, base: string) => number = lineBaseCents,
 ): CustomerJournalAdjustment[] {
   const arAccounts = new Set(accounts.filter(account => resolveAccountRole(account as never) === 'ar').map(account => String(account.id)));
   const byId = new Map(entries.map(entry => [entry.id, entry]));
@@ -77,7 +78,7 @@ export function customerJournalAdjustments(
     let cents = 0;
     for (const line of lines) {
       if (!arAccounts.has(String(line.accountId || ''))) continue;
-      cents += lineBaseCents(line, entry.data, base);
+      cents += amountOf(line, entry.data, base);
     }
     if (cents !== 0) out.push({ customerId, transactionId: entry.id, date: String(entry.data.date || '').slice(0, 10), amountCents: Math.round(cents) });
   }

@@ -7,7 +7,7 @@ import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccoun
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
 import { storedCustomFields } from "../../lib/customFields";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
-import { writtenOffBaseCents } from "../../lib/documentMath";
+import { statementJournalRows, statementWriteOffs } from "../../areas/accounting/domain/statementWriteOff";
 import { dayNumber } from "../../lib/calendarDate";
 import { isUnexplainedCashLine, markUnexplainedCashLine, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
 
@@ -663,17 +663,8 @@ export function computeStatement(
       openingBalanceCents -= paymentInHome(p);
     });
     // A written-off invoice is no longer owed: its write-off came in before the period.
-    invoices.filter((inv) => inv.customerId === contactId && INVOICE_IS_ISSUED.has(inv.status) && (!inv.date || inv.date <= end)).forEach((inv) => {
-      const baseWritten = (inv as { writtenOffCents?: number }).writtenOffCents ? writtenOffBaseCents(inv, home || statementCurrency || 'USD') : 0;
-      if (baseWritten <= 0) return;
-      const day = String((inv as { writtenOffAt?: string }).writtenOffAt || inv.date || '').slice(0, 10);
-      if (day && day < start) openingBalanceCents -= fromHome(baseWritten);
-    });
-    (journals || []).filter((j) => j.customerId === contactId).forEach((j) => {
-      const day = String(j.date || '').slice(0, 10);
-      const amount = fromHome(Number(j.amountCents) || 0);
-      if (day && day < start && amount !== 0) openingBalanceCents += amount;
-    });
+    statementWriteOffs(invoices, contactId, INVOICE_IS_ISSUED, home, statementCurrency, end, fromHome).filter(row => row.date < start).forEach(row => { openingBalanceCents -= row.amountCents; });
+    statementJournalRows(journals, contactId, fromHome).filter(row => row.date < start).forEach(row => { openingBalanceCents += row.amountCents; });
   } else {
     bills.filter((b) => b.vendorId === contactId && (b.date || b.issueDate || '') < start && BILL_IS_ISSUED.has(b.status)).forEach((b) => {
       openingBalanceCents += inHome(b, b.amountCents);
@@ -726,21 +717,15 @@ export function computeStatement(
     });
     payments.filter((p) => p.contactId === contactId && (p.date || '') >= start && (p.date || '') <= end && p.direction === 'received' && p.status === 'posted').forEach(pushPaymentActivity);
     // Write-offs inside the period, at the day each was posted.
-    invoices.filter((inv) => inv.customerId === contactId && INVOICE_IS_ISSUED.has(inv.status) && (!inv.date || inv.date <= end)).forEach((inv) => {
-      const baseWritten = (inv as { writtenOffCents?: number }).writtenOffCents ? writtenOffBaseCents(inv, home || statementCurrency || 'USD') : 0;
-      if (baseWritten <= 0) return;
-      const day = String((inv as { writtenOffAt?: string }).writtenOffAt || inv.date || '').slice(0, 10);
-      if (!day || day < start || day > end) return;
-      const amount = fromHome(baseWritten);
-      activityItems.push({ id: `${inv.id}:writeoff`, date: day, type: 'Write-off', reference: inv.number || inv.id, amountCents: -amount, creditCents: amount, debitCents: 0 });
-    });
+    statementWriteOffs(invoices, contactId, INVOICE_IS_ISSUED, home, statementCurrency, end, fromHome)
+      .filter(row => row.date >= start && row.date <= end).forEach(row => {
+        activityItems.push({ id: `${row.invoiceId}:writeoff`, date: row.date, type: 'Write-off', reference: row.number, amountCents: -row.amountCents, creditCents: row.amountCents, debitCents: 0 });
+      });
     // Hand-made journals on Accounts Receivable that name the customer, in the period.
-    (journals || []).filter((j) => j.customerId === contactId).forEach((j) => {
-      const day = String(j.date || '').slice(0, 10);
-      const amount = fromHome(Number(j.amountCents) || 0);
-      if (!day || day < start || day > end || amount === 0) return;
-      activityItems.push({ id: String(j.id || ''), date: day, type: 'Journal', reference: j.reference || String(j.id || ''), amountCents: amount, creditCents: amount < 0 ? -amount : 0, debitCents: amount > 0 ? amount : 0 });
-    });
+    statementJournalRows(journals, contactId, fromHome)
+      .filter(row => row.date >= start && row.date <= end).forEach(row => {
+        activityItems.push({ id: row.id, date: row.date, type: 'Journal', reference: row.reference, amountCents: row.amountCents, creditCents: row.amountCents < 0 ? -row.amountCents : 0, debitCents: row.amountCents > 0 ? row.amountCents : 0 });
+      });
   } else {
     bills.filter((b) => b.vendorId === contactId && (b.date || b.issueDate || '') >= start && (b.date || b.issueDate || '') <= end && BILL_IS_ISSUED.has(b.status)).forEach((b) => {
       activityItems.push({

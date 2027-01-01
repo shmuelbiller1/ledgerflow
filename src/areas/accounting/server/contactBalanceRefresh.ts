@@ -1,11 +1,13 @@
 import type { DocumentReference, Firestore, Transaction } from '../../../server/db/firestore';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
-import { cashPostedWithDocumentCents } from '../../../lib/documentMath';
+import { cashPostedWithDocumentCents, documentPaidCents, documentSettledByRecordsCents } from '../../../lib/documentMath';
+import { getLocalDateISO } from '../../../lib/calendarDate';
 import { computeCustomerBalanceSummary, toBaseCents } from '../../../server/reports/partyReports';
 import { takenByRefund } from '../../../server/reports/partySettlements';
 import type { PartySettlements } from '../../../lib/partySettlements';
 import type { CreditNote, Customer, Invoice, Payment } from '../../../types';
 import { customerJournalAdjustments } from './customerJournalAdjustments';
+import { postedDocument, postedWhere } from './postedState';
 
 /**
  * The stored customer balance is a cache of what the customer owes in the books. Money paths update it in the
@@ -95,40 +97,62 @@ export async function prepareCustomerBalanceRefresh(
   if (!base) return null;
 
   // Every lookup is filtered by this customer, never the whole workspace's payments or allocations.
-  const [invoiceSnap, creditSnap, payCustomerSnap, payContactSnap, allocationSnap, manualSnap, accountSnap] = await Promise.all([
-    tx.get(db.collection('invoices').where('workspaceId', '==', workspaceId).where('customerId', '==', customerId)),
-    tx.get(db.collection('creditNotes').where('workspaceId', '==', workspaceId).where('customerId', '==', customerId)),
-    tx.get(db.collection('payments').where('workspaceId', '==', workspaceId).where('customerId', '==', customerId)),
-    tx.get(db.collection('payments').where('workspaceId', '==', workspaceId).where('contactId', '==', customerId)),
-    tx.get(db.collection('paymentAllocations').where('workspaceId', '==', workspaceId).where('partyId', '==', customerId)),
-    tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.customerId', '==', customerId)),
+  // In a sandbox draft, settlements and the ledger come from the posted books plus this step's overlay:
+  // a waiting settlement must not change what is open or make another step depend on its draft rows.
+  const inDraft = Boolean(db.sandboxId);
+  const draftRows = async (collection: string, field: string) => (await tx.get(
+    db.collection(collection).where('workspaceId', '==', workspaceId).where(field, '==', customerId),
+  )).docs.map(d => ({ id: d.id, data: d.data() || {} }));
+  const postedOrDraftRows = async (collection: string, field: string) => inDraft
+    ? postedWhere(db, tx, collection, workspaceId, field, customerId)
+    : draftRows(collection, field);
+  // Existing documents take their posted figures plus this step's overlay; a document that exists
+  // only in the draft still counts. A waiting settlement must not change what a later step sees.
+  const postedWithDraftCreated = async (collection: string, field: string) => {
+    if (!inDraft) return draftRows(collection, field);
+    const [posted, draft] = await Promise.all([postedWhere(db, tx, collection, workspaceId, field, customerId), draftRows(collection, field)]);
+    const postedIds = new Set(posted.map(row => row.id));
+    return [...posted, ...draft.filter(row => !postedIds.has(row.id))];
+  };
+  const [invoiceList, creditRows, payByCustomer, payByContact, allocationRows, manualRows, accountSnap] = await Promise.all([
+    postedWithDraftCreated('invoices', 'customerId'),
+    postedWithDraftCreated('creditNotes', 'customerId'),
+    postedWithDraftCreated('payments', 'customerId'),
+    postedWithDraftCreated('payments', 'contactId'),
+    postedOrDraftRows('paymentAllocations', 'partyId'),
+    postedOrDraftRows('transactions', 'metadata.customerId'),
     tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId)),
   ]);
+  const invoiceRows = invoiceList.map(row => row.data);
+  const allocationData = allocationRows.map(row => row.data);
+  const paymentByRowId = new Map<string, { id: string; data: Record<string, unknown> }>();
+  for (const row of [...payByCustomer, ...payByContact]) paymentByRowId.set(row.id, row);
 
-  const invoiceRows = invoiceSnap.docs.map(d => rowData(d));
   const creditById = new Map<string, Record<string, unknown>>();
-  for (const doc of creditSnap.docs) creditById.set(doc.id, rowData(doc));
+  for (const row of creditRows) creditById.set(row.id, row.data);
   const paymentById = new Map<string, Record<string, unknown>>();
-  for (const doc of [...payCustomerSnap.docs, ...payContactSnap.docs]) paymentById.set(doc.id, rowData(doc));
-  const allocationRows = allocationSnap.docs.map(d => d.data() || {});
+  for (const row of paymentByRowId.values()) paymentById.set(row.id, row.data);
+  const postedById = async (collection: string, id: string): Promise<Record<string, unknown> | undefined> => {
+    if (inDraft) return await postedDocument(db, tx, collection, id, workspaceId);
+    const snap = await tx.get(db.collection(collection).doc(id));
+    return snap.exists ? rowData(snap as never) : undefined;
+  };
   // A payment or credit that settled this customer's document is theirs even when its own party field is empty.
   const missingPaymentIds = new Set<string>();
   const missingCreditIds = new Set<string>();
-  for (const row of allocationRows) {
+  for (const row of allocationData) {
     const sourceId = String(row.sourceId || '');
     if (!sourceId) continue;
     if (row.sourceType === 'payment' && !paymentById.has(sourceId)) missingPaymentIds.add(sourceId);
     if (row.sourceType === 'creditNote' && !creditById.has(sourceId)) missingCreditIds.add(sourceId);
   }
-  if (missingPaymentIds.size > 0) {
-    const snaps = await tx.getAll(...[...missingPaymentIds].map(id => db.collection('payments').doc(id)));
-    for (const snap of snaps) if (snap.exists) paymentById.set(snap.id, rowData(snap as never));
+  for (const id of missingPaymentIds) {
+    const row = await postedById('payments', id);
+    if (row) paymentById.set(id, row);
   }
-  if (missingCreditIds.size > 0) {
-    const snaps = await tx.getAll(...[...missingCreditIds].map(id => db.collection('creditNotes').doc(id)));
-    for (const snap of snaps) if (snap.exists && String((snap.data() as Record<string, unknown> | undefined)?.workspaceId || '') === workspaceId) {
-      creditById.set(snap.id, rowData(snap as never));
-    }
+  for (const id of missingCreditIds) {
+    const row = await postedById('creditNotes', id);
+    if (row && String(row.workspaceId || '') === workspaceId) creditById.set(id, row);
   }
 
   const invoices = applyOverlay(invoiceRows as unknown as Invoice[], overlay.invoices);
@@ -137,7 +161,7 @@ export async function prepareCustomerBalanceRefresh(
   const accounts = accountSnap.docs.map(d => rowData(d));
 
   const settlements: PartySettlements = { credits: [], payments: [], refunds: [] };
-  for (const row of allocationRows) {
+  for (const row of allocationData) {
     const both = { sourceId: String(row.sourceId || ''), date: String(row.date || '').slice(0, 10) };
     const cleared = Number(row.baseClearedCents) || 0;
     if (row.sourceType === 'payment') settlements.payments.push({ ...both, cents: Number(row.amountCents) || 0, cleared });
@@ -148,7 +172,7 @@ export async function prepareCustomerBalanceRefresh(
 
   // Refund entries are read by the credit's own list of them, never by scanning the workspace's entries.
   const manual = new Map<string, Record<string, unknown>>();
-  for (const doc of manualSnap.docs) manual.set(doc.id, { ...doc.data(), id: doc.id });
+  for (const doc of manualRows) manual.set(doc.id, { ...doc.data, id: doc.id });
   for (const change of overlay.transactions || []) {
     if (change.data === null || change.data === undefined) {
       manual.delete(change.id);
@@ -165,9 +189,9 @@ export async function prepareCustomerBalanceRefresh(
   }
   const standingRefunds = new Set(creditNotes.flatMap(cn => (((cn as unknown as { refundTransactionIds?: unknown[] }).refundTransactionIds) || []).map(String)));
   const missingRefundIds = [...standingRefunds].filter(id => !manual.has(id));
-  if (missingRefundIds.length > 0) {
-    const snaps = await tx.getAll(...missingRefundIds.map(id => db.collection('transactions').doc(id)));
-    for (const snap of snaps) if (snap.exists) manual.set(snap.id, { ...(snap.data() || {}), id: snap.id });
+  for (const id of missingRefundIds) {
+    const row = await postedById('transactions', id);
+    if (row) manual.set(id, { ...row, id });
   }
   for (const id of standingRefunds) {
     const entry = manual.get(id);
@@ -185,7 +209,8 @@ export async function prepareCustomerBalanceRefresh(
   settlements.payments.push(...(overlay.settlements?.payments || []));
   settlements.refunds.push(...(overlay.settlements?.refunds || []));
 
-  const today = new Date().toISOString().slice(0, 10);
+  const timezone = typeof workspace?.timezone === 'string' ? workspace.timezone : 'UTC';
+  const today = getLocalDateISO(new Date(), timezone);
   const [summary] = computeCustomerBalanceSummary(
     [{ ...contact, id: customerId }],
     invoices,
@@ -200,15 +225,12 @@ export async function prepareCustomerBalanceRefresh(
   let balanceCents = summary?.balanceCents || 0;
 
   // Reversal entries of a customer journal take the customer from the entry they reverse, so read them by id.
-  const reversalRefs = [...manual.values()]
+  const reversalIds = [...manual.values()]
     .flatMap(entry => [entry.reversalEventId, (entry.metadata as Record<string, unknown> | undefined)?.reversalEventId])
-    .filter((id): id is string => typeof id === 'string' && id !== '' && !manual.has(id))
-    .map(id => db.collection('transactions').doc(id));
-  if (reversalRefs.length > 0) {
-    const snaps = await tx.getAll(...reversalRefs);
-    for (const snap of snaps) {
-      if (snap.exists) manual.set(snap.id, { ...(snap.data() || {}), id: snap.id });
-    }
+    .filter((id): id is string => typeof id === 'string' && id !== '' && !manual.has(id));
+  for (const id of reversalIds) {
+    const row = await postedById('transactions', id);
+    if (row) manual.set(id, { ...row, id });
   }
 
   // The summary counts issued invoices at their full total less write-offs. The ledger also removes what an
@@ -216,7 +238,12 @@ export async function prepareCustomerBalanceRefresh(
   for (const invoice of invoices) {
     if (String(invoice.status || '') === 'draft' || String(invoice.status || '') === 'rejected'
       || String(invoice.status || '') === 'void' || String(invoice.status || '') === 'cancelled') continue;
-    const ownCash = cashPostedWithDocumentCents(invoice);
+    // The document's own paid figure can also be marked paid or partly paid without a payment record
+    // (status sent with amountPaidCents from an import or an edit). Subtract what no record settled yet.
+    const ownCash = Math.max(
+      cashPostedWithDocumentCents(invoice),
+      Math.max(0, documentPaidCents(invoice) - documentSettledByRecordsCents(invoice)),
+    );
     if (ownCash > 0) balanceCents -= toBaseCents(ownCash, invoice.exchangeRate, invoice.currency, base);
   }
 

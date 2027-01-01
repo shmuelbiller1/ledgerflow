@@ -31,6 +31,7 @@ import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { customerJournalAdjustments } from '../../areas/accounting/server/customerJournalAdjustments';
+import { isPostable, lineAmount } from '../../lib/txFilters';
 
 interface StatementViewProps {
   startDate?: string;
@@ -55,7 +56,8 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
-  const { loading: collectionsLoading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors', 'transactions', 'accounts');
+  const { loading: collectionsLoading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
+  useLedgerCollections('transactions', 'accounts');
 
   const [type, setType] = useKeptState<'customer' | 'vendor'>(STATEMENT_SIDE, 'customer');
   /** A-72: which entity label the statement is for ('' = the whole account). */
@@ -121,8 +123,9 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
     if (type !== 'customer' || !selectedContact) return [];
     const all = customerJournalAdjustments(
       (accounts || []) as unknown as Array<Record<string, unknown>>,
-      (transactions || []).map(tx => ({ id: tx.id, data: tx as unknown as Record<string, unknown> })),
+      (transactions || []).filter(isPostable).map(tx => ({ id: tx.id, data: tx as unknown as Record<string, unknown> })),
       homeCurrency || openBooksCurrency(),
+      (line, tx, base) => lineAmount(line as never, tx as never, base),
     );
     return all.filter(row => row.customerId === selectedContact.id).map(row => ({ id: row.transactionId, customerId: row.customerId, date: row.date, amountCents: row.amountCents }));
   }, [type, selectedContact, accounts, transactions, homeCurrency]);
