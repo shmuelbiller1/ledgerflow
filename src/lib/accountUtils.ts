@@ -67,7 +67,11 @@ export function isBankAccount(account: Pick<ChartAccount, 'type' | 'subtype' | '
   const subtype = String(account.subtype || '').toLowerCase();
   if (subtype === 'bank' || subtype === 'checking' || subtype === 'savings') return true;
   const category = String(account.category || '').toLowerCase();
-  return category.includes('bank') || /\b(bank|checking|savings)\b/i.test(account.name || '');
+  const name = String(account.name || '');
+  if (category.includes('bank') || /\b(bank|checking|savings)\b/i.test(name)) return true;
+  // "Cash" is the ready-made category for money accounts: a template's "Operating Account" is a bank account,
+  // while a cash drawer named "Cash" or "Petty Cash" (no bank word, no bank subtype) is not.
+  return category === 'cash' && !/\bcash\b/i.test(name);
 }
 
 export function resolveAccountRole(account: ChartAccount | undefined | null): AccountRole {

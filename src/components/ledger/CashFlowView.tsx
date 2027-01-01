@@ -1,6 +1,7 @@
 import { useReportText } from '../reporting/useReportText';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useId, useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { getComparePeriod } from '../../lib/fiscalCalendar';
 import { cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
@@ -63,7 +64,17 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const hasLabelFilter = Boolean(effectiveFilter) || Boolean(selectedCompany);
   const [drill, setDrill] = useState<{ title: string; section: CashFlowSectionKey; lines: CashFlowLine[] } | null>(null);
   const [showAllOperating, setShowAllOperating] = useState(false);
+  const [printingAll, setPrintingAll] = useState(false);
   const OPERATING_PREVIEW = 50;
+  // The screen keeps the first 50 operating lines; the printed statement still carries every line.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const before = () => flushSync(() => setPrintingAll(true));
+    const after = () => setPrintingAll(false);
+    window.addEventListener('beforeprint', before);
+    window.addEventListener('afterprint', after);
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after); };
+  }, []);
   const viewRecordsLabel = words('cashFlowView.viewRecords');
   const drillDialog = useDialog(() => setDrill(null), drill !== null);
   const drillRow = (title: string, section: CashFlowSectionKey, lines: CashFlowLine[]) => ({
@@ -497,7 +508,8 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                     : [])
               ].map(section => {
                   const lines = section.data.lines ?? [];
-                  const shownLines = section.id === 'operating' && !showAllOperating ? lines.slice(0, OPERATING_PREVIEW) : lines;
+                  const showEveryOperatingLine = showAllOperating || printingAll;
+                  const shownLines = section.id === 'operating' && !showEveryOperatingLine ? lines.slice(0, OPERATING_PREVIEW) : lines;
                   const categories = section.data.categories ?? [];
                   const isFlowSection = section.id === 'investing' || section.id === 'financing';
                   const noActivity = section.id === 'investing' ? words('cashFlowView.noInvestingActivity') : words('cashFlowView.noFinancingActivity');
@@ -595,7 +607,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                 </span>
                               </div>
                             ))}
-                            {!showAllOperating && lines.length > OPERATING_PREVIEW && (
+                            {!printingAll && !showAllOperating && lines.length > OPERATING_PREVIEW && (
                               <button
                                 type="button"
                                 data-testid="cf-show-all-operating"
