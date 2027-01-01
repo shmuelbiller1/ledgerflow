@@ -1,12 +1,11 @@
 import type { DocumentReference, Firestore, Transaction } from '../../../server/db/firestore';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
-import { cashPostedWithDocumentCents, writtenOffBaseCents } from '../../../lib/documentMath';
-import { isPostable } from '../../../lib/txFilters';
-import { resolveAccountRole } from '../../../lib/accountUtils';
+import { cashPostedWithDocumentCents } from '../../../lib/documentMath';
 import { computeCustomerBalanceSummary, toBaseCents } from '../../../server/reports/partyReports';
 import { takenByRefund } from '../../../server/reports/partySettlements';
 import type { PartySettlements } from '../../../lib/partySettlements';
 import type { CreditNote, Customer, Invoice, Payment } from '../../../types';
+import { customerJournalAdjustments } from './customerJournalAdjustments';
 
 /**
  * The stored customer balance is a cache of what the customer owes in the books. Money paths update it in the
@@ -73,17 +72,6 @@ function rowData(doc: { id: string; data: () => Record<string, unknown> }): Reco
   return { ...doc.data(), id: doc.id };
 }
 
-function lineBaseCents(line: Record<string, unknown>, tx: Record<string, unknown>, base: string): number {
-  if (typeof line.baseAmountCents === 'number' && Number.isFinite(line.baseAmountCents)) return Math.round(line.baseAmountCents);
-  const amount = Number(line.amountCents) || 0;
-  const currency = typeof tx.currency === 'string' ? tx.currency : base;
-  const rate = typeof tx.exchangeRate === 'number' && tx.exchangeRate > 0 ? tx.exchangeRate : 1;
-  return toBaseCents(amount, rate, currency, base);
-}
-
-const DOC_LINK_KEYS = ['invoiceId', 'billId', 'paymentId', 'creditNoteId', 'vendorCreditId'] as const;
-const hasDocumentLink = (metadata: Record<string, unknown>) => DOC_LINK_KEYS.some(key => typeof metadata[key] === 'string' && metadata[key] !== '');
-
 /**
  * Read and work out one customer's stored balance without writing. Call it before the first write of the
  * transaction; stage the returned plan after the money writes, still in the same transaction.
@@ -106,23 +94,50 @@ export async function prepareCustomerBalanceRefresh(
   const base = bookCurrencyFrom(ws);
   if (!base) return null;
 
-  const [invoiceSnap, creditSnap, paymentSnap, allocationSnap, refundSnap, manualSnap, accountSnap] = await Promise.all([
+  // Every lookup is filtered by this customer, never the whole workspace's payments or allocations.
+  const [invoiceSnap, creditSnap, payCustomerSnap, payContactSnap, allocationSnap, manualSnap, accountSnap] = await Promise.all([
     tx.get(db.collection('invoices').where('workspaceId', '==', workspaceId).where('customerId', '==', customerId)),
     tx.get(db.collection('creditNotes').where('workspaceId', '==', workspaceId).where('customerId', '==', customerId)),
-    tx.get(db.collection('payments').where('workspaceId', '==', workspaceId)),
-    tx.get(db.collection('paymentAllocations').where('workspaceId', '==', workspaceId)),
-    tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.type', '==', 'credit-refund')),
+    tx.get(db.collection('payments').where('workspaceId', '==', workspaceId).where('customerId', '==', customerId)),
+    tx.get(db.collection('payments').where('workspaceId', '==', workspaceId).where('contactId', '==', customerId)),
+    tx.get(db.collection('paymentAllocations').where('workspaceId', '==', workspaceId).where('partyId', '==', customerId)),
     tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.customerId', '==', customerId)),
     tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId)),
   ]);
 
-  const invoices = applyOverlay(invoiceSnap.docs.map(d => rowData(d) as unknown as Invoice), overlay.invoices);
-  const creditNotes = applyOverlay(creditSnap.docs.map(d => rowData(d) as unknown as CreditNote), overlay.creditNotes);
-  const payments = applyOverlay(paymentSnap.docs.map(d => rowData(d) as unknown as Payment), overlay.payments);
+  const invoiceRows = invoiceSnap.docs.map(d => rowData(d));
+  const creditById = new Map<string, Record<string, unknown>>();
+  for (const doc of creditSnap.docs) creditById.set(doc.id, rowData(doc));
+  const paymentById = new Map<string, Record<string, unknown>>();
+  for (const doc of [...payCustomerSnap.docs, ...payContactSnap.docs]) paymentById.set(doc.id, rowData(doc));
+  const allocationRows = allocationSnap.docs.map(d => d.data() || {});
+  // A payment or credit that settled this customer's document is theirs even when its own party field is empty.
+  const missingPaymentIds = new Set<string>();
+  const missingCreditIds = new Set<string>();
+  for (const row of allocationRows) {
+    const sourceId = String(row.sourceId || '');
+    if (!sourceId) continue;
+    if (row.sourceType === 'payment' && !paymentById.has(sourceId)) missingPaymentIds.add(sourceId);
+    if (row.sourceType === 'creditNote' && !creditById.has(sourceId)) missingCreditIds.add(sourceId);
+  }
+  if (missingPaymentIds.size > 0) {
+    const snaps = await tx.getAll(...[...missingPaymentIds].map(id => db.collection('payments').doc(id)));
+    for (const snap of snaps) if (snap.exists) paymentById.set(snap.id, rowData(snap as never));
+  }
+  if (missingCreditIds.size > 0) {
+    const snaps = await tx.getAll(...[...missingCreditIds].map(id => db.collection('creditNotes').doc(id)));
+    for (const snap of snaps) if (snap.exists && String((snap.data() as Record<string, unknown> | undefined)?.workspaceId || '') === workspaceId) {
+      creditById.set(snap.id, rowData(snap as never));
+    }
+  }
+
+  const invoices = applyOverlay(invoiceRows as unknown as Invoice[], overlay.invoices);
+  const creditNotes = applyOverlay([...creditById.values()] as unknown as CreditNote[], overlay.creditNotes);
+  const payments = applyOverlay([...paymentById.values()] as unknown as Payment[], overlay.payments);
   const accounts = accountSnap.docs.map(d => rowData(d));
 
   const settlements: PartySettlements = { credits: [], payments: [], refunds: [] };
-  for (const row of allocationSnap.docs.map(d => d.data() || {})) {
+  for (const row of allocationRows) {
     const both = { sourceId: String(row.sourceId || ''), date: String(row.date || '').slice(0, 10) };
     const cleared = Number(row.baseClearedCents) || 0;
     if (row.sourceType === 'payment') settlements.payments.push({ ...both, cents: Number(row.amountCents) || 0, cleared });
@@ -130,15 +145,39 @@ export async function prepareCustomerBalanceRefresh(
       settlements.credits.push({ ...both, difference: cleared - (Number(row.baseSettledCents) || 0) });
     }
   }
+
+  // Refund entries are read by the credit's own list of them, never by scanning the workspace's entries.
+  const manual = new Map<string, Record<string, unknown>>();
+  for (const doc of manualSnap.docs) manual.set(doc.id, { ...doc.data(), id: doc.id });
+  for (const change of overlay.transactions || []) {
+    if (change.data === null || change.data === undefined) {
+      manual.delete(change.id);
+      continue;
+    }
+    const meta = (change.data.metadata || {}) as Record<string, unknown>;
+    const belongs = change.customerId ? change.customerId === customerId : meta.customerId === customerId;
+    if (!belongs) {
+      manual.delete(change.id);
+      continue;
+    }
+    // a reversal written for another customer's journal, or one that names nobody itself, belongs through its id
+    manual.set(change.id, { ...change.data, id: change.id, metadata: { ...meta, customerId } });
+  }
   const standingRefunds = new Set(creditNotes.flatMap(cn => (((cn as unknown as { refundTransactionIds?: unknown[] }).refundTransactionIds) || []).map(String)));
-  for (const doc of refundSnap.docs) {
-    if (!standingRefunds.has(doc.id)) continue;
-    const entry = { ...doc.data(), id: doc.id } as Record<string, unknown> & { metadata?: Record<string, unknown>; date?: unknown };
+  const missingRefundIds = [...standingRefunds].filter(id => !manual.has(id));
+  if (missingRefundIds.length > 0) {
+    const snaps = await tx.getAll(...missingRefundIds.map(id => db.collection('transactions').doc(id)));
+    for (const snap of snaps) if (snap.exists) manual.set(snap.id, { ...(snap.data() || {}), id: snap.id });
+  }
+  for (const id of standingRefunds) {
+    const entry = manual.get(id);
+    if (!entry) continue;
+    const metadata = (entry.metadata || {}) as Record<string, unknown>;
     const taken = takenByRefund(entry);
     settlements.refunds.push({
-      sourceId: String((entry.metadata as Record<string, unknown> | undefined)?.refundOfCreditId || ''),
+      sourceId: String(metadata.refundOfCreditId || ''),
       date: String(entry.date || '').slice(0, 10),
-      cents: Number((entry.metadata as Record<string, unknown> | undefined)?.documentAmountCents ?? taken) || 0,
+      cents: Number(metadata.documentAmountCents ?? taken) || 0,
       taken,
     });
   }
@@ -160,31 +199,9 @@ export async function prepareCustomerBalanceRefresh(
   );
   let balanceCents = summary?.balanceCents || 0;
 
-  // The summary counts issued invoices at their full total. The ledger also removes what was written off and
-  // what an invoice-marked-paid posting cleared without a payment record.
-  for (const invoice of invoices) {
-    if (String(invoice.status || '') === 'draft' || String(invoice.status || '') === 'rejected'
-      || String(invoice.status || '') === 'void' || String(invoice.status || '') === 'cancelled') continue;
-    balanceCents -= writtenOffBaseCents(invoice, base);
-    const ownCash = cashPostedWithDocumentCents(invoice);
-    if (ownCash > 0) balanceCents -= toBaseCents(ownCash, invoice.exchangeRate, invoice.currency, base);
-  }
-
-  // Manual journal lines on Accounts Receivable that name this customer move the same balance.
-  const manual = new Map<string, Record<string, unknown>>();
-  for (const doc of manualSnap.docs) manual.set(doc.id, { ...doc.data(), id: doc.id });
-  for (const change of overlay.transactions || []) {
-    if (change.data === null || change.data === undefined) {
-      manual.delete(change.id);
-      continue;
-    }
-    const meta = (change.data.metadata || {}) as Record<string, unknown>;
-    const belongs = change.customerId ? change.customerId === customerId : meta.customerId === customerId;
-    if (belongs) manual.set(change.id, { ...change.data, id: change.id });
-    else manual.delete(change.id);
-  }
+  // Reversal entries of a customer journal take the customer from the entry they reverse, so read them by id.
   const reversalRefs = [...manual.values()]
-    .map(entry => (entry.metadata as Record<string, unknown> | undefined)?.reversalEventId)
+    .flatMap(entry => [entry.reversalEventId, (entry.metadata as Record<string, unknown> | undefined)?.reversalEventId])
     .filter((id): id is string => typeof id === 'string' && id !== '' && !manual.has(id))
     .map(id => db.collection('transactions').doc(id));
   if (reversalRefs.length > 0) {
@@ -193,16 +210,19 @@ export async function prepareCustomerBalanceRefresh(
       if (snap.exists) manual.set(snap.id, { ...(snap.data() || {}), id: snap.id });
     }
   }
-  const arAccounts = new Set(accounts.filter(account => resolveAccountRole(account as never) === 'ar').map(account => String(account.id)));
-  for (const entry of manual.values()) {
-    if (!isPostable(entry as never)) continue;
-    const metadata = (entry.metadata || {}) as Record<string, unknown>;
-    if (hasDocumentLink(metadata)) continue;
-    const lines = Array.isArray(entry.lines) ? entry.lines as Array<Record<string, unknown>> : [];
-    for (const line of lines) {
-      if (!arAccounts.has(String(line.accountId || ''))) continue;
-      balanceCents += lineBaseCents(line, entry, base);
-    }
+
+  // The summary counts issued invoices at their full total less write-offs. The ledger also removes what an
+  // invoice-marked-paid posting cleared without a payment record.
+  for (const invoice of invoices) {
+    if (String(invoice.status || '') === 'draft' || String(invoice.status || '') === 'rejected'
+      || String(invoice.status || '') === 'void' || String(invoice.status || '') === 'cancelled') continue;
+    const ownCash = cashPostedWithDocumentCents(invoice);
+    if (ownCash > 0) balanceCents -= toBaseCents(ownCash, invoice.exchangeRate, invoice.currency, base);
+  }
+
+  // Manual journal lines on Accounts Receivable that name this customer move the same balance.
+  for (const adjustment of customerJournalAdjustments(accounts, [...manual.values()].map(data => ({ id: String(data.id || ''), data })), base)) {
+    if (adjustment.customerId === customerId) balanceCents += adjustment.amountCents;
   }
 
   const previousBalanceCents = Number(contact.balanceCents) || 0;

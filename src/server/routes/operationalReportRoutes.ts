@@ -20,6 +20,7 @@ import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { computeBudgetActual, type SavedBudget } from '../../lib/budgetActual';
 import { splitReportPeriods } from '../../lib/reportColumns';
 import { loadPartySettlements } from '../reports/partySettlements';
+import { loadCustomerJournalAdjustments } from '../../areas/accounting/server/customerJournalAdjustments';
 import { serverProvenance } from '../../lib/reportProvenance';
 import { logApiError } from '../utils/logSafe';
 import type {
@@ -76,7 +77,7 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
       const { data: workspace } = await authorize(workspaceId, requestUser(req));
       const baseCurrency = booksCurrency(workspace);
       const documentType = side === 'customer' ? 'invoice' : 'bill';
-      const [parties, documents, settlements, voidDates] = await Promise.all([
+      const [parties, documents, settlements, voidDates, journals] = await Promise.all([
         streamWorkspaceCollection<Customer | Vendor>(db, side === 'customer' ? 'customers' : 'vendors', workspaceId),
         streamWorkspaceCollection<Invoice | Bill>(db, side === 'customer' ? 'invoices' : 'bills', workspaceId),
         // RP-01: reconstruct the balance as of asOfDate from dated settlement events (the payment ledger,
@@ -84,8 +85,10 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
         loadAgingSettlements(db, workspaceId, documentType, baseCurrency),
         // a void counts from the date its reversal was posted, not before
         documentVoidDates(db, workspaceId, documentType),
+        side === 'customer' ? loadCustomerJournalAdjustments(db, workspaceId, baseCurrency) : Promise.resolve([]),
       ]);
-      const rows = computePartyAging(parties, documents, side, asOfDate, baseCurrency, settlements, voidDates);
+      const adjustments = journals.map(row => ({ partyId: row.customerId, cents: row.amountCents }));
+      const rows = computePartyAging(parties, documents, side, asOfDate, baseCurrency, settlements, voidDates, adjustments);
       const open = detail ? { documents: openDocuments(parties, documents, side, asOfDate, baseCurrency, settlements, voidDates)
         .filter(d => (!dueFrom || d.dueDate >= dueFrom) && (!dueTo || (d.dueDate !== '' && d.dueDate <= dueTo))), ...(dueFrom || dueTo ? { due: { from: dueFrom, to: dueTo } } : {}) } : {};
       return res.json({ rows, ...open, provenance: serverProvenance() });
@@ -114,8 +117,11 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
         streamWorkspaceCollection<CreditNote>(db, 'creditNotes', workspaceId),
         streamWorkspaceCollection<VendorCredit>(db, 'vendorCredits', workspaceId),
       ]);
-      const settled = await loadPartySettlements(db, workspaceId, [...creditNotes, ...vendorCredits]);
-      const customerRows = computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, baseCurrency, asOfDate, undefined, undefined, settled);
+      const [settled, journals] = await Promise.all([
+        loadPartySettlements(db, workspaceId, [...creditNotes, ...vendorCredits]),
+        loadCustomerJournalAdjustments(db, workspaceId, baseCurrency),
+      ]);
+      const customerRows = computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, baseCurrency, asOfDate, undefined, undefined, settled, journals);
       const vendorRows = computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, baseCurrency, asOfDate, undefined, undefined, settled);
       const contactRows = computeContactBalanceSummary(customerRows, vendorRows);
       return res.json({ customerRows, vendorRows, contactRows, settled, provenance: serverProvenance() });

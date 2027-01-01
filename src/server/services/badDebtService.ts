@@ -215,8 +215,6 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
       lines,
     });
 
-    ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-    ledgerMark(t, db.collection('transactions').doc(String(invoice.writeOffTransactionId)), { reversalEventId: ledgerTx.id, updatedAt: new Date().toISOString() });
     const paid = documentPaidCents(invoice);
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     const books = bookCurrency(workspace);
@@ -244,6 +242,8 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
           }],
         },
       }], workspace) : [];
+    ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    ledgerMark(t, db.collection('transactions').doc(String(invoice.writeOffTransactionId)), { reversalEventId: ledgerTx.id, updatedAt: new Date().toISOString() });
     t.update(ref, {
       status: paid > 0 ? 'partially_paid' : invoice.dueDate && String(invoice.dueDate) < today ? 'overdue' : 'sent',
       amountPaidCents: paid,

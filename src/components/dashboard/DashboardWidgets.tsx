@@ -28,6 +28,7 @@ import DashboardTrendChart from './DashboardTrendChart';
 import ExpandableSection from '../ui/ExpandableSection';
 import { dashboardWords } from '../../locales/areas/dashboard';
 import { useArea } from '../../locales/useArea';
+import { customerJournalAdjustments } from '../../areas/accounting/server/customerJournalAdjustments';
 
 /**
  * D-85/D-82: plain words for the first four cards. The rest keep the accounting names.
@@ -304,7 +305,12 @@ function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.React
     const loadedOnly = dashboardComparison(scoped.accounts, scoped.transactions, period, currency);
     return effectiveOpening ? withServerBalances(loadedOnly, dashboardComparison(scoped.accounts, foldServerOpening(scoped.transactions, effectiveOpening), period, currency), period, effectiveOpening.asOf) : loadedOnly;
   }, [valid, scoped, period, effectiveOpening, currency]);
-  const ar = useMemo(() => valid ? dashboardAging(scoped.customers, scoped.invoices, 'customer', period.endDate, currency) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency]);
+  const arAdjustments = useMemo(() => customerJournalAdjustments(
+    scoped.accounts as unknown as Array<Record<string, unknown>>,
+    scoped.transactions.map(tx => ({ id: tx.id, data: tx as unknown as Record<string, unknown> })),
+    currency,
+  ).filter(row => !row.date || row.date <= period.endDate).map(row => ({ partyId: row.customerId, cents: row.amountCents })), [scoped.accounts, scoped.transactions, currency, period.endDate]);
+  const ar = useMemo(() => valid ? dashboardAging(scoped.customers, scoped.invoices, 'customer', period.endDate, currency, arAdjustments) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency, arAdjustments]);
   const ap = useMemo(() => valid ? dashboardAging(scoped.vendors, scoped.bills, 'vendor', period.endDate, currency) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency]);
   const recent = useMemo(() => scoped.transactions.filter(tx => isPostable(tx) && isTransactionInDateRange(tx, period.startDate, period.endDate)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).slice(0, 5), [scoped, period.startDate, period.endDate]);
   // with the server's balances folded in, entries past the loading cap no longer change the totals (only a period

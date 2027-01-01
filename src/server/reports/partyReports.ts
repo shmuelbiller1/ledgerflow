@@ -91,6 +91,12 @@ export interface CustomerBalanceSummaryRow {
   balanceCents: number;
 }
 
+export interface CustomerBalanceJournal {
+  customerId: string;
+  date?: string;
+  amountCents: number;
+}
+
 export function computeCustomerBalanceSummary(
   customers: Customer[] = [],
   invoices: Invoice[] = [],
@@ -101,6 +107,7 @@ export function computeCustomerBalanceSummary(
   endDate?: string,
   timezone?: string,
   settled?: PartySettlements,
+  journals?: ReadonlyArray<CustomerBalanceJournal>,
 ): CustomerBalanceSummaryRow[] {
   const base = requireBaseCurrency(baseCurrency);
   const inBooks = (cents: number, of: { exchangeRate?: number; currency?: string }) => toBaseCents(cents, of.exchangeRate, of.currency, base);
@@ -140,8 +147,13 @@ export function computeCustomerBalanceSummary(
     const totalPaidCents = paymentsTaken(custPayments, end, inBooks, settled);
 
     const openInvoicesCount = custInvoices.filter(inv => inv.status !== 'paid').length;
+    // A written-off invoice is no longer owed, as the ledger already says.
+    const totalWrittenOffCents = custInvoices.reduce((sum, inv) => sum + writtenOffBaseCents(inv, base), 0);
+    // A hand-made journal line on Accounts Receivable that names the customer moves what they owe too.
+    const totalJournalCents = (journals || []).filter(row => row.customerId === custId && (!row.date || row.date <= end))
+      .reduce((sum, row) => sum + (Number(row.amountCents) || 0), 0);
     // Allow negative balance (credit balances for customers)
-    const balanceCents = totalInvoicedCents - totalCreditNotesCents - totalPaidCents;
+    const balanceCents = totalInvoicedCents - totalCreditNotesCents - totalPaidCents - totalWrittenOffCents + totalJournalCents;
 
     return {
       customerId: custId,

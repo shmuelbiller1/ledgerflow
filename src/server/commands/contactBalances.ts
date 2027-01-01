@@ -178,7 +178,9 @@ export async function refreshPaymentContactBalances(
       if (typeof document.vendorId === 'string' && document.vendorId) refs.set(`vendor:${document.vendorId}`, 'vendor');
     }
   }
-  await Promise.all([...refs.entries()].map(([key, kind]) => refreshStoredContactBalance(db, workspaceId, kind, key.slice(key.indexOf(':') + 1))));
+  // Customer balances are refreshed inside the payment's own transaction now; this follows suppliers only.
+  await Promise.all([...refs.entries()].filter(([, kind]) => kind === 'vendor')
+    .map(([key, kind]) => refreshStoredContactBalance(db, workspaceId, kind, key.slice(key.indexOf(':') + 1))));
 }
 
 export const customerBalanceCommand = balanceCommand({

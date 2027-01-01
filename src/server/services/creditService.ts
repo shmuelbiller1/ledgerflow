@@ -362,20 +362,29 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     const newRemaining = remaining - amountCents;
     const newPaid = (document.amountPaidCents || 0) + amountCents;
     const now = new Date().toISOString();
+    const books = booksOf(workspace);
+    const clearedBase = rowArgs.cleared ? baseOf(rowArgs.cleared) : convertMinorUnits(amountCents, rateOf(document, books), String(document.currency || books), books);
     const applyBalancePlans: ContactBalancePlan[] = input.kind === 'customer' && credit.customerId
       ? await prepareCustomerBalanceRefreshes(db, t, input.workspaceId, [{
         customerId: String(credit.customerId),
         overlay: {
           creditNotes: [{ id: input.creditId, data: { remainingCents: newRemaining, status: creditStatus(newRemaining) }, merge: true }],
-          invoices: [{ id: input.documentId, data: { amountPaidCents: newPaid, status: settledStatus(document, newPaid) }, merge: true }],
+          invoices: [{
+            id: input.documentId,
+            data: {
+              amountPaidCents: newPaid,
+              settledByRecordsCents: (document.settledByRecordsCents || 0) + amountCents,
+              settledByRecordsBaseCents: recordsClearedBaseCents(document, books) + clearedBase,
+              status: settledStatus(document, newPaid),
+            },
+            merge: true,
+          }],
           ...(ledgerReady && rowArgs.used && rowArgs.cleared ? {
             settlements: { credits: [{ sourceId: input.creditId, date, difference: baseOf(rowArgs.cleared) - baseOf(rowArgs.used) }] },
           } : {}),
         },
       }], workspace) : [];
     t.update(creditRef, { remainingCents: newRemaining, status: creditStatus(newRemaining), updatedAt: now });
-    const books = booksOf(workspace);
-    const clearedBase = rowArgs.cleared ? baseOf(rowArgs.cleared) : convertMinorUnits(amountCents, rateOf(document, books), String(document.currency || books), books);
     t.update(documentRef, {
       amountPaidCents: newPaid,
       settledByRecordsCents: (document.settledByRecordsCents || 0) + amountCents,
@@ -511,6 +520,15 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       creditUsed.set(a.creditId, (creditUsed.get(a.creditId) || 0) + a.amountCents);
       documentPaid.set(a.documentId, (documentPaid.get(a.documentId) || 0) + a.amountCents);
     }
+    const clearedBaseByDoc = new Map<string, number>();
+    // keep every real figure, including a zero cleared amount, so the fallback behind it runs only when one is missing
+    for (const a of rowArgs) {
+      if (!a.cleared) continue;
+      const base = baseOf(a.cleared);
+      if (!Number.isFinite(base)) continue;
+      clearedBaseByDoc.set(a.documentId, (clearedBaseByDoc.get(a.documentId) || 0) + base);
+    }
+    const books = bookCurrencyOf(workspace);
     const autoBalancePlans: ContactBalancePlan[] = input.kind === 'customer' && applications.length > 0
       ? await prepareCustomerBalanceRefreshes(db, t, input.workspaceId, [...new Set(applications.map(a => String(credits.find(c => String(c.id) === a.creditId)?.customerId || '')).filter(Boolean))].map(customerKey => ({
         customerId: customerKey,
@@ -521,7 +539,18 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
           }),
           invoices: [...documentPaid].map(([id, paid]) => {
             const document = documents.find(d => String(d.id) === id)!;
-            return { id, data: { amountPaidCents: (document.amountPaidCents || 0) + paid, status: settledStatus(document, (document.amountPaidCents || 0) + paid) }, merge: true };
+            const newPaid = (document.amountPaidCents || 0) + paid;
+            const clearedBase = clearedBaseByDoc.get(id) ?? (books ? convertMinorUnits(paid, rateOf(document, books), String(document.currency || books), books) : 0);
+            return {
+              id,
+              data: {
+                amountPaidCents: newPaid,
+                settledByRecordsCents: (document.settledByRecordsCents || 0) + paid,
+                ...(books ? { settledByRecordsBaseCents: recordsClearedBaseCents(document, books) + clearedBase } : {}),
+                status: settledStatus(document, newPaid),
+              },
+              merge: true,
+            };
           }),
           ...(rowArgs.some(a => a.used && a.cleared) ? {
             settlements: { credits: rowArgs.filter(a => a.used && a.cleared).map(a => ({ sourceId: a.creditId, date, difference: baseOf(a.cleared!) - baseOf(a.used!) })) },
@@ -532,15 +561,6 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       const remaining = remainingOf(credits.find(c => c.id === id)!) - used;
       t.update(db.collection(side.credits).doc(id), { remainingCents: remaining, status: creditStatus(remaining), updatedAt: now });
     }
-    const clearedBaseByDoc = new Map<string, number>();
-    // keep every real figure, including a zero cleared amount, so the fallback behind it runs only when one is missing
-    for (const a of rowArgs) {
-      if (!a.cleared) continue;
-      const base = baseOf(a.cleared);
-      if (!Number.isFinite(base)) continue;
-      clearedBaseByDoc.set(a.documentId, (clearedBaseByDoc.get(a.documentId) || 0) + base);
-    }
-    const books = bookCurrencyOf(workspace);
     for (const [id, paid] of documentPaid) {
       const document = documents.find(d => d.id === id)!;
       const newPaid = (document.amountPaidCents || 0) + paid;

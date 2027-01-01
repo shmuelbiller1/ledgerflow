@@ -176,3 +176,165 @@ describe('stored customer balance after money moves', { skip: !process.env.LF_TE
     assert.equal((await c.run('customer.balance', { id: customerId })).balanceCents, 5_000);
   }));
 });
+
+async function arBalance(c: Company): Promise<number> {
+  const ar = (await c.rows('chartAccounts')).find(a => /receivable/i.test(String(a.name || '')));
+  assert.ok(ar, 'the books have an Accounts Receivable account');
+  const entries = await c.rows('transactions');
+  return entries.filter(tx => tx.status === 'completed').reduce((sum, tx) => sum
+    + (Array.isArray(tx.lines) ? tx.lines as Row[] : []).filter(line => line.accountId === ar.id)
+      .reduce((lineSum, line) => lineSum + (Number(line.baseAmountCents ?? line.amountCents) || 0), 0), 0);
+}
+
+async function expectSaved(c: Company, customerId: string, expected: number, message: string, checkLedger = true): Promise<void> {
+  assert.equal(await storedBalanceFor(c, customerId), expected, message);
+  assert.equal((await c.run('customer.balance', { id: customerId })).balanceCents, expected, `${message}: the command agrees`);
+  if (checkLedger) assert.equal(await arBalance(c), expected, `${message}: the ledger agrees`);
+}
+
+async function storedBalanceFor(c: Company, customerId: string): Promise<number> {
+  const rows = await c.rows('customers');
+  const row = rows.find(r => r.id === customerId);
+  assert.ok(row, 'the customer row exists');
+  return Number(row.balanceCents) || 0;
+}
+
+async function withCostsAccount(c: Company): Promise<void> {
+  // the company setup carries an expense account for bad debts (5990)
+  assert.ok((await c.rows('chartAccounts')).some(a => a.code === '5990' || a.code === '5200'), 'a bad-debt expense account exists');
+}
+
+describe('stored customer balance across every money path', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
+  test('through the API: invoice edit (amount, date, party) and delete, two payments on one invoice, payment apply and payment void', { timeout: 120_000 }, () => withApp('customer-balance-api-paths', async app => {
+    const c = await app.company({ name: 'Path Books', kinds: ['multi_brand_ecommerce'], currency: 'USD', timezone: 'UTC', labels: {} });
+    await c.importRows('customers', [{ name: 'Alpha Co' }, { name: 'Beta Co' }]);
+    const alpha = await c.idOf('customers', 'Alpha Co');
+    const beta = await c.idOf('customers', 'Beta Co');
+    const invoiceId = `${c.id}_EDIT-1`;
+    const path = `/api/v1/documents/invoices/${invoiceId}/post`;
+    const posted = (date: string, amountCents: number, more: Row = {}) => invoiceData(c, alpha, 'Alpha Co', 'EDIT-1', date, amountCents, more);
+
+    await api(app, 'POST', path, { workspaceId: c.id, action: 'create', data: posted('2026-01-10', 10_000) });
+    await expectSaved(c, alpha, 10_000, 'invoice created');
+
+    await api(app, 'POST', path, { workspaceId: c.id, action: 'update', data: posted('2026-01-10', 12_000) });
+    await expectSaved(c, alpha, 12_000, 'invoice amount edited');
+
+    await api(app, 'POST', path, { workspaceId: c.id, action: 'update', data: posted('2026-02-01', 12_000) });
+    await expectSaved(c, alpha, 12_000, 'invoice date edited');
+
+    // moving the invoice to another customer moves the saved balance with it
+    await api(app, 'POST', path, { workspaceId: c.id, action: 'update', data: invoiceData(c, beta, 'Beta Co', 'EDIT-1', '2026-02-01', 12_000) });
+    assert.equal(await storedBalanceFor(c, alpha), 0, 'the old customer is cleared');
+    assert.equal(await storedBalanceFor(c, beta), 12_000, 'the new customer carries the invoice');
+    assert.equal((await c.run('customer.balance', { id: alpha })).balanceCents, 0);
+    assert.equal((await c.run('customer.balance', { id: beta })).balanceCents, 12_000);
+
+    // and back to Alpha, then delete the invoice
+    await api(app, 'POST', path, { workspaceId: c.id, action: 'update', data: posted('2026-02-01', 12_000) });
+    await expectSaved(c, alpha, 12_000, 'invoice moved back to Alpha');
+    await api(app, 'POST', path, { workspaceId: c.id, action: 'delete', data: {} });
+    await expectSaved(c, alpha, 0, 'invoice deleted');
+
+    // a fresh invoice paid in two parts, then an unapplied payment applied to it, then that payment voided
+    const payInvoice = `${c.id}_PAY-1`;
+    await api(app, 'POST', `/api/v1/documents/invoices/${payInvoice}/post`, {
+      workspaceId: c.id, action: 'create', data: invoiceData(c, alpha, 'Alpha Co', 'PAY-1', '2026-03-01', 10_000),
+    });
+    await expectSaved(c, alpha, 10_000, 'second invoice created');
+
+    const receive = (amountCents: number, allocations: Row[]) => api(app, 'POST', '/api/v1/payments', {
+      workspaceId: c.id, amountCents, paymentDate: '2026-12-20', cashAccountId: c.account('1010'),
+      paymentMethod: 'bank_transfer', customerId: alpha, entityName: 'Alpha Co', allocations,
+    });
+    const first = await receive(3_000, [{ documentId: payInvoice, documentType: 'invoice', amountCents: 3_000 }]);
+    assert.ok(first.data?.paymentId ?? first.paymentId);
+    await expectSaved(c, alpha, 7_000, 'first part payment');
+
+    const second = await receive(2_000, [{ documentId: payInvoice, documentType: 'invoice', amountCents: 2_000 }]);
+    assert.ok(second.data?.paymentId ?? second.paymentId);
+    await expectSaved(c, alpha, 5_000, 'second payment on the same invoice');
+
+    // a payment received on account, then applied to the invoice
+    const advance = await receive(2_500, []);
+    const advanceId = String(advance.data?.paymentId ?? advance.paymentId ?? '');
+    assert.ok(advanceId, `advance payment id: ${JSON.stringify(advance)}`);
+    assert.equal(await storedBalanceFor(c, alpha), 2_500, 'the unapplied payment reduces what is owed');
+    await api(app, 'POST', `/api/v1/payments/${advanceId}/apply`, {
+      workspaceId: c.id, date: '2026-12-21',
+      allocations: [{ documentId: payInvoice, documentType: 'invoice', amountCents: 2_500 }],
+    });
+    await expectSaved(c, alpha, 2_500, 'payment applied to the invoice', false);
+
+    // voiding the applied payment reopens the invoice and removes the payment
+    await api(app, 'POST', `/api/v1/payments/${advanceId}/void`, { workspaceId: c.id, date: '2026-12-22', reason: 'Undo' });
+    await expectSaved(c, alpha, 5_000, 'applied payment voided', false);
+  }));
+
+  test('through commands: credit note applied, write-off and reversal, customer journal create/edit/reverse/delete', { timeout: 120_000 }, () => withApp('customer-balance-command-paths', async app => {
+    const c = await app.company({ name: 'Ledger Books', kinds: ['multi_brand_ecommerce'], currency: 'USD', timezone: 'UTC', labels: {} });
+    await c.importRows('customers', [{ name: 'Gamma Co' }]);
+    const customerId = await c.idOf('customers', 'Gamma Co');
+    const invoiceId = await c.invoice('G-1', 'Gamma Co', '2026-01-10', '2026-02-10', [['4000', 10_000]]);
+    const ar = (await c.rows('chartAccounts')).find(a => /receivable/i.test(String(a.name || '')))!;
+    const sales = c.account('4000');
+    await withCostsAccount(c);
+    await expectSaved(c, customerId, 10_000, 'invoice created by command');
+
+    const creditCreated = await c.run('creditnote.create', {
+      creditNote: {
+        number: 'GCN-1', customerId, customerName: 'Gamma Co', date: '2026-12-20', status: 'open', currency: 'USD',
+        amountCents: 2_000, reason: 'Returned goods',
+        items: [{ id: 'l1', description: 'Returned goods', quantity: 1, rateCents: 2_000, amountCents: 2_000, accountId: sales }],
+      },
+    });
+    const creditId = String(creditCreated.creditNoteId ?? creditCreated.id ?? (await c.rows('creditNotes'))[0]?.id ?? '');
+    assert.ok(creditId, `credit note id: ${JSON.stringify(creditCreated)}`);
+    assert.equal(await storedBalanceFor(c, customerId), 8_000, 'an open credit reduces what is owed');
+    await c.run('payment.creditapply', { kind: 'customer', creditId, documentId: invoiceId, amountCents: 2_000, date: '2026-12-21' });
+    await expectSaved(c, customerId, 8_000, 'credit note applied to the invoice');
+
+    const badDebt = (await c.rows('chartAccounts')).find(a => a.code === '5990')?.id || c.account('5200');
+    await c.run('invoice.writeoff', { invoiceId, badDebtAccountId: badDebt, date: '2026-12-22', reason: 'Doubtful' });
+    await expectSaved(c, customerId, 0, 'invoice written off');
+    await c.run('invoice.writeoffreverse', { invoiceId, date: '2026-12-23', reason: 'Collectable again' });
+    await expectSaved(c, customerId, 8_000, 'write-off reversed');
+
+    const created = await c.run('journal.create', {
+      transaction: {
+        workspaceId: c.id, date: '2026-12-24', description: 'Customer adjustment', currency: 'USD', status: 'completed', type: 'actual',
+        metadata: { customerId },
+        lines: [{ accountId: ar.id, amountCents: 3_000 }, { accountId: sales, amountCents: -3_000 }],
+      },
+    });
+    const journalId = String(created.transaction?.id ?? created.id ?? '');
+    assert.ok(journalId, `journal created: ${JSON.stringify(created)}`);
+    await expectSaved(c, customerId, 11_000, 'customer journal created');
+
+    const stored = (await c.rows('transactions')).find(tx => tx.id === journalId)!;
+    await c.run('journal.edit', {
+      id: journalId,
+      transaction: {
+        ...stored, id: journalId,
+        lines: [{ accountId: ar.id, amountCents: 1_000 }, { accountId: sales, amountCents: -1_000 }],
+      },
+    });
+    await expectSaved(c, customerId, 9_000, 'customer journal edited to 10.00');
+
+    await c.run('journal.reverse', { id: journalId, reversalDate: '2026-12-25' });
+    await expectSaved(c, customerId, 8_000, 'customer journal reversed');
+
+    const draft = await c.run('journal.create', {
+      transaction: {
+        workspaceId: c.id, date: '2026-12-26', description: 'Draft customer adjustment', currency: 'USD', status: 'draft', type: 'actual',
+        metadata: { customerId },
+        lines: [{ accountId: ar.id, amountCents: 1_500 }, { accountId: sales, amountCents: -1_500 }],
+      },
+    });
+    const draftId = String(draft.transaction?.id ?? draft.id ?? '');
+    assert.ok(draftId);
+    assert.equal(await storedBalanceFor(c, customerId), 8_000, 'a draft journal does not change the balance');
+    await c.run('journal.delete', { id: draftId });
+    await expectSaved(c, customerId, 8_000, 'customer journal deleted');
+  }));
+});

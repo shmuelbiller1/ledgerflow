@@ -29,6 +29,8 @@ import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { customerJournalAdjustments } from '../../areas/accounting/server/customerJournalAdjustments';
 
 interface StatementViewProps {
   startDate?: string;
@@ -51,7 +53,9 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   const payments = useLedgerStore(s => s.payments);
   const creditNotes = useLedgerStore(s => s.creditNotes);
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
-  const { loading: collectionsLoading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
+  const transactions = useLedgerStore(s => s.transactions);
+  const accounts = useLedgerStore(s => s.accounts);
+  const { loading: collectionsLoading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors', 'transactions', 'accounts');
 
   const [type, setType] = useKeptState<'customer' | 'vendor'>(STATEMENT_SIDE, 'customer');
   /** A-72: which entity label the statement is for ('' = the whole account). */
@@ -113,6 +117,15 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
 
   // #1293 audit S1: what the statement leaves out is stated in the same currency computeStatement uses (#1300 audit S1)
   const homeCurrency = useBookCurrency();
+  const journals = useMemo(() => {
+    if (type !== 'customer' || !selectedContact) return [];
+    const all = customerJournalAdjustments(
+      (accounts || []) as unknown as Array<Record<string, unknown>>,
+      (transactions || []).map(tx => ({ id: tx.id, data: tx as unknown as Record<string, unknown> })),
+      homeCurrency || openBooksCurrency(),
+    );
+    return all.filter(row => row.customerId === selectedContact.id).map(row => ({ id: row.transactionId, customerId: row.customerId, date: row.date, amountCents: row.amountCents }));
+  }, [type, selectedContact, accounts, transactions, homeCurrency]);
   const scoped = useMemo(
     // a credit note carries no labels of its own: it belongs to the invoice or bill it credits
     () => scopeStatementDocuments(contactDocuments, activeEntity, entityDimensionId, { creditSourceId: creditSourceDocumentId, homeCurrency, startDate: scopeStart || undefined, endDate: scopeEnd || undefined, direction: type === 'customer' ? 'received' : 'made' }),
@@ -133,9 +146,10 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
       scopeEnd,
       type,
       scoped.credits,
-      homeCurrency
+      homeCurrency,
+      activeEntity ? [] : journals
     );
-  }, [selectedContact, scoped, scopeStart, scopeEnd, type, homeCurrency]);
+  }, [selectedContact, scoped, scopeStart, scopeEnd, type, homeCurrency, activeEntity, journals]);
   // TB-3: the statement is stated in the customer's (vendor's) own currency when one is set, else the books' currency
   const statementCurrency = statementData?.currency || homeCurrency;
 
