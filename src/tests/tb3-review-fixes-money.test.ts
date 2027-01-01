@@ -22,7 +22,7 @@ import { computeStatement } from '../server/reports/computeReports';
 import { runCheckBooks } from '../areas/reports/server/checkBooksTool';
 import type { BooksToolsContext } from '../areas/reports/server/booksTools';
 import type { Workspace } from '../types';
-import { isBankAccount } from '../lib/accountUtils';
+import { isBankAccount } from '../areas/accounting/domain/accountClassification';
 
 const NO_EUR_RATE = 'No exchange rate for EUR is known for this account, so the whole statement stays in USD, the books\' currency.';
 const nativeFetch = globalThis.fetch;

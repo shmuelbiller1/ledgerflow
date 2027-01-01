@@ -2,7 +2,7 @@ import type { AlgoResultRow } from './types';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
-import { isCashFlowCashAccount } from '../../lib/accountUtils';
+import { isCashFlowCashAccount } from '../../areas/accounting/domain/accountClassification';
 import { isManualJournal } from '../../lib/manualJournalMarker';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { threshold1099CentsFor } from '../../areas/tax/domain/tax/us1099Thresholds';

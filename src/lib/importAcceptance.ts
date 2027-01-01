@@ -7,7 +7,8 @@
  * have. Nothing is matched by guess: a source line is an account here when its code or its name is the same.
  */
 import { parseCsv } from './csv';
-import { resolveAccountRole, taxPayableInUse } from './accountUtils';
+import { resolveAccountRole } from './accountUtils';
+import { taxPayableInUse } from '../areas/accounting/domain/accountClassification';
 import type { ChartAccount } from '../types';
 import { splitLeadingCode } from './textShape';
 import { currencyDigits } from './currencyMinorUnits';

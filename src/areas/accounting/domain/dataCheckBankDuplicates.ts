@@ -3,7 +3,8 @@
  * identical duplicate entries, and a bank or savings account below zero.
  */
 import { isPostable, lineAmount } from '../../../lib/txFilters';
-import { isBankAccount, openingDebitCents } from '../../../lib/accountUtils';
+import { openingDebitCents } from '../../../lib/accountUtils';
+import { isBankAccount } from './accountClassification';
 import { formatCurrency } from '../../../lib/moneyFormat';
 import { booksShared } from '../../../locales/areas/books-shared';
 import type { DataCheck } from '../../../lib/dataChecks';
