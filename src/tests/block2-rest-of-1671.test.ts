@@ -16,6 +16,7 @@ import { MULTIDIMENSIONAL_MATRIX } from '../lib/algorithms/multidimensional-matr
 import { AgentGrantRefused, exchangeAgentGrantCode, type AgentGrantRecord } from '../server/auth/agentGrant';
 import { agentDigest } from '../server/auth/agentSecrets';
 import type { Firestore } from '../server/db/firestore';
+import { MemoryDb } from './helpers/commandTestUtils';
 import type { ChartAccount, Transaction } from '../types';
 
 test('BUG-01: a mixed-sign split stays within one cent of each line share and adds up to the total', () => {
@@ -93,36 +94,20 @@ test('BUG-27: a draft and a void entry never reach the label matrix', () => {
   assert.equal(result.metrics[3]?.value, 1, 'only one account is involved');
 });
 
-function grantRecord(now: number, over: Partial<AgentGrantRecord> = {}): AgentGrantRecord {
-  return {
-    id: 'grant_block2_redirect', workspaceId: 'ws_1', clientId: 'partner-sample', clientName: 'Partner', personId: 'person-1',
-    operations: ['capabilities.read', 'reports.read', 'status.read'], fields: ['totals'], sources: ['partner-upload'],
-    purpose: 'AP assistant', budget: { requestsPerDay: 500, evidencePerDay: 50, proposalsPerDay: 20 }, status: 'active',
-    policyVersion: 'partner-policy-v1', oauthFlow: 'authorization_code', expiresAt: new Date(now + 60_000).toISOString(),
-    createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString(), revokedAt: null, tokenVersion: 1,
-    codeHash: null, codeChallenge: null, codeChallengeMethod: null, codeExpiresAt: null, codeUsedAt: null,
-    refreshHash: null, refreshExpiresAt: null, usedRefreshHashes: [],
-    usage: { day: '2026-12-31', requests: 0, evidence: 0, proposals: 0 }, lastAccessAt: null, lastError: null, schedules: [],
-    ...over,
-  };
-}
-
-function memoryGrantDb(initial: AgentGrantRecord) {
-  let stored = initial;
-  const ref = { get: async () => ({ data: () => stored }) };
-  const db = {
-    collection: () => ({ doc: () => ref }),
-    runTransaction: async (work: (tx: {
-      get: () => Promise<{ data: () => AgentGrantRecord }>;
-      set: (_ref: unknown, value: AgentGrantRecord) => void;
-    }) => Promise<unknown>) => {
-      let pending: AgentGrantRecord | undefined;
-      const result = await work({ get: async () => ({ data: () => stored }), set: (_ref, value) => { pending = value; } });
-      if (pending) stored = pending;
-      return result;
-    },
-  } as unknown as Firestore;
-  return { db, get: () => stored };
+function grantFor(now: number, over: Partial<AgentGrantRecord>): AgentGrantRecord {
+  const base: Array<[keyof AgentGrantRecord, unknown]> = [
+    ['id', 'grant_block2_redirect'], ['workspaceId', 'ws_1'], ['clientId', 'partner-sample'],
+    ['clientName', 'Partner'], ['personId', 'person-1'],
+    ['operations', ['capabilities.read', 'reports.read', 'status.read']], ['fields', ['totals']], ['sources', ['partner-upload']],
+    ['purpose', 'AP assistant'], ['budget', { requestsPerDay: 500, evidencePerDay: 50, proposalsPerDay: 20 }],
+    ['status', 'active'], ['policyVersion', 'partner-policy-v1'], ['oauthFlow', 'authorization_code'],
+    ['expiresAt', new Date(now + 60_000).toISOString()], ['createdAt', new Date(now).toISOString()],
+    ['updatedAt', new Date(now).toISOString()], ['revokedAt', null], ['tokenVersion', 1],
+    ['codeHash', null], ['codeChallenge', null], ['codeChallengeMethod', null], ['codeExpiresAt', null], ['codeUsedAt', null],
+    ['refreshHash', null], ['refreshExpiresAt', null], ['usedRefreshHashes', []],
+    ['usage', { day: '2027-01-01', requests: 0, evidence: 0, proposals: 0 }], ['lastAccessAt', null], ['lastError', null], ['schedules', []],
+  ];
+  return { ...Object.fromEntries(base), ...over } as unknown as AgentGrantRecord;
 }
 
 // Fixed by #2132 (merge 6b67f3c1bf, commit 5ecbadce78): the bound redirect address is checked on exchange and again in the transaction.
@@ -133,31 +118,34 @@ test('BUG-36: a connection code is refused with a wrong or missing redirect addr
     const now = Date.now();
     const approved = 'https://app.example/callback';
     const code = `grant_block2_redirect.${'c'.repeat(32)}`;
-    const grant = grantRecord(now, {
+    const grant = grantFor(now, {
       redirectUri: approved,
       codeHash: agentDigest(code), codeExpiresAt: new Date(now + 60_000).toISOString(),
     });
-    const memory = memoryGrantDb(grant);
+    const memory = new MemoryDb();
+    memory.seed(`agentGrants/${grant.id}`, grant as unknown as Record<string, unknown>);
+    const db = memory as unknown as Firestore;
+    const path = `agentGrants/${grant.id}`;
 
     for (const [label, supplied] of [
       ['wrong address', 'https://app.example/other'],
       ['missing address', undefined],
     ] as const) {
       await assert.rejects(
-        () => exchangeAgentGrantCode(memory.db, {
+        () => exchangeAgentGrantCode(db, {
           grantId: grant.id, clientId: grant.clientId, code, ...(supplied ? { redirectUri: supplied } : {}),
         }, now),
         (error: unknown) => error instanceof AgentGrantRefused && error.status === 400 && error.code === 'INVALID_GRANT',
         `the code is refused with a ${label}`,
       );
-      assert.equal(memory.get().codeUsedAt, null, `a ${label} refusal leaves the code unused`);
+      assert.equal(memory.read(path)?.codeUsedAt, null, `a ${label} refusal leaves the code unused`);
     }
 
-    const tokens = await exchangeAgentGrantCode(memory.db, {
+    const tokens = await exchangeAgentGrantCode(db, {
       grantId: grant.id, clientId: grant.clientId, code, redirectUri: approved,
     }, now);
     assert.ok(tokens.access_token.startsWith('lfp_'), 'the approved address exchanges the code');
-    assert.ok(memory.get().codeUsedAt, 'the matching exchange consumes the code');
+    assert.ok(memory.read(path)?.codeUsedAt, 'the matching exchange consumes the code');
   } finally {
     if (saved === undefined) delete process.env.SESSION_SECRET;
     else process.env.SESSION_SECRET = saved;
