@@ -1,0 +1,23 @@
+name: f2-transfer
+on:
+  push:
+    branches: [ai21/f2-design-note-v2]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ai21/f2-design-note-v2
+          fetch-depth: 0
+      - name: Apply F-2 FOR_YOU update
+        run: |
+          git apply --whitespace=nowarn f2-for-you.patch
+          rm -f f2-for-you.patch .github/workflows/f2-transfer.yml
+          git config user.name "SteadyEntry"
+          git config user.email "noreply@steadyentry.com"
+          git add -A
+          git commit -m "Apply F-2 FOR_YOU update"
+          git push origin HEAD:ai21/f2-design-note-v2
