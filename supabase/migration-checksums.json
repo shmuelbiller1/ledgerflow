@@ -338,6 +338,6 @@
     "20270101020000_customer_balance_refresh_indexes.sql": "a78bc46d170c8dc4cd48b9f95f2939319c62bb288857c6c93572335014be1ef6",
     "20270101030000_credit_note_lines_shape_guard.sql": "3c6cc54ecab8a2a4b5cdafd0fe067c4e1f9fb966c83a6b5f582e2d96b9fb2cad",
     "20270101040000_journal_line_vendor.sql": "4bb50e017155b8ca737260d00c04fd268022d6be9e127806ce2e43f725ca4f0e",
-    "20270101060000_authz_audit_tables.sql": "cd093fa4687f00280c8082959ad75cb73b0fc6189bd6b06de04f323b420292f3"
+    "20270101060000_authz_audit_tables.sql": "23d069bd12189e73e7ce478ee5bac2a1bb1df261b8f64d6f0b29a6237873f3ea"
   }
 }
