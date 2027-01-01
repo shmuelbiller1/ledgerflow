@@ -7,6 +7,8 @@
   "errorRemediesCopy.english.billApprovalBeforePayment.remedy": "חשבונית מעל סכום האישור חייבת להיות מאושרת קודם. בקשו מבעל עסק או רואה חשבון לאשר אותה, ואז רשמו את התשלום.",
   "errorRemediesCopy.english.paymentStatus.title": "מצב התשלום משתנה רק כשנרשם תשלום",
   "errorRemediesCopy.english.paymentStatus.remedy": "כדי לתקן את החשבונית, שמרו את השינויים בלי לשנות את מצב התשלום. כדי לשנות את מצב התשלום, רשמו קודם תשלום, זיכוי, מחיקת חוב או ביטול שלהם, ואז נסו שוב.",
+  "errorRemediesCopy.english.paidDocumentEdit.title": "בחשבונית הזו נרשמו תשלומים או מחיקת חוב",
+  "errorRemediesCopy.english.paidDocumentEdit.remedy": "אחרי שנרשם כסף, הסכום הכולל, הפיקדון, השורות והסטטוס נשארים כפי שהם. כדי לשנות אותם, בטלו או הסירו קודם את התשלום, הזיכוי או מחיקת החוב, ואז נסו שוב.",
   "errorRemediesCopy.english.fieldNotAllowed.title": "לא הצלחנו לשמור את השינוי",
   "errorRemediesCopy.english.fieldNotAllowed.remedy": "האפליקציה שלחה פרט שהמסד לא מקבל. אפשר לדווח על כך (עזרה ← תמיכה) ולציין מה ניסיתם לעשות.",
   "errorRemediesCopy.english.lockedPeriod.title": "התאריך נמצא בתקופה סגורה",

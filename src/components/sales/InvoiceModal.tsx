@@ -67,6 +67,90 @@ interface InvoiceModalProps {
 /** What a sale receipt adds to the saved invoice: where the money went and how (not stored on the invoice). */
 export interface ReceiptPayment { cashAccountId: string; method: string }
 
+function sameFormValue(a: unknown, b: unknown): boolean {
+  const norm = (value: unknown): unknown => {
+    if (value === undefined) return undefined;
+    if (value === null) return null;
+    if (Array.isArray(value)) return value.map(norm);
+    if (typeof value === 'object') {
+      const out: Record<string, unknown> = {};
+      for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+        const normalized = norm((value as Record<string, unknown>)[key]);
+        if (normalized !== undefined) out[key] = normalized;
+      }
+      return out;
+    }
+    return value;
+  };
+  return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+}
+
+const isEmptyObject = (value: unknown) => Boolean(value) && typeof value === 'object' && !Array.isArray(value) && Object.keys(value as object).length === 0;
+const itemsTotalCents = (items: unknown) => Array.isArray(items)
+  ? items.reduce((sum, item) => sum + Number((item as { amountCents?: unknown }).amountCents || 0), 0)
+  : 0;
+
+/** Whether the form changed metadata the person can edit, ignoring untouched empty defaults. */
+function metadataChanged(candidate: unknown, initial: unknown): boolean {
+  const next = (candidate || {}) as Record<string, unknown>;
+  const before = (initial || {}) as Record<string, unknown>;
+  const clean = (key: string, value: unknown) => {
+    if (key === 'customFields' || key === 'saleDestinationSnapshot') return isEmptyObject(value) ? undefined : value;
+    if (key === 'catalogueLines') return value === undefined ? undefined : value;
+    if (key === 'memo' || key === 'terms' || key === 'emailSubject' || key === 'emailBody') return value === '' ? undefined : value;
+    return value;
+  };
+  const keys = new Set([...Object.keys(before), ...Object.keys(next)]);
+  for (const key of keys) {
+    if (!sameFormValue(clean(key, next[key]), clean(key, before[key]))) return true;
+  }
+  return false;
+}
+
+/** What a person changed in an existing invoice: only those fields, plus its id. */
+function editedInvoicePatch(initial: Partial<Invoice>, full: Partial<Invoice> & { attachmentFiles?: File[] }, workspaceCurrency: string): Partial<Invoice> & { attachmentFiles?: File[] } {
+  const patch: Record<string, unknown> = { id: initial.id };
+  const saved = initial as Record<string, unknown>;
+  const initialDueDate = initial.dueDate || initial.date;
+  const initialLineSum = initial.lineSumCents ?? itemsTotalCents(initial.items);
+  const defaultOf = (key: string): unknown => {
+    switch (key) {
+      case 'amountCents': return initial.amountCents ?? initialLineSum;
+      case 'lineSumCents': return initialLineSum;
+      case 'taxAmountCents': return initial.taxAmountCents ?? 0;
+      case 'discountCents': return initial.discountCents ?? 0;
+      case 'taxInclusive': return initial.taxInclusive ?? true;
+      case 'taxVersion': return initial.taxVersion ?? 2;
+      case 'pricesIncludeTax': return initial.pricesIncludeTax ?? (initial.taxVersion === 2 ? false : Boolean(initial.taxInclusive));
+      case 'taxRate': return initial.taxRate ?? 0;
+      case 'taxBreakdown': return initial.taxBreakdown ?? [];
+      case 'currency': return initial.currency ?? workspaceCurrency;
+      case 'dueDate': return initialDueDate;
+      case 'exchangeRate': return initial.exchangeRate ?? 1;
+      case 'number': return initial.number;
+      default: return saved[key];
+    }
+  };
+  for (const [key, value] of Object.entries(full as Record<string, unknown>)) {
+    if (key === 'id') continue;
+    if (key === 'attachmentFiles' || key === 'creditLimitOverride') {
+      if (value) patch[key] = value;
+      continue;
+    }
+    if (value === undefined) continue;
+    if (key === 'metadata') {
+      if (metadataChanged(value, initial.metadata)) patch.metadata = value;
+      continue;
+    }
+    const before = defaultOf(key);
+    const same = key === 'currency'
+      ? String(value || '').toUpperCase() === String(before || '').toUpperCase()
+      : sameFormValue(value, before);
+    if (!same) patch[key] = value;
+  }
+  return patch as Partial<Invoice> & { attachmentFiles?: File[] };
+}
+
 function createInvoiceFormState(initialInvoice?: Partial<Invoice>): Partial<Invoice> {
   const today = format(new Date(), 'yyyy-MM-dd');
   // An existing invoice keeps its number; a new form shows a provisional number and reserves the real one on save.
@@ -321,10 +405,15 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError(`inv-item-qty-${negativeQuantityLine}`, t('invoiceModal.negativeQuantityUseCredit'));
       return;
     }
-    // APW-04: payment, credit, write-off and reversal records own the paid/partially paid status. An edit keeps it
-    // as it was saved so a correction to a part-paid invoice is not refused as a status change.
-    const paymentManaged = Boolean(initialInvoice && ['paid', 'partially_paid'].includes(String(initialInvoice.status)));
-    const actionToSave = paymentManaged ? initialInvoice!.status! : actionStatus;
+    // APW-04: payment, credit, write-off and reversal records own the paid/partially paid/written-off status.
+    // An edit keeps the status it was saved with, and footer actions never change an existing invoice's status.
+    const paymentManaged = Boolean(initialInvoice && (
+      ['paid', 'partially_paid', 'written_off'].includes(String(initialInvoice.status))
+      || Number(initialInvoice.writtenOffCents) > 0
+    ));
+    const actionToSave = editingExisting
+      ? (paymentManaged ? String(initialInvoice!.status) : String(invoice.status || initialInvoice!.status)) as Invoice['status']
+      : actionStatus;
     if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionToSave, saved: initialInvoice })) {
       showFieldError('inv-exchange-rate', currencyText('rateNeeded', { currency, home: workspaceCurrency }));
       return;
@@ -333,7 +422,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError('inv-deposit', t('invoiceModal.depositCantBeMoreThan'));
       return;
     }
-    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
+    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionToSave));
     const meaningfulLine = items.some(item => Boolean(item.description.trim() || item.itemId || Number(item.rateCents) !== 0 || Number(item.amountCents) !== 0));
     if (postingStatus && !meaningfulLine) {
       showFieldError('inv-item-desc-0', t('invoiceModal.addLineBeforePosting'));
@@ -363,7 +452,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           if ((e as { status?: unknown }).status !== 404) return false;
         }
       }
-      await onSave({
+      const fullPayload: Partial<Invoice> & { attachmentFiles?: File[] } = {
         ...invoice,
         number,
         status: actionToSave, ...(creditLimitOverride ? { creditLimitOverride } : {}), // EG-5: sent beside the document (postingKit)
@@ -404,7 +493,10 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         },
         // files picked for a new invoice are kept with it once it has an id (Sales.tsx)
         ...(attachments.length > 0 && !invoice.id ? { attachmentFiles: attachments } : {}),
-      });
+      };
+      await onSave(editingExisting && initialInvoice?.id
+        ? editedInvoicePatch(initialInvoice, fullPayload, workspaceCurrency)
+        : fullPayload);
       draft.clear();
       setDirty(false); // the invoice is saved: nothing unsaved to protect, and no leave-site prompt after
       return true;

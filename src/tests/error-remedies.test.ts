@@ -26,6 +26,27 @@ describe('Error remedies', () => {
     assert.doesNotMatch(described.title + described.remedy, /Something went wrong/i);
   });
 
+  test('a refused edit of a paid, partially paid or written-off invoice says why and what to do in every language', () => {
+    const refusals = [
+      'Cannot change the total of a paid or partially paid invoice. Void or unapply payments, credits, or write-offs first.',
+      'Cannot change the deposit of a paid or partially paid invoice. Void or unapply payments, credits, or write-offs first.',
+      'The total cannot be less than the $40.00 already paid, credited or written off.',
+      'Cannot change a settled or written-off invoice to draft.',
+    ];
+    for (const message of refusals) {
+      const en = describeError(new Error(message), 'update', 'en');
+      assert.equal(en.title, 'This invoice has payments or a write-off recorded', message);
+      assert.match(en.remedy, /void or unapply the payment, credit or write-off first, then try again/i, message);
+      assert.doesNotMatch(en.title + en.remedy, /Something went wrong|Some details aren't valid/i, message);
+      const he = describeError(new Error(message), 'update', 'he');
+      assert.match(he.title, /\p{Script=Hebrew}/u, message);
+      assert.match(he.remedy, /\p{Script=Hebrew}/u, message);
+      const es = describeError(new Error(message), 'update', 'es');
+      assert.equal(es.title, 'Esta factura tiene pagos o una baja por insolvencia registrados', message);
+      assert.match(es.remedy, /vuelve a intentarlo/i, message);
+    }
+  });
+
   test('anything else names what failed and how to report it', () => {
     const d = describeError(new Error('weird'), 'create');
     assert.equal(d.title, 'Something went wrong while saving');

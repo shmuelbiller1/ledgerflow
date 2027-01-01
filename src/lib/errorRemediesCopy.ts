@@ -15,6 +15,7 @@ const RULES: readonly ErrorRemedyRule[] = [
   'billApprovalSecondPerson',
   'billApprovalBeforePayment',
   'paymentStatus',
+  'paidDocumentEdit',
   'fieldNotAllowed',
   'lockedPeriod',
   'sessionEnded',

@@ -38,6 +38,7 @@ export type ErrorRemedyRule =
   | 'billApprovalSecondPerson'
   | 'billApprovalBeforePayment'
   | 'paymentStatus'
+  | 'paidDocumentEdit'
   | 'fieldNotAllowed'
   | 'lockedPeriod'
   | 'sessionEnded'
@@ -59,6 +60,9 @@ const RULES: ReadonlyArray<{ id: ErrorRemedyRule; test: RegExp }> = [
   // Payment-derived status is owned by payment/credit/write-off records; a document save that tries to
   // set or change it is refused with this sentence (src/areas/accounting/server/documentMutationRules.ts).
   { id: 'paymentStatus', test: /payment status changes only when a payment/ },
+  // A paid/partially paid/written-off document keeps its total, deposit and status once money is applied
+  // (src/server/services/documentPostService.ts). Explain the reason and the next step.
+  { id: 'paidDocumentEdit', test: /cannot change the (total|deposit) of a paid or partially paid|total cannot be less than the .*already paid, credited|credite?d or written off|cannot change a settled or written-off/ },
   { id: 'fieldNotAllowed', test: /field ".*" is not allowed|is not allowed on/ },
   { id: 'lockedPeriod', test: /lock(ed)? (date|period)|period is (locked|closed)|closed period|this period is locked|on or before the lock/ },
   { id: 'sessionEnded', test: /sign in required|unauthenticated|jwt|session (has )?expired|not signed in|\b401\b/ },
@@ -70,7 +74,7 @@ const RULES: ReadonlyArray<{ id: ErrorRemedyRule; test: RegExp }> = [
   // not a missing row and not a permission problem, so it gets the one instruction that ends it.
   { id: 'otherWorkspace', test: /not in the selected workspace|workspace mismatch|belongs to a different workspace/ },
   { id: 'unbalanced', test: /unbalanced|does not balance|debits.*credits/ },
-  { id: 'invalid', test: /invalid|validation|must be|required|check constraint|zod|cannot change the (total|deposit) of a paid or partially paid/ },
+  { id: 'invalid', test: /invalid|validation|must be|required|check constraint|zod/ },
 ];
 
 /** The rule a refusal matches, or `null` when none of the known causes explains it. */

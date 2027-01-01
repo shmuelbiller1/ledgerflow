@@ -28,6 +28,7 @@ const REFUSALS: ReadonlyArray<{ rule: ErrorRemedyRule; message: string; where: s
   { rule: 'billApprovalSecondPerson', message: 'Someone else approves a bill you entered', where: 'billApprovalGuard' },
   { rule: 'billApprovalBeforePayment', message: 'A bill over the approval limit is approved before it is paid', where: 'billApprovalGuard (raised by paymentService)' },
   { rule: 'paymentStatus', message: 'Payment status changes only when a payment, credit, write-off or its reversal is recorded.', where: 'documentPostService (BulkRefusal 409)' },
+  { rule: 'paidDocumentEdit', message: 'Cannot change the total of a paid or partially paid invoice. Void or unapply payments, credits, or write-offs first.', where: 'documentPostService (BulkRefusal 409)' },
   { rule: 'sessionEnded', message: 'Sign in required', where: 'the authenticated routes (401)' },
   // "Unauthorized" here is a membership refusal, not an expired session: it is answered with the
   // permission remedy (ask an owner), which is the rule this string has always matched.
