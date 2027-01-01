@@ -171,38 +171,73 @@ describe('#2151 item 1: clearing bill line tax posts no tax and removes the earl
   });
 });
 
-describe('#2151 item 2: old mismatched totals save on a non-money edit and post from the lines', () => {
-  test('an old invoice due-date edit saves and posts the line amount, not the stored total', async () => {
-    const h = await harness();
-    h.db.seed(`invoices/${id('old-inv')}`, {
-      id: id('old-inv'), workspaceId: WS, uid: OWNER, customerId: id('c1'), customerName: 'Bright Side', number: 'INV-OLD',
-      date: '2026-12-01', dueDate: '2027-01-01', status: 'sent', currency: 'USD', amountCents: 12000, amountPaidCents: 0,
-      items: [{ description: 'Work', quantity: 1, amountCents: 10000, accountId: id('sales') }],
-    });
-    const saved = await h.run(OWNER, 'invoice.update', { id: id('old-inv'), data: { dueDate: '2027-02-01' } });
-    assert.equal(saved.status, 200, JSON.stringify(await saved.clone().json()));
-    assert.equal(h.db.read(`invoices/${id('old-inv')}`)!.dueDate, '2027-02-01');
-    const lines = h.db.entries('transactions').map(entry => entry.data as Record<string, unknown>)
-      .filter(tx => (tx.metadata as Record<string, unknown> | undefined)?.invoiceId === id('old-inv'))
-      .flatMap(tx => (tx.lines as Array<{ accountId: string; amountCents: number }>) || []);
-    const net: Record<string, number> = {};
-    for (const line of lines) net[line.accountId.replace(`${WS}_`, '')] = (net[line.accountId.replace(`${WS}_`, '')] || 0) + line.amountCents;
-    assert.deepEqual(net, { ar: 10000, sales: -10000 }, 'the posting follows the lines (100.00), never the stored 120.00');
+describe('#2151 item 2: an edit that changes no money figure leaves the entries unchanged', () => {
+  const trialBalance = (db: MemoryDb) => sumLines(db.entries('transactions').map(entry => entry.data as Record<string, unknown>));
+  const posted = (docId: string, suffix: string, metadata: Record<string, unknown>, lines: Array<[string, number]>, date = '2026-12-01') => ({
+    id: id(`${docId}-${suffix}`), workspaceId: WS, uid: OWNER, date, description: 'Seeded posting', status: 'completed', type: 'actual',
+    totalAmountCents: Math.abs(lines[0][1]), currency: 'USD', metadata,
+    lines: lines.map(([account, amountCents]) => ({ accountId: id(account), amountCents })),
+  });
+  const oldInvoice = (docId: string, paid: boolean) => ({
+    id: docId, workspaceId: WS, uid: OWNER, customerId: id('c1'), customerName: 'Bright Side', number: `INV-${docId}`,
+    date: '2026-12-01', dueDate: '2027-01-01', status: paid ? 'paid' : 'sent', currency: 'USD',
+    amountCents: 11000, amountPaidCents: paid ? 11000 : 0,
+    items: [{ description: 'Work', quantity: 1, amountCents: 10000, accountId: id('sales') }],
+  });
+  const oldBill = (docId: string, paid: boolean) => ({
+    id: docId, workspaceId: WS, uid: OWNER, vendorId: id('v1'), vendorName: 'Tin Supply', number: `B-${docId}`,
+    date: '2026-12-01', dueDate: '2027-01-01', status: paid ? 'paid' : 'pending', currency: 'USD', amountCents: 11000,
+    amountPaidCents: paid ? 11000 : 0, pricesIncludeTax: false,
+    splits: [{ accountId: id('expense'), amountCents: 10000, description: 'Work' }],
   });
 
-  test('an old EUR bill due-date edit saves and posts from its lines at the bill rate', async () => {
-    const h = await harness();
-    h.db.seed(`bills/${id('old-bill-2')}`, {
-      id: id('old-bill-2'), workspaceId: WS, uid: OWNER, vendorId: id('v1'), vendorName: 'Tin Supply', number: 'B-OLD-2',
-      date: '2026-12-01', dueDate: '2027-01-01', status: 'pending', currency: 'EUR', exchangeRate: 1.1,
-      amountCents: 12000, pricesIncludeTax: false,
-      splits: [{ accountId: id('expense'), amountCents: 10000, description: 'Work' }],
+  for (const paid of [false, true]) {
+    test(`older ${paid ? 'paid' : 'unpaid'} invoice: due-date and note edits keep 110.00 and its trial balance`, async () => {
+      const h = await harness();
+      const invoiceId = id(`old-inv-${paid ? 'paid' : 'unpaid'}`);
+      h.db.seed(`invoices/${invoiceId}`, oldInvoice(invoiceId, paid));
+      h.db.seed(`transactions/${invoiceId}-accrual`, posted(`old-inv-${paid ? 'paid' : 'unpaid'}`, 'accrual', { invoiceId, customerId: id('c1'), type: 'invoice-accrual' }, [['ar', 11000], ['sales', -11000]]));
+      if (paid) h.db.seed(`transactions/${invoiceId}-payment`, posted(`old-inv-paid`, 'payment', { invoiceId, customerId: id('c1'), type: 'invoice-payment' }, [['bank', 11000], ['ar', -11000]], '2026-12-15'));
+      const before = trialBalance(h.db);
+      assert.deepEqual(before, paid ? { bank: 11000, sales: -11000 } : { ar: 11000, sales: -11000 });
+
+      const due = await h.run(OWNER, 'invoice.update', { id: invoiceId, data: { dueDate: '2027-02-01' } });
+      assert.equal(due.status, 200, JSON.stringify(await due.clone().json()));
+      assert.equal(h.db.read(`invoices/${invoiceId}`)!.amountCents, 11000, 'a due-date edit keeps the stored 110.00');
+      assert.deepEqual(trialBalance(h.db), before, 'a due-date edit leaves the trial balance exactly as it was');
+
+      const note = await h.run(OWNER, 'invoice.update', { id: invoiceId, data: { notes: 'Checked' } });
+      assert.equal(note.status, 200, JSON.stringify(await note.clone().json()));
+      const stored = h.db.read(`invoices/${invoiceId}`)!;
+      assert.equal(stored.notes, 'Checked');
+      assert.equal(stored.amountCents, 11000, 'a note edit keeps the stored 110.00');
+      if (paid) assert.equal(trialBalance(h.db).ar ?? 0, 0, 'the paid invoice leaves no receivables short');
+      assert.deepEqual(trialBalance(h.db), before, 'a note edit leaves the trial balance exactly as it was');
     });
-    const saved = await h.run(OWNER, 'bill.update', { id: id('old-bill-2'), data: { dueDate: '2027-02-01' } });
-    assert.equal(saved.status, 200, JSON.stringify(await saved.clone().json()));
-    assert.equal(h.db.read(`bills/${id('old-bill-2')}`)!.dueDate, '2027-02-01');
-    assert.deepEqual(netByAccount(h.db, id('old-bill-2')), { expense: 11000, ap: -11000 }, '100.00 EUR at 1.1, not 120.00 EUR');
-  });
+
+    test(`older ${paid ? 'paid' : 'unpaid'} bill: due-date and number edits keep 110.00 and its trial balance`, async () => {
+      const h = await harness();
+      const billId = id(`old-bill-${paid ? 'paid' : 'unpaid'}`);
+      h.db.seed(`bills/${billId}`, oldBill(billId, paid));
+      h.db.seed(`transactions/${billId}-accrual`, posted(`old-bill-${paid ? 'paid' : 'unpaid'}`, 'accrual', { billId, vendorId: id('v1'), type: 'bill-accrual' }, [['expense', 11000], ['ap', -11000]]));
+      if (paid) h.db.seed(`transactions/${billId}-payment`, posted(`old-bill-paid`, 'payment', { billId, vendorId: id('v1'), type: 'bill-payment' }, [['ap', 11000], ['bank', -11000]], '2026-12-15'));
+      const before = trialBalance(h.db);
+      assert.deepEqual(before, paid ? { expense: 11000, bank: -11000 } : { expense: 11000, ap: -11000 });
+
+      const due = await h.run(OWNER, 'bill.update', { id: billId, data: { dueDate: '2027-02-01' } });
+      assert.equal(due.status, 200, JSON.stringify(await due.clone().json()));
+      assert.equal(h.db.read(`bills/${billId}`)!.amountCents, 11000, 'a due-date edit keeps the stored 110.00');
+      assert.deepEqual(trialBalance(h.db), before, 'a due-date edit leaves the trial balance exactly as it was');
+
+      const number = await h.run(OWNER, 'bill.update', { id: billId, data: { number: 'B-CHECKED' } });
+      assert.equal(number.status, 200, JSON.stringify(await number.clone().json()));
+      const stored = h.db.read(`bills/${billId}`)!;
+      assert.equal(stored.number, 'B-CHECKED');
+      assert.equal(stored.amountCents, 11000, 'a number edit keeps the stored 110.00');
+      if (paid) assert.equal(trialBalance(h.db).ap ?? 0, 0, 'the paid bill leaves no payables short');
+      assert.deepEqual(trialBalance(h.db), before, 'a number edit leaves the trial balance exactly as it was');
+    });
+  }
 
   test('a money edit on the same old bill still refuses a mismatched total', async () => {
     const h = await harness();

@@ -38,18 +38,19 @@ export function creditLinesCountProblem(creditNote: Record<string, unknown>): st
     const line = raw as Record<string, unknown>;
     const extra = Object.keys(line).find(key => !allowedKeys.has(key));
     if (extra) return `${where} has an unsupported field "${extra}".`;
-    if (line.description !== undefined && typeof line.description !== 'string') return `${where} description must be text.`;
-    if (line.accountId !== undefined && typeof line.accountId !== 'string') return `${where} accountId must be text.`;
-    if (line.quantity !== undefined && (typeof line.quantity !== 'number' || !Number.isFinite(line.quantity) || line.quantity <= 0)) {
+    // The database trigger allows null for these optional fields, so older lines with null still save and void.
+    if (line.description !== undefined && line.description !== null && typeof line.description !== 'string') return `${where} description must be text.`;
+    if (line.accountId !== undefined && line.accountId !== null && typeof line.accountId !== 'string') return `${where} accountId must be text.`;
+    if (line.quantity !== undefined && line.quantity !== null && (typeof line.quantity !== 'number' || !Number.isFinite(line.quantity) || line.quantity <= 0)) {
       return `${where} quantity must be a positive number.`;
     }
-    if (line.rateCents !== undefined && (typeof line.rateCents !== 'number' || !Number.isSafeInteger(line.rateCents) || line.rateCents < 0)) {
+    if (line.rateCents !== undefined && line.rateCents !== null && (typeof line.rateCents !== 'number' || !Number.isSafeInteger(line.rateCents) || line.rateCents < 0)) {
       return `${where} rateCents must be a non-negative whole number of cents.`;
     }
     if (typeof line.amountCents !== 'number' || !Number.isSafeInteger(line.amountCents) || line.amountCents < 0) {
       return `${where} amountCents must be a non-negative whole number of cents.`;
     }
-    if (line.dimensions !== undefined) {
+    if (line.dimensions !== undefined && line.dimensions !== null) {
       if (!line.dimensions || typeof line.dimensions !== 'object' || Array.isArray(line.dimensions)) {
         return `${where} dimensions must be a label map.`;
       }

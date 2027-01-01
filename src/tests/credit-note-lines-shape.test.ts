@@ -28,6 +28,8 @@ describe('#2151 item 6: credit note line shape guard', () => {
     assert.equal(creditLinesCountProblem({}), null);
     assert.equal(creditLinesCountProblem({ lines: [] }), null);
     assert.equal(creditLinesCountProblem({ lines: [{ description: 'Returned item', quantity: 2, rateCents: 500, amountCents: 1000, accountId: 'acc-1', dimensions: { dept: 'ops' } }] }), null);
+    assert.equal(creditLinesCountProblem({ lines: [{ description: null, quantity: null, rateCents: null, amountCents: 1000, accountId: null, dimensions: null }] }), null, 'older lines with null optional fields are allowed, as the migration allows');
+    assert.match(creditLinesCountProblem({ lines: [{ amountCents: null }] }) || '', /amountCents must be a non-negative whole number/);
     assert.match(creditLinesCountProblem({ lines: 'not a list' }) || '', /must be a list/);
     assert.match(creditLinesCountProblem({ lines: ['not an object'] }) || '', /line 1 must be an object/);
     assert.match(creditLinesCountProblem({ lines: [{ description: 'Bad', amountCents: 1000, injected: true }] }) || '', /unsupported field "injected"/);

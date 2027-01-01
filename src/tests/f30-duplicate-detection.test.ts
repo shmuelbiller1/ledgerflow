@@ -72,7 +72,10 @@ describe('AI #3 duplicate detection (items 1, 2 and 3)', () => {
     assert.equal(again.status, 200, JSON.stringify(await again.clone().json()));
     const saved = await jsonOf<{ data?: { warnings?: string[]; body?: { warnings?: string[] }; numberRepeated?: { number?: string; documentId?: string } } }>(again);
     const warnings = saved.data?.warnings || [];
-    assert.ok(warnings.some(warning => warning.includes(String(firstBody.data?.documentId))), 'the warning names the existing invoice');
+    const warning = warnings.find(text => text.includes(String(firstBody.data?.documentId))) || '';
+    assert.ok(warning, 'the warning names the existing invoice');
+    assert.match(warning, /Check that this is not a duplicate/);
+    assert.doesNotMatch(warning, /cannot have the same number/, 'the warning does not say the save is forbidden');
     assert.equal(saved.data?.numberRepeated?.number, 'INV-1');
     assert.equal(saved.data?.numberRepeated?.documentId, firstBody.data?.documentId);
     assert.equal(h.db.entries('invoices').length, 2, 'the repeated number still saves as a warning');

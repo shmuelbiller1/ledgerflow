@@ -1,5 +1,5 @@
 import './helpers/dom';
-import test, { afterEach, beforeEach, mock } from 'node:test';
+import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -16,7 +16,6 @@ import { getLocalDateISO } from '../lib/utils';
 const realFetch = globalThis.fetch;
 
 beforeEach(() => {
-  mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-31T12:00:00Z') });
   useUIStore.setState({ language: 'en', listSortRequest: null });
   setComponentWorkspace();
   stubFetch(404);
@@ -24,7 +23,7 @@ beforeEach(() => {
     accounts: [], bills: [], creditNotes: [], customers: [], inventory: [], invoices: [], payments: [], recurring: [], taxRates: [], vendors: [],
   });
 });
-afterEach(async () => { cleanup(); mock.timers.reset(); globalThis.fetch = realFetch; await getSupabase().auth.dispose(); });
+afterEach(async () => { cleanup(); globalThis.fetch = realFetch; await getSupabase().auth.dispose(); });
 
 test('Sales primary screen controls render the selected Hebrew language and RTL direction', () => {
   useUIStore.setState({ language: 'he' });

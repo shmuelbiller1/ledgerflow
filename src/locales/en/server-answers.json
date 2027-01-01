@@ -3547,7 +3547,7 @@
   "inputValueChecks.partyCustomer": "That customer does not exist in these books ({id}); choose one from the customer list",
   "inputValueChecks.partySupplier": "That supplier does not exist in these books ({id}); choose one from the supplier list",
   "inputValueChecks.partyAccount": "That account does not exist in these books ({id}); choose one from the chart",
-  "duplicateDetector.invoiceNumberAlreadyUsed": "Invoice number \"{number}\" is already used by invoice {id} in this workspace; two live invoices cannot have the same number",
+  "duplicateDetector.invoiceNumberAlreadyUsed": "Invoice number \"{number}\" is already used by invoice {id} in this workspace. Check that this is not a duplicate",
   "duplicateDetector.journalEntryMatches": "This journal entry matches existing entry {id} on {date} with the same date, lines and amounts",
   "duplicateDetector.billMatchesWithNumber": "This bill matches existing bill {id} (number \"{number}\") with the same vendor, amount and date {date}. Check that this is not a second copy before you pay it",
   "duplicateDetector.billMatches": "This bill matches existing bill {id} with the same vendor, amount and date {date}. Check that this is not a second copy before you pay it",

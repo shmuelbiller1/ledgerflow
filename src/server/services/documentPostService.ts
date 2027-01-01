@@ -413,9 +413,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     const mismatchMessage = totalMismatchMessage(document, documentCurrency(document as never, wsRecord as never));
     if (mismatchMessage) throw new BulkRefusal(400, { error: mismatchMessage });
   }
-  // Older records may hold a total above their lines (accepted before TB-8). Never post that stored total:
-  // derive the amount from the lines and the tax/discount/retainage the document declares.
-  if (action !== 'delete' && existing && (collection === 'invoices' || collection === 'bills')) {
+  // Older records may hold a total above their lines (accepted before TB-8). When a save changes a money
+  // figure, never post the stored total: derive the amount from the lines and the tax/discount/retainage
+  // the document declares. A save that changes no money figure (a due date, a note, a reference) leaves
+  // the stored total and the entries exactly as they are.
+  if (action !== 'delete' && existing && changesFigures && (collection === 'invoices' || collection === 'bills')) {
     const mismatch = strictTotalDifference(document as never);
     if (mismatch) {
       const inclusive = typeof document.pricesIncludeTax === 'boolean' ? document.pricesIncludeTax : Boolean(document.taxInclusive);

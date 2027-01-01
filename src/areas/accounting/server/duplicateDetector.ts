@@ -266,7 +266,7 @@ export async function findDuplicate(
 /** The plain sentence that tells the person what the new record matches. */
 export function duplicateMessage(match: DuplicateMatch): string {
   if (match.kind === 'invoice') {
-    return `Invoice number "${match.number || ''}" is already used by invoice ${match.id} in this workspace; two live invoices cannot have the same number`;
+    return `Invoice number "${match.number || ''}" is already used by invoice ${match.id} in this workspace. Check that this is not a duplicate.`;
   }
   if (match.kind === 'journal') {
     return `This journal entry matches existing entry ${match.number || match.id} on ${match.date || ''} with the same date, lines and amounts.`;

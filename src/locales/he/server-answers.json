@@ -3547,7 +3547,7 @@
   "inputValueChecks.partyCustomer": "הלקוח הזה אינו קיים בספרים האלה ({id}); בחרו אחד מרשימת הלקוחות",
   "inputValueChecks.partySupplier": "הספק הזה אינו קיים בספרים האלה ({id}); בחרו אחד מרשימת הספקים",
   "inputValueChecks.partyAccount": "החשבון הזה אינו קיים בספרים האלה ({id}); בחרו אחד ממפת החשבונות",
-  "duplicateDetector.invoiceNumberAlreadyUsed": "מספר החשבונית \"{number}\" כבר בשימוש בחשבונית {id} בסביבת העבודה הזו; שתי חשבוניות פעילות אינן יכולות לשאת אותו מספר",
+  "duplicateDetector.invoiceNumberAlreadyUsed": "מספר החשבונית \"{number}\" כבר בשימוש בחשבונית {id} בסביבת העבודה הזו. בדקו שזו אינה כפילות",
   "duplicateDetector.journalEntryMatches": "רשומת היומן הזו תואמת לרשומה הקיימת {id} ב-{date} עם אותו תאריך, אותן שורות ואותם סכומים",
   "duplicateDetector.billMatchesWithNumber": "החשבון הזה תואם לחשבון הקיים {id} (מספר \"{number}\") עם אותו ספק, אותו סכום ואותו תאריך {date}. בדקו שזה אינו עותק שני לפני שמשלמים אותו",
   "duplicateDetector.billMatches": "החשבון הזה תואם לחשבון הקיים {id} עם אותו ספק, אותו סכום ואותו תאריך {date}. בדקו שזה אינו עותק שני לפני שמשלמים אותו",
