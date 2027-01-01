@@ -1,5 +1,9 @@
 import { installSmallSample } from './helpers/sampleFixture';
+import { getLocalDateISO } from '../src/lib/calendarDate';
 import { test, expect } from '@playwright/test';
+
+/** The demo books in the current year, so the grid's default this-year filter shows them on any day. */
+const currentYear = Number(getLocalDateISO().slice(0, 4));
 
 /**
  * #104 browser re-check: the transaction grid is one keyboard region. The old code listened on
@@ -21,7 +25,7 @@ test('ledger grid: arrows move the announced highlight, Tab leaves, Escape clear
     localStorage.setItem('has_seen_onboarding', 'true');
     localStorage.setItem('ledgerflow-cookie-consent', 'accepted');
   });
-  await installSmallSample(page);
+  await installSmallSample(page, false, {}, currentYear);
   await page.goto('/#transactions');
   await expect(page.getByRole('heading', { name: 'Journal Entries', exact: true })).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => page.evaluate(async () => {
@@ -102,7 +106,7 @@ for (const theme of ['light', 'dark'] as const) {
       localStorage.setItem('ledgerflow-cookie-consent', 'accepted');
       localStorage.setItem('lf_theme', selectedTheme);
     }, theme);
-    await installSmallSample(page);
+    await installSmallSample(page, false, {}, currentYear);
     await page.goto('/#transactions');
     await expect(page.getByRole('heading', { name: 'Journal Entries', exact: true })).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => page.evaluate(async () => {
