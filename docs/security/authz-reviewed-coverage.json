@@ -11200,7 +11200,7 @@
     },
     {
       "id": "command:src/server/commands/contactBalances.ts:customer.balance#1",
-      "fingerprint": "48887cd7ffbfdf37b4dd07affe98d78a09e5b48b4cdf9661b7969dad29703a3e",
+      "fingerprint": "b94c079fd968e15c3301b9e8d6d772271b35dd5b65963d83fd3e16188876cbca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11231,7 +11231,7 @@
     },
     {
       "id": "command:src/server/commands/contactBalances.ts:vendor.balance#1",
-      "fingerprint": "48887cd7ffbfdf37b4dd07affe98d78a09e5b48b4cdf9661b7969dad29703a3e",
+      "fingerprint": "b94c079fd968e15c3301b9e8d6d772271b35dd5b65963d83fd3e16188876cbca",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13692,7 +13692,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.delete#1",
-      "fingerprint": "86ce6e0de7271c8728a4122f61e060636f3697efb3b024ce533b200ecdebf60a",
+      "fingerprint": "a0fe5762ca72690caf53f8f23c3cf8f86f5e7c4eb80c94cf6dccde408bce2e1c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13723,7 +13723,7 @@
     },
     {
       "id": "command:src/server/commands/journalEdit.ts:journal.edit#1",
-      "fingerprint": "86ce6e0de7271c8728a4122f61e060636f3697efb3b024ce533b200ecdebf60a",
+      "fingerprint": "a0fe5762ca72690caf53f8f23c3cf8f86f5e7c4eb80c94cf6dccde408bce2e1c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13784,7 +13784,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "bc1b113cee0588483b6f04821ad7e781804ddbcb272a18bb0a13962bb4e55227",
+      "fingerprint": "21595737fe1a9ccbf85dd0403b6e73593764103f18676e6399230399c6eb232b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13815,7 +13815,7 @@
     },
     {
       "id": "command:src/server/commands/ledger.ts:journal.create#1",
-      "fingerprint": "b24270ced0b43f39e06f7ae86fa308f7849322d3daf632f4b0bcfd39efbbeafe",
+      "fingerprint": "446cf07b3fa2cf3270d20f8f5fc53da767ecf5647521fbd8688b40157543bb0c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24247,7 +24247,7 @@
     },
     {
       "id": "express-route:src/server/routes/operationalReportRoutes.ts:operationalReportRouter.get '/party-aging'#1",
-      "fingerprint": "aa4cdbb019dba3b2c6cce19535784e9d614aab3b7cde404b117a93a1afc17abb",
+      "fingerprint": "8ba141adf1aea355cee212eae018423931f19cff1c5293d98a9190841651fb02",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24267,7 +24267,7 @@
     },
     {
       "id": "express-route:src/server/routes/operationalReportRoutes.ts:operationalReportRouter.get '/party-balances'#1",
-      "fingerprint": "50cbe2bf5bba4aae49a2efa31f401a94490be2f51ef0ad06eac0df62ce9de0e9",
+      "fingerprint": "022f95353275fce6ee8e03d64b92b2e327cda686319b38f55d7545a56f9d8c23",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27366,7 +27366,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
-      "fingerprint": "f2f6fcf96ad0b7636647b6bb822791731f29880a30b19613f31df59bb356d1a7",
+      "fingerprint": "aa9a855e2de5cb01ad744058b1f45c8144076644484894e6980c77642dc23c2c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27405,7 +27405,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/batch-create'#1",
-      "fingerprint": "a728b067764edfb1d582bd6a05d668e34b6e6e71fa6fc305c9331e8149b73b07",
+      "fingerprint": "9753080c80d9276a71affc03d0c80731280527652e06cb494eb55fd2dd81a7d1",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

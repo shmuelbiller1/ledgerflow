@@ -31,6 +31,7 @@ import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE } from '../../lib/deliveries';
 import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 import { statementLinesHad, prepareBankRuleSuggestions } from '../../areas/banking/server/bankRuleService';
 import { linkRowRef } from './publicLinkCodes';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
 
 /**
@@ -561,6 +562,34 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     // EG-9: the bank rules suggest an account, a contact and labels for each new pending line (never posted)
     const ruleSuggestions = await prepareBankRuleSuggestions(db, t, wsId, bankLines);
 
+    // Every money path refreshes the stored customer balance inside this same transaction, before any write.
+    const balanceTargets: Array<{ customerId: string; overlay?: import('../../areas/accounting/server/contactBalanceRefresh').ContactBalanceOverlay }> = [];
+    if (entityRef && entityMutation && (entityMutation.collection === 'invoices' || entityMutation.collection === 'creditNotes')) {
+      const data = entityMutation.data || {};
+      const full = { ...(existingEntity || {}), ...data, id: entityMutation.docId, workspaceId: wsId };
+      const customers = new Set<string>();
+      const before = typeof existingEntity?.customerId === 'string' ? existingEntity.customerId : '';
+      const after = entityMutation.action === 'delete' ? '' : typeof data.customerId === 'string' ? data.customerId : before;
+      if (before) customers.add(before);
+      if (after) customers.add(after);
+      for (const customerId of customers) {
+        const doc = entityMutation.action === 'delete'
+          ? { id: entityMutation.docId, data: null }
+          : { id: entityMutation.docId, data: full, merge: false };
+        balanceTargets.push({
+          customerId,
+          overlay: entityMutation.collection === 'invoices' ? { invoices: [doc] } : { creditNotes: [doc] },
+        });
+      }
+    }
+    for (const tx of validatedTransactions) {
+      const customerId = typeof tx.metadata?.customerId === 'string' ? tx.metadata.customerId : '';
+      if (customerId) balanceTargets.push({ customerId, overlay: { transactions: [{ id: tx.id, data: tx as unknown as Record<string, unknown> }] } });
+    }
+    const contactRefreshPlans: ContactBalancePlan[] = balanceTargets.length > 0
+      ? await prepareCustomerBalanceRefreshes(db, t, wsId, balanceTargets, wsNow)
+      : [];
+
     // Writes
     if (entityRef && (entityMutation.action === 'create' || entityMutation.action === 'update')) {
       const schemaMap: Record<string, z.ZodObject<z.ZodRawShape>> = { invoices: InvoiceSchema, bills: BillSchema, orders: OrderSchema, projects: ProjectSchema, creditNotes: CreditNoteSchema, vendorCredits: VendorCreditSchema };
@@ -656,6 +685,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     if (budgetWarnings.length > 0) body = { ...body, budgetWarnings };
     if (extra.audit) await writeServerAuditLog(extra.audit, { db, tx: t });
     if (idempotencyRef) t.set(idempotencyRef, { createdAt: FieldValue.serverTimestamp(), code: 200, body, workspaceId: wsId, actor: user.uid, payloadHash });
+    stageCustomerBalanceRefresh(t, contactRefreshPlans);
     return {
       result: {
         body,

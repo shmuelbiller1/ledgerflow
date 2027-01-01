@@ -6,6 +6,7 @@ import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccoun
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
 import { storedCustomFields } from "../../lib/customFields";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
+import { statementJournalRows, statementWriteOffs } from "../../areas/accounting/domain/statementWriteOff";
 import { dayNumber } from "../../lib/calendarDate";
 
 export { INVOICE_IS_ISSUED, BILL_IS_ISSUED };
@@ -385,6 +386,8 @@ export function computeStatement(
   credits: Array<CreditNote | VendorCredit> = [],
   /** #805: the book's currency; every document and payment is converted into it at its own rate */
   homeCurrency: string | undefined,
+  /** hand-made journal lines on Accounts Receivable that name the customer, in the books' currency (signed) */
+  journals?: ReadonlyArray<{ id?: string; customerId?: string; date?: string; reference?: string; amountCents: number }>,
 ) {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
@@ -430,6 +433,10 @@ export function computeStatement(
       statementCurrency = home;
     }
   }
+  const fromHome = (cents: number) => {
+    if (!home || !statementCurrency || statementCurrency === home) return Math.round(cents);
+    return convertMinorUnits(cents, 1 / statementToBookRate, home, statementCurrency);
+  };
   const inHome = (doc: { currency?: string; exchangeRate?: number }, cents: number | undefined) => {
     const amount = cents || 0;
     if (!statementCurrency) return amount;
@@ -482,6 +489,9 @@ export function computeStatement(
     payments.filter((p) => p.contactId === contactId && (p.date || '') < start && p.direction === 'received' && p.status === 'posted').forEach((p) => {
       openingBalanceCents -= paymentInHome(p);
     });
+    // A written-off invoice is no longer owed: its write-off came in before the period.
+    statementWriteOffs(invoices, contactId, INVOICE_IS_ISSUED, home, statementCurrency, end, fromHome).filter(row => row.date < start).forEach(row => { openingBalanceCents -= row.amountCents; });
+    statementJournalRows(journals, contactId, fromHome).filter(row => row.date < start).forEach(row => { openingBalanceCents += row.amountCents; });
   } else {
     bills.filter((b) => b.vendorId === contactId && (b.date || b.issueDate || '') < start && BILL_IS_ISSUED.has(b.status)).forEach((b) => {
       openingBalanceCents += inHome(b, b.amountCents);
@@ -533,6 +543,16 @@ export function computeStatement(
       });
     });
     payments.filter((p) => p.contactId === contactId && (p.date || '') >= start && (p.date || '') <= end && p.direction === 'received' && p.status === 'posted').forEach(pushPaymentActivity);
+    // Write-offs inside the period, at the day each was posted.
+    statementWriteOffs(invoices, contactId, INVOICE_IS_ISSUED, home, statementCurrency, end, fromHome)
+      .filter(row => row.date >= start && row.date <= end).forEach(row => {
+        activityItems.push({ id: `${row.invoiceId}:writeoff`, date: row.date, type: 'Write-off', reference: row.number, amountCents: -row.amountCents, creditCents: row.amountCents, debitCents: 0 });
+      });
+    // Hand-made journals on Accounts Receivable that name the customer, in the period.
+    statementJournalRows(journals, contactId, fromHome)
+      .filter(row => row.date >= start && row.date <= end).forEach(row => {
+        activityItems.push({ id: row.id, date: row.date, type: 'Journal', reference: row.reference, amountCents: row.amountCents, creditCents: row.amountCents < 0 ? -row.amountCents : 0, debitCents: row.amountCents > 0 ? row.amountCents : 0 });
+      });
   } else {
     bills.filter((b) => b.vendorId === contactId && (b.date || b.issueDate || '') >= start && (b.date || b.issueDate || '') <= end && BILL_IS_ISSUED.has(b.status)).forEach((b) => {
       activityItems.push({

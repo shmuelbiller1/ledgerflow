@@ -3,8 +3,11 @@ import test from 'node:test';
 import {
   paymentApplyCommand,
   paymentCreditApplyCommand,
+  paymentCreditRefundCommand,
   paymentCreditsAutoApplyCommand,
 } from '../server/commands/payments';
+import { journalEditCommand } from '../server/commands/journalEdit';
+import { journalReverseCommand } from '../server/commands/journalReverse';
 import type { AnyCommandDefinition } from '../server/commands/types';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { setCredit } from './helpers/creditFixtures';
@@ -100,4 +103,47 @@ test('automatically applying credits refreshes every affected customer balance',
   assert.equal(outcome.ok, true, JSON.stringify(outcome));
   assert.equal(db.read('invoices/inv-auto')?.amountPaidCents, 4000);
   assert.equal(db.read(`customers/${customerId}`)?.balanceCents, 6000);
+});
+
+test('a partial journal edit moving metadata.customerId moves the stored balance between customers', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const otherId = `${workspaceId}_c2`;
+  db.seed(`customers/${customerId}`, { id: customerId, workspaceId, uid: owner.uid, name: 'Bright Side Co', balanceCents: 0 });
+  db.seed(`customers/${otherId}`, { id: otherId, workspaceId, uid: owner.uid, name: 'Other Co', balanceCents: 0 });
+  db.seed('transactions/journal-move', {
+    id: 'journal-move', workspaceId, uid: owner.uid, date: '2026-11-10', description: 'Customer adjustment',
+    currency: 'USD', exchangeRate: 1, status: 'completed', type: 'actual', totalAmountCents: 3000,
+    metadata: { customerId },
+    lines: [
+      { accountId: `${workspaceId}_ar`, amountCents: 3000 },
+      { accountId: `${workspaceId}_sales`, amountCents: -3000 },
+    ],
+  });
+
+  const outcome = await run(db, journalEditCommand, { id: 'journal-move', partialUpdate: { 'metadata.customerId': otherId } });
+
+  assert.equal(outcome.ok, true, JSON.stringify(outcome));
+  assert.equal(db.read(`customers/${customerId}`)?.balanceCents, 0, 'the old customer is cleared');
+  assert.equal(db.read(`customers/${otherId}`)?.balanceCents, 3000, 'the new customer carries the journal');
+});
+
+test('reversing a credit refund restores the credit overlay and the stored customer balance', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  seedCustomer(db);
+  seedInvoice(db, 'inv-refund');
+  await issueCredit(db, 'cn-refund', 4000);
+
+  const refund = await run(db, paymentCreditRefundCommand, {
+    kind: 'customer', creditId: 'cn-refund', amountCents: 1500, cashAccountId: `${workspaceId}_cash`, date: '2026-11-20',
+  });
+  assert.equal(refund.ok, true, JSON.stringify(refund));
+  assert.equal(db.read(`customers/${customerId}`)?.balanceCents, 7500, 'the refunded credit reduces less');
+
+  const transactionId = String((refund as unknown as { data?: { transactionId?: string } }).data?.transactionId ?? '');
+  assert.ok(transactionId, JSON.stringify(refund));
+  const reversed = await run(db, journalReverseCommand, { id: transactionId, reversalDate: '2026-11-21' });
+  assert.equal(reversed.ok, true, JSON.stringify(reversed));
+  assert.equal(db.read(`customers/${customerId}`)?.balanceCents, 6000, 'the credit is open for its full amount again');
 });

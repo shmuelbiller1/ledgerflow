@@ -3869,5 +3869,9 @@
   "GitHub #2151:(Low) `security-reporting.test.ts` compares the expiry with a fixed date (#2117), so an expired file would still pass. Compare with today. — in #2144, not merged yet": "OPEN-3868",
   "GitHub #2151:(Low) Six browser tests were flaky in the 31 Dec detector run (each passed on other runs): keyboard journey, passkey sign-in, phase9 inbox, guest contrast 390px, Hebrew selection contract, P4.2 estimate. — in #2144, not ": "OPEN-3869",
   "docs/FOR_YOU.md:31 Dec — Block 1 older money bugs (#1671, AI #21)": "OPEN-3870",
-  "docs/FOR_YOU.md:1 Jan — PR #2148 security remediation (owner decisions)": "OPEN-3871"
+  "docs/FOR_YOU.md:1 Jan — PR #2148 security remediation (owner decisions)": "OPEN-3871",
+  "github:1620:SF-78": "OPEN-3872",
+  "github:1620:SF-79": "OPEN-3873",
+  "github:1620:SF-80": "OPEN-3874",
+  "GitHub #2168:Nightly full CI failed on main": "OPEN-3875"
 }

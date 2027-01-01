@@ -260,7 +260,7 @@ describe('EU-E4: the label filter across report families', () => {
   test('EU-E4 ageing: Location = Tel Aviv keeps only the labelled party', async () => {
     stubFetch(404);
     setComponentWorkspace('owner', 'USD');
-    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills');
+    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills', 'transactions', 'accounts');
     useLedgerStore.setState({
       truncatedCollections: {}, isDataTruncated: false,
       customers: [makeCustomer({ id: 'a', name: 'Acme' }), makeCustomer({ id: 'b', name: 'Bob' })],
@@ -291,7 +291,7 @@ describe('EU-E4: the label filter across report families', () => {
     stubFetch(404);
     setComponentWorkspace('owner', 'USD');
     useAuthStore.setState(state => ({ workspaces: state.workspaces.map(w => ({ ...w, dimensions: [{ id: 'location', name: 'Location' }] })) }) as never);
-    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills');
+    markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills', 'transactions', 'accounts');
     useLedgerStore.setState({
       truncatedCollections: {}, isDataTruncated: false,
       customers: [makeCustomer({ id: 'a', name: 'Acme' }), makeCustomer({ id: 'b', name: 'Bob' })],
