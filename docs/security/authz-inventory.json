@@ -33115,19 +33115,6 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "outbound-call-candidate:src/lib/versionFiles.ts:fetch#2",
-      "kind": "outbound-call-candidate",
-      "source": "src/lib/versionFiles.ts",
-      "operation": "fetch",
-      "fingerprint": "3d398cf0137dc9966a33a7c8e45fea7024af697617c8b2aa1806d1fff4b438e4",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "url",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
       "id": "outbound-call-candidate:src/server/auth/supabaseAuth.ts:createRemoteJWKSet#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/auth/supabaseAuth.ts",

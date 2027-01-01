@@ -150,14 +150,15 @@ export default defineConfig({
         // and `/` is not index.html from the stored copy either: without this, opening or reloading the site after a deploy
         // gave the old version, whose screen files were gone (owner, 24 Dec 2026)
         directoryIndex: null,
-        // Precache the exact static dependency closure of index.html + app shell + RootLayout;
-        // genuinely lazy screens (import("./...")) are cached on demand via runtimeCaching.
+        // APW-15: precache only the app shell and what the first screen loads: index.html, its referenced
+        // entry/CSS/modulepreloads, and includeAssets. RootLayout and every other screen chunk are lazy and
+        // are fetched on first open from the network, then kept by runtimeCaching (ledgerflow-hashed-assets-v2).
         globPatterns: [
           'index.html',
           'assets/*.{js,css}'
         ],
         manifestTransforms: [
-          /** Filters precache entries to the exact static ESM import closure of the app shell. Lazy overlays are fetched on demand. */
+          /** Filters precache entries to the exact static ESM import closure of index.html + the app entry (not RootLayout or screens). */
           async (manifestEntries) => {
             const distDir = path.resolve('dist');
             const shellFiles = new Set<string>();
@@ -175,7 +176,7 @@ export default defineConfig({
               const clean = entry.url.replace(/^\//, '');
               if (
                 !clean.startsWith('assets/') ||
-                /^assets\/(?:app|RootLayout)-[^/]+\.js$/.test(clean) ||
+                /^assets\/app-[^/]+\.js$/.test(clean) ||
                 /^assets\/index-[^/]+\.css$/.test(clean)
               ) {
                 enqueue(clean);

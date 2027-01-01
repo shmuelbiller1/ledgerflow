@@ -7,7 +7,7 @@ import './index.css';
 import { registerSW } from 'virtual:pwa-register';
 import { initGlobalErrorTracking } from './lib/errorTracker';
 import { initPWAUpdateManager } from './lib/pwaUpdateManager';
-import { keepOwnFilesSoon, pageIsNewest } from './lib/versionFiles';
+import { pageIsNewest } from './lib/versionFiles';
 import { FallbackBoundary } from './components/FallbackBoundary';
 import { reloadForNewVersionUnlessUnsaved } from './lib/chunkReload';
 import { applyRobotsDirective } from './lib/privacyRobots';
@@ -34,7 +34,8 @@ guardNumberFields();
 void import('./areas/platform/ui/typingKeys').then(keys => keys.installTypingKeys()).catch(() => undefined); // typing works without them
 void import('./areas/platform/ui/touchHints').then(hints => hints.installTouchHints()).catch(() => undefined);
 initPWAUpdateManager(registerSW, { isNewest: pageIsNewest });
-keepOwnFilesSoon();
+// APW-15: do not prefetch every asset-list file after first paint. Unopened screens load from the network
+// on first open and stay in the runtime cache; updates replace the shell and reload cleanly.
 // Vite reports a screen file that could not be loaded (usually a new version went live): reload once,
 // unless there is unsaved work on screen (then the screen's own error message shows and the work stays)
 window.addEventListener('vite:preloadError', event => { if (reloadForNewVersionUnlessUnsaved()) event.preventDefault(); });
