@@ -341,10 +341,11 @@ export default defineConfig({
             if (/src[/\\]areas[/\\]accounting[/\\]domain[/\\]creditSource\.ts$|src[/\\]lib[/\\]documentMath\.ts$/.test(id)) {
               return 'documentMath';
             }
-            // The trial first-page flag is read by the shell and by Reports. Keep it with the small start-up rules
-            // so it does not add a file to the shell precache (the limit stays as it is).
+            // The trial first-page flag is read by the shell and by Reports. Keep it in the document-maths
+            // chunk, which the lazy shell already loads and precaches, so it stays out of the first-load
+            // bytes and the precache file count stays as it is.
             if (/src[/\\]areas[/\\]reports[/\\]ui[/\\](?:firstPageTrial|useFirstPageTrialOpen)\.ts$/.test(id)) {
-              return 'small-rules';
+              return 'documentMath';
             }
             // Small rules the first screens already load, a few hundred bytes each and with no other code behind them:
             // one file instead of one request for each. Only what is in the start-up set belongs here.
