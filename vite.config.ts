@@ -330,6 +330,11 @@ export default defineConfig({
             if (/src[/\\]locales[/\\](?:en|he)[/\\]reports-(?!shared\.)/.test(id)) {
               return 'reports-text';
             }
+            // English shortcut names are read by the first screen (config/shortcuts); the Hebrew and
+            // Spanish columns are fetched with the chosen language like every other non-base column.
+            if (/src[/\\]locales[/\\](?:he|es)[/\\]shortcuts\.json$/.test(id)) {
+              return 'shortcuts-text';
+            }
             if (
               /src[/\\]locales[/\\](?:en|he|es)[/\\](?:onboarding|startup|shortcuts|remedies|system-glossary)\.json$/.test(id) ||
               /src[/\\]locales[/\\](?:config|load|table)\.ts$/.test(id) ||
