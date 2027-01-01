@@ -27,15 +27,12 @@ export const BASELINE_FILE = 'docs/security/permission-map.baseline.json';
 export const PINNED_FILE = 'docs/security/permission-map.pinned.json';
 
 export type DoorKind = 'route' | 'webhook' | 'command' | 'flo_tool' | 'partner_operation' | 'job' | 'browser_rpc';
-export type DoorClassification = 'keep' | 'known_wrong' | 'open_question';
-
 export interface MapDoor {
   id: string;
   kind: DoorKind;
   surface: string;
   /** Action ids declared in code for this door; empty until the phase that moves the door. */
   actions: string[];
-  classification: DoorClassification;
   inferred: {
     tables: string[];
     writes: string[];
@@ -114,8 +111,8 @@ function floActionFor(tool: string): string[] {
   return allDeclaredActions().some(declaration => declaration.id === tool) ? [tool] : [];
 }
 
-function pushDoor(doors: MapDoor[], door: Omit<MapDoor, 'classification'>): void {
-  doors.push({ ...door, classification: door.actions.length > 0 ? 'keep' : 'open_question' });
+function pushDoor(doors: MapDoor[], door: MapDoor): void {
+  doors.push(door);
 }
 
 function revisionOf(requested?: string): string {
@@ -140,7 +137,7 @@ export function doorCountsOf(doors: MapDoor[]): DoorCounts {
 
 export function doorsDigest(doors: MapDoor[]): string {
   const canonical = doors.map(door => ({
-    id: door.id, kind: door.kind, surface: door.surface, actions: door.actions, classification: door.classification,
+    id: door.id, kind: door.kind, surface: door.surface, actions: door.actions,
   }));
   return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
@@ -286,7 +283,7 @@ export function baselineProblems(committed: PermissionMapBaseline, generated: Pe
 }
 
 function canonicalDoor(door: MapDoor): string {
-  return JSON.stringify({ ...door, classification: undefined });
+  return JSON.stringify(door);
 }
 
 export function pinnedProblems(committed: PermissionMapPinned, generated: PermissionMapPinned): string[] {

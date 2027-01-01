@@ -13,7 +13,7 @@
     "browser_rpc": 4,
     "total": 1231
   },
-  "doorsDigest": "1b653b4310a51f8f56c00da76e8c3723b57500d612955dcffe732b0ef524df39",
+  "doorsDigest": "9562a5fec6dba683498e83d21b719056596369481922c278055861ab72f0b6c8",
   "actions": [
     {
       "id": "account.importarchive",
