@@ -12,8 +12,20 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2027-01-01 (F-4 customer credit questions added; Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+
+## 1 Jan — F-4 customer credit balance (design note)
+
+F-4 is design only until AI #1 reviews `docs/design/F-4-customer-credit.md`. Each question has the safe default that can be built without another answer. The separate statement-rate question from TB-3 is already above and is not repeated here.
+
+- [ ] **What counts in a customer's credit balance?** Safe default: posted unapplied customer payments plus open or partly applied customer credit notes after applications and refunds; no draft, void, reversed, unposted or vendor credit; unpaid invoices are not credit. Should vendor credits be included too, or anything else?
+- [ ] **Which currency for the customer credit card?** Safe default: books' currency at each item's stored rate, split into per-currency lines; a foreign item with no stored rate stays in its own currency with a flag and is not converted at 1. Do you want the card in the customer's own currency instead?
+- [ ] **One "Use credit" action for both kinds?** Safe default: keep the existing separate apply actions (`payment.apply` for unapplied payments, `payment.creditapply` for credit notes) with no automatic use of unapplied payments; the auto-apply button remains credit notes only. Should auto-apply also spend unapplied payments?
+- [ ] **Refund an unapplied payment?** Safe default: yes — allow a partial or full refund of only the still-unapplied part through a new command: same currency, debit the holding account (Customer Deposits or A/R), credit cash, post any FX difference to the existing exchange gain/loss account, and make it reversible. Or should only credit notes be refundable, with a payment void for an overpayment?
+- [ ] **Closing an online overpayment's refund review?** Safe default: applying or refunding the unapplied money closes the open `refundReview` with the action, date and entry; old open flags stay until acted on. Should closing require a separate explicit action instead?
+- [ ] **Old records with a missing rate or missing posting?** Safe default: no rewrite; show the item in its own currency with a flag and leave it out of the books-currency total; a credit with no live posted entry is listed but not usable; Data Health may list old items as attention only, not a month-end blocker. Should these old records block month-end?
+- [ ] **Should the statement also show a separate credit-balance card?** Safe default: keep the existing statement layout and the customer-currency rule from TB-3; show the credit card on the customer page and require it to agree with the statement. Should the statement show a separate credit-balance card too?
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
 
