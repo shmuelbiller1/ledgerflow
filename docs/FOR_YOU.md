@@ -14,6 +14,11 @@ removed from this list.
 
 Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
 
+## 1 Jan — Appwalk report: warning colour and the Flo strip
+
+- [ ] **Light-theme warning colour is darker.** "Export backup" and other warning banners now meet 4.5:1 on their own 10% tint: light `--warn` is `#5F2505` (was `#92400E`). Plain warning text on page surfaces keeps the old warm brown through `--warn-plain`. **Safe default used now:** keep the darker warning colour for tinted banners; tell me if you want another shade that still meets 4.5:1.
+- [ ] **Blank strip at the end of each screen for Ask Flo.** The shared scroll area now leaves room for the floating Ask Flo button on phones, tablets and desktop, so the last control can always scroll above it. **Safe default used now:** keep the button in the bottom corner with this clear strip; tell me if you prefer it somewhere else.
+
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
 

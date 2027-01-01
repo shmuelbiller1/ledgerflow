@@ -202,6 +202,7 @@ export function RootLayout() {
             {workspaces.find(w => w.id === currentWorkspaceId)?.name || `${BRAND_NAME}`} · {getLocalDateISO()}
           </div>
           <MainViewSwitcher activeTab={activeTab as unknown as string} />
+          {canUseAssistant && <div aria-hidden="true" data-flo-reserve className="h-[var(--flo-reserve)] print:hidden" />}
         </div>
 
       </main>
