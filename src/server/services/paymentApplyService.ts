@@ -226,13 +226,23 @@ export async function applyUnappliedPayment(db: Firestore, input: {
         data: update.updates,
         merge: true,
       }));
+    const nextAllocations = [...(payment.allocations || []), ...allocations];
+    const linkedCents = nextAllocations.reduce((sum, allocation) => sum + (Number((allocation as { amountCents?: unknown }).amountCents) || 0), 0);
+    // An older advance can have no customer/vendor field; only the allocations link it to a party.
+    const legacyUnlinked = received ? !payment.customerId : !payment.vendorId;
     const applyBalancePlans: ContactBalancePlan[] = applyCustomers.size > 0
       ? await prepareCustomerBalanceRefreshes(db, tx, workspaceId, [...applyCustomers].map(customerKey => ({
         customerId: customerKey,
         overlay: {
           payments: [{
             id: paymentId,
-            data: { allocations: [...(payment.allocations || []), ...allocations], unappliedCents: unapplied - total, unappliedBaseCents: heldBase - releasedBase },
+            data: {
+              ...(payment as Record<string, unknown>),
+              ...(legacyUnlinked ? { amountCents: linkedCents } : {}),
+              allocations: nextAllocations,
+              unappliedCents: unapplied - total,
+              unappliedBaseCents: heldBase - releasedBase,
+            },
             merge: true,
           }],
           invoices: applyInvoices,

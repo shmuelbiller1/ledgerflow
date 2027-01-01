@@ -302,20 +302,20 @@ describe('stored customer balance across every money path', { skip: !process.env
 
     const created = await c.run('journal.create', {
       transaction: {
-        workspaceId: c.id, date: '2026-12-24', description: 'Customer adjustment', currency: 'USD', status: 'completed', type: 'actual',
+        workspaceId: c.id, date: '2026-12-24', description: 'Customer adjustment', currency: 'USD', status: 'draft', type: 'actual',
         metadata: { customerId },
         lines: [{ accountId: ar.id, amountCents: 3_000 }, { accountId: sales, amountCents: -3_000 }],
       },
     });
     const journalId = String(created.transaction?.id ?? created.id ?? '');
     assert.ok(journalId, `journal created: ${JSON.stringify(created)}`);
-    await expectSaved(c, customerId, 11_000, 'customer journal created');
+    await expectSaved(c, customerId, 8_000, 'draft customer journal does not change the balance');
 
     const stored = (await c.rows('transactions')).find(tx => tx.id === journalId)!;
     await c.run('journal.edit', {
       id: journalId,
       transaction: {
-        ...stored, id: journalId,
+        ...stored, id: journalId, status: 'completed',
         lines: [{ accountId: ar.id, amountCents: 1_000 }, { accountId: sales, amountCents: -1_000 }],
       },
     });
