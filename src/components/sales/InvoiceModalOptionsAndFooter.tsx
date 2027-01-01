@@ -20,6 +20,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { salesWords } from '../../locales/areas/sales';
 import { isProvisionalInvoiceNumber } from '../../services/documentNumbers';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 interface InvoiceMoreOptionsSectionProps {
   initialId?: string;
@@ -110,16 +111,18 @@ export function InvoiceMoreOptionsSection({
           <label htmlFor="inv-status" className="micro-label">{words('invoiceModalOptionsAndFooter.status')}</label>
           <select id="inv-status" aria-invalid={Boolean(fieldErrors['inv-status'])} aria-describedby={fieldErrors['inv-status'] ? 'inv-status-error' : undefined}
             value={invoice.status}
-            disabled={invoice.status === 'paid'}
+            disabled={['paid', 'partially_paid', 'written_off'].includes(String(invoice.status)) || Number(invoice.writtenOffCents) > 0}
             onChange={(e) => setInvoice({ ...invoice, status: e.target.value as Invoice['status'] })}
             className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           >
             <option value="pending">{words('invoiceModalOptionsAndFooter.pending')}</option>
             <option value="sent">{words('invoiceEmailDialog.sent')}</option>
             {invoice.status === 'paid' && <option value="paid" disabled>{words('invoiceModalOptionsAndFooter.paidRecordedPayment')}</option>}
+            {invoice.status === 'partially_paid' && <option value="partially_paid" disabled>{stateWord('partially_paid')}</option>}
+            {String(invoice.status) === 'written_off' && <option value="written_off" disabled>{stateWord('written_off')}</option>}
             <option value="overdue">{words('invoiceModalOptionsAndFooter.overdue')}</option>
           </select>{fieldError('inv-status')}
-          {invoice.status !== 'paid' && <p className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.recordPaymentMarkInvoicePaid')}</p>}
+          {!['paid', 'partially_paid', 'written_off'].includes(String(invoice.status)) && !(Number(invoice.writtenOffCents) > 0) && <p className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.recordPaymentMarkInvoicePaid')}</p>}
         </div>
       </div>
 
