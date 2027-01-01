@@ -289,7 +289,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const kept = keepServerOwnedEntryFields(current, keepManualJournalMarker(current, save));
     // A connected app or Flo correcting an entry it recorded may adjust the posted figures under its limits.
     const recordedVia = entryOriginOf(current as { entryOrigin?: unknown })?.via;
-    const rewrite = postedEntryRewriteRefusal(current as Partial<Entry>, prepared.transaction as Partial<Entry>, hasPlatformAdminOverride(ctx.user), recordedVia === 'app_record' || recordedVia === 'flo_record');
+    const rewrite = postedEntryRewriteRefusal(current as Partial<Entry>, kept as unknown as Partial<Entry>, hasPlatformAdminOverride(ctx.user), recordedVia === 'app_record' || recordedVia === 'flo_record');
     if (rewrite) fail(rewrite, 409);
     const unposted = settlesUnpostedRefusal(input.id, current, kept as unknown as Record<string, unknown>);
     if (unposted) fail(unposted, 409);

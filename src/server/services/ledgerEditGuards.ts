@@ -263,7 +263,19 @@ export function postedEntryRewriteRefusal(
   if (!stored || !next || admin || recordedCorrection || !isPostedEntry(stored)) return null;
   const before = stored as Record<string, unknown>;
   const after = next as Record<string, unknown>;
-  const changed = POSTED_FINANCIAL_KEYS.some(key => JSON.stringify(before[key] ?? null) !== JSON.stringify(after[key] ?? null));
+  const valueOf = (entry: Record<string, unknown>, key: string): string => {
+    const value = entry[key];
+    if (key === 'lines' && Array.isArray(value)) {
+      return JSON.stringify(value.map(line => {
+        if (!line || typeof line !== 'object' || Array.isArray(line)) return line;
+        const copy = { ...(line as Record<string, unknown>) };
+        delete copy.accountName; // display text the validator adds; not part of the ledger content
+        return copy;
+      }));
+    }
+    return JSON.stringify(value ?? null);
+  };
+  const changed = POSTED_FINANCIAL_KEYS.some(key => valueOf(before, key) !== valueOf(after, key));
   if (!changed) return null;
   return 'A posted entry is not rewritten in place. Post a reversing entry and a corrected one instead.';
 }

@@ -2513,6 +2513,7 @@
   "ledgerEditGuards.postedEntryUnPostedPlacePost": "רישום של פקודה אינו מתבטל במקום. יש לרשום פקודה הפוכה: הספרים שומרים גם את המקור וגם את התיקון",
   "ledgerEditGuards.entryCertifiedHereCertifyingLocksAgainst": "אי אפשר לאשר פקודה מכאן: אישור נועל אותה מפני כל שינוי עתידי",
   "ledgerEditGuards.postedEntryDeletedPlacePostReversing": "אי אפשר למחוק במקום פקודה רשומה. יש לרשום פקודה הפוכה",
+  "ledgerEditGuards.postedEntryRewriteRefusalReverseCorrected": "אין לשכתב פקודה שנרשמה במקום. יש לרשום פקודת היפוך ופקודה מתוקנת במקומה",
   "payrollImportService.accountWorkspace": "\"{label}\": החשבון הזה אינו בסביבת העבודה הזו",
   "payrollImportService.expenseAccount": "\"{label}\" חייב להיות חשבון הוצאה; {name} אינו כזה",
   "payrollImportService.clearingAccountLiabilityAssetBankAccount": "\"{label}\" חייב להיות חשבון סליקה (התחייבות או נכס שאינו חשבון בנק); {name} אינו כזה",

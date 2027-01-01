@@ -2513,6 +2513,7 @@
   "ledgerEditGuards.postedEntryUnPostedPlacePost": "A posted entry is not un-posted in place. Post a reversing entry instead: the books keep both the original and the correction",
   "ledgerEditGuards.entryCertifiedHereCertifyingLocksAgainst": "An entry is not certified from here: certifying locks it against every later change",
   "ledgerEditGuards.postedEntryDeletedPlacePostReversing": "A posted entry cannot be deleted in place. Post a reversing entry instead",
+  "ledgerEditGuards.postedEntryRewriteRefusalReverseCorrected": "A posted entry is not rewritten in place. Post a reversing entry and a corrected one instead",
   "payrollImportService.accountWorkspace": "\"{label}\": that account is not in this workspace",
   "payrollImportService.expenseAccount": "\"{label}\" must be an expense account; {name} is not",
   "payrollImportService.clearingAccountLiabilityAssetBankAccount": "\"{label}\" must be a clearing account (a liability or asset that is not a bank account); {name} is not",
