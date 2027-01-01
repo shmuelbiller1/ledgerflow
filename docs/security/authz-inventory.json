@@ -10571,6 +10571,16 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-read-tool:src/server/services/agentOperations.ts:dashboard_filter#1",
+      "kind": "assistant-read-tool",
+      "operation": "dashboard_filter",
+      "source": "src/server/services/agentOperations.ts",
+      "fingerprint": "1d6c9f613a433f33e522581382a760e27fa61851fbff01abb26ac31fd23bb22f",
+      "policy": "assistant-read",
+      "details": {},
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-read-tool:src/server/services/agentOperations.ts:explain_number#1",
       "kind": "assistant-read-tool",
       "operation": "explain_number",

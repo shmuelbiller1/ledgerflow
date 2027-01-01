@@ -85,7 +85,7 @@ test('live-book assistant enforces membership, second factor and read-only tools
   const config = calls[0].config as { systemInstruction: string; tools: Array<{ functionDeclarations: Array<{ name: string }> }> };
   const offered = config.tools[0].functionDeclarations.map(tool => tool.name);
   assert.ok(offered.includes('offer_page'), 'a viewer gets the read-only page offer');
-  assert.deepEqual(new Set(offered), new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview', 'offer_page']));
+  assert.deepEqual(new Set(offered), new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview', 'offer_page', 'dashboard_filter']));
   assert.match(config.systemInstruction, /read-only on the live books/);
   const followup = JSON.stringify(calls[1].contents);
   assert.match(followup, /This tool was not offered/);

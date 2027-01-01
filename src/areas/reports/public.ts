@@ -5,3 +5,4 @@ export {
   isWithholdingPayment, withheldFromVendors, YMD,
   type WithheldFromVendor, type WithholdingPayment,
 } from './domain/withheldFromVendors';
+export { viewPicks, type ViewSettings } from './domain/savedViewEntries';

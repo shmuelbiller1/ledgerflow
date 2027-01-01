@@ -518,5 +518,7 @@
   "The chat keeping setting could not be saved.": "No se pudo guardar el ajuste de conservación de chats.",
   "Delete all your saved Flo chats and messages in this workspace? This cannot be undone.": "¿Eliminar todos tus chats y mensajes guardados con Flo en este espacio de trabajo? No se puede deshacer.",
   "Export chats and messages": "Exportar chats y mensajes",
-  "Delete all chats and messages": "Eliminar todos los chats y mensajes"
+  "Delete all chats and messages": "Eliminar todos los chats y mensajes",
+  "So far, no answer has used remembered history.": "Hasta ahora ninguna respuesta ha usado el historial recordado.",
+  "So far, remembered history went with {turns} of your answers, about {average} extra tokens each.": "Hasta ahora el historial recordado acompañó a {turns} de tus respuestas, unos {average} tokens adicionales cada una."
 }

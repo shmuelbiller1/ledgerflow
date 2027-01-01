@@ -53,7 +53,7 @@ describe('Part 5: about 25 tools by the question’s area, and find_command for 
       // the same tools and the same cached prefix
       const reads = readToolsFor(q);
       assert.deepEqual(tools.slice(0, reads.length), reads, 'byte-identical start for the provider prompt cache');
-      assert.deepEqual(reads, geminiReadTools.filter(t => t.name !== 'plan_my_day' && t.name !== 'account_mergepreview' && t.name !== 'reportschedule_preview' && t.name !== 'offer_page'), q);
+      assert.deepEqual(reads, geminiReadTools.filter(t => t.name !== 'plan_my_day' && t.name !== 'account_mergepreview' && t.name !== 'reportschedule_preview' && t.name !== 'offer_page' && t.name !== 'dashboard_filter'), q);
       for (const tool of tools.slice(reads.length)) {
         const command = owners.find(c => proposedToolName(c.name) === tool.name)!;
         assert.ok(tool.description.startsWith(`Propose ${command.name} for review; never apply it to the live books. ${command.describe.sentence}`), tool.name);

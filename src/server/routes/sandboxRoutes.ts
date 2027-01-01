@@ -12,7 +12,7 @@ import { getRecord, listRecords, redact } from '../services/sandboxTools';
 import { defaultAssistantTools, draftableCommands } from '../services/assistantCatalog';
 import { ASSISTANT_READ_TOOL_NAMES, configuredAssistantWorldScope, executeAgentRead, stepRisk } from '../services/agentOperations';
 import { memoryCostRange } from '../services/conversationMemory';
-import { countMessages, exportChats, exportMessages, listChats, MEMORY_RETENTION_DAYS, readChat, readKeepChats, readMemorySettings } from '../services/conversationStore';
+import { countMessages, exportChats, exportMessages, listChats, MEMORY_RETENTION_DAYS, memoryUsage, readChat, readKeepChats, readMemorySettings } from '../services/conversationStore';
 import { listRemembered, suggestionFrom } from '../services/rememberedDecisions';
 import type { ToolCache } from '../services/assistantReadCache';
 import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
@@ -351,7 +351,9 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
     const uid = requestUser(req).uid;
     const settings = await readMemorySettings(live.pool, workspaceId, uid);
     const saved = await countMessages(live.pool, workspaceId, uid);
-    res.json({ settings, keepChats: await readKeepChats(live.pool, workspaceId, uid), savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS });
+    // OPEN-480: what memory really sent so far, beside the estimate. A failed read never stops the panel.
+    const usage = await memoryUsage(live, workspaceId, uid).catch(() => null);
+    res.json({ settings, keepChats: await readKeepChats(live.pool, workspaceId, uid), savedMessages: saved, extraTokensPerQuestion: memoryCostRange(settings), retentionDays: MEMORY_RETENTION_DAYS, ...(usage ? { usage } : {}) });
   }));
   // Old chats: only the signed-in person, only their own chats in this workspace. No API key, developer or assistant token.
   router.get('/chats', floRouteLimiter, guarded(async (req, res) => {

@@ -20,6 +20,7 @@ import { learnedDifferences } from './rememberedDecisions';
 import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { assistantFacts, todayIn } from './assistantFacts';
 import { parseOwnPageOffer } from '../../lib/ownPages';
+import { safeDashboardFilterOffer, type DashboardFilterOffer } from '../../areas/dashboard/domain/dashboardFilterOffer';
 import type express from 'express';
 import type { FunctionDeclaration } from '@google/genai';
 import { trimmedNonempty, z } from '../../lib/validation';
@@ -427,6 +428,8 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // the last valid page Flo offers this turn; never saved here, the person presses Keep in the browser
     let offeredPage: import('../../areas/reports/domain/personalPages/recipe').PageRecipe | null = null;
     let offeredRound = false;
+    // FILTERS: the dashboard filter Flo offered this turn; never applied here, the person presses Show it on the dashboard
+    let offeredFilter: DashboardFilterOffer | null = null;
     // C04: what the figures this turn read cover (saved books or the draft, dates, basis), from the tools
     const figures: FigureScope[] = [];
     // FLO-Q: the cleaner uses this turn's own books (names, document numbers, amounts) to remove them from
@@ -585,6 +588,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         if (name === 'offer_page' && status === 200) {
           offeredPage = parseOwnPageOffer((body as { page?: unknown } | null)?.page);
         }
+        if (name === 'dashboard_filter' && status === 200) {
+          offeredFilter = safeDashboardFilterOffer(body) ?? null;
+        }
         if (status !== 200) {
           const problem = readProblem(status === 400 ? body : null);
           return status === 400 && name === 'run_report' && !(body as { code?: unknown } | null)?.code ? { error: 'The report did not accept these parameters. Compare them with its description: names, dates as YYYY-MM-DD, nothing missing.' } : problem;
@@ -652,7 +658,10 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     if (metric.path === 'model' && !client) {
       return reply({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' }, 503);
     }
-    await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id, markupFor(workspace), helpers.readOnly ? 'live-read' : 'sandbox', traces);
+    // OPEN-480: how much remembered history this turn really sent, so the settings screen can show real use
+    // beside the estimate. Only the count is stored, never the history text.
+    const memoryHistoryTokens = history ? history.tokens : 0;
+    await recordAssistantTurn(live, workspaceId, user.uid, memoryHistoryTokens > 0 ? { ...metric, memoryHistoryTokens } : metric, (reservation as { id: string } | null)?.id, markupFor(workspace), helpers.readOnly ? 'live-read' : 'sandbox', traces);
     // Read the committed ledger after settlement: it includes partial holds and concurrent turns.
     // If the read fails, do not present a guessed balance as settled.
     const after = usage ? await assistantUsage(live, workspaceId, workspace).catch(() => null) : null;
@@ -747,6 +756,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       ...(recording ? { recording } : {}),
       ...(metric.ok && offeredPage ? { ownPage: offeredPage } : {}),
       ...(metric.ok && offeredRound ? { dailyRoundOffer: dailyRoundOfferReply } : {}),
+      ...(metric.ok && offeredFilter ? { dashboardFilter: offeredFilter } : {}),
       ...(askMemory ? { memoryOffer: { settings: { ...memory, enabled: true }, maxTokens: memoryCostRange(memory).maxTokens, retentionDays: MEMORY_RETENTION_DAYS } } : {}),
     });
     };

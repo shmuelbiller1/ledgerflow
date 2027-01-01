@@ -20,7 +20,7 @@ import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { FloMemorySettings } from './FloMemorySettings';
 import { FloMemoryOffer } from './FloMemoryOffer';
-import { safeDailyRoundOffer, safeMemoryOffer } from '../../lib/floTurn';
+import { safeDailyRoundOffer, safeDashboardFilterOffer, safeMemoryOffer } from '../../lib/floTurn';
 import { parseOwnPageOffer } from '../../lib/ownPages';
 import { FloDataSettings } from './FloDataSettings';
 import { FloDraftSteps } from './FloDraftSteps';
@@ -308,7 +308,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       }
       if (!session.active) return;
       // survives a dropped connection (sleeping laptop, locked phone): the reply is fetched when the person is back
-      const sendTurn = (chatId: string) => sendFloTurn<{ status: string; answer?: string; path?: string; chatId?: string; links?: unknown; figures?: unknown; executionId?: string; recording?: unknown; memoryOffer?: unknown; ownPage?: unknown; dailyRoundOffer?: unknown }>(
+      const sendTurn = (chatId: string) => sendFloTurn<{ status: string; answer?: string; path?: string; chatId?: string; links?: unknown; figures?: unknown; executionId?: string; recording?: unknown; memoryOffer?: unknown; ownPage?: unknown; dailyRoundOffer?: unknown; dashboardFilter?: unknown }>(
         canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, requestText,
         { recent, ...(chatId ? { chatId } : {}), onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
       // A chat deleted in another tab is gone: continue the same question in a new chat and say so in one line.
@@ -328,7 +328,8 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       const memoryOffer = safeMemoryOffer(result.memoryOffer);
       const ownPage = parseOwnPageOffer(result.ownPage);
       const dailyRoundOffer = safeDailyRoundOffer(result.dailyRoundOffer);
-      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, ...(recording ? { recording } : {}), source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}), ...(memoryOffer ? { memoryOffer } : {}), ...(ownPage ? { ownPage } : {}), ...(dailyRoundOffer ? { dailyRoundOffer } : {}) };
+      const dashboardFilter = safeDashboardFilterOffer(result.dashboardFilter);
+      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, ...(recording ? { recording } : {}), source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}), ...(memoryOffer ? { memoryOffer } : {}), ...(ownPage ? { ownPage } : {}), ...(dailyRoundOffer ? { dailyRoundOffer } : {}), ...(dashboardFilter ? { dashboardFilter } : {}) };
       setMessages(previous => [...previous, reply]);
       setActiveChatId(result.chatId ?? '');
       setChatsTick(t => t + 1);

@@ -88,6 +88,8 @@ export interface AssistantTurnMetric {
   executionId?: string;
   /** The model the router asked for, before a fallback resolved a different one. */
   requestedModel?: string;
+  /** OPEN-480: remembered-history tokens this turn really sent. A count only, never the history text. */
+  memoryHistoryTokens?: number;
   /** Per-tool duration and status. Tool names only — never their arguments or results. */
   toolStats?: FloToolFact[];
   /** How many tool calls repeated an earlier call's name and arguments (compared by hash, not stored). */

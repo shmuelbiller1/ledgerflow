@@ -80,6 +80,8 @@ async function chatTableExists(db: Runner): Promise<boolean> {
   return Boolean(rows[0]?.present);
 }
 
+/** What memory really sent: how many of this person's answers carried remembered history, and how much. */
+export interface MemoryUsage { turns: number; tokens: number; averageTokens: number; lastUsedAt: string | null }
 export interface ChatSummary { id: string; title: string; createdAt: string; updatedAt: string }
 export interface StoredChatMessage extends StoredMessage { chatId: string }
 export interface SaveChatTurnResult { saved: boolean; chatId: string | null }
@@ -380,6 +382,26 @@ export async function countMessages(db: Runner, workspaceId: string, userId: str
   await applyRetention(db, workspaceId, userId);
   const { rows } = await db.query<{ n: string }>('select count(*) as n from assistant."conversationMessages" where workspace_id = $1 and user_id = $2', [workspaceId, userId]);
   return Number(rows[0]?.n ?? 0);
+}
+
+/**
+ * OPEN-480: what this person's memory really sent so far, beside the estimate the settings screen shows.
+ * Only settled assistant turns of this person in this workspace, and only the stored count of remembered
+ * history tokens per turn — never the question, the answer or any book content.
+ */
+export async function memoryUsage(db: Pick<Firestore, 'pool' | 'tableSource' | 'readRows'>, workspaceId: string, userId: string): Promise<MemoryUsage> {
+  const rows = await db.readRows<{ turns: number; tokens: string; last_at: string | null }>(
+    `select count(*)::int as turns, coalesce(sum((data->'assistantTurn'->>'memoryHistoryTokens')::bigint), 0)::text as tokens,
+            max(data->>'timestamp') as last_at
+       from ${db.tableSource('billingLedgerTraces')}
+      where workspace_id = $1 and data->>'uid' = $2 and data->>'algorithmName' = 'ASSISTANT_TURN'
+        and data->'assistantTurn'->>'reserved' is distinct from 'true'
+        and data->'assistantTurn' ? 'memoryHistoryTokens'`,
+    [workspaceId, userId]);
+  const row = rows[0];
+  const turns = Number(row?.turns ?? 0);
+  const tokens = Number(row?.tokens ?? 0);
+  return { turns, tokens, averageTokens: turns > 0 ? Math.round(tokens / turns) : 0, lastUsedAt: row?.last_at ?? null };
 }
 
 /** Every live chat of this person, for export and restore. */

@@ -1,4 +1,5 @@
 import type { ScreenMessage } from './floScreenChat';
+import { safeDashboardFilterOffer, type DashboardFilterOffer } from '../areas/dashboard/domain/dashboardFilterOffer';
 import { runCommand, ServerCommandError, type CommandRequest } from './runCommand';
 
 /**
@@ -73,6 +74,8 @@ export function safeMemoryOffer(value: unknown): MemoryOffer | undefined {
   return offer?.settings?.enabled === true && Number.isFinite(offer.maxTokens) && Number.isFinite(offer.retentionDays)
     ? { settings: offer.settings, maxTokens: offer.maxTokens!, retentionDays: offer.retentionDays! } : undefined;
 }
+
+export { safeDashboardFilterOffer, type DashboardFilterOffer };
 
 export interface DailyRoundOffer { costCredits: number }
 

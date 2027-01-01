@@ -518,5 +518,7 @@
   "The chat keeping setting could not be saved.": "The chat keeping setting could not be saved.",
   "Delete all your saved Flo chats and messages in this workspace? This cannot be undone.": "Delete all your saved Flo chats and messages in this workspace? This cannot be undone.",
   "Export chats and messages": "Export chats and messages",
-  "Delete all chats and messages": "Delete all chats and messages"
+  "Delete all chats and messages": "Delete all chats and messages",
+  "So far, no answer has used remembered history.": "So far, no answer has used remembered history.",
+  "So far, remembered history went with {turns} of your answers, about {average} extra tokens each.": "So far, remembered history went with {turns} of your answers, about {average} extra tokens each."
 }

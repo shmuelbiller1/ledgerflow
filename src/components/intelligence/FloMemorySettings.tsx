@@ -9,7 +9,9 @@ import AsyncButton from '../ui/AsyncButton';
 import { screenLocale } from '../../lib/monthTitle';
 
 type Settings = { enabled: boolean; compressAfterDays: 1 | 7 | 30; budgetTokens: 8000 | 16000 | 32000 };
-type Memory = { settings: Settings; keepChats?: boolean; savedMessages: number; extraTokensPerQuestion: { minTokens: number; maxTokens: number }; retentionDays: number };
+type Memory = { settings: Settings; keepChats?: boolean; savedMessages: number; extraTokensPerQuestion: { minTokens: number; maxTokens: number }; retentionDays: number;
+  /** OPEN-480: what memory really sent so far, beside the estimate (absent on older servers) */
+  usage?: { turns: number; tokens: number; averageTokens: number; lastUsedAt: string | null } };
 
 /**
  * "Remember conversations across sessions" (issue #1067): OFF by default, for this person in this workspace only.
@@ -102,6 +104,10 @@ export function FloMemorySettings({ base, workspaceId, startOpen = false, onChat
       </label>
       <p>{t("Off by default. When on, Flo may use your saved chats from this workspace to answer a new question, so you can say “continue what we were doing yesterday”. Remembered messages are history, not permission: every change still needs your review. This does not change whether chats are kept; keeping is {keeping}.", { keeping: memory?.keepChats === false ? t('off') : t('on') })}</p>
       {memory && <p>{t('Cost: each question may send up to about {tokens} extra tokens of history, which uses more AI credits. Shortening old messages happens on the server without an AI call, so it costs nothing extra.', { tokens: memory.extraTokensPerQuestion.maxTokens.toLocaleString(screenLocale()) })}</p>}
+      {memory?.usage && <p role="status">{memory.usage.turns === 0
+        ? t('So far, no answer has used remembered history.')
+        : t('So far, remembered history went with {turns} of your answers, about {average} extra tokens each.',
+          { turns: memory.usage.turns.toLocaleString(screenLocale()), average: memory.usage.averageTokens.toLocaleString(screenLocale()) })}</p>}
       {s && <div className="flex flex-wrap gap-4">
         <label htmlFor={`${id}-days`} className="flex items-center gap-2">{t('Shorten messages older than')}
           <select id={`${id}-days`} value={s.compressAfterDays} disabled={busy} aria-busy={busy} onChange={e => save({ ...s, compressAfterDays: Number(e.target.value) as Settings['compressAfterDays'] })}

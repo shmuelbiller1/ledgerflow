@@ -8,3 +8,4 @@ export {
   findCommandInput, accountMergePreviewInput, reportSchedulePreviewInput,
 } from './agentOperations';
 export { offerPageInput } from '../../areas/reports/domain/personalPages/offer';
+export { dashboardFilterInput } from './agentOperations';
