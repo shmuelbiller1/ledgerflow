@@ -455,28 +455,29 @@ test('Purchases gates Pay and Void in bill rows by approval, settlement and role
     currentBill({ id: 'approved', number: 'A-1' }),
   ] }));
   render(<Purchases />);
-  const payFor = (number: string) => {
-    const row = screen.getByRole('button', { name: `Open bill ${number}` }).closest('tr');
-    assert.ok(row, `${number} has a list row`);
-    return within(row).queryByRole('button', { name: 'Pay' });
-  };
-  for (const number of ['D-1', 'W-1', 'C-1', 'N-1', 'S-1', 'P-1']) {
-    assert.equal(payFor(number), null, `${number} cannot be paid`);
-  }
   const rowFor = (number: string) => {
     const row = screen.getByRole('button', { name: `Open bill ${number}` }).closest('tr');
-    assert.ok(row);
+    assert.ok(row, `${number} has a list row`);
     return row;
   };
-  const claimRow = rowFor('C-1');
-  assert.equal(within(claimRow).queryByRole('button', { name: 'Edit bill C-1' }), null);
-  assert.equal(within(claimRow).queryByRole('button', { name: 'Void' }), null);
-  assert.equal(within(claimRow).queryByRole('button', { name: 'Delete draft bill C-1' }), null);
-  for (const number of ['S-1', 'P-1', 'PP-1']) {
-    assert.equal(within(rowFor(number)).queryByRole('button', { name: 'Void' }), null, `${number} has an attached settlement`);
+  const offers = (number: string, action: string) => {
+    const trigger = within(rowFor(number)).getByRole('button', { name: `Actions for bill ${number}` });
+    fireEvent.click(trigger);
+    const found = Boolean(screen.queryByRole('menuitem', { name: action }));
+    fireEvent.click(trigger);
+    return found;
+  };
+  for (const number of ['D-1', 'W-1', 'C-1', 'N-1', 'S-1', 'P-1']) {
+    assert.equal(offers(number, 'Pay'), false, `${number} cannot be paid`);
   }
-  assert.ok(within(rowFor('A-1')).getByRole('button', { name: 'Void' }), 'an unsettled bill can be voided');
-  assert.ok(payFor('A-1'), 'an approved bill with an amount due offers Pay');
+  assert.equal(offers('C-1', 'Edit bill C-1'), false);
+  assert.equal(offers('C-1', 'Void'), false);
+  assert.equal(offers('C-1', 'Delete draft bill C-1'), false);
+  for (const number of ['S-1', 'P-1', 'PP-1']) {
+    assert.equal(offers(number, 'Void'), false, `${number} has an attached settlement`);
+  }
+  assert.ok(offers('A-1', 'Void'), 'an unsettled bill can be voided');
+  assert.ok(offers('A-1', 'Pay'), 'an approved bill with an amount due offers Pay');
 });
 
 test('P-3: held bills carry a "Waiting for approval" badge, a filter of their own, and no Pay', () => {
@@ -495,11 +496,18 @@ test('P-3: held bills carry a "Waiting for approval" badge, a filter of their ow
   const rowFor = (number: string) => screen.queryByRole('button', { name: `Open bill ${number}` })?.closest('tr') || null;
   assert.ok(within(rowFor('H-1')!).getByTestId('bill-held-badge'));
   assert.match(within(rowFor('H-1')!).getByTestId('bill-held-badge').textContent || '', /Waiting for approval/);
-  assert.equal(within(rowFor('H-1')!).queryByRole('button', { name: 'Pay' }), null, 'a held bill is never offered Pay');
+  const offers = (number: string, action: string) => {
+    const trigger = within(rowFor(number)!).getByRole('button', { name: `Actions for bill ${number}` });
+    fireEvent.click(trigger);
+    const found = Boolean(screen.queryByRole('menuitem', { name: action }));
+    fireEvent.click(trigger);
+    return found;
+  };
+  assert.equal(offers('H-1', 'Pay'), false, 'a held bill is never offered Pay');
   for (const number of ['L-1', 'S-1', 'A-1']) {
     assert.equal(within(rowFor(number)!).queryByTestId('bill-held-badge'), null, `${number} is not held`);
   }
-  assert.ok(within(rowFor('A-1')!).getByRole('button', { name: 'Pay' }), 'the decided bill is payable');
+  assert.ok(offers('A-1', 'Pay'), 'the decided bill is payable');
   const filter = screen.getByRole('button', { name: 'Waiting for approval only (1)' });
   assert.equal(filter.getAttribute('aria-pressed'), 'false');
   fireEvent.click(filter);
@@ -576,7 +584,8 @@ test('Purchases rechecks the current bill if it becomes paid during Void confirm
   try {
     render(<Purchases />);
     const row = screen.getByRole('button', { name: 'Open bill B-24' }).closest('tr')!;
-    await act(async () => { fireEvent.click(within(row).getByRole('button', { name: 'Void' })); });
+    fireEvent.click(within(row).getByRole('button', { name: 'Actions for bill B-24' }));
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Void' })); });
     assert.ok(confirmed);
     assert.equal(updates.length, 0, 'a stale Void action must not issue a bill.update');
     assert.equal(useLedgerStore.getState().bills[0].status, 'paid');
@@ -591,8 +600,10 @@ test('Purchases leaves viewers a readable list without create or payment buttons
   render(<Purchases />);
   assert.ok(screen.getByRole('button', { name: 'Open bill B-24' }));
   assert.equal(screen.queryByRole('button', { name: 'Record Bill' }), null);
-  assert.equal(screen.queryByRole('button', { name: 'Pay' }), null);
-  assert.equal(screen.queryByRole('button', { name: 'Edit bill B-24' }), null);
+  const row = screen.getByRole('button', { name: 'Open bill B-24' }).closest('tr')!;
+  fireEvent.click(within(row).getByRole('button', { name: 'Actions for bill B-24' }));
+  assert.equal(screen.queryByRole('menuitem', { name: 'Pay' }), null);
+  assert.equal(screen.queryByRole('menuitem', { name: 'Edit bill B-24' }), null);
 });
 
 test('party record next-step actions open the existing forms with the correct party selected', () => {

@@ -4,7 +4,7 @@
  * Columns are stored by header name (not position), so a reordered export still maps correctly.
  */
 
-export const MAP_FIELDS = ['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo'] as const;
+export const MAP_FIELDS = ['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo', 'reference'] as const;
 export type MapField = typeof MAP_FIELDS[number];
 
 /** Column positions chosen on screen (-1 = not used) plus how many header rows to skip. */

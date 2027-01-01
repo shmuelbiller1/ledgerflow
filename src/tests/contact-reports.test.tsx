@@ -17,7 +17,7 @@ import StatementView from '../components/reporting/StatementView';
 beforeEach(() => {
   stubFetch();
   setComponentWorkspace();
-  markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills', 'payments');
+  markComponentCollectionsLoaded('customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'accounts');
   useLedgerStore.setState({
     customers: [makeCustomer({ name: 'לקוח Acme' })], vendors: [makeVendor({ name: 'ספק Supply' })],
     invoices: [makeInvoice({ number: 'INV-עברית', date: '2026-03-01', amountPaidCents: 2500 }), makeInvoice({ id: 'draft', status: 'draft', amountCents: 990000 }), makeInvoice({ id: 'void', status: 'void', amountCents: 880000 })],

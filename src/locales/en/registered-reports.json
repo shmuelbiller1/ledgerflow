@@ -76,6 +76,8 @@
   "registeredReportsService.netCashFlow": "Net Cash Flow",
   "registeredOperationalReports.grossInvoiced": "Gross Invoiced",
   "registeredOperationalReports.grossBilled": "Gross Billed",
+  "registeredOperationalReports.journalEntries": "Journal Entries",
+  "registeredOperationalReports.journalExpenses": "Journal Expenses",
   "registeredCloseReports.month-end-checklist.title": "Month-end checklist",
   "registeredCloseReports.item": "Step",
   "registeredCloseReports.state": "State",

@@ -1404,7 +1404,7 @@ const schemaPart319 = {
   "deleteTransaction": schemaPart30
 } as const;
 const schemaPart320 = { "type": "object", "properties": schemaPart319, "additionalProperties": false } as const;
-const schemaPart_9e05c7420acb1eb893c07cd848e63a87c56143ebbe00b6236f971eb886780ee0 = {
+const schemaPart_07e75f9db9742ff9076d020ae1dd5311b28f698777926857cb7c53e0184d9753 = {
   "accountId": schemaPart53,
   "accountName": schemaPart27,
   "amountCents": schemaPart166,
@@ -1425,7 +1425,8 @@ const schemaPart_9e05c7420acb1eb893c07cd848e63a87c56143ebbe00b6236f971eb886780ee
   "taxBreakdown": schemaPart_4c12f4169722ca48ebe3b9d9890191f79a9253a9e800030242c42d7134357493,
   "taxSource": schemaPart27,
   "quantity": schemaPart83,
-  "unitPriceCents": schemaPart144
+  "unitPriceCents": schemaPart144,
+  "vendorId": schemaPart64
 } as const;
 const schemaPart_87c447e955f9856a6e31830e7b09ed4ccb2892ba37284c6c37177480c113f0cf = {
   "id": schemaPart109,
@@ -1440,16 +1441,16 @@ const schemaPart_87c447e955f9856a6e31830e7b09ed4ccb2892ba37284c6c37177480c113f0c
   "createdAt": schemaPart57,
   "updatedAt": schemaPart57
 } as const;
-const schemaPart_f0c9af08a349871c8837a080bc9b91249a47c4422f033ffc523f1085b28c1fc8 = {
+const schemaPart_ac954f0d4bbadc32226c24f94c2f1d91d087616de636cea1075624974bb8769c = {
   "type": "object",
-  "properties": schemaPart_9e05c7420acb1eb893c07cd848e63a87c56143ebbe00b6236f971eb886780ee0,
+  "properties": schemaPart_07e75f9db9742ff9076d020ae1dd5311b28f698777926857cb7c53e0184d9753,
   "required": schemaPart47
 } as const;
-const schemaPart_d7769c6224ba8e0592ab408a67e529ffb4c417dca566ff9f50100d959700e69a = {
+const schemaPart_ad5018405cf12a4fdd7c9e98e93b93ae972c23076f4b0975ea3b2802861b0f64 = {
   "minItems": 2,
   "maxItems": 100,
   "type": "array",
-  "items": schemaPart_f0c9af08a349871c8837a080bc9b91249a47c4422f033ffc523f1085b28c1fc8
+  "items": schemaPart_ac954f0d4bbadc32226c24f94c2f1d91d087616de636cea1075624974bb8769c
 } as const;
 const schemaPart_cf8e6b5b6c9a4292dc1bb3708d14b27957e5b71d3b6554761b2a7c8e594cfc0a = {
   "type": "object",
@@ -1457,7 +1458,7 @@ const schemaPart_cf8e6b5b6c9a4292dc1bb3708d14b27957e5b71d3b6554761b2a7c8e594cfc0
   "required": schemaPart71,
   "additionalProperties": false
 } as const;
-const schemaPart_db2a2418ee812af15f8b36a9d85d7c54ba70210ef4ad6678172465931f9d71e6 = {
+const schemaPart_8027d2790e142de8416c170b4dfc0b14e1febceac9000805f63e90cabaafc651 = {
   "id": schemaPart112,
   "uid": schemaPart27,
   "workspaceId": schemaPart112,
@@ -1474,6 +1475,7 @@ const schemaPart_db2a2418ee812af15f8b36a9d85d7c54ba70210ef4ad6678172465931f9d71e
   "date": schemaPart27,
   "dueDate": schemaPart27,
   "paymentToken": schemaPart27,
+  "numberNormalized": schemaPart27,
   "notes": schemaPart74,
   "taxRate": schemaPart92,
   "taxAmountCents": schemaPart144,
@@ -1973,10 +1975,10 @@ export const COMMAND_SCHEMA_PARTS = {
   part_ee06e63e6b110d5371977c725f448e1b8a661e75b617dac82635f6b5954249d4: schemaPart_ee06e63e6b110d5371977c725f448e1b8a661e75b617dac82635f6b5954249d4,
   part319: schemaPart319,
   part320: schemaPart320,
-  part_9e05c7420acb1eb893c07cd848e63a87c56143ebbe00b6236f971eb886780ee0: schemaPart_9e05c7420acb1eb893c07cd848e63a87c56143ebbe00b6236f971eb886780ee0,
+  part_07e75f9db9742ff9076d020ae1dd5311b28f698777926857cb7c53e0184d9753: schemaPart_07e75f9db9742ff9076d020ae1dd5311b28f698777926857cb7c53e0184d9753,
   part_87c447e955f9856a6e31830e7b09ed4ccb2892ba37284c6c37177480c113f0cf: schemaPart_87c447e955f9856a6e31830e7b09ed4ccb2892ba37284c6c37177480c113f0cf,
-  part_f0c9af08a349871c8837a080bc9b91249a47c4422f033ffc523f1085b28c1fc8: schemaPart_f0c9af08a349871c8837a080bc9b91249a47c4422f033ffc523f1085b28c1fc8,
-  part_d7769c6224ba8e0592ab408a67e529ffb4c417dca566ff9f50100d959700e69a: schemaPart_d7769c6224ba8e0592ab408a67e529ffb4c417dca566ff9f50100d959700e69a,
+  part_ac954f0d4bbadc32226c24f94c2f1d91d087616de636cea1075624974bb8769c: schemaPart_ac954f0d4bbadc32226c24f94c2f1d91d087616de636cea1075624974bb8769c,
+  part_ad5018405cf12a4fdd7c9e98e93b93ae972c23076f4b0975ea3b2802861b0f64: schemaPart_ad5018405cf12a4fdd7c9e98e93b93ae972c23076f4b0975ea3b2802861b0f64,
   part_cf8e6b5b6c9a4292dc1bb3708d14b27957e5b71d3b6554761b2a7c8e594cfc0a: schemaPart_cf8e6b5b6c9a4292dc1bb3708d14b27957e5b71d3b6554761b2a7c8e594cfc0a,
-  part_db2a2418ee812af15f8b36a9d85d7c54ba70210ef4ad6678172465931f9d71e6: schemaPart_db2a2418ee812af15f8b36a9d85d7c54ba70210ef4ad6678172465931f9d71e6,
+  part_8027d2790e142de8416c170b4dfc0b14e1febceac9000805f63e90cabaafc651: schemaPart_8027d2790e142de8416c170b4dfc0b14e1febceac9000805f63e90cabaafc651,
 } as const;

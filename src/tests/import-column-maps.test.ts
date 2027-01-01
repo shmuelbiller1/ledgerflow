@@ -13,7 +13,7 @@ import type { ColumnMapping } from '../lib/importColumnMaps';
 import type { Firestore } from '../server/db/pgFirestore';
 
 const header = ['Posted Date', 'Description', 'Debit', 'Credit', 'Balance'];
-const mapping: ColumnMapping = { date: 0, description: 1, amount: -1, debit: 2, credit: 3, payee: -1, memo: -1, skipRows: 1 };
+const mapping: ColumnMapping = { date: 0, description: 1, amount: -1, debit: 2, credit: 3, payee: -1, memo: -1, reference: -1, skipRows: 1 };
 
 describe('Saved column layouts', () => {
   test('the same header gives the same key, whatever the spacing or case', () => {
@@ -26,7 +26,7 @@ describe('Saved column layouts', () => {
     const saved = mappingToSaved(mapping, header);
     assert.deepEqual(saved, { columns: { date: 'Posted Date', description: 'Description', debit: 'Debit', credit: 'Credit' }, skipRows: 1 });
     const reordered = ['Description', 'Credit', 'Debit', 'Posted Date', 'Balance'];
-    assert.deepEqual(savedToMapping(saved, reordered), { skipRows: 1, date: 3, description: 0, amount: -1, debit: 2, credit: 1, payee: -1, memo: -1 });
+    assert.deepEqual(savedToMapping(saved, reordered), { skipRows: 1, date: 3, description: 0, amount: -1, debit: 2, credit: 1, payee: -1, memo: -1, reference: -1 });
   });
 
   test('the fiscal year and time zone settings are fields the database accepts on workspaces', () => {

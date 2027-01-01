@@ -34,7 +34,7 @@ async function addToStore(page: Page, key: 'invoices' | 'estimates', record: Pos
 
 test('P4.2 invoice: required field shows an inline error, valid save adds the invoice, refused save shows the reason and keeps the draft', async ({ page }) => {
   test.setTimeout(90_000);
-  await installSampleWorkspace(page);
+  const sample = await installSampleWorkspace(page);
 
   let invoiceCalls = 0;
   let savedInvoice: PostedJson | null = null;
@@ -68,6 +68,7 @@ test('P4.2 invoice: required field shows an inline error, valid save adds the in
       currency: String(invoice.currency || 'USD'),
       createdAt: '2026-06-15T12:00:00Z',
     };
+    sample.addRow('invoices', stored);
     await addToStore(page, 'invoices', stored);
     return route.fulfill({
       status: 200,
@@ -130,7 +131,7 @@ test('P4.2 invoice: required field shows an inline error, valid save adds the in
 
 test('P4.2 estimate: missing and invalid fields show inline errors, valid save adds the estimate, refused save shows the reason and keeps the draft', async ({ page }) => {
   test.setTimeout(90_000);
-  await installSampleWorkspace(page);
+  const sample = await installSampleWorkspace(page);
 
   let estimateCalls = 0;
   let savedEstimate: PostedJson | null = null;
@@ -153,7 +154,7 @@ test('P4.2 estimate: missing and invalid fields show inline errors, valid save a
       });
     }
     savedEstimate = input;
-    await addToStore(page, 'estimates', {
+    const storedEstimate = {
       ...input,
       id: 'est-p42-validation',
       workspaceId: 'monthly-books',
@@ -161,7 +162,9 @@ test('P4.2 estimate: missing and invalid fields show inline errors, valid save a
       customerName,
       status: 'draft',
       createdAt: '2026-06-15T12:00:00Z',
-    });
+    };
+    sample.addRow('estimates', storedEstimate);
+    await addToStore(page, 'estimates', storedEstimate);
     return route.fulfill({ status: 200, json: { status: 'success', command: 'estimate.save', replayed: false, data: { id: 'est-p42-validation' } } });
   });
 

@@ -283,6 +283,14 @@ export async function deleteContact(db: Firestore, input: DeleteInput, outerTx?:
       const snap = await t.get(db.collection(r.collection).where('workspaceId', '==', input.workspaceId).where(r.path.join('.'), '==', input.id));
       for (const d of snap.docs) (used[r.collection] ||= new Set()).add(d.id);
     }
+    if (side.party === 'vendors') {
+      // Journal expense lines name a vendor inside the lines array; deleting it would leave an entry that cannot be reversed.
+      const ledger = await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId));
+      for (const d of ledger.docs) {
+        const lines = Array.isArray(d.data().lines) ? d.data().lines as Array<Record<string, unknown>> : [];
+        if (lines.some(line => line && typeof line === 'object' && line.vendorId === input.id)) (used.transactions ||= new Set()).add(d.id);
+      }
+    }
     const schedules = await t.get(db.collection('recurring').where('workspaceId', '==', input.workspaceId));
     for (const d of schedules.docs) {
       if (side.recurring.some(path => readPath(d.data(), path) === input.id)) (used.recurring ||= new Set()).add(d.id);

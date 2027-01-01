@@ -4,7 +4,8 @@
  * cannot be known is left out rather than called a difference.
  */
 import type { CloseAgreement } from '../../lib/closeChecklist';
-import { isNoSupplierDebt, openingDebitCents, resolveAccountRole, taxPayableInUse } from '../../lib/accountUtils';
+import { openingDebitCents, resolveAccountRole } from '../../lib/accountUtils';
+import { isNoSupplierDebt, taxPayableInUse } from '../../areas/accounting/domain/accountClassification';
 import { historyStarts, movesUpTo } from '../../lib/stockInvariants';
 import type { StockMove } from '../../lib/stockMoves';
 import { isPostable, lineAmount } from '../../lib/txFilters';

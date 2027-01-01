@@ -266,6 +266,23 @@ describe('search query language (no database)', () => {
     assert.equal(parseSearchRequest({ query: 'acme', workspaceId: 'other' }).ok, false);
   });
 
+
+  test('employee timeUid stays out of search results for every role', async () => {
+    const { buildSearchDocument } = await import('../areas/search/server/searchFields');
+    const raw = {
+      workspaceId: 'w', name: 'Dana Visible', role: 'technician', status: 'Active',
+      timeUid: 'search-owner-1', bankAccount: 'BANK-EMPLOYEE-7788',
+    };
+    for (const role of ['owner', 'accountant', 'bookkeeper', 'viewer'] as const) {
+      const doc = buildSearchDocument('employees', 'emp-1', raw, role, 'w');
+      assert.ok(doc);
+      assert.equal(doc!.fields.some(field => field.key === 'timeUid' || /search-owner-1/.test(field.value)), false,
+        `${role}: employee timeUid is not a search field`);
+      assert.equal(scoreSearchDocument(parseSearchQuery('search-owner-1'), doc!), null,
+        `${role}: an employee is not found by the internal time identity`);
+    }
+  });
+
   test('the allowlist names every policy field or explicitly denies it; a new field cannot slip in', () => {
     for (const collection of ['employees', 'vendors', 'customers'] as const) {
       const allowed = new Set(allSearchablePaths(collection).map(path => path.split('.')[0]));

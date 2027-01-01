@@ -76,19 +76,22 @@ async function assertCell(
   const boxIssues = await scrollBoxProblems(surfaceState.surface);
   expect(boxIssues, `${label} ${width} ${theme} ${language}: unbounded horizontal scroll boxes`).toEqual([]);
   if (surfaceState.checkPhoneNav && width <= 390) {
-    const phoneNav = page.getByRole('navigation', { name: 'Phone navigation' });
-    if (await phoneNav.count()) {
-      const targets = await phoneNav.evaluate((nav) => {
-        const undersized: string[] = [];
-        for (const button of nav.querySelectorAll<HTMLElement>('button')) {
-          const rect = button.getBoundingClientRect();
-          if (!rect.width || !rect.height) continue;
-          if (rect.width < 43.5 || rect.height < 43.5) {
-            undersized.push(`${button.getAttribute('aria-label') || button.textContent?.trim() || 'button'}: ${Math.round(rect.width)}x${Math.round(rect.height)}`);
-          }
+    // Measure in one page evaluation: count() followed by evaluate() races a navigation that detaches
+    // between the two calls and leaves evaluate waiting until the test timeout.
+    const targets = await page.evaluate(() => {
+      const nav = [...document.querySelectorAll('nav')].find(node => node.getAttribute('aria-label') === 'Phone navigation');
+      if (!nav) return null;
+      const undersized: string[] = [];
+      for (const button of nav.querySelectorAll<HTMLElement>('button')) {
+        const rect = button.getBoundingClientRect();
+        if (!rect.width || !rect.height) continue;
+        if (rect.width < 43.5 || rect.height < 43.5) {
+          undersized.push(`${button.getAttribute('aria-label') || button.textContent?.trim() || 'button'}: ${Math.round(rect.width)}x${Math.round(rect.height)}`);
         }
-        return undersized;
-      });
+      }
+      return undersized;
+    });
+    if (targets !== null) {
       expect(targets, `${label} ${width} ${theme} ${language}: phone nav targets`).toEqual([]);
     }
   }
