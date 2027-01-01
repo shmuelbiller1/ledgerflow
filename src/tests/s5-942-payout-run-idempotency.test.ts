@@ -528,6 +528,12 @@ describe('S-5 (#942): payout-run over real createApp() + PostgreSQL + setStripeF
       bypassBilling: true,
       createdAt: now,
     });
+    await db.collection('integrationConnections').doc(`${wsId}_stripe`).set({
+      id: `${wsId}_stripe`, workspaceId: wsId, provider: 'stripe', displayName: 'Stripe',
+      externalAccountId: `acct_${wsId}`, status: 'connected', scopes: [], credentialsEncrypted: null,
+      credentialLastFour: null, tokenExpiresAt: null, syncCursor: null, lastSyncedAt: null, lastError: null,
+      metadata: {}, createdBy: uid, createdAt: now, updatedAt: now,
+    });
     await db.collection('chartAccounts').doc(cashId).set({
       id: cashId, workspaceId: wsId, name: 'JPY Bank', type: 'asset', category: 'Cash', code: '1010', currency: 'JPY', status: 'active', isActive: true, createdAt: now,
     });
@@ -551,7 +557,7 @@ describe('S-5 (#942): payout-run over real createApp() + PostgreSQL + setStripeF
     setStripeForTest(null);
     await closeServer(server);
     if (db) {
-      for (const table of ['payments', 'paymentAllocations', 'transactions', 'auditLogs', 'idempotencyKeys', 'bills', 'vendors', 'chartAccounts']) {
+      for (const table of ['payments', 'paymentAllocations', 'transactions', 'auditLogs', 'idempotencyKeys', 'bills', 'vendors', 'chartAccounts', 'integrationConnections']) {
         const quoted = /[A-Z]/.test(table) ? `"${table}"` : table;
         await db.pool.query(`delete from public.${quoted} where workspace_id = $1`, [wsId]);
       }

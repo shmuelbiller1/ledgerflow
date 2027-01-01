@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { strangerKey, TestSignIn } from './helpers/testSignIn';
 import type { JWTPayload } from 'jose';
-import { AuthError, authAdmin, verifyIdToken } from '../server/auth/supabaseAuth';
+import { AuthError, authAdmin, EMAIL_CONFIRMED_TTL_MS, verifyIdToken } from '../server/auth/supabaseAuth';
 import { getDb } from '../server/db/firestore';
 
 const dbUrl = process.env.LF_TEST_DATABASE_URL;
@@ -25,14 +25,32 @@ async function token(claims: JWTPayload, options: { forged?: boolean; issuer?: s
 }
 
 const uid = () => crypto.randomUUID();
+const tokenFixtureIds: string[] = [];
+
+async function ensureTokenFixtureUser(id: string): Promise<void> {
+  if (!dbUrl) return;
+  tokenFixtureIds.push(id);
+  await getDb().pool.query(
+    'insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values ($1, $2, now(), $3)',
+    [id, `${id}@example.test`, '{}'],
+  );
+}
 
 function authCode(err: unknown): string | undefined {
   return err instanceof AuthError ? err.code : undefined;
 }
 
 describe('verifyIdToken', () => {
+  after(async () => {
+    if (dbUrl && tokenFixtureIds.length) {
+      await getDb().pool.query('delete from auth.users where id = any($1::uuid[])', [tokenFixtureIds]);
+      tokenFixtureIds.length = 0;
+    }
+  });
+
   test('accepts a signed-in user token and maps it to the shape routes use', async () => {
     const id = uid();
+    await ensureTokenFixtureUser(id);
     const decoded = await verifyIdToken(await token({ sub: id, role: 'authenticated', is_anonymous: true, app_metadata: {} }));
     assert.equal(decoded.uid, id);
     assert.equal(decoded.email_verified, false);
@@ -42,16 +60,20 @@ describe('verifyIdToken', () => {
 
   test('an app_metadata admin claim alone never grants platform admin', async () => {
     // Without a directory grant the claim is only a hint, never an effective privilege.
+    const adminId = uid();
+    await ensureTokenFixtureUser(adminId);
     const admin = await verifyIdToken(await token({
-      sub: uid(), role: 'authenticated', aal: 'aal2', app_metadata: { provider: 'email', admin: true, role: 'admin' },
+      sub: adminId, role: 'authenticated', aal: 'aal2', app_metadata: { provider: 'email', admin: true, role: 'admin' },
     }));
     assert.equal(admin.admin, undefined);
     assert.equal(admin.role, undefined);
     assert.equal(typeof admin.platformAdminDirectoryChecked, 'boolean');
     assert.equal(admin.firebase.sign_in_provider, 'password');
 
+    const pretenderId = uid();
+    await ensureTokenFixtureUser(pretenderId);
     const pretender = await verifyIdToken(await token({
-      sub: uid(), role: 'authenticated', aal: 'aal2', app_metadata: { provider: 'google' }, user_metadata: { admin: true, role: 'admin' },
+      sub: pretenderId, role: 'authenticated', aal: 'aal2', app_metadata: { provider: 'google' }, user_metadata: { admin: true, role: 'admin' },
     }));
     assert.equal(pretender.admin, undefined);
     assert.equal(pretender.role, undefined);
@@ -101,7 +123,13 @@ describe('email confirmation and account operations', { skip: !dbUrl && 'LF_TEST
     const t = await token({ sub: id, email, role: 'authenticated', app_metadata: { provider: 'email' } });
     assert.equal((await verifyIdToken(t)).email_verified, false);
     await getDb().pool.query('update auth.users set email_confirmed_at = now() where id = $1', [id]);
-    assert.equal((await verifyIdToken(t)).email_verified, true);
+    const realNow = Date.now;
+    Date.now = () => realNow() + EMAIL_CONFIRMED_TTL_MS + 1;
+    try {
+      assert.equal((await verifyIdToken(t)).email_verified, true, 'the confirmation change is seen after the short cache window');
+    } finally {
+      Date.now = realNow;
+    }
   });
 
   test('a changed confirmation is seen after the short cache window', async () => {
