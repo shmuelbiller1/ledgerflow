@@ -10339,6 +10339,11 @@
           "remove": {
             "type": "boolean"
           },
+          "world": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
           "month": {
             "type": "string",
             "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"

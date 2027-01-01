@@ -256,7 +256,7 @@ export function cashBasisBalanceSheet(accounts: ChartAccount[], transactions: Tr
   const bs = computeBalanceSheet(kept, without, endDate, undefined, baseCurrency);
   const notApplied = accrual.isBalanced ? bs.totalAssets - bs.totalClaims : 0;
   return {
-    ...bs, orphanedLines: [], basis: 'cash' as const, leftOut, notApplied,
+    ...bs, ...(endDate ? { asOf: endDate } : {}), orphanedLines: [], basis: 'cash' as const, leftOut, notApplied,
     totalLiabilities: bs.totalLiabilities + notApplied, totalClaims: bs.totalClaims + notApplied,
     isBalanced: bs.isBalanced || (accrual.isBalanced && bs.totalAssets === bs.totalClaims + notApplied),
   };

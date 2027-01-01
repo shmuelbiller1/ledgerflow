@@ -23,6 +23,7 @@
   "why.closed": "A month is closed. Reopen it first if the currency was wrong from the start.",
   "why.taxReturn": "A tax return is saved in these books.",
   "why.payroll": "There are pay runs in these books.",
+  "why.moved": "The business already moved to another home currency; the old amounts are right.",
   "why.otherCurrency": "Something is recorded in another currency: {currencies}.",
   "why.rate": "Something was converted with an exchange rate, so its amount in {home} was worked out.",
   "why.bank": "A connected bank reports its lines in {home}, so {home} looks right.",

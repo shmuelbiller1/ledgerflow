@@ -38,6 +38,29 @@ export interface GroupCloseStatusResult {
 
 const later = (a?: string | null, b?: string | null) => ((a || '') > (b || '') ? a || '' : b || '');
 
+/** The month's state across the whole book and every world lock, so a world close is never shown as open. */
+function fullCloseState(month: string, ws: PeriodLockSettings): MonthCloseState {
+  let state = monthCloseState(month, ws);
+  for (const world of Object.keys(ws.worldPeriodLocks || {})) {
+    if (!ws.worldPeriodLocks?.[world]) continue;
+    const own = monthCloseState(month, ws, world);
+    if (own === 'hard') return 'hard';
+    if (own === 'partly-open' && state !== 'hard') state = 'partly-open';
+    else if (own === 'soft' && state === 'open') state = 'soft';
+  }
+  return state;
+}
+
+/** The latest lock date across the whole book and every world lock. */
+function fullClosedThrough(ws: PeriodLockSettings): string {
+  let through = later(ws.lockDate, ws.softLockDate);
+  for (const own of Object.values(ws.worldPeriodLocks || {})) {
+    if (!own || typeof own !== 'object') continue;
+    through = later(through, later(own.lockDate, own.softLockDate));
+  }
+  return through;
+}
+
 async function readGroup(db: Firestore, uid: string, groupId: string): Promise<{ id: string; name: string; workspaceIds: string[]; raw: Record<string, unknown> }> {
   const raw = (await db.collection('workspaceGroups').doc(groupId).get()).data();
   if (!raw || !canReadGroup(raw, uid)) throw new WorkspaceGroupError(404, 'Group not found');
@@ -65,8 +88,8 @@ export async function groupCloseStatus(db: Firestore, input: { uid: string; grou
       return { workspaceId: id, name: '', state: null, closedThrough: '', canClose: false, reason: 'not_open' };
     }
     const ws = data as PeriodLockSettings;
-    const state = monthCloseState(input.month, ws);
-    const closedThrough = later(ws.lockDate, ws.softLockDate);
+    const state = fullCloseState(input.month, ws);
+    const closedThrough = fullClosedThrough(ws);
     const role = workspaceRole(ws, input.uid);
     const canClose = CLOSE_ROLES.includes(role) && state !== 'hard';
     return {
