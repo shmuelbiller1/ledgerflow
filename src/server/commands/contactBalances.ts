@@ -7,6 +7,7 @@ import { openBaseCents } from '../reports/partyReports';
 import { HttpError } from '../auth/requestUser';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import type { CommandContext, CommandDefinition } from './types';
+import { prepareCustomerBalanceRefresh } from '../../areas/accounting/server/contactBalanceRefresh';
 import type { Firestore } from '../db/firestore';
 
 /**
@@ -69,8 +70,10 @@ function balanceCommand(spec: ContactBalanceSpec): CommandDefinition<typeof cont
       // the party's open balance is converted into the book's own currency: without one there is nothing to sum it in
       const base = bookCurrencyFrom(ctx.workspace);
       if (!base) throw new HttpError(BOOK_CURRENCY_MISSING, 409);
-      const balanceCents = open.reduce((sum, document) => sum
-        + openBaseCents(document as Parameters<typeof openBaseCents>[0], base), 0);
+      const balanceCents = spec.contacts === 'customers'
+        ? (await prepareCustomerBalanceRefresh(ctx.db, tx, ctx.workspaceId, input.id, {}, ctx.workspace))?.balanceCents ?? 0
+        : open.reduce((sum, document) => sum
+          + openBaseCents(document as Parameters<typeof openBaseCents>[0], base), 0);
 
       const now = new Date().toISOString();
       tx.update(contactRef, { balanceCents, updatedAt: now });
@@ -175,7 +178,9 @@ export async function refreshPaymentContactBalances(
       if (typeof document.vendorId === 'string' && document.vendorId) refs.set(`vendor:${document.vendorId}`, 'vendor');
     }
   }
-  await Promise.all([...refs.entries()].map(([key, kind]) => refreshStoredContactBalance(db, workspaceId, kind, key.slice(key.indexOf(':') + 1))));
+  // Customer balances are refreshed inside the payment's own transaction now; this follows suppliers only.
+  await Promise.all([...refs.entries()].filter(([, kind]) => kind === 'vendor')
+    .map(([key, kind]) => refreshStoredContactBalance(db, workspaceId, kind, key.slice(key.indexOf(':') + 1))));
 }
 
 export const customerBalanceCommand = balanceCommand({

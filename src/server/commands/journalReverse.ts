@@ -1,4 +1,5 @@
 import { freeBankLinesOf } from '../../areas/banking/server/freedBankLines';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 import { WRITERS } from './types';
 import { id200, optionalText, optionalDict, z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
@@ -285,6 +286,25 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     // Reversing a cost-of-goods-sold entry puts the stock back (and no entry is reversed twice).
     const stock = await prepareStockMoves(db, t, targetWsId, validatedReplacement ? [validatedReversal, validatedReplacement] : [validatedReversal]);
 
+    const originalCustomer = typeof origData.metadata?.customerId === 'string' ? origData.metadata.customerId : '';
+    const replacementCustomer = validatedReplacement
+      ? (typeof validatedReplacement.metadata?.customerId === 'string' && validatedReplacement.metadata.customerId ? validatedReplacement.metadata.customerId : originalCustomer)
+      : '';
+    const reverseBalancePlans: ContactBalancePlan[] = originalCustomer || replacementCustomer
+      ? await prepareCustomerBalanceRefreshes(db, t, targetWsId, [
+        ...(originalCustomer ? [{ customerId: originalCustomer, overlay: {
+          creditNotes: refund && origData.metadata?.creditKind === 'customer' ? [{ id: refund.ref.id, data: refund.update, merge: true }] : [],
+          transactions: [
+            { id: reversalId, data: validatedReversal as unknown as Record<string, unknown>, customerId: originalCustomer },
+            ...(validatedReplacement && replacementCustomer === originalCustomer ? [{ id: String(validatedReplacement.id), data: validatedReplacement as unknown as Record<string, unknown>, customerId: originalCustomer }] : []),
+          ],
+        } }] : []),
+        ...(replacementCustomer && replacementCustomer !== originalCustomer && validatedReplacement ? [{
+          customerId: replacementCustomer,
+          overlay: { transactions: [{ id: String(validatedReplacement.id), data: validatedReplacement as unknown as Record<string, unknown>, customerId: replacementCustomer }] },
+        }] : []),
+      ], wsData) : [];
+
     // 3. ATOMIC WRITES (All after reads)
     stock.apply();
     // A: Create reversal transaction
@@ -318,6 +338,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       });
     }
 
+    stageCustomerBalanceRefresh(t, reverseBalancePlans);
     return { originalId: id, reversal: validatedReversal, replacement: validatedReplacement };
   },
   async preview(ctx, input) {

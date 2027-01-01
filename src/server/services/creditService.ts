@@ -21,6 +21,7 @@ import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemp
 import { createHash } from 'crypto';
 import { deriveScopedOperationKey } from '../utils/idempotency';
 import { ALLOCATION_OPERATIONS, AllocationError, allocationId, allocationLedgerReady, assertApplicationDate, realizedFxFor, recordAllocation, type AllocationSide, type NewAllocation } from './allocationLedger';
+import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
 
 /**
  * Customer credit notes and vendor credits after they are issued:
@@ -361,9 +362,29 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     const newRemaining = remaining - amountCents;
     const newPaid = (document.amountPaidCents || 0) + amountCents;
     const now = new Date().toISOString();
-    t.update(creditRef, { remainingCents: newRemaining, status: creditStatus(newRemaining), updatedAt: now });
     const books = booksOf(workspace);
     const clearedBase = rowArgs.cleared ? baseOf(rowArgs.cleared) : convertMinorUnits(amountCents, rateOf(document, books), String(document.currency || books), books);
+    const applyBalancePlans: ContactBalancePlan[] = input.kind === 'customer' && credit.customerId
+      ? await prepareCustomerBalanceRefreshes(db, t, input.workspaceId, [{
+        customerId: String(credit.customerId),
+        overlay: {
+          creditNotes: [{ id: input.creditId, data: { remainingCents: newRemaining, status: creditStatus(newRemaining) }, merge: true }],
+          invoices: [{
+            id: input.documentId,
+            data: {
+              amountPaidCents: newPaid,
+              settledByRecordsCents: (document.settledByRecordsCents || 0) + amountCents,
+              settledByRecordsBaseCents: recordsClearedBaseCents(document, books) + clearedBase,
+              status: settledStatus(document, newPaid),
+            },
+            merge: true,
+          }],
+          ...(ledgerReady && rowArgs.used && rowArgs.cleared ? {
+            settlements: { credits: [{ sourceId: input.creditId, date, difference: baseOf(rowArgs.cleared) - baseOf(rowArgs.used) }] },
+          } : {}),
+        },
+      }], workspace) : [];
+    t.update(creditRef, { remainingCents: newRemaining, status: creditStatus(newRemaining), updatedAt: now });
     t.update(documentRef, {
       amountPaidCents: newPaid,
       settledByRecordsCents: (document.settledByRecordsCents || 0) + amountCents,
@@ -381,6 +402,7 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
       if (fxTransactionId) result.fxTransactionId = fxTransactionId;
       if (operationRef) t.set(operationRef, { id: operationRef.id, workspaceId: input.workspaceId, actor: input.uid || null, operationType: 'CREDIT_APPLY', creditId: input.creditId, requestHash, result, createdAt: now });
     }
+    stageCustomerBalanceRefresh(t, applyBalancePlans);
     return result;
   });
 }
@@ -498,10 +520,6 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       creditUsed.set(a.creditId, (creditUsed.get(a.creditId) || 0) + a.amountCents);
       documentPaid.set(a.documentId, (documentPaid.get(a.documentId) || 0) + a.amountCents);
     }
-    for (const [id, used] of creditUsed) {
-      const remaining = remainingOf(credits.find(c => c.id === id)!) - used;
-      t.update(db.collection(side.credits).doc(id), { remainingCents: remaining, status: creditStatus(remaining), updatedAt: now });
-    }
     const clearedBaseByDoc = new Map<string, number>();
     // keep every real figure, including a zero cleared amount, so the fallback behind it runs only when one is missing
     for (const a of rowArgs) {
@@ -511,6 +529,38 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       clearedBaseByDoc.set(a.documentId, (clearedBaseByDoc.get(a.documentId) || 0) + base);
     }
     const books = bookCurrencyOf(workspace);
+    const autoBalancePlans: ContactBalancePlan[] = input.kind === 'customer' && applications.length > 0
+      ? await prepareCustomerBalanceRefreshes(db, t, input.workspaceId, [...new Set(applications.map(a => String(credits.find(c => String(c.id) === a.creditId)?.customerId || '')).filter(Boolean))].map(customerKey => ({
+        customerId: customerKey,
+        overlay: {
+          creditNotes: [...creditUsed].map(([id, used]) => {
+            const remaining = remainingOf(credits.find(c => String(c.id) === id)!) - used;
+            return { id, data: { remainingCents: remaining, status: creditStatus(remaining) }, merge: true };
+          }),
+          invoices: [...documentPaid].map(([id, paid]) => {
+            const document = documents.find(d => String(d.id) === id)!;
+            const newPaid = (document.amountPaidCents || 0) + paid;
+            const clearedBase = clearedBaseByDoc.get(id) ?? (books ? convertMinorUnits(paid, rateOf(document, books), String(document.currency || books), books) : 0);
+            return {
+              id,
+              data: {
+                amountPaidCents: newPaid,
+                settledByRecordsCents: (document.settledByRecordsCents || 0) + paid,
+                ...(books ? { settledByRecordsBaseCents: recordsClearedBaseCents(document, books) + clearedBase } : {}),
+                status: settledStatus(document, newPaid),
+              },
+              merge: true,
+            };
+          }),
+          ...(rowArgs.some(a => a.used && a.cleared) ? {
+            settlements: { credits: rowArgs.filter(a => a.used && a.cleared).map(a => ({ sourceId: a.creditId, date, difference: baseOf(a.cleared!) - baseOf(a.used!) })) },
+          } : {}),
+        },
+      })), workspace) : [];
+    for (const [id, used] of creditUsed) {
+      const remaining = remainingOf(credits.find(c => c.id === id)!) - used;
+      t.update(db.collection(side.credits).doc(id), { remainingCents: remaining, status: creditStatus(remaining), updatedAt: now });
+    }
     for (const [id, paid] of documentPaid) {
       const document = documents.find(d => d.id === id)!;
       const newPaid = (document.amountPaidCents || 0) + paid;
@@ -532,6 +582,7 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       const currency = String(document?.currency || credit?.currency || bookCurrencyOf(workspace) || '').toUpperCase();
       if (currency) currencyTotals.set(currency, (currencyTotals.get(currency) || 0) + application.amountCents);
     }
+    stageCustomerBalanceRefresh(t, autoBalancePlans);
     return {
       applications,
       totalCents: applications.reduce((sum, a) => sum + a.amountCents, 0),
@@ -632,9 +683,27 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     }), { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
 
     const newRemaining = remaining - amountCents;
+    const refundBalancePlans: ContactBalancePlan[] = input.kind === 'customer' && credit.customerId
+      ? await prepareCustomerBalanceRefreshes(db, t, input.workspaceId, [{
+        customerId: String(credit.customerId),
+        overlay: {
+          creditNotes: [{
+            id: input.creditId,
+            data: {
+              remainingCents: newRemaining,
+              refundedCents: (credit.refundedCents || 0) + amountCents,
+              refundTransactionIds: [...refundIds(credit), ledgerTx.id],
+              status: creditStatus(newRemaining),
+            },
+            merge: true,
+          }],
+          settlements: { refunds: [{ sourceId: input.creditId, date: refundDate, cents: amountCents, taken: refundCents }] },
+        },
+      }], workspace) : [];
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     // refundedCents: statements and balance summaries count a credit less what was paid back (L-160)
     t.update(creditRef, { remainingCents: newRemaining, refundedCents: (credit.refundedCents || 0) + amountCents, refundTransactionIds: [...refundIds(credit), ledgerTx.id], status: creditStatus(newRemaining), updatedAt: new Date().toISOString() });
+    stageCustomerBalanceRefresh(t, refundBalancePlans);
     return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining, currency: creditIn.toUpperCase() };
   });
 }
