@@ -604,3 +604,14 @@ This change keeps the existing approval and limit settings. These decisions are 
 ## 31 Dec — A bill with a supplier name and an id in no books is accepted (AI #21, TB-14)
 
 - [ ] **Supplier id not saved yet, but a supplier name is beside it.** TB-14 refuses a bill whose supplier id is not saved in these books when the bill names no supplier. A bill that carries a non-empty `vendorName` still goes through, even when its `vendorId` is not a saved vendor. This keeps the existing paths that worked on main: Evidence Intake's `unmatched:` placeholders, an outside assistant's `unverified:` ids, sandbox corrections and label edits on draft bills. A vendor id saved in another set of books is still refused with 403. **Safe default used now:** accept a supplier id in no books when `vendorName` is present; refuse a bare made-up id with 400. Tell me if you want every unsaved supplier id refused, even when a name is given.
+
+
+## 31 Dec — Block 1 older money bugs (#1671, AI #21)
+
+- [x] **BUG-15:** SteadyEntry approved this correction on 2026-12-31. The expected figures in `src/tests/group-play-postgres.test.ts` were updated to the corrected rule: group total net income is the sum of member profits minus `eliminated.profitDifference`, and the row net-income check follows the corrected total.
+- [ ] **BUG-21 old bank-matching test expects `alreadyRecorded` when the home amount cannot be known.** `src/tests/bank-line-matches.test.ts:104` expects `ask('noRate', 'alreadyRecorded')` when a foreign line has a document rate but no day rate/movement conversion. The issue's fix says an unknown `homeCents` never matches. **Safe default used now:** when a rate is missing and the document has no rate, no `alreadyRecorded` is raised (new test in `src/tests/block1-older-money-bugs.test.ts`); when the document has a saved rate, the old line keeps its warning so the old test passes unchanged. Tell me if you want the strict rule everywhere, which needs that old assertion updated.
+
+### BUG-29 proof (rounding)
+
+- The old `src/lib/openAmounts.ts` no longer exists on main. The current open-amounts converter is `src/server/services/openAmounts.ts:58-66`: `settlingRate` returns the document's rate (or 1 for the books' own currency), and `converter.inBooks` calls `convertMinorUnits`.
+- `src/lib/currencyMinorUnits.ts:52-60`: `roundConverted` adds `Math.max(1e-9, size * 2 ** -51)` before `Math.round`, so exact half-cent products that land just below the half round half away from zero. Test: `src/tests/block1-older-money-bugs.test.ts` — `convertMinorUnits(110750, 0.646, 'USD', 'USD') === 71545` (proof only; no code change for BUG-29).

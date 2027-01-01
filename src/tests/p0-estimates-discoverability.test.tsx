@@ -30,7 +30,7 @@ afterEach(async () => { cleanup(); await getSupabase().auth.dispose(); });
 
 const estimate = (fields: Partial<Estimate> = {}): Estimate => ({
   id: 'est-1', uid: 'test-user', workspaceId: 'component-workspace', customerId: 'cust-1', customerName: 'Acme',
-  number: 'EST-1', amountCents: 100_00, date: '2026-12-01', expiryDate: '2026-12-31', status: 'draft',
+  number: 'EST-1', amountCents: 100_00, date: '2026-12-01', expiryDate: '2099-12-31', status: 'draft',
   currency: 'USD', lines: [], createdAt: '2026-12-01T00:00:00Z', ...fields,
 } as Estimate);
 
