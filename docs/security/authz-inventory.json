@@ -763,6 +763,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/balances/journal-totals"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/balances/monthly-averages"
     },
     {
@@ -26141,7 +26145,7 @@
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
       "operation": "balanceRouter.get '/entry-query'",
-      "fingerprint": "595d058873b9427fd3e2b6c7cf7973187a4bc942aacb47ab7345a6d978842388",
+      "fingerprint": "504a3f27ca2b3452f86a512f02022d074d78756038424788a6e9006c7e17ae4b",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26165,6 +26169,25 @@
       "details": {
         "method": "GET",
         "pathExpression": "'/entry-years'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "allowMember"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/journal-totals'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/balanceRoutes.ts",
+      "operation": "balanceRouter.get '/journal-totals'",
+      "fingerprint": "fa25a4399c50fc6e31ae80eaa9d2a408d476991922fc9949a489a332ce5caf9c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/journal-totals'",
         "middleware": [],
         "guardCallCandidates": [
           "allowMember"

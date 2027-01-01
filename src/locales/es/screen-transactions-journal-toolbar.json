@@ -33,7 +33,7 @@
   "journal.exported": "Transacciones exportadas a CSV.",
   "journal.totalsView": "Vista de totales de entradas/salidas",
   "journal.totalsEffective": "Actividad efectiva",
-  "journal.totalsEffectiveHint": "Tras las correcciones: se excluyen los asientos anulados y sus reversiones",
+  "journal.totalsEffectiveHint": "Cuenta solo los asientos que afectan a los libros ahora: un asiento anulado y su reversión se cancelan, y una reversión deshecha devuelve el original.",
   "journal.totalsAll": "Toda la actividad",
-  "journal.totalsAllHint": "Incluye reversiones y asientos corregidos"
+  "journal.totalsAllHint": "Cuenta todos los asientos registrados en el período, incluidos los anulados y sus reversiones."
 }

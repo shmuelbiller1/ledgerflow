@@ -33,7 +33,7 @@ import type { TaxProfiles } from '../../areas/tax/domain/tax/profile';
 import type { FactSources } from '../../lib/rules/facts';
 import { purchaseTrendsByVendor, salesTrends, type TrendRow } from '../../lib/documentTrends';
 import { profitabilityLines, type ProfitabilityBy, type ProfitabilityInput, type ProfitabilityLine } from '../../lib/profitabilityLines';
-import { isPostable } from '../../lib/txFilters';
+import { calculateFilteredTotals, isPostable, type JournalTotalsView } from '../../lib/txFilters';
 import { activityByMonth, type ActivityByMonth, type PendingReversals, PENDING_REVERSAL, type PreviewLock, withoutReplacedPostings } from '../../lib/periodActivity';
 import { effectiveLockDate, type LockException, type PeriodLockSettings } from '../../lib/periodLock';
 import { todayIn } from './postingContextLoader';
@@ -474,11 +474,28 @@ export async function generalLedgerOver(db: Firestore, workspaceId: string, from
   return { ledger: computeGeneralLedger(accounts, entries as Transaction[], from, to, undefined, opening.accounts, homeCurrency), entriesRead: entries.length + opening.entriesRead };
 }
 
+export type JournalTotals = { inflowCents: number; outflowCents: number; totalExposure: number; postableCount: number; count: number };
+export type JournalTotalsBoth = { effective: JournalTotals; all: JournalTotals };
+
+/** The Journal Entries In/Out totals for a period, by the same rule as the screen: one read of the period's entries. */
+export async function journalTotalsOver(db: Firestore, workspaceId: string, from: string, to: string): Promise<JournalTotalsBoth & { entriesRead: number }> {
+  const [{ accounts, entries }, homeCurrency] = await Promise.all([
+    accountsAndEntriesFrom(db, workspaceId, from, to, true),
+    reportBookCurrency(db, workspaceId),
+  ]);
+  const totalsOf = (view: JournalTotalsView): JournalTotals => ({
+    ...calculateFilteredTotals(entries as Transaction[], accounts, homeCurrency, { view }),
+    count: entries.length,
+  });
+  return { effective: totalsOf('effective'), all: totalsOf('all'), entriesRead: entries.length };
+}
+
 /**
  * L-123 step 5c: the posted entries of `from`…`to` that match the Query screen's filter (entryMatches), newest first,
- * at most ENTRY_QUERY_LIMIT of them; `total` counts every match.
+ * at most ENTRY_QUERY_LIMIT of them; `total` counts every match. `journalTotals` carries both In/Out views for the
+ * period from the entries this call already read, so the report/API answer agrees with the Journal Entries screen.
  */
-export async function entryQueryOver(db: Firestore, workspaceId: string, from: string, to: string, query: Omit<EntryQuery, 'startDate' | 'endDate'>): Promise<{ entries: Transaction[]; total: number; entriesRead: number }> {
+export async function entryQueryOver(db: Firestore, workspaceId: string, from: string, to: string, query: Omit<EntryQuery, 'startDate' | 'endDate'>): Promise<{ entries: Transaction[]; total: number; entriesRead: number; journalTotals: JournalTotalsBoth }> {
   const { accounts, entries } = await accountsAndEntriesFrom(db, workspaceId, from, to, true);
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() || {};
   const homeCurrency = booksCurrency(workspace);
@@ -488,7 +505,12 @@ export async function entryQueryOver(db: Firestore, workspaceId: string, from: s
   const matches = entryMatcher({ ...query, startDate: from, endDate: to }, homeCurrency, labels && { ...labels, dimensions: searchLabelsOf(labels.dimensions) },
     papers && { accounts, customer: namedParty('customer', papers, entries as Transaction[]), vendor: namedParty('vendor', papers, entries as Transaction[]) });
   const hits = (entries as Transaction[]).filter(matches).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.id || '').localeCompare(b.id || ''));
-  return { entries: hits.slice(0, ENTRY_QUERY_LIMIT), total: hits.length, entriesRead: entries.length };
+  const totalsOf = (view: JournalTotalsView): JournalTotals => ({
+    ...calculateFilteredTotals(entries as Transaction[], accounts, homeCurrency, { view }),
+    count: entries.length,
+  });
+  return { entries: hits.slice(0, ENTRY_QUERY_LIMIT), total: hits.length, entriesRead: entries.length,
+    journalTotals: { effective: totalsOf('effective'), all: totalsOf('all') } };
 }
 
 /** L-123 step 5c: every year (YYYY) that has an entry in the workspace, newest first, read in one query. */

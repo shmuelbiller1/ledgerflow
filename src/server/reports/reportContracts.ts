@@ -95,7 +95,8 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
   b('/customer-lifetime-value', ['from', 'to', 'lifespan'], period('documents')),
   b('/transactions-by-reference', ['from', 'to'], period()),
   b('/general-ledger', ['from', 'to'], { ...period('activity-and-balance'), openingBalances: 'included' }),
-  b('/entry-query', ['from', 'to', 'q', 'min', 'max', 'accounts'], period()),
+  b('/entry-query', ['from', 'to', 'q', 'min', 'max', 'accounts', 'view'], period()),
+  b('/journal-totals', ['from', 'to', 'view'], period()),
   b('/older-entries', ['through', 'kind', 'id'], { ...period(), dates: 'none' }),
   b('/entry-years', [], { ...period(), dates: 'none' }),
 ];
