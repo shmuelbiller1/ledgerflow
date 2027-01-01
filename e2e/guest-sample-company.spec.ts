@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openRowActions, rowAction } from './support/rowActions';
 import { addDaysYMD, getLocalDateISO } from '../src/lib/calendarDate';
 
 /** Tomorrow, so the saved draft sorts above the sample company's entries on any day. */
@@ -71,12 +72,15 @@ for (const width of [390, 1280]) test(`EU-A1 bill draft stays local across refre
   await dialog.getByLabel(/^Amount \(/).fill('45');
   await dialog.getByRole('button', { name: 'Save Draft', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  const edit = page.getByRole('button', { name: /^Edit bill SAMPLE-BILL-/ }).first();
+  const billRow = page.getByRole('row').filter({ has: page.getByRole('button', { name: /^Actions for bill SAMPLE-BILL-/ }) }).first();
+  const menu = await openRowActions(page, billRow);
+  const edit = menu.getByRole('menuitem', { name: /^Edit bill SAMPLE-BILL-/ }).first();
   await expect(edit).toBeVisible();
   const label = await edit.getAttribute('aria-label');
   const number = label!.replace('Edit bill ', '');
   await page.reload();
-  await page.getByRole('button', { name: `Edit bill ${number}`, exact: true }).click();
+  const reloadedRow = page.getByRole('row').filter({ has: page.getByRole('button', { name: `Actions for bill ${number}`, exact: true }) }).first();
+  await (await rowAction(page, reloadedRow, `Edit bill ${number}`)).click();
   const saved = page.getByRole('dialog', { name: `Edit bill ${number}`, exact: true });
   await expect(saved.getByLabel('Description', { exact: true })).toHaveValue('Browser-only supplies');
   await expect(saved.getByLabel(/^Amount \(/)).toHaveValue('45');

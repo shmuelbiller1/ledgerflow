@@ -674,7 +674,14 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     bankLines.forEach((b, j) => t.create(bankLineRefs[j], { ...b, ...ruleSuggestions.fieldsFor(b), matchedTransactionId: b.matchedTransactionId ?? null, source: 'statement_import', importBatchId, workspaceId: wsId, uid: user.uid, createdAt: new Date().toISOString() }));
     ruleSuggestions.apply();
     if (stock.warnings.length > 0) body = { ...body, warnings: stock.warnings };
-    if (extra.body) body = { ...body, ...extra.body };
+    if (extra.body) {
+      const mergedWarnings = [
+        ...(Array.isArray(body.warnings) ? body.warnings : []),
+        ...(Array.isArray(extra.body.warnings) ? extra.body.warnings : []),
+      ];
+      body = { ...body, ...extra.body };
+      if (mergedWarnings.length > 0) body.warnings = mergedWarnings;
+    }
     if (budgetWarnings.length > 0) body = { ...body, budgetWarnings };
     if (extra.audit) await writeServerAuditLog(extra.audit, { db, tx: t });
     if (idempotencyRef) t.set(idempotencyRef, { createdAt: FieldValue.serverTimestamp(), code: 200, body, workspaceId: wsId, actor: user.uid, payloadHash });

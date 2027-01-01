@@ -69,6 +69,8 @@ describe('the payment handlers', () => {
     db.seed(`chartAccounts/${ws}_ap`, { id: `${ws}_ap`, workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', createdAt: now });
     db.seed(`vendors/${ws}_vendor`, { id: `${ws}_vendor`, workspaceId: ws, name: 'Forbidden Textiles Ltd', stripeConnectAccountId: 'acct_test_connect', createdAt: now });
     db.seed(`bills/${ws}_bill`, { id: `${ws}_bill`, workspaceId: ws, vendorId: `${ws}_vendor`, vendorName: 'Forbidden Textiles Ltd', number: 'BIL-1', date: '2026-11-01', dueDate: '2026-12-01', status: 'open', amountCents: 12_000, totalAmountCents: 12_000, amountPaidCents: 0, currency: 'USD', createdAt: now });
+    db.seed(`vendors/${ws}_vendor_unconnected`, { id: `${ws}_vendor_unconnected`, workspaceId: ws, name: 'No Connect Ltd', createdAt: now });
+    db.seed(`bills/${ws}_bill_unconnected`, { id: `${ws}_bill_unconnected`, workspaceId: ws, vendorId: `${ws}_vendor_unconnected`, vendorName: 'No Connect Ltd', number: 'BIL-NC', date: '2026-11-01', dueDate: '2026-12-01', status: 'open', amountCents: 5_000, totalAmountCents: 5_000, amountPaidCents: 0, currency: 'USD', createdAt: now });
     const stripe = { transfers: { async create() { transfers += 1; return { id: `tr_${transfers}` }; } } };
 
     const app = express();
@@ -106,6 +108,29 @@ describe('the payment handlers', () => {
     assert.equal(res.status, 403, JSON.stringify(res.json));
     assert.equal(transfers, 0, 'no payout is sent for a stranger');
     assert.equal(db.read(`payments/${ws}_op_refusal_1`), undefined);
+  });
+
+  it('a vendor with no connected payout account keeps the Pay and download bank file advice', async () => {
+    const transfersBefore = transfers;
+    const res = await callApi(base, 'POST', '/api/v1/payments/payout-run', {
+      headers: { 'x-test-uid': ownerUid },
+      alwaysJson: true,
+      body: {
+        workspaceId: ws,
+        cashAccountId: `${ws}_cash`,
+        paymentDate: '2026-11-20',
+        payouts: [{
+          vendorId: `${ws}_vendor_unconnected`, vendorName: 'No Connect Ltd', amountCents: 5_000, operationId: 'op_refusal_unconnected',
+          allocations: [{ documentId: `${ws}_bill_unconnected`, documentType: 'bill', amountCents: 5_000 }],
+        }],
+      },
+    });
+    assert.equal(res.status, 200, JSON.stringify(res.json));
+    const failed = ((res.json as { failed?: Array<{ message?: string }> }).failed) || [];
+    assert.equal(failed.length, 1, JSON.stringify(res.json));
+    assert.match(String(failed[0]?.message || ''), /Use "Pay and download bank file" until connected\./);
+    assert.doesNotMatch(String(failed[0]?.message || ''), /This payout could not be sent/);
+    assert.equal(transfers, transfersBefore, 'no Stripe transfer is sent for the unconnected vendor');
   });
 
   it('the owner is not refused by the vendor name that contains "Forbidden"', async () => {

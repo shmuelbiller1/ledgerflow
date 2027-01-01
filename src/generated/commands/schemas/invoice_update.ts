@@ -21,6 +21,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "date": COMMAND_SCHEMA_PARTS.part27,
         "dueDate": COMMAND_SCHEMA_PARTS.part27,
         "paymentToken": COMMAND_SCHEMA_PARTS.part27,
+        "numberNormalized": COMMAND_SCHEMA_PARTS.part27,
         "notes": COMMAND_SCHEMA_PARTS.part74,
         "taxRate": COMMAND_SCHEMA_PARTS.part92,
         "taxAmountCents": COMMAND_SCHEMA_PARTS.part144,

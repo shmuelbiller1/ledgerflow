@@ -27,6 +27,9 @@ import { useSuggestedRate } from '../../hooks/useSuggestedRate';
 import { useStartingCurrency } from '../../hooks/useStartingCurrency';
 import CurrencyDefaultNote from '../common/CurrencyDefaultNote';
 import { documentCurrencies } from '../../lib/exchangeRates';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { usePartyRanking } from '../../hooks/useBestFirst';
+import { isArchivedParty } from '../../lib/contacts';
 import { balancedInCurrency } from '../../lib/documentCurrencyChange';
 import { firstOfNextMonth, reversalDateProblem, withReversal } from '../../lib/autoReversal';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -82,6 +85,11 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   const isGuest = useAuthStore(state => state.isGuest);
   
   const baseCurrency = useLedgerStore(state => state.baseCurrency);
+  const allVendors = useLedgerStore(state => state.vendors);
+  const storeBills = useLedgerStore(state => state.bills);
+  useLedgerCollections('vendors', 'bills');
+  const safeVendors = (Array.isArray(allVendors) ? allVendors : []).filter(v => !isArchivedParty(v));
+  const rankedVendors = usePartyRanking(safeVendors, Array.isArray(storeBills) ? storeBills : [], b => b.vendorId);
   const lockDate = useLedgerStore(state => state.lockDate);
   const lockException = useLedgerStore(state => state.lockException);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
@@ -111,6 +119,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     accountName: l.accountName || '',
     debit: l.debit || 0,
     credit: l.credit || 0,
+    vendorId: l.vendorId || undefined,
     amountCents: (l.debit || 0) > 0 ? (l.debit || 0) : -(l.credit || 0),
     class: l.class,
     location: l.location,
@@ -334,6 +343,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       const mappedLines: Array<{
         accountId: string;
         accountName: string;
+        vendorId?: string;
         amountCents: number;
         baseAmountCents?: number;
         class: string | undefined;
@@ -369,6 +379,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
         mappedLines.push({
           accountId: l.accountId,
           accountName: l.accountName,
+          ...(l.vendorId ? { vendorId: l.vendorId } : {}),
           amountCents: baseCents,
           ...(isForeignCurrency ? { baseAmountCents: baseCents } : {}),
           class: dims.class || undefined,
@@ -698,6 +709,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 onChange={setLines}
                 createLine={createJournalLine}
                 accounts={accounts}
+                vendors={rankedVendors}
                 currency={activeCurrency}
                 date={date}
                 showDimensions={showDimensions}

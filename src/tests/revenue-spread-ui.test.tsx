@@ -9,6 +9,7 @@
 import './helpers/dom';
 import { currencyBookCases } from './helpers/currencyBookCases';
 import { stubFetchWithBodies } from './helpers/dom';
+import { assertSpreadRowActions } from './helpers/rowActions';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
@@ -77,21 +78,7 @@ describe('The invoice list', () => {
     const spread = { ...invoice, id: 'i2', number: 'INV-10', revenueSchedule: { id: 's', amountCents: 12000, months: 12, startMonth: '2026-01', revenueAccountId: 'sales', deferredAccountId: 'def', transactionIds: [], createdAt: '' } };
     useLedgerStore.setState({ accounts, customers: [{ id: 'c1', name: 'Acme' }] as never, invoices: [invoice, spread, { ...invoice, id: 'i3', number: 'INV-11', status: 'draft' }] });
     render(<Sales />);
-    const menuTrigger = (number: string) => screen.getByRole('button', { name: `More actions for invoice ${number}` });
-    const closeMenu = (number: string) => fireEvent.keyDown(screen.getByRole('menu', { name: `More actions for invoice ${number}` }), { key: 'Escape' });
-    fireEvent.click(menuTrigger('INV-9'));
-    assert.ok(screen.getByRole('menuitem', { name: 'Spread' }));
-    closeMenu('INV-9');
-    fireEvent.click(menuTrigger('INV-10'));
-    assert.ok(screen.getByRole('menuitem', { name: 'Undo the spread of invoice INV-10' }));
-    closeMenu('INV-10');
-    assert.match(document.body.textContent || '', /Spread over 12 months from Jan 2026 · \d+ of 12 taken/);
-    fireEvent.click(menuTrigger('INV-11'));
-    assert.equal(screen.queryByRole('menuitem', { name: /Spread/ }), null);
-    closeMenu('INV-11');
-    fireEvent.click(menuTrigger('INV-9'));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Spread' }));
-    assert.ok(screen.getByRole('dialog', { name: 'Spread over months' }));
+    assertSpreadRowActions('invoice', { spread: 'INV-9', undo: 'INV-10', draft: 'INV-11' });
   });
 
   test('a viewer sees no Spread', () => {
@@ -100,7 +87,7 @@ describe('The invoice list', () => {
     useLedgerStore.setState({ accounts, customers: [] as never, invoices: [invoice] });
     render(<Sales />);
     fireEvent.click(screen.getByRole('button', { name: 'More actions for invoice INV-9' }));
-    assert.equal(screen.queryByRole('menuitem', { name: /Spread/ }), null);
+    assert.equal(screen.queryByRole('menuitem', { name: /Spread invoice/ }), null);
   });
 });
 

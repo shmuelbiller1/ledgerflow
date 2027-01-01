@@ -17,8 +17,9 @@ import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliatio
 import { keepManualJournalMarker } from '../journalEntryClass';
 import { isPostable } from '../../lib/txFilters';
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
-import { entryInputProblem } from '../../areas/accounting/domain/entryInputGuards';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { ledgerInputRefusal } from '../../areas/accounting/server/inputValueChecks';
+import { journalLineVendorRefusal } from '../../areas/accounting/server/journalLineVendorRefusal';
+import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandDefinition } from './types';
 import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan, type ContactBalanceOverlay } from '../../areas/accounting/server/contactBalanceRefresh';
 import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
@@ -64,15 +65,16 @@ export function withDottedMetadata(entry: Record<string, unknown>, update: Recor
   return merged;
 }
 
-/** TB-14 (#2086) over an entry this door is about to write, with the chart asked once for the roles the guard needs. */
+/** The shared checks over an entry this door is about to write. */
 async function entryProblem(
   ctx: { db: Firestore; workspaceId: string },
   entry: Record<string, unknown> | Partial<Entry>,
-): Promise<string | null> {
-  const chart = (await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get()).docs
-    .map(doc => ({ id: doc.id, ...doc.data() }));
-  const roles = new Map(chart.map(account => [String(account.id), resolveAccountRole(account as never)]));
-  return entryInputProblem(entry as never, accountId => roles.get(accountId));
+  posting = false,
+): Promise<CommandRefusal | null> {
+  const refusal = await ledgerInputRefusal(ctx.db, ctx.workspaceId, entry as Record<string, unknown>, undefined, posting ? { posting: true } : undefined);
+  if (refusal) return new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
+  const vendorProblem = await journalLineVendorRefusal(ctx.db, ctx.workspaceId, entry as { lines?: unknown });
+  return vendorProblem ? new CommandRefusal(vendorProblem.message, vendorProblem.status, vendorProblem.code) : null;
 }
 function checkVersion(input: EditInput, current: Record<string, unknown>, id: string): void {
   const expected = input.expectedUpdatedAt || input.partialUpdate?.expectedUpdatedAt || input.transaction?.expectedUpdatedAt;
@@ -186,8 +188,10 @@ async function correctLines(
   // folded in *before* the validator and the closed-month check read the entry — otherwise a correction could name a
   // company whose month is closed and be written into it, while the same label on its own was refused.
   const merged = withoutEmptyLabels(withDottedMetadata(withPartialLabels({ ...current, ...asked, id: transactionId, workspaceId: ctx.workspaceId }, asked), asked));
-  const linesProblem = await entryProblem(ctx, merged);
-  if (linesProblem) fail(linesProblem);
+  // A line correction keeps the same checks as journal.create: it cannot leave an entry of nothing, and a credit
+  // to receivables still needs its customer (including a customer sent as a dotted metadata key, folded above).
+  const linesProblem = await entryProblem(ctx, merged, true);
+  if (linesProblem) throw linesProblem;
   const validated = await TransactionValidator.validateAndPrepare(merged as unknown as Partial<Entry>, {
     db: ctx.db, workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, wsData: ws,
   }, current as unknown as Entry, tx);
@@ -224,7 +228,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     if (docProblem) fail(docProblem, 409);
     // TB-14 (#2086): a whole rewrite asks what journal.create asks, in the same words
     const replacedProblem = await entryProblem(ctx, transaction);
-    if (replacedProblem) fail(replacedProblem);
+    if (replacedProblem) throw replacedProblem;
     const validated = await TransactionValidator.validateAndPrepare(transaction as unknown as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, wsData: ctx.workspace }, existing);
     const missing = refusedLabels(validated, ctx.workspace.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
@@ -281,8 +285,12 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       }
       // a new label must not move the entry into another company's closed month either (as the batch edit checks it)
       if (current.date) assertPostingOpen(current.date, ws, ctx.actor, [...worldValuesOfEntry(current as never, ws), ...worldValuesOfEntry(merged, ws)]);
-      // Strict dimension gates apply whenever a partial update turns a draft into a postable entry.
+      // A partial update that turns a draft into a postable entry asks the same value checks as the create door.
       if (!isPostable(current as Entry) && isPostable(merged as Entry)) {
+        const lines = Array.isArray(merged.lines) ? merged.lines : [];
+        if (lines.length < 2) fail('An entry has at least two lines');
+        const postingProblem = await entryProblem(ctx, merged as Record<string, unknown>);
+        if (postingProblem) throw postingProblem;
         const strict = strictPostingRefusal(merged as Entry, ws?.dimensions as DimensionDefinition[] | undefined);
         if (strict) fail(strict, 400);
       }

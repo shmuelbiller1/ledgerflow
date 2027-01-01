@@ -24,6 +24,7 @@ export interface BankCsvMapping {
   credit: number;
   payee?: number;
   memo?: number;
+  reference?: number;
   skipRows?: number;
 }
 
@@ -32,6 +33,7 @@ export interface BankCsvRow {
   description: string;
   /** Minor units of the statement's currency (cents for USD, yen for JPY, fils for KWD) */
   amountCents: number;
+  reference?: string;
   _originalDate: string;
 }
 
@@ -190,7 +192,8 @@ export function mapBankCsvRows(rows: readonly (readonly string[])[], mapping: Ba
       problems.push(importWords.t('bankCsvRows.row', { rowNumber, issues: issues.join(', ') }));
       return;
     }
-    result.push({ date, description, amountCents, _originalDate: rawDate });
+    const reference = cell(mapping.reference)?.trim();
+    result.push({ date, description, amountCents, ...(reference ? { reference } : {}), _originalDate: rawDate });
   });
   if (problems.length) {
     const shown = problems.slice(0, LISTED_PROBLEMS).join('; ');

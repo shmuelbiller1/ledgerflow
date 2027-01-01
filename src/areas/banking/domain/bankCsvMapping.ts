@@ -29,6 +29,7 @@ export function detectBankCsvColumns(firstRow: readonly string[]): DetectedBankC
   const creditIdx = find(h => h.includes('credit') || h.includes('deposit') || h.includes('in'));
   const payeeIdx = find(h => h.includes('payee') || h.includes('vendor') || h.includes('party'));
   const memoIdx = find(h => h.includes('memo') || h.includes('note') || h.includes('comment'));
+  const refIdx = find(h => h.includes('reference') || h === 'ref' || h === 'reference number' || h.includes('check number'));
 
   const mapping: ColumnMapping = {
     date: dateIdx !== -1 ? dateIdx : 0,
@@ -38,6 +39,7 @@ export function detectBankCsvColumns(firstRow: readonly string[]): DetectedBankC
     credit: creditIdx,
     payee: payeeIdx,
     memo: memoIdx,
+    reference: refIdx,
     skipRows: 1,
   };
   // Only real header matches are confident; a positional fallback stays open for a person to check.
