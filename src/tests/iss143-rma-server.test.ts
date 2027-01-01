@@ -77,7 +77,8 @@ describe('ISS-143 RMAs through the server', { skip: !url && 'LF_TEST_DATABASE_UR
     const refused = a.status === 200 ? b : a;
     assert.match(String(refused.body.message), /3\.00 already requested or returned; only 2\.00 of 5 sold remain/);
     first = made.body.record.id;
-    assert.match(made.body.record.number, new RegExp(`^RMA-${workspaceYearMonth().year}-[A-HJ-NP-Z2-9]{12}$`));
+    // The number carries the year in the workspace's time zone (UTC here), not the test runner's.
+    assert.match(made.body.record.number, new RegExp(`^RMA-${workspaceYearMonth('UTC').year}-[A-HJ-NP-Z2-9]{12}$`));
     assert.deepEqual(made.body.record.lines, [{ invoiceLineId: 'l1', itemId: 'widget', description: 'Blue Widget', quantity: 3 }], 'the line as the invoice says it');
     const saved = (await db.collection('customers').doc(id('c1')).get()).data()!.metadata.returnAuthorizationsById;
     assert.equal(Object.keys(saved).length, 1);

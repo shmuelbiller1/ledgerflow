@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2026-12-31 (Daily job time limit question added; Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 31 Dec — Daily job time limit and rotation (#2146)
+
+- [ ] **Confirm the daily job time budget and any job that must never be cut.** The platform gives the cron call 60 seconds (`vercel.json`). `runCron` in `src/server/jobs/jobRegistry.ts` keeps 10 seconds for the run record and the answer. Jobs always run in the fixed registry order. Each job gets the time that is left when it starts, less a 250 ms reserve for each job still waiting. A job that never starts is recorded and logged for the next call; the next call still starts at the first job in the registry, with no rotation. A job that hits its deadline is recorded as not finished; its started work is kept alive with the platform `waitUntil` hook, and the next job runs with the time kept for it. **Safe default used now:** a 50 second job budget, no rotation, and a 250 ms reserve per waiting job. Tell me if a job must never be cut or if the budget should change.
 
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)

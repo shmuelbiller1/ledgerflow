@@ -25,6 +25,8 @@ import { runDailyMatchRecording } from '../services/matchRecordingService';
 import { runDailyRoundJob } from '../../areas/assistant/server/dailyRound';
 import { getDb, type Firestore } from '../db/firestore';
 import { withEntryOrigin } from '../utils/entryOriginContext';
+import { attachServerlessWaitUntil } from '../events/outboxDispatcher';
+import { setTimeout as delay } from 'node:timers/promises';
 
 
 export interface CronSchedule {
@@ -38,6 +40,18 @@ export const CRON_SCHEDULES: readonly CronSchedule[] = [
   // once a day at 11:00 UTC (6am New York): Vercel Hobby allows one cron run a day; upgrade the plan and return to every 15 minutes for owner-time precision
   { id: 'round', path: '/api/cron/round', schedule: '0 11 * * *' },
 ];
+
+/**
+ * The platform gives the API function 60 seconds (`functions["api/index.mjs"].maxDuration` in
+ * vercel.json). Keep 10 seconds for recording the run and answering the cron route, and give each
+ * job the time that is left, less a small reserve for each job still waiting.
+ */
+export const CRON_CALL_LIMIT_MS = 60_000;
+export const JOB_RUN_BUDGET_MS = 50_000;
+/** Time kept for each job still waiting when a job starts. */
+export const JOB_RESERVE_MS = 250;
+/** Do not start a job with less time than this; leave it for the next call. */
+export const MIN_JOB_TIME_MS = 250;
 
 export interface BackgroundJob {
   id: string;
@@ -97,21 +111,70 @@ export interface CronRunResult {
   results: Record<string, string>;
 }
 
-export async function runCron(cronId: string, options: { db?: Firestore; jobs?: readonly BackgroundJob[] } = {}): Promise<CronRunResult> {
+export interface CronRunOptions {
+  db?: Firestore;
+  jobs?: readonly BackgroundJob[];
+  /** A clock injection for tests; defaults to Date.now. */
+  now?: () => number;
+  /** A timer injection for tests; defaults to node:timers/promises. */
+  wait?: (ms: number, signal: AbortSignal) => Promise<unknown>;
+}
+
+type JobOutcome = 'ok' | 'timed out' | 'stopped' | { failed: unknown };
+
+export async function runCron(cronId: string, options: CronRunOptions = {}): Promise<CronRunResult> {
+  const jobs = options.jobs || jobsFor(cronId);
   const startedAt = new Date().toISOString();
+  const now = options.now || (() => Date.now());
+  const wait = options.wait || ((ms: number, signal: AbortSignal) => delay(ms, undefined, { signal }));
+  const deadline = now() + JOB_RUN_BUDGET_MS;
   const results: Record<string, string> = {};
-  for (const job of options.jobs || jobsFor(cronId)) {
-    try {
+  const db = options.db || getDb();
+  for (let position = 0; position < jobs.length; position += 1) {
+    const job = jobs[position];
+    const waiting = jobs.length - position - 1;
+    const timeLeft = deadline - now();
+    const jobTimeMs = timeLeft - waiting * JOB_RESERVE_MS;
+    if (jobTimeMs < MIN_JOB_TIME_MS) {
+      for (const rest of jobs.slice(position)) {
+        results[rest.id] = 'not started: no time left';
+        console.warn(`[Cron] ${rest.id} not started: no time left`);
+      }
+      break;
+    }
+    const controller = new AbortController();
+    const work = (async () => {
       await withEntryOrigin({ via: 'system', command: `daily:${job.id}` }, () => job.run());
-      results[job.id] = 'ok';
-    } catch (err) {
-      console.error(`[Cron] ${job.id} failed:`, err);
-      results[job.id] = `failed: ${err instanceof Error ? err.message : String(err)}`;
+    })();
+    const settledWork: Promise<JobOutcome> = work.then(
+      () => 'ok' as const,
+      failed => ({ failed }),
+    );
+    // Register every started job with the platform waitUntil hook. If it outlives its time in this
+    // call, the platform keeps it alive after the route answers instead of freezing it.
+    attachServerlessWaitUntil(settledWork.then(() => undefined));
+    const limit = wait(jobTimeMs, controller.signal).then(() => 'timed out' as const, () => 'stopped' as const);
+    try {
+      const outcome = await Promise.race([settledWork, limit]);
+      if (outcome === 'ok') {
+        results[job.id] = 'ok';
+      } else if (outcome === 'timed out') {
+        console.error(`[Cron] ${job.id} timed out after ${jobTimeMs}ms; still running:`);
+        results[job.id] = `timed out: ${job.id}`;
+      } else if (outcome === 'stopped') {
+        console.error(`[Cron] ${job.id} stopped before it finished:`);
+        results[job.id] = `stopped: ${job.id}`;
+      } else {
+        console.error(`[Cron] ${job.id} failed:`, outcome.failed);
+        results[job.id] = `failed: ${outcome.failed instanceof Error ? outcome.failed.message : String(outcome.failed)}`;
+      }
+    } finally {
+      controller.abort();
     }
   }
   const failed = Object.values(results).some(r => r !== 'ok');
   if (cronId === 'daily') {
-    await recordDailyJobRun(options.db || getDb(), startedAt, results).catch(err => console.error('[Cron] could not record the run:', err));
+    await recordDailyJobRun(db, startedAt, results).catch(err => console.error('[Cron] could not record the run:', err));
   }
   return { failed, results };
 }
