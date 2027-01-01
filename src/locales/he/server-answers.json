@@ -3541,5 +3541,18 @@
   "cogsRecognitionService.quantityWholeNumber": "הכמות שנמכרה חייבת להיות מספר שלם מעל אפס",
   "cogsRecognitionService.recordedCogs": "נרשמה עלות סחורות עבור {quantitySold} יחידות של {itemName} ({ws}) בתאריך {date}",
   "correctCurrency.movedTo": "העסק כבר עבר למטבע ראשי אחר",
-  "paymentRoutes.payoutNoExchangeRate": "לתשלום הזה אין שער חליפין עבור המטבע שלו"
+  "paymentRoutes.payoutNoExchangeRate": "לתשלום הזה אין שער חליפין עבור המטבע שלו",
+  "quoteConversion.notLine": "{where} אינו שורה",
+  "quoteConversion.extraField": "{where} אינו שורה של הצעת המחיר עצמה: יש בו שדה נוסף {key}",
+  "quoteConversion.bothRateFields": "{where} אינו שורה של הצעת המחיר עצמה: יש בו גם rateCents וגם unitPriceCents",
+  "quoteConversion.dropShip": "{where} אינו שורה של הצעת המחיר עצמה: שונה ב-dropShip",
+  "quoteConversion.id": "{where} אינו שורה של הצעת המחיר עצמה: שונה ב-id",
+  "quoteConversion.accountId": "{where} אינו שורה של הצעת המחיר עצמה: שונה ב-accountId",
+  "quoteConversion.missingItemId": "{where} אינו שורה של הצעת המחיר עצמה: חסר השדה itemId",
+  "quoteConversion.itemId": "{where} אינו שורה של הצעת המחיר עצמה: שונה ב-itemId",
+  "quoteConversion.extraItemId": "{where} אינו שורה של הצעת המחיר עצמה: יש בו שדה נוסף itemId",
+  "quoteConversion.missingField": "{where} אינו שורה של הצעת המחיר עצמה: חסר השדה {key}",
+  "quoteConversion.fieldDiffers": "{where} אינו שורה של הצעת המחיר עצמה: שונה ב-{key}",
+  "quoteConversion.missingRateField": "{where} אינו שורה של הצעת המחיר עצמה: חסר השדה {rateField}",
+  "quoteConversion.rateFieldDiffers": "{where} אינו שורה של הצעת המחיר עצמה: שונה ב-{rateField}"
 }

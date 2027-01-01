@@ -40,7 +40,7 @@ describe('how the books stand', { skip: process.env.LF_TEST_DATABASE_URL ? false
     assert.deepEqual([all.at.money, all.at.income, all.at.costs, all.at.profit, all.at.customersOwe, all.at.customersLate, all.at.oweSuppliers, all.at.suppliersLate], [
       [60_00, null, null], [150_00, 300_00, null], [40_00, 0, null], [110_00, 300_00, null], [397_00, null, 1], [300_00, null, null], [40_00, null, 1], [40_00, null, null]]);
     assert.deepEqual(all.at.bankLines, [null, null, 1], 'the line of 20 March is not there yet');
-    assert.equal(all.metadata.monthEnd.month, '2026-02');
+    assert.equal(all.metadata.monthEnd.month, '2026-03');
     assert.equal(all.at.monthEnd[2], all.metadata.monthEnd.stepsLeft.length);
 
     // both branches add up to the whole, and what belongs to no branch is not said for one

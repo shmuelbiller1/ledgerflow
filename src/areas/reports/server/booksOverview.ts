@@ -53,7 +53,7 @@ export const booksOverviewReport = defineReport({
     const day = params.asOfDate && params.asOfDate < today ? params.asOfDate : today;
     const month = { startDate: `${day.slice(0, 7)}-01`, endDate: day }, before = sameDaysBefore(day);
     const labels = params.labels ? { labels: params.labels } : {};
-    const lastMonth = before.startDate.slice(0, 7);
+    const booksMonth = month.startDate.slice(0, 7);
     const [now, then, sheet, customers, suppliers, accounts, bankLines, checklist] = await Promise.all([
       answerOf(ctx, 'profit-and-loss', { ...month, basis: 'accrual', ...labels }),
       answerOf(ctx, 'profit-and-loss', { ...before, basis: 'accrual', ...labels }),
@@ -62,7 +62,7 @@ export const booksOverviewReport = defineReport({
       answerOf(ctx, 'ap-aging-summary', { asOfDate: day, ...labels }),
       loadWorkspaceCollection<ChartAccount>(db, 'chartAccounts', workspaceId),
       params.labels ? undefined : loadWorkspaceCollection<CloseChecklistInput['bankLines'][number]>(db, 'bankLines', workspaceId),
-      params.labels ? undefined : monthEndChecklist(db, workspaceId, workspaceData, lastMonth),
+      params.labels ? undefined : monthEndChecklist(db, workspaceId, workspaceData, booksMonth),
     ]);
     const money = new Set(accounts.filter(account => holdsMoney(account)).map(account => account.id));
     const cash = sheet?.rows.filter(row => row.cells.section === 'Assets' && row.drilldown && money.has(row.drilldown.targetId)).reduce((sum, row) => sum + Number(row.cells.balanceCents), 0);

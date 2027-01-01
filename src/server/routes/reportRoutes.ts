@@ -242,7 +242,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         const labels = await labelsOf(workspaceId, workspaceData, labelled.expr);
         const chart = chartWithoutOpenings(accounts);
         const bs = computeBalanceSheet(chart.accounts, scopeTransactionsToExpression(transactions, labels), endDate, undefined, baseCurrency);
-        return res.json(withProvenance({ ...bs, ...(labels ? { labelScope: historyNote(labels, chart.excluded) } : {}) }));
+        return res.json(withProvenance({ ...bs, ...(labels ? { labelScope: historyNote(labels, chart.excluded, { isBalanced: bs.isBalanced, offByCents: bs.totalAssets - bs.totalClaims }) } : {}) }));
       }
       // L-123: the cache key carries the snapshot read, checked only once the person may see the workspace
       await authorizeWorkspace(authReq, workspaceId);
@@ -499,7 +499,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         const labels = await labelsOf(workspaceId, workspaceData, labelled.expr);
         const chart = chartWithoutOpenings(accounts);
         const tb = computeTrialBalance(chart.accounts, scopeTransactionsToExpression(transactions, labels), asOfDate, undefined, baseCurrency);
-        return res.json(withProvenance({ ...tb, ...(labels ? { labelScope: historyNote(labels, chart.excluded) } : {}) }));
+        return res.json(withProvenance({ ...tb, ...(labels ? { labelScope: historyNote(labels, chart.excluded, { isBalanced: tb.isBalanced, offByCents: Number(tb.totalDebit) - Number(tb.totalCredit) }) } : {}) }));
       }
       // L-123: the opening (gross debits and credits) from balancesAsOf, then the entries of the day
       if (asOfDate) {

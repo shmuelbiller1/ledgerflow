@@ -639,11 +639,13 @@ export async function resolveAgentGrantContext(db: Firestore, claims: AgentAcces
   }
   if (workspace.concurrentUserLimit === 0) throw new AgentGrantRefused('These books are suspended', 403, 'WORKSPACE_FROZEN');
   const role = roleInWorkspace(workspace, grant.personId);
-  // C02: derive every call from command definitions, token scope, grant, current role, policy and
+  // C02: derive every call from command definitions, the live grant, current role, policy and
   // the workspace's effective plan (the plan table currently maps every plan to the same set).
+  // The owner's latest permission choice holds at the next request: additions count at once, and
+  // removals already did; the token's issued scope does not hold back what the owner has added.
   const plan = await effectivePlanLimits(db, grant.workspaceId, workspace, new Date(now));
   const grantOperations = grant.operations.filter(isPartnerOperationDeclared);
-  const tokenScope = claims.scope.filter(isPartnerOperationDeclared);
+  const tokenScope = grantOperations;
   const operations = derivePartnerAllowedOperations({
     workspace, plan: plan.plan, role, grantOperations, tokenScope, policy: 'partner', sandboxAdmitted: grantMeetsTwoStep({ workspace, grant }),
   });

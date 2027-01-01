@@ -4,6 +4,7 @@ import { nonempty, optionalText, recordId, z } from '../../lib/validation';
 
 import { writerRoleWithoutComma } from './sharedRefusals';
 import { randomUUID } from 'node:crypto';
+import { commandStageId } from '../db/pg/commandStage';
 
 import { HttpError } from '../auth/requestUser';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
@@ -188,7 +189,7 @@ export const projectCreateCommand: CommandDefinition<typeof projectCreateInput, 
     if (!ctx.user.admin) await assertDeveloperUsageQuota(ctx.db, ctx.workspaceId, ctx.workspace);
   },
   async handler(ctx, tx, input) {
-    const id = `proj_${randomUUID().replace(/-/g, '')}`;
+    const id = commandStageId(ctx.db, 'projects', () => `proj_${randomUUID().replace(/-/g, '')}`);
     const project = { id, workspaceId: ctx.workspaceId, ...projectFields(input), name: await saveJobName(ctx, tx, { id, name: input.name }), createdAt: new Date().toISOString() };
     // kept as the Projects screen keeps it: the budget every report reads is budgetCents
     const { budgetLimitCents: budgetCents, ...kept } = project;

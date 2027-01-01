@@ -21,9 +21,9 @@ const RULE_POLICY: FieldPolicy = {
   condition: { read: { vendor: 'read', project: 'read', category: 'read', descriptionContains: 'read', descriptionStartsWith: 'read', amountThreshold: 'read', exactAmount: 'read', minAmountCents: 'read', maxAmountCents: 'read', dateRange: { read: { start: 'read', end: 'read' } } } },
   action: { read: { type: 'read', targetAccountId: 'read', targetTransactionKind: 'read', bankAccountId: 'read', contactId: 'read', targetNodeId: 'read', targetProject: 'read', targetCategory: 'read', targetClass: 'read', targetLocation: 'read', targetTags: 'read', flagForReview: 'read', descriptionPrefix: 'read', descriptionSuffix: 'read', setNotes: 'read', addTags: 'read', removeTags: 'read', setAmountCents: 'read', deleteTransaction: 'read' } },
 };
-/** Hours: what for, how long and how far they are. Never who worked them, nor a rate or a pay run. */
+/** Hours: what for, how long and how far they are, and the rate kept on the entry. Never who worked them, nor a pay run. */
 const TIME_POLICY: FieldPolicy = {
-  id: 'read', date: 'read', minutes: 'read', description: 'read', customerId: 'read', projectId: 'read', activityId: 'read', billable: 'read', status: 'read', invoiceId: 'read', createdAt: 'read', approvedAt: 'read',
+  id: 'read', date: 'read', minutes: 'read', description: 'read', customerId: 'read', projectId: 'read', activityId: 'read', billable: 'read', rateCents: 'read', status: 'read', invoiceId: 'read', createdAt: 'read', approvedAt: 'read',
 };
 /** Where an invoice or a bill is in the team's own steps. */
 const STAGE_POLICY: FieldPolicy = { id: 'read', stage: 'read', record: { read: { type: 'read', id: 'read' } }, updatedAt: 'read' };

@@ -3541,5 +3541,18 @@
   "cogsRecognitionService.quantityWholeNumber": "La cantidad vendida debe ser un número entero mayor que cero",
   "cogsRecognitionService.recordedCogs": "Se registró el costo de ventas de {quantitySold} unidades de {itemName} ({ws}) el {date}",
   "correctCurrency.movedTo": "el negocio ya pasó a otra moneda principal",
-  "paymentRoutes.payoutNoExchangeRate": "El pago de este desembolso no tiene tipo de cambio para su moneda"
+  "paymentRoutes.payoutNoExchangeRate": "El pago de este desembolso no tiene tipo de cambio para su moneda",
+  "quoteConversion.notLine": "{where} no es una línea",
+  "quoteConversion.extraField": "{where} no es una línea del propio presupuesto: tiene un campo adicional {key}",
+  "quoteConversion.bothRateFields": "{where} no es una línea del propio presupuesto: tiene tanto rateCents como unitPriceCents",
+  "quoteConversion.dropShip": "{where} no es una línea del propio presupuesto: difiere en dropShip",
+  "quoteConversion.id": "{where} no es una línea del propio presupuesto: difiere en id",
+  "quoteConversion.accountId": "{where} no es una línea del propio presupuesto: difiere en accountId",
+  "quoteConversion.missingItemId": "{where} no es una línea del propio presupuesto: falta el campo itemId",
+  "quoteConversion.itemId": "{where} no es una línea del propio presupuesto: difiere en itemId",
+  "quoteConversion.extraItemId": "{where} no es una línea del propio presupuesto: tiene un campo adicional itemId",
+  "quoteConversion.missingField": "{where} no es una línea del propio presupuesto: falta el campo {key}",
+  "quoteConversion.fieldDiffers": "{where} no es una línea del propio presupuesto: difiere en {key}",
+  "quoteConversion.missingRateField": "{where} no es una línea del propio presupuesto: falta el campo {rateField}",
+  "quoteConversion.rateFieldDiffers": "{where} no es una línea del propio presupuesto: difiere en {rateField}"
 }

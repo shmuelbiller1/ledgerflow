@@ -181,9 +181,15 @@ function stockByLocation(item: Row): Row {
   return places.some(p => p.location) && Math.abs(total - (num(row(item.closing).quantity) ?? Number.NaN)) <= 1e-6 ? { byLocation: places } : {};
 }
 /** A balance by label is not the accounts' whole balance. Said in fixed words: the report's own note holds label names. */
-function labelledBalance(value: unknown): Row {
+function labelledBalance(value: unknown, sides?: { isBalanced: boolean; offByCents: number }): Row {
   const scope = row(value), left = num(scope.accountOpeningsExcluded) ?? 0;
-  return scope.completeness === 'labelled-history' ? { notCompleteBalances: `Only the lines with this label, since the beginning; they need not balance.${left > 0 ? ` The opening balances of ${left} account(s) carry no label and are left out.` : ''} Tell the person.` } : {};
+  if (scope.completeness !== 'labelled-history') return {};
+  const openings = left > 0 ? ` The opening balances of ${left} account(s) carry no label and are left out.` : '';
+  if (!sides) return { notCompleteBalances: `Only the lines with this label, since the beginning; they need not balance.${openings} Tell the person.` };
+  if (!sides.isBalanced) {
+    return { offByCents: Math.abs(sides.offByCents), notBalanced: `Only the lines with this label, since the beginning; the two sides are off by the amount in offByCents.${openings} Tell the person.` };
+  }
+  return { notCompleteBalances: `Only the lines with this label, since the beginning; the two sides balance.${openings} Tell the person.` };
 }
 /** The screen warns about these; without it two lines that cancel out read as a clean report. The count only: a line names an entry. */
 const linesWithoutAccount = (d: Row): Row => (Array.isArray(d.orphanedLines) && d.orphanedLines.length > 0 ? { incomplete: `${d.orphanedLines.length} posted line(s) are on accounts that no longer exist and are in none of these totals, also when it says balanced. Tell the person.` } : {});
@@ -222,12 +228,16 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
     grossProfitCents: num(d.grossProfit), netIncomeCents: num(d.netIncome), ...(num(d.leftOut) ? { entriesLeftOut: d.leftOut } : {}),
     // all zero reads like a year that broke even unless it is said
     ...([d.income, d.cogs, d.expense].every(part => !num(row(part).total) && Object.values(row(row(part).accounts)).every(x => !num(row(x).balance))) ? { allZero: 'Every income and expense account is zero here: nothing was recorded in them, or the entries cancel out. This report does not say which.' } : {}) }),
-  'balance-sheet': d => ({ ...capped('assets', balances(d.assets)), ...capped('liabilities', balances(d.liabilities)), ...capped('equity', balances(d.equity)),
-    totalAssetsCents: num(d.totalAssets), totalLiabilitiesCents: num(d.totalLiabilities), totalEquityCents: num(d.totalEquity),
-    netIncomeCents: num(d.netIncome), isBalanced: d.isBalanced === true, ...labelledBalance(d.labelScope),
-    // cash basis: entries that could not be placed, and payments not applied to a document yet (inside the liabilities)
-    ...(num(d.leftOut) ? { entriesLeftOut: d.leftOut } : {}), ...(num(d.notApplied) ? { paymentsNotAppliedCents: d.notApplied } : {}),
-    ...linesWithoutAccount(d) }),
+  'balance-sheet': d => {
+    const known = typeof d.isBalanced === 'boolean' || num(d.totalAssets) !== undefined || num(d.totalLiabilities) !== undefined;
+    const sides = known ? { isBalanced: d.isBalanced === true, offByCents: (num(d.totalAssets) ?? 0) - ((num(d.totalLiabilities) ?? 0) + (num(d.totalEquity) ?? 0) + (num(d.netIncome) ?? 0)) } : undefined;
+    return { ...capped('assets', balances(d.assets)), ...capped('liabilities', balances(d.liabilities)), ...capped('equity', balances(d.equity)),
+      totalAssetsCents: num(d.totalAssets), totalLiabilitiesCents: num(d.totalLiabilities), totalEquityCents: num(d.totalEquity),
+      netIncomeCents: num(d.netIncome), isBalanced: d.isBalanced === true, ...labelledBalance(d.labelScope, sides),
+      // cash basis: entries that could not be placed, and payments not applied to a document yet (inside the liabilities)
+      ...(num(d.leftOut) ? { entriesLeftOut: d.leftOut } : {}), ...(num(d.notApplied) ? { paymentsNotAppliedCents: d.notApplied } : {}),
+      ...linesWithoutAccount(d) };
+  },
   'by-label': d => {
     const names = new Map(rows(d.rows).map(r => [str(r.id), str(r.name)]));
     const column = (c: Row) => ({ value: str(c.value), incomeCents: num(c.income), costOfGoodsCents: num(c.cogs), grossProfitCents: num(c.grossProfit), expenseCents: num(c.expense),
@@ -294,7 +304,9 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
     return { openingCashCents: num(d.openingCashCents), operating: section(d.operating), investing: section(d.investing), financing: section(d.financing), netChangeCents: num(d.netChange), closingCashCents: num(d.closingCashCents), ...labelledBalance(d.labelScope) };
   },
   'trial-balance': d => ({ ...capped('accounts', rows(d.accounts).filter(a => num(a.debit) || num(a.credit) || num(a.netSigned)).map(a => ({ accountId: str(a.id), code: str(a.code), name: str(a.name), type: str(a.type), debitCents: num(a.debit), creditCents: num(a.credit), balanceCents: num(a.netSigned) }))),
-    totalDebitCents: num(d.totalDebit), totalCreditCents: num(d.totalCredit), isBalanced: d.isBalanced === true, ...labelledBalance(d.labelScope), ...linesWithoutAccount(d) }),
+    totalDebitCents: num(d.totalDebit), totalCreditCents: num(d.totalCredit), isBalanced: d.isBalanced === true,
+    ...labelledBalance(d.labelScope, typeof d.isBalanced === 'boolean' || num(d.totalDebit) !== undefined || num(d.totalCredit) !== undefined
+      ? { isBalanced: d.isBalanced === true, offByCents: (num(d.totalDebit) ?? 0) - (num(d.totalCredit) ?? 0) } : undefined), ...linesWithoutAccount(d) }),
   // one account with its entries, or every account without them; an entry's text stays out, its id opens it
   'general-ledger': d => {
     const accounts = rows(d.accounts), one = accounts.length === 1;
@@ -307,10 +319,14 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
     const names = new Map(rows(d.rows).map(r => [str(r.id), str(r.name)]));
     const part = (value: unknown) => balances(value).filter(a => a.balanceCents !== 0 && names.has(a.accountId)).map(a => ({ ...a, name: names.get(a.accountId) }));
     const sheet = row(d.sheet), rest = row(d.notLabelled), restSheet = row(rest.sheet);
+    const off = (num(sheet.totalAssets) ?? 0) - ((num(sheet.totalLiabilities) ?? 0) + (num(sheet.totalEquity) ?? 0) + (num(sheet.netIncome) ?? 0));
     return { dimensionId: str(d.dimensionId), value: str(d.value), ...capped('assets', part(sheet.assets)), ...capped('liabilities', part(sheet.liabilities)), ...capped('equity', part(sheet.equity)),
       totalAssetsCents: num(sheet.totalAssets), totalLiabilitiesCents: num(sheet.totalLiabilities), totalEquityCents: num(sheet.totalEquity), netIncomeCents: num(sheet.netIncome),
       withoutThisLabel: { lineCount: num(rest.lines), accountsWithOpeningBalanceCount: num(rest.openings), totalAssetsCents: num(restSheet.totalAssets), totalLiabilitiesCents: num(restSheet.totalLiabilities), totalEquityCents: num(restSheet.totalEquity) },
-      notCompleteBalances: 'Only the lines with this value; they need not balance. What carries no value of this label is in withoutThisLabel. Tell the person.', ...linesWithoutAccount(sheet) };
+      ...(off === 0
+        ? { notCompleteBalances: 'Only the lines with this value; they balance. What carries no value of this label is in withoutThisLabel. Tell the person.' }
+        : { offByCents: Math.abs(off), notBalanced: 'Only the lines with this value; the two sides are off by the amount in offByCents. What carries no value of this label is in withoutThisLabel. Tell the person.' }),
+      ...linesWithoutAccount(sheet) };
   },
   // what has waited longest since its last sale first; never sold before everything
   'stock-aging': d => capped('items', rows(d.items).map(i => ({ itemId: str(i.itemId), itemName: str(i.itemName), quantity: num(i.quantity), valueCents: num(i.valueCents),

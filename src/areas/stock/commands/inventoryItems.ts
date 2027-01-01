@@ -182,15 +182,17 @@ export const inventoryItemSaveCommand: CommandDefinition<typeof inventoryItemSav
   roles: ROLES,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
     const now = new Date().toISOString();
-    if (!input.id) {
+    const ref = input.id ? ctx.db.collection('inventory').doc(input.id) : ctx.db.collection('inventory').doc();
+    const snapshot = input.id ? await tx.get(ref) : undefined;
+    if (!input.id || !snapshot?.exists) {
       // a new card is what the form sends: its name and its two prices. Everything else has a default the list shows.
+      // A chosen id for a card that does not exist yet is a new card, not an edit of something missing.
       const missing = (['name', 'unitPriceCents', 'unitCostCents', 'reorderPoint'] as const)
         .filter(key => input[key] === undefined);
       if (missing.length > 0) {
         throw Object.assign(new HttpError(`A new item needs ${missing.join(', ')}.`, 400), { code: 'INVALID_INPUT' });
       }
-      const ref = ctx.db.collection('inventory').doc();
-      const id = (ref as unknown as { id: string }).id;
+      const id = input.id || (ref as unknown as { id: string }).id;
       const patch = cardPatch(input);
       tx.set(ref, {
         ...patch,
@@ -204,8 +206,7 @@ export const inventoryItemSaveCommand: CommandDefinition<typeof inventoryItemSav
       });
       return { id, created: true, fields: Object.keys(patch) };
     }
-    const ref = ctx.db.collection('inventory').doc(input.id);
-    const existing = ownItem(ctx, await tx.get(ref));
+    const existing = ownItem(ctx, snapshot);
     const { id: _id, opened, documentDefaults, trade, ...fields } = input;
     // these two are kept in the card's metadata; `null` takes one away
     refuseIfChangedSinceOpened(opened, existing, { ...fields, metadata: { ...(documentDefaults === undefined ? {} : { documentDefaults }), ...(trade === undefined ? {} : { trade }) } });
@@ -221,10 +222,13 @@ export const inventoryItemSaveCommand: CommandDefinition<typeof inventoryItemSav
   },
   async preview(ctx: CommandContext, input: SaveInput) {
     if (input.id) {
-      const existing = ownItem(ctx, await ctx.db.collection('inventory').doc(input.id).get());
-      return { title: `Save ${String(existing?.name || input.id)}`, lines: ['The card changes; stock and its value do not'] };
+      const snapshot = await ctx.db.collection('inventory').doc(input.id).get();
+      if (snapshot.exists) {
+        const existing = ownItem(ctx, snapshot);
+        return { title: `Save ${String(existing?.name || input.id)}`, lines: ['The card changes; stock and its value do not'] };
+      }
     }
-    return { title: `Add ${input.name}`, lines: [input.sku ? `SKU ${input.sku}` : 'No SKU', 'Starts with no stock'] };
+    return { title: `Add ${String(input.name ?? input.id ?? '')}`, lines: [input.sku ? `SKU ${input.sku}` : 'No SKU', 'Starts with no stock'] };
   },
   audit(_input: SaveInput, result: ItemSaved) {
     return {

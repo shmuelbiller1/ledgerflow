@@ -615,3 +615,7 @@ This change keeps the existing approval and limit settings. These decisions are 
 
 - The old `src/lib/openAmounts.ts` no longer exists on main. The current open-amounts converter is `src/server/services/openAmounts.ts:58-66`: `settlingRate` returns the document's rate (or 1 for the books' own currency), and `converter.inBooks` calls `convertMinorUnits`.
 - `src/lib/currencyMinorUnits.ts:52-60`: `roundConverted` adds `Math.max(1e-9, size * 2 ** -51)` before `Math.round`, so exact half-cent products that land just below the half round half away from zero. Test: `src/tests/block1-older-money-bugs.test.ts` — `convertMinorUnits(110750, 0.646, 'USD', 'USD') === 71545` (proof only; no code change for BUG-29).
+
+## 1 Jan — TB-29(c): cash-basis profit and loss and non-cash entries (AI #21)
+
+- [ ] **Should cash-basis profit and loss leave out an unpaid intercompany fee and non-cash amortization?** `src/server/reports/cashBasis.ts` documents the current rule: only documents that post through trade receivables or payables wait for payment; everything else (bank entries, cash sales, journals, depreciation and amortization) counts as entered. So an unpaid intercompany fee journal and a non-cash amortization journal currently count in cash-basis profit and loss on their date. Leaving them out is a report-rule change that would change figures and needs a way to tell which journal lines are cash items. **Safe default used now:** keep the documented rule and report figures unchanged. Tell me if unpaid intercompany fees and non-cash amortization should be left out.

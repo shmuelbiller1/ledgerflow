@@ -12768,7 +12768,7 @@
       "kind": "command",
       "operation": "inventory.categoryrename",
       "source": "src/areas/stock/commands/inventoryItems.ts",
-      "fingerprint": "80577a35aecd69316f514604c5d08771994dd6302e164bc1f639e5a1c461d82c",
+      "fingerprint": "e158d9c6195575b08c8e3170e5f2979c838c70bf89aa52ed117596b0d8f36de1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12795,7 +12795,7 @@
       "kind": "command",
       "operation": "inventoryitem.delete",
       "source": "src/areas/stock/commands/inventoryItems.ts",
-      "fingerprint": "80577a35aecd69316f514604c5d08771994dd6302e164bc1f639e5a1c461d82c",
+      "fingerprint": "e158d9c6195575b08c8e3170e5f2979c838c70bf89aa52ed117596b0d8f36de1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12822,7 +12822,7 @@
       "kind": "command",
       "operation": "inventoryitem.field",
       "source": "src/areas/stock/commands/inventoryItems.ts",
-      "fingerprint": "80577a35aecd69316f514604c5d08771994dd6302e164bc1f639e5a1c461d82c",
+      "fingerprint": "e158d9c6195575b08c8e3170e5f2979c838c70bf89aa52ed117596b0d8f36de1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12849,7 +12849,7 @@
       "kind": "command",
       "operation": "inventoryitem.save",
       "source": "src/areas/stock/commands/inventoryItems.ts",
-      "fingerprint": "80577a35aecd69316f514604c5d08771994dd6302e164bc1f639e5a1c461d82c",
+      "fingerprint": "e158d9c6195575b08c8e3170e5f2979c838c70bf89aa52ed117596b0d8f36de1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15424,7 +15424,7 @@
       "kind": "command",
       "operation": "estimate.convert",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
+      "fingerprint": "11a7c38a355ef4eeb481283a76faf6e6ae85a1c1f7e7410dcda6ed7416e1dc75",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15451,7 +15451,7 @@
       "kind": "command",
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
+      "fingerprint": "11a7c38a355ef4eeb481283a76faf6e6ae85a1c1f7e7410dcda6ed7416e1dc75",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15478,7 +15478,7 @@
       "kind": "command",
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
+      "fingerprint": "11a7c38a355ef4eeb481283a76faf6e6ae85a1c1f7e7410dcda6ed7416e1dc75",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15505,7 +15505,7 @@
       "kind": "command",
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
-      "fingerprint": "8037632dea4fc43a0ddfd5e5ff2fae287f751d703290acb2e4abe168abfcae67",
+      "fingerprint": "11a7c38a355ef4eeb481283a76faf6e6ae85a1c1f7e7410dcda6ed7416e1dc75",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17085,7 +17085,7 @@
       "kind": "command",
       "operation": "project.create",
       "source": "src/server/commands/projects.ts",
-      "fingerprint": "141642e55b9b0360795ef5cb7d67b83ab3a6da8c216bcfdd24e6b2035d76de83",
+      "fingerprint": "1423b7613426cc4dfa83cd41db743ddab1dc3c8b303501697ee7cf41f03013fd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17112,7 +17112,7 @@
       "kind": "command",
       "operation": "project.delete",
       "source": "src/server/commands/projects.ts",
-      "fingerprint": "141642e55b9b0360795ef5cb7d67b83ab3a6da8c216bcfdd24e6b2035d76de83",
+      "fingerprint": "1423b7613426cc4dfa83cd41db743ddab1dc3c8b303501697ee7cf41f03013fd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17139,7 +17139,7 @@
       "kind": "command",
       "operation": "project.restore",
       "source": "src/server/commands/projects.ts",
-      "fingerprint": "141642e55b9b0360795ef5cb7d67b83ab3a6da8c216bcfdd24e6b2035d76de83",
+      "fingerprint": "1423b7613426cc4dfa83cd41db743ddab1dc3c8b303501697ee7cf41f03013fd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29465,7 +29465,7 @@
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
       "operation": "reportRouter.get \"/balance-sheet\"",
-      "fingerprint": "3cb981edffc9bf54193e887f259c09dee1f5cd4dcc2e0e95bf5811c4900b463d",
+      "fingerprint": "29efdc0e8ed28e84eb4124a46e90e433989c5d3f017388b28a57d2f8519fcf2f",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -29687,7 +29687,7 @@
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
       "operation": "reportRouter.get \"/trial-balance\"",
-      "fingerprint": "7671348037de8c8424e9da7b0274504398a453dfa18eedf48018fbb292b8efe7",
+      "fingerprint": "83e6577db319f4ba5a5fac934b29c899f982367609a7d7b342e846bb5c7c3ae3",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

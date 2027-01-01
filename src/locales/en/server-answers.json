@@ -3541,5 +3541,18 @@
   "cogsRecognitionService.quantityWholeNumber": "The quantity sold must be a whole number above zero",
   "cogsRecognitionService.recordedCogs": "Recorded COGS for {quantitySold} units of {itemName} ({ws}) on {date}",
   "correctCurrency.movedTo": "the business already moved to another home currency",
-  "paymentRoutes.payoutNoExchangeRate": "The payout payment has no exchange rate for its currency"
+  "paymentRoutes.payoutNoExchangeRate": "The payout payment has no exchange rate for its currency",
+  "quoteConversion.notLine": "{where} is not a line",
+  "quoteConversion.extraField": "{where} is not the quote's own line: has an extra field {key}",
+  "quoteConversion.bothRateFields": "{where} is not the quote's own line: has both rateCents and unitPriceCents",
+  "quoteConversion.dropShip": "{where} is not the quote's own line: differs in dropShip",
+  "quoteConversion.id": "{where} is not the quote's own line: differs in id",
+  "quoteConversion.accountId": "{where} is not the quote's own line: differs in accountId",
+  "quoteConversion.missingItemId": "{where} is not the quote's own line: is missing the field itemId",
+  "quoteConversion.itemId": "{where} is not the quote's own line: differs in itemId",
+  "quoteConversion.extraItemId": "{where} is not the quote's own line: has an extra field itemId",
+  "quoteConversion.missingField": "{where} is not the quote's own line: is missing the field {key}",
+  "quoteConversion.fieldDiffers": "{where} is not the quote's own line: differs in {key}",
+  "quoteConversion.missingRateField": "{where} is not the quote's own line: is missing the field {rateField}",
+  "quoteConversion.rateFieldDiffers": "{where} is not the quote's own line: differs in {rateField}"
 }
