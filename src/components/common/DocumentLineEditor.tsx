@@ -604,8 +604,8 @@ return (<MoneyInput
 
             {invoice && isInvoiceLine(line) ? (
               <div className="col-span-10 md:col-span-2 min-w-0 space-y-1 flex flex-col justify-end overflow-hidden">
-                <div title={money(line.amountCents)} className="min-w-0 px-2 py-2 text-right font-mono font-bold text-[var(--text)] border border-transparent tabular-nums whitespace-normal break-all">
-                  {money(line.amountCents)}
+                <div title={money(line.amountCents)} className="min-w-0 px-2 py-2 text-right border border-transparent tabular-nums whitespace-normal break-all">
+                  <span className="font-mono font-bold text-[var(--text)] whitespace-nowrap">{money(line.amountCents)}</span>
                 </div>
               </div>
             ) : !invoice ? (

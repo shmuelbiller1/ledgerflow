@@ -44,7 +44,12 @@ export function RowActionsMenu({ triggerLabel, menuLabel, actions }: RowActionsM
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const close = useCallback(() => setOpen(false), []);
-  const { dialogProps } = useDialog<HTMLDivElement>(close, open, { modal: false });
+  // Escape (and choosing an action, below) returns focus to this row's exact opener button.
+  const closeAndReturnFocus = useCallback(() => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }, []);
+  const { dialogProps } = useDialog<HTMLDivElement>(closeAndReturnFocus, open, { modal: false });
   const modalOpen = useModalDialogOpen();
 
   // A global overlay (for example the command palette) takes focus and stacking; dismiss this menu.

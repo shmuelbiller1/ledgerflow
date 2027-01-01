@@ -62,6 +62,9 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const selectedCompany = capped ? '' : (companyNodes.some(n => n.id === companyId) ? companyId : '');
   const hasLabelFilter = Boolean(effectiveFilter) || Boolean(selectedCompany);
   const [drill, setDrill] = useState<{ title: string; section: CashFlowSectionKey; lines: CashFlowLine[] } | null>(null);
+  const [showAllOperating, setShowAllOperating] = useState(false);
+  const OPERATING_PREVIEW = 50;
+  const viewRecordsLabel = words('cashFlowView.viewRecords');
   const drillDialog = useDialog(() => setDrill(null), drill !== null);
   const drillRow = (title: string, section: CashFlowSectionKey, lines: CashFlowLine[]) => ({
     role: 'button' as const,
@@ -494,6 +497,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                     : [])
               ].map(section => {
                   const lines = section.data.lines ?? [];
+                  const shownLines = section.id === 'operating' && !showAllOperating ? lines.slice(0, OPERATING_PREVIEW) : lines;
                   const categories = section.data.categories ?? [];
                   const isFlowSection = section.id === 'investing' || section.id === 'financing';
                   const noActivity = section.id === 'investing' ? words('cashFlowView.noInvestingActivity') : words('cashFlowView.noFinancingActivity');
@@ -520,7 +524,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                   <span className="flex items-center gap-3 shrink-0">
                                     <span className={cn("font-mono tabular-nums text-sm", category.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>{signedLineAmount(category.amount)}</span>
                                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline">
-                                      <ExternalLink aria-hidden="true" size={12} />{words('cashFlowView.viewRecords')}
+                                      <ExternalLink aria-hidden="true" size={12} />{viewRecordsLabel}
                                     </span>
                                   </span>
                                 </div>
@@ -556,7 +560,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                              <span className="font-mono tabular-nums text-[var(--text)]">{formatCurrency(section.data.total, bookCurrency)}</span>
                              {section.id !== 'unexplained' && (
                                <span data-testid={`cf-section-drill-${section.id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline">
-                                 <ExternalLink aria-hidden="true" size={12} />{words('cashFlowView.viewRecords')}
+                                 <ExternalLink aria-hidden="true" size={12} />{viewRecordsLabel}
                                </span>
                              )}
                            </div>
@@ -568,7 +572,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                 {reportText('r.cash-flow-unclassified-note', 'A cash line that cannot be placed is shown under operating and marked as not placed.')}
                               </p>
                             )}
-                            {lines.map((line, idx) => (
+                            {shownLines.map((line, idx) => (
                               <div
                                 key={`${line.transactionId}-${line.section}`}
                                 data-testid={`cf-line-operating-${idx}`}
@@ -586,11 +590,21 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
                                 <span className="flex items-center gap-3 shrink-0">
                                   <span className={cn("font-mono tabular-nums text-sm shrink-0", line.amount >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>{signedLineAmount(line.amount)}</span>
                                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] underline">
-                                    <ExternalLink aria-hidden="true" size={12} />{words('cashFlowView.viewRecords')}
+                                    <ExternalLink aria-hidden="true" size={12} />{viewRecordsLabel}
                                   </span>
                                 </span>
                               </div>
                             ))}
+                            {!showAllOperating && lines.length > OPERATING_PREVIEW && (
+                              <button
+                                type="button"
+                                data-testid="cf-show-all-operating"
+                                onClick={() => setShowAllOperating(true)}
+                                className="btn-tonal min-h-11 px-3 py-2 text-xs font-semibold"
+                              >
+                                {words('cashFlowView.showAllLines', { count: lines.length })}
+                              </button>
+                            )}
                           </div>
                         )}
                      </div>

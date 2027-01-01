@@ -307,5 +307,6 @@
   "cashFlowView.lineOwnerDrawings": "משיכות בעלים",
   "cashFlowView.noFinancingActivity": "אין פעילות מימון בתקופה זו",
   "cashFlowView.noInvestingActivity": "אין פעילות השקעה בתקופה זו",
-  "cashFlowView.viewRecords": "הצגת רשומות"
+  "cashFlowView.viewRecords": "הצגת רשומות",
+  "cashFlowView.showAllLines": "הצג את כל {count} השורות"
 }

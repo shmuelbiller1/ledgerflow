@@ -67,7 +67,7 @@ export function isBankAccount(account: Pick<ChartAccount, 'type' | 'subtype' | '
   const subtype = String(account.subtype || '').toLowerCase();
   if (subtype === 'bank' || subtype === 'checking' || subtype === 'savings') return true;
   const category = String(account.category || '').toLowerCase();
-  return category.includes('bank') || category === 'cash' || /\b(bank|checking|savings)\b/i.test(account.name || '');
+  return category.includes('bank') || /\b(bank|checking|savings)\b/i.test(account.name || '');
 }
 
 export function resolveAccountRole(account: ChartAccount | undefined | null): AccountRole {

@@ -307,5 +307,6 @@
   "cashFlowView.lineOwnerDrawings": "Owner drawings",
   "cashFlowView.noFinancingActivity": "No financing activity in this period",
   "cashFlowView.noInvestingActivity": "No investing activity in this period",
-  "cashFlowView.viewRecords": "View records"
+  "cashFlowView.viewRecords": "View records",
+  "cashFlowView.showAllLines": "Show all {count} lines"
 }

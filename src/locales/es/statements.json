@@ -307,5 +307,6 @@
   "cashFlowView.lineOwnerDrawings": "Retiros de los propietarios",
   "cashFlowView.noFinancingActivity": "Sin actividad de financiación en este periodo",
   "cashFlowView.noInvestingActivity": "Sin actividad de inversión en este periodo",
-  "cashFlowView.viewRecords": "Ver registros"
+  "cashFlowView.viewRecords": "Ver registros",
+  "cashFlowView.showAllLines": "Mostrar las {count} líneas"
 }

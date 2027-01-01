@@ -68,6 +68,22 @@ async function partyRefusal(
   return foreign ? { ...answer, code: 'WRONG_WORKSPACE' } : answer;
 }
 
+async function savedPartyNameExists(
+  db: Firestore,
+  workspaceId: string,
+  kind: 'customer' | 'supplier',
+  name: string,
+): Promise<boolean> {
+  const wanted = name.trim().toLowerCase();
+  if (!wanted) return false;
+  const collection = kind === 'customer' ? 'customers' : 'vendors';
+  const docs = (await db.collection(collection).where('workspaceId', '==', workspaceId).get()).docs;
+  return docs.some(doc => {
+    const storedName = (doc.data() as { name?: unknown }).name;
+    return typeof storedName === 'string' && storedName.trim().toLowerCase() === wanted;
+  });
+}
+
 /** A ledger line can only use an account of the same books; the posting door answers 400 INVALID_INPUT. */
 function ledgerAccountRefusal(accountId: string, foreign: boolean): InputValueRefusal {
   const message = `That account does not exist in these books (${accountId}); another book's account does not exist or does not belong here. Choose one from the chart`;
@@ -194,7 +210,13 @@ export async function documentInputRefusal(
     if (customerId && !isDraftPlaceholderId(customerId)) {
       if (options.parties !== false && asked('customerId')) {
         const missing = await partyRefusal(db, workspaceId, 'customer', customerId);
-        if (missing) return missing;
+        if (missing) {
+          // A name with no saved customer is allowed (imports, legacy books, a connected app): refuse only a
+          // real wrong reference — a foreign record, or a name that already belongs to a saved customer.
+          const namedButUnsaved = missing.code !== 'WRONG_WORKSPACE' && customerName
+            && !(await savedPartyNameExists(db, workspaceId, 'customer', customerName));
+          if (!namedButUnsaved) return missing;
+        }
       }
     } else if (!draft && asked('customerId', 'status') && !customerName) {
       // Issuing a draft with a placeholder or no customer at all must be refused even at the post door, which
@@ -205,9 +227,16 @@ export async function documentInputRefusal(
     }
   } else if (options.parties !== false) {
     const vendorId = typeof data.vendorId === 'string' ? data.vendorId.trim() : '';
+    const vendorName = typeof data.vendorName === 'string' ? data.vendorName.trim() : '';
     if (vendorId && !(draft && isDraftPlaceholderId(vendorId)) && asked('vendorId')) {
       const missing = await partyRefusal(db, workspaceId, 'supplier', vendorId);
-      if (missing) return missing;
+      if (missing) {
+        // Same rule as customers: a new supplier named only on the bill is accepted; a saved name or a
+        // foreign vendor id is a real wrong reference and is refused.
+        const namedButUnsaved = missing.code !== 'WRONG_WORKSPACE' && vendorName
+          && !(await savedPartyNameExists(db, workspaceId, 'supplier', vendorName));
+        if (!namedButUnsaved) return missing;
+      }
     }
   }
 

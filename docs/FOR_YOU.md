@@ -12,7 +12,12 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2027-01-01 (RMA year-rollover note added).
+
+## 1 Jan — RMA number year rollover (iss143 test)
+
+- [ ] **The RMA test now expects a 2026 number while the workspace date is 2027.** `src/tests/iss143-rma-server.test.ts` builds its expected number as `RMA-${workspaceYearMonth().year}-...`; on 1 Jan 2027 the workspace year is 2027, so the server correctly returns `RMA-2027-...` and the test fails waiting for `RMA-2026-...`. **Safe default used now:** keep the product behaviour (the RMA number uses the workspace's current calendar year and time zone), and leave the test untouched because the task says not to edit it. The test needs its expected year tied to the same date the server uses (or a fixed workspace date); tell me if you want that test updated or the RMA series to use a fiscal year instead.
+
 
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
