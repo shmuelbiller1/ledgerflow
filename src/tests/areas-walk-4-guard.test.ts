@@ -6,20 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-
-const root = process.cwd();
-const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
-const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
-function walk(dir: string): string[] {
-  const full = path.join(root, dir);
-  if (!fs.existsSync(full)) return [];
-  return fs.readdirSync(full, { withFileTypes: true }).flatMap(entry => {
-    const child = path.join(dir, entry.name);
-    return entry.isDirectory() ? walk(child) : /\.(tsx|ts)$/.test(entry.name) ? [child] : [];
-  });
-}
+import { countByFile, exists, filesWhere, read, walk } from './helpers/areaWalkGuard';
 
 const areaFiles = [
   ...walk('src/components/platform/settings'),
@@ -33,7 +20,7 @@ const areaFiles = [
   'src/components/platform/Settings.tsx',
   'src/components/auth/AcceptInviteView.tsx',
   'src/areas/platform/ui/PlatformAdmins.tsx',
-].filter(file => fs.existsSync(path.join(root, file)));
+].filter(exists);
 
 /** Waiting controls in Settings and Access that still lack aria-busy. Only shrinks. */
 const WAITING_LEFTOVERS: Record<string, number> = {
@@ -105,34 +92,21 @@ const AI_COST_LEFTOVERS = [
 ];
 
 test('Settings and Access waiting controls: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const match of read(file).matchAll(/<button\b(?:=>|[^>])*>/g)) {
-      const tag = match[0];
-      if (/disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending)/i.test(tag) && !/aria-busy/.test(tag)) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => [...source.matchAll(/<button\b(?:=>|[^>])*>/g)]
+    .filter(match => /disabled=\{[^}]*(busy|saving|loading|submitting|isPaying|working|pending)/i.test(match[0]) && !/aria-busy/.test(match[0]))
+    .length);
   assert.deepEqual(leftovers, WAITING_LEFTOVERS);
 });
 
 test('Settings and Access scrollable panels are keyboard reachable: exact leftovers that can only shrink', () => {
-  const leftovers: Record<string, number> = {};
-  for (const file of areaFiles) {
-    let count = 0;
-    for (const line of read(file).split('\n')) {
-      if (/overflow-y-auto/.test(line) && !/tabIndex=\{?0\}?/.test(line)) count++;
-    }
-    if (count) leftovers[rel(file)] = count;
-  }
+  const leftovers = countByFile(areaFiles, source => source.split('\n')
+    .filter(line => /overflow-y-auto/.test(line) && !/tabIndex=\{?0\}?/.test(line))
+    .length);
   assert.deepEqual(leftovers, SCROLL_LEFTOVERS);
 });
 
 test('Settings and Access dialogs use the shared focus owner', () => {
-  const leftovers = areaFiles
-    .filter(file => /role=["']dialog["']/.test(read(file)) && !/useDialog\(/.test(read(file)))
-    .map(rel);
+  const leftovers = filesWhere(areaFiles, source => /role=["']dialog["']/.test(source) && !/useDialog\(/.test(source));
   assert.deepEqual(leftovers, []);
   const hook = read('src/hooks/useDialog.ts');
   assert.match(hook, /e\.key !== 'Tab'/, 'useDialog handles Tab');
@@ -141,15 +115,12 @@ test('Settings and Access dialogs use the shared focus owner', () => {
 });
 
 test('Settings and Access money inputs have no hard-coded 0.00 placeholder', () => {
-  const leftovers = areaFiles.filter(file => /placeholder="0\.00"/.test(read(file))).map(rel);
+  const leftovers = filesWhere(areaFiles, source => /placeholder="0\.00"/.test(source));
   assert.deepEqual(leftovers, []);
 });
 
 test('Settings and Access customer screens show no real AI provider cost: exact leftovers that can only shrink', () => {
-  const leftovers = areaFiles
-    .filter(file => /assistantAiCostMonth|Cost \(US cents\)|formatCurrency\(cents, 'USD'\)/.test(read(file)))
-    .map(rel)
-    .sort();
+  const leftovers = filesWhere(areaFiles, source => /assistantAiCostMonth|Cost \(US cents\)|formatCurrency\(cents, 'USD'\)/.test(source)).sort();
   assert.deepEqual(leftovers, AI_COST_LEFTOVERS);
 });
 

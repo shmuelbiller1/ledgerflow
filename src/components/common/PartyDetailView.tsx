@@ -15,6 +15,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { RecordPage, type RecordMetric } from './RecordPage';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
+import { ScrollableRegion } from '../../ui/ScrollableRegion';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
@@ -165,7 +166,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               {config.documentPlural} ({documents.length})
             </h2>
           </div>
-          <div role="region" aria-label={config.documentPlural} tabIndex={0} className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
+          <ScrollableRegion label={config.documentPlural} tabIndex={0} className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
             {documents.map(document => {
               const isOverdue = outstandingBaseCents(document, side, baseCurrency) > 0 && daysOverdue(document, today) > 0;
               // calculateAmountDue is in the document's own currency; the cards above use base currency.
@@ -205,7 +206,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
             {documents.length === 0 && (
               <div className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">{totalsReady ? config.detail.emptyDocuments : t('partyDetailView.noDocumentsLoadedPreview')}</div>
             )}
-          </div>
+          </ScrollableRegion>
         </div>
 
         <div className="bg-[var(--panel)] rounded-xl border border-[var(--line)] overflow-hidden flex flex-col">
@@ -215,7 +216,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               {config.detail.paymentsHeading} ({partyPayments.length})
             </h2>
           </div>
-          <div role="region" aria-label={config.detail.paymentsHeading} tabIndex={0} className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
+          <ScrollableRegion label={config.detail.paymentsHeading} tabIndex={0} className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
             {partyPayments.map(payment => (
               <div key={payment.id} className="p-4 hover:bg-[var(--elevated)]/30 transition-colors flex items-center justify-between">
                 <div>
@@ -236,7 +237,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
             {partyPayments.length === 0 && (
               <div className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">{totalsReady ? config.detail.emptyPayments : t('partyDetailView.noPaymentsLoadedPreview')}</div>
             )}
-          </div>
+          </ScrollableRegion>
         </div>
         </>
       }

@@ -16,6 +16,7 @@ import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
 import { stateWord } from '../../lib/stateWord';
 import { localized } from '../../locales/config';
+import { ScrollableRegion } from '../../ui/ScrollableRegion';
 
 export interface CustomerActivityTimelineProps {
   customer: Customer;
@@ -169,7 +170,7 @@ export default function CustomerActivityTimeline({
       {visible.length === 0 ? (
         <div className="p-6 text-center text-sm text-[var(--muted)] dark:text-[var(--faint)]">{t.empty}</div>
       ) : (
-        <div role="region" aria-label={t.heading} tabIndex={0} className="max-h-[420px] overflow-y-auto">
+        <ScrollableRegion label={t.heading} tabIndex={0} className="max-h-[420px] overflow-y-auto">
         <ol className="divide-y divide-[var(--line)]">
           {visible.map(item => (
             <li key={item.id} className="p-4 flex items-start justify-between gap-3 text-sm">
@@ -264,7 +265,7 @@ export default function CustomerActivityTimeline({
             </li>
           ))}
         </ol>
-        </div>
+        </ScrollableRegion>
       )}
     </section>
   );
