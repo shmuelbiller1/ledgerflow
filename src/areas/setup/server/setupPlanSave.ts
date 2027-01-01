@@ -454,7 +454,7 @@ export async function saveSetupPlan(
       valueCodes = valueCodeMap(plan, fresh.labels.nodes);
       accountId = accountMap(effectivePlan, fresh.accounts);
       const rules = [...plan.rules].sort((a, b) => b.contains.length - a.contains.length);
-      const savedRules = (await db.collection("autoRules").where("workspaceId", "==", input.workspaceId).get()).docs.map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, unknown>) }));
+      const savedRules: Array<Record<string, unknown> & { id: string }> = (await db.collection("autoRules").where("workspaceId", "==", input.workspaceId).get()).docs.map((doc) => ({ ...(doc.data() as Record<string, unknown>), id: doc.id }));
       const isSetupRule = (saved: Record<string, unknown>, contains: string) => {
         const condition = saved.condition as Record<string, unknown> | undefined;
         const action = saved.action as Record<string, unknown> | undefined;
