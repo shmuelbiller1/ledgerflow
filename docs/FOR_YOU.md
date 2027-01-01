@@ -12,7 +12,14 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2027-01-01 (F-0 ledger-lines design questions added; Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+## 1 Jan — F-0 ledger-lines table design (AI #21)
+
+- [ ] **Company key on each ledger line.** Use the workspace's `isWorld` axis id (prefer `world`) as a typed `company_id`, while keeping the full label map. **Safe default used now:** first `isWorld` axis; a line with no company stores `null` and shows as `(no company)`. Tell me if you want a different company key.
+- [ ] **Unique invoice numbers.** One number per invoice in a workspace, trimmed, case-insensitive, non-empty; `void` and `cancelled` invoices are left out and drafts still hold their number. **Safe default used now:** run a preflight on existing rows; if duplicates are found, report them and do not add the unique rule until you decide. Tell me which statuses may reuse a number.
+- [ ] **Company imbalance inside one entry before F-3.** Count it as a warning in the command/import result, health check and month-end attention, never a blocker. **Safe default used now:** warning only until F-3 adds due-to / due-from. Tell me if you want it blocking sooner.
+- [ ] **Currency and exchange rate on each line.** Add typed `currency` and `exchange_rate` beside `company_id`. **Safe default used now:** add them in the same migration so reports do not parse JSON for them.
 
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
