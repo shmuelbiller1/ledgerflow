@@ -33,7 +33,7 @@
   "journal.exported": "התנועות יוצאו לקובץ CSV.",
   "journal.totalsView": "תצוגת סיכומי נכנס/יוצא",
   "journal.totalsEffective": "פעילות לאחר תיקונים",
-  "journal.totalsEffectiveHint": "אחרי תיקונים: תנועות שבוטלו והביטולים שלהן אינם נכללים",
+  "journal.totalsEffectiveHint": "סופר רק תנועות שמשפיעות על הספרים כעת: תנועה מבוטלת והביטול שלה מתקזזים, וביטול שבוטל מחזיר את המקור.",
   "journal.totalsAll": "כל הפעילות",
-  "journal.totalsAllHint": "כולל ביטולים ותנועות שתוקנו"
+  "journal.totalsAllHint": "סופר כל תנועה שנרשמה בתקופה, כולל תנועות מבוטלות והביטולים שלהן."
 }
