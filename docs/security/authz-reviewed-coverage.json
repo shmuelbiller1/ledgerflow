@@ -22220,22 +22220,22 @@
     },
     {
       "id": "express-route:src/server/routes/brandingRoutes.ts:brandingRouter.put '/'#1",
-      "fingerprint": "08c33a5494eaa04b73fd8ddd5a25dda81e41ec8120d45e92d6b85aefe35cf216",
+      "fingerprint": "7e26fd089099acbefcd35deccfbe6012bea43cc82c9dfa64298d2c30e65e295d",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [
-          "executeCommand"
+        "middleware": [
+          "doorHandler({ action: 'workspace.payment_instructions.set' }, handleSaveBranding)"
         ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
         "src/tests/security-sec13d-workspace-and-report-routes.test.ts"
       ],
-      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution.",
+      "assertions": "SEC-13(d): proves signed-out/forged-JWT refusal (401), cross-workspace refusal, workspace role enforcement, and allowed-caller execution. Phase 2: reviewed again because the route now enters through the authz door with declared effects and a workspace-scoped target loader.",
       "reviewedAtRevision": "ec3af83b86b3e195bc02669eb4bdc76b5864700e"
     },
     {
@@ -24619,12 +24619,14 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.post '/payout-run'#1",
-      "fingerprint": "1b8afeb43ade6c10da87e907c813243a495b94448e72ee41468e932ed1c07ea6",
+      "fingerprint": "d6e7f851e98b696a94c0ca946b6ccec10b33fae9909881c6ca289a0eeed7c26a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/payout-run'",
-        "middleware": [],
+        "middleware": [
+          "doorHandler({ action: 'payments.payout.run', targetRecord: { table: 'bills', id: (req) => { const payouts = (req.body as { payouts?: Array<{ allocations?: Array<{ documentId?: unknown }> }> } | undefined)?.payouts; const first = Array.isArray(payouts) ? payouts[0]?.allocations?.[0]?.documentId : undefined; return typeof first === 'string' ? first : undefined; }, }, }, (req, res) => handlePayoutRun(req, res))"
+        ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -24634,7 +24636,7 @@
         "src/tests/advance-payments.test.ts",
         "src/tests/payout-transfer-outcome.test.ts"
       ],
-      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. Re-reviewed for PAY-1: POST /payout-run permits only a workspace owner or accountant signed in as a person with fresh two-step verification (aal2); accountants without aal2, bookkeepers, viewers, outsiders and API keys are refused with zero payment writes or transfers.",
+      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. Re-reviewed for PAY-1: POST /payout-run permits only a workspace owner or accountant signed in as a person with fresh two-step verification (aal2); accountants without aal2, bookkeepers, viewers, outsiders and API keys are refused with zero payment writes or transfers. Phase 2: reviewed again because the route now enters through the authz door with declared effects and a workspace-scoped target loader.",
       "reviewedAtRevision": "af6ea7c3a75d1706dfbd2fd7cbc91d7c7ba12259",
       "reviewedFingerprint": "1b8afeb43ade6c10da87e907c813243a495b94448e72ee41468e932ed1c07ea6",
       "reviewedPolicy": "route-unreviewed"
@@ -28008,14 +28010,14 @@
     },
     {
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.get \"/api/v1/workspaces/:workspaceId/export\"#1",
-      "fingerprint": "f1db19df6ecce76d0500be322c595672e6784805c88356ac38888364c483266d",
+      "fingerprint": "656d5a623922de542eb3efcd860ff35dad99bf744bfc88f22caade3ff942c8f4",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/api/v1/workspaces/:workspaceId/export\"",
         "middleware": [
           "apiAuthenticate",
-          "handleWorkspaceExport"
+          "doorHandler({ action: 'workspace.backup.export', }, handleWorkspaceExport)"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -28025,7 +28027,7 @@
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
+      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB. Phase 2: reviewed again because the route now enters through the authz door with declared effects and a workspace-scoped target loader.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "f1db19df6ecce76d0500be322c595672e6784805c88356ac38888364c483266d",
       "reviewedPolicy": "route-unreviewed"
@@ -28061,14 +28063,14 @@
     },
     {
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.get \"/api/workspaces/:workspaceId/export\"#1",
-      "fingerprint": "95bf8ca231f7c5b1efbd49d8aac9bd1c82ce9fb2ad672b8efefae9997e702c2e",
+      "fingerprint": "15a16e25f1a3f518dfde5a377886dc3138876b3815e16d8da8acf9466b5a2da9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/api/workspaces/:workspaceId/export\"",
         "middleware": [
           "apiAuthenticate",
-          "handleWorkspaceExport"
+          "doorHandler({ action: 'workspace.backup.export', }, handleWorkspaceExport)"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -28078,7 +28080,7 @@
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
         "src/tests/tenant-create-boundary.test.ts"
       ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
+      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB. Phase 2: reviewed again because the route now enters through the authz door with declared effects and a workspace-scoped target loader.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "95bf8ca231f7c5b1efbd49d8aac9bd1c82ce9fb2ad672b8efefae9997e702c2e",
       "reviewedPolicy": "route-unreviewed"

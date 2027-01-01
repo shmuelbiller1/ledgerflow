@@ -24,6 +24,7 @@ import { sanitizeCsvCell } from '../../lib/csv';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { workspaceMemberIds, workspaceRoleMap } from '../../areas/platform/domain/workspaceRoster';
 import { isApiKeyIdentity } from '../../areas/platform/server/platformAdminDirectory';
+import { doorHandler } from '../../areas/platform/server/authz/door';
 
 const AuditVerifyQuerySchema = z.object({
   asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -243,8 +244,12 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
     }
   };
 
-  app.get("/api/v1/workspaces/:workspaceId/export", apiAuthenticate, handleWorkspaceExport);
-  app.get("/api/workspaces/:workspaceId/export", apiAuthenticate, handleWorkspaceExport);
+  app.get("/api/v1/workspaces/:workspaceId/export", apiAuthenticate, doorHandler({
+    action: 'workspace.backup.export',
+  }, handleWorkspaceExport));
+  app.get("/api/workspaces/:workspaceId/export", apiAuthenticate, doorHandler({
+    action: 'workspace.backup.export',
+  }, handleWorkspaceExport));
 
   // Keep the legacy access, plan and answer gates; the registered commands own the writes.
   app.post("/api/v1/workspaces/:workspaceId/restore", apiAuthenticate, requireWorkspaceRole(['owner']), async (req: express.Request, res: express.Response) => {

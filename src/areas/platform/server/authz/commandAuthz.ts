@@ -164,7 +164,7 @@ export async function checkCommandAuthz(
   user: CommandAuthzUser,
   opts: CommandAuthzOptions,
 ): Promise<{ mode: 'shadow' | 'enforce'; decisions: Decision[] }> {
-  const mode = authzMode('commands');
+  const mode: 'shadow' | 'enforce' = authzMode('commands') === 'enforce' ? 'enforce' : 'shadow';
   const decisions: Decision[] = [];
   for (const action of commandActions(command)) {
     const request = await requestFor(command, user, opts, action);

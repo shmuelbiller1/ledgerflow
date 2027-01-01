@@ -671,3 +671,9 @@ This change keeps the existing approval and limit settings. These decisions are 
 ## 1 Jan — Permission redesign phase 0: authz audit tables
 
 - [ ] **Purged workspaces keep authz audit rows.** `authzDecisions` and `authorityEvents` stay after a workspace purge, like `auditLogs`, as security and audit records. **Safe default used now:** keep both tables after purge. Tell me if a purge should delete them instead.
+
+## 1 Jan — Permission redesign phase 2: route effects and target loaders
+
+- [ ] **HTTP status for `effects-exceeded`.** An undeclared route effect is refused with code `effects-exceeded` and HTTP status 500, through the same error path as other authz refusals (`{ error, code }`). **Safe default used now:** 500, because an undeclared effect is a server declaration gap. Tell me if it should be a 4xx instead.
+- [ ] **Route rollout accepts `off` and `warn`.** `AUTHZ_MODE_ROUTES` accepts `off`, `warn`, `shadow` (default) and `enforce`. `off` turns the guard off; `warn` and `shadow` record undeclared effects in `authorityEvents` and, outside enforce, `authzDecisions` with code `EFFECT_UNDECLARED` without refusing; `enforce` refuses. **Safe default used now:** shadow, so production keeps the old guards while the log fills. Tell me if `warn` should also refuse.
+- [ ] **Routes on the door in this phase.** The export routes (`workspace.backup.export`), branding `PUT /` (`workspace.payment_instructions.set`) and `POST /payout-run` with a workspace-scoped `bills` target loader (`payments.payout.run`) now enter through the authz door. Other mapped routes still use their existing guards. **Safe default used now:** wire these routes first; continue with the remaining mapped routes after review. Tell me if a specific route must be included before this phase ships.

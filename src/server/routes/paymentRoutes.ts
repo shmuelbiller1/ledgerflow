@@ -12,6 +12,7 @@ import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { CreditError } from '../services/creditService';
 import { DepositError } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
+import { doorHandler } from '../../areas/platform/server/authz/door';
 
 import { summarizePaymentVolume } from '../../lib/paymentVolumeFee';
 import { getStripe, type Stripe } from '../services/stripeService';
@@ -484,7 +485,17 @@ export async function handlePayoutRun(
   }
 }
 
-paymentRouter.post('/payout-run', (req, res) => handlePayoutRun(req, res));
+paymentRouter.post('/payout-run', doorHandler({
+  action: 'payments.payout.run',
+  targetRecord: {
+    table: 'bills',
+    id: (req) => {
+      const payouts = (req.body as { payouts?: Array<{ allocations?: Array<{ documentId?: unknown }> }> } | undefined)?.payouts;
+      const first = Array.isArray(payouts) ? payouts[0]?.allocations?.[0]?.documentId : undefined;
+      return typeof first === 'string' ? first : undefined;
+    },
+  },
+}, (req, res) => handlePayoutRun(req, res)));
 
 /** Recorded monthly payment metadata by currency; not processor settlement or verified fee income. */
 paymentRouter.get('/volume-summary', async (req, res) => {

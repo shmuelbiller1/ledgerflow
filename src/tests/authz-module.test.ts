@@ -1,4 +1,4 @@
-import { describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import fs from 'node:fs';
@@ -12,6 +12,8 @@ import { createRuntime } from '../areas/platform/server/authz/runtime';
 import { requireAction, authzMiddleware } from '../areas/platform/server/authz/refusal';
 import { AuthzRefusal } from '../areas/platform/server/authz/errors';
 import { door, findUndeclaredRoutes, installAuthzGate } from '../areas/platform/server/authz/door';
+import { withRouteEffects, guardEffectsDb, effectExceededReason } from '../areas/platform/server/authz/effects';
+import { loadRouteTarget } from '../areas/platform/server/authz/routeTarget';
 import { decide } from '../areas/platform/server/authz/decide';
 import {
   endAuthority, registerRevoker, registeredRevokers, revokersFor, unregisterRevoker,
@@ -108,6 +110,16 @@ describe('rollout switch and runtime', () => {
 });
 
 describe('express door, gate and middleware', () => {
+  let previousRoutesMode: string | undefined;
+  before(() => {
+    previousRoutesMode = process.env.AUTHZ_MODE_ROUTES;
+    process.env.AUTHZ_MODE_ROUTES = 'enforce';
+  });
+  after(() => {
+    if (previousRoutesMode === undefined) delete process.env.AUTHZ_MODE_ROUTES;
+    else process.env.AUTHZ_MODE_ROUTES = previousRoutesMode;
+  });
+
   test('door() runs the decision before the action; the gate refuses an undeclared route', async () => {
     const db = seededDb();
     const runtime = createFakeRuntime({ now: NOW });
@@ -286,6 +298,19 @@ describe('allowed-row policy, revokers and recording wrapper', () => {
     assert.throws(() => other.assertDeclared(noEffects), /declared effects are missing/);
   });
 
+  test('the recording wrapper records touches and refuses an undeclared read on a second action', async () => {
+    const db = seededDb();
+    const wrapper = createRecordingWrapper({
+      db: db.asFirestore() as unknown as Parameters<typeof createRecordingWrapper>[0]['db'],
+    });
+    const vendorEdit = (await import('../areas/platform/server/authz/declarations')).getDeclaredAction('vendor.update')!;
+    await wrapper.targets.db.collection('secrets').doc('s1').get();
+    assert.throws(
+      () => wrapper.assertDeclared(vendorEdit),
+      (error: unknown) => error instanceof EffectsExceededError && error.code === 'effects-exceeded',
+    );
+  });
+
   test('the recording wrapper lives only in tests', () => {
     const files = [
       ...filesIn('src/areas'), ...filesIn('src/server'), ...filesIn('scripts'),
@@ -295,6 +320,102 @@ describe('allowed-row policy, revokers and recording wrapper', () => {
       return /recordingEffects|createRecordingWrapper|EffectsExceededError/.test(text);
     });
     assert.deepEqual(offenders, []);
+  });
+});
+
+describe('phase 2: declared effects and route target loaders', () => {
+  test('an undeclared read is refused with effects-exceeded in enforce and written to the authority log', async () => {
+    const db = seededDb();
+    db.seed('bills', 'bill_a', { workspaceId: 'ws_a' });
+    const declaration = (await import('../areas/platform/server/authz/declarations')).getDeclaredAction('vendor.update')!;
+    const previous = process.env.AUTHZ_MODE_ROUTES;
+    try {
+      delete process.env.AUTHZ_MODE_ROUTES;
+      const shadowResult = await withRouteEffects(declaration, {
+        action: 'vendor.update', door: 'route:GET /shadow', workspaceId: 'ws_a', principalId: 'u_owner', db: db.asFirestore(), now: NOW,
+      }, async () => {
+        const shadowDb = guardEffectsDb(db.asFirestore());
+        const snap = await shadowDb.collection('bills').doc('bill_a').get();
+        return snap.exists;
+      });
+      assert.equal(shadowResult, true, 'shadow records but does not refuse');
+      const decisions = db.added.filter(entry => entry.collection === 'authzDecisions');
+      assert.ok(decisions.some(entry => entry.data.code === 'EFFECT_UNDECLARED' && (entry.data.touch as { target?: string }).target === 'bills'));
+      assert.ok(db.added.some(entry => entry.collection === 'authorityEvents' && entry.data.kind === 'effects_exceeded'));
+
+      process.env.AUTHZ_MODE_ROUTES = 'enforce';
+      await assert.rejects(
+        () => withRouteEffects(declaration, {
+          action: 'vendor.update', door: 'route:GET /enforce', workspaceId: 'ws_a', principalId: 'u_owner', db: db.asFirestore(), now: NOW,
+        }, async () => {
+          const enforceDb = guardEffectsDb(db.asFirestore());
+          await enforceDb.collection('bills').doc('bill_a').get();
+        }),
+        (error: unknown) => error instanceof AuthzRefusal && error.code === 'effects-exceeded' && error.status === 500,
+      );
+      assert.ok(db.added.some(entry => entry.collection === 'authorityEvents' && entry.data.door === 'route:GET /enforce'));
+      assert.match(effectExceededReason(declaration, { kind: 'read', target: 'bills' }) ?? '', /effects-exceeded|not declared/);
+      assert.equal(effectExceededReason(declaration, { kind: 'read', target: 'vendors' }), undefined);
+    } finally {
+      if (previous === undefined) delete process.env.AUTHZ_MODE_ROUTES;
+      else process.env.AUTHZ_MODE_ROUTES = previous;
+    }
+  });
+
+  test('route target loader returns the RecordId only for the allowed workspace and refuses a foreign id', async () => {
+    const db = seededDb();
+    db.seed('vendors', 'v_b', { workspaceId: 'ws_b' });
+    const loaded = await loadRouteTarget(db.asFirestore(), 'ws_a', 'vendors', 'v_a', 'vendor.update');
+    assert.equal(loaded.id, 'v_a');
+    assert.equal(loaded.workspaceId, 'ws_a');
+    assert.equal(loaded.table, 'vendors');
+    await assert.rejects(
+      () => loadRouteTarget(db.asFirestore(), 'ws_a', 'vendors', 'v_b', 'vendor.update'),
+      (error: unknown) => error instanceof AuthzRefusal && error.code === 'TARGET_NOT_FOUND' && error.status === 404,
+    );
+    await assert.rejects(
+      () => loadRouteTarget(db.asFirestore(), 'ws_a', 'vendors', 'missing', 'vendor.update'),
+      (error: unknown) => error instanceof AuthzRefusal && error.code === 'TARGET_NOT_FOUND',
+    );
+  });
+
+  test('door targetRecord refuses a foreign-workspace id through the authz error path', async () => {
+    const db = seededDb();
+    db.seed('vendors', 'v_b', { workspaceId: 'ws_b' });
+    const runtime = createFakeRuntime({ now: NOW });
+    const app = express();
+    app.use((req, _res, next) => {
+      const carrier = req as express.Request & Record<string, unknown>;
+      carrier.authzPrincipal = owner();
+      carrier.authzWorkspaceId = 'ws_a';
+      carrier.authzDb = db.asFirestore();
+      carrier.authzRuntime = runtime;
+      carrier.authzNow = NOW;
+      next();
+    });
+    const router = express.Router();
+    let handlerCalled = false;
+    door(router, 'get', '/vendors/:id', {
+      action: 'vendor.update',
+      targetRecord: { table: 'vendors', id: req => String(req.params.id) },
+    }, (_req, res) => { handlerCalled = true; res.json({ ok: true }); });
+    app.use('/api', router);
+    const previous = process.env.AUTHZ_MODE_ROUTES;
+    process.env.AUTHZ_MODE_ROUTES = 'enforce';
+    const server = app.listen(0);
+    try {
+      await new Promise<void>(resolve => server.once('listening', () => resolve()));
+      const address = server.address();
+      assert.ok(address && typeof address === 'object');
+      const response = await fetch(`http://127.0.0.1:${address.port}/api/vendors/v_b`);
+      assert.equal(response.status, 404);
+      assert.equal((await response.json() as { code: string }).code, 'TARGET_NOT_FOUND');
+      assert.equal(handlerCalled, false);
+    } finally {
+      await new Promise<void>(resolve => server.close(() => resolve()));
+      if (previous === undefined) delete process.env.AUTHZ_MODE_ROUTES;
+      else process.env.AUTHZ_MODE_ROUTES = previous;
+    }
   });
 });
 

@@ -1,5 +1,5 @@
-/** Rollout switch: AUTHZ_MODE_<AREA> = shadow or enforce, starting in shadow. */
-export type AuthzMode = 'shadow' | 'enforce';
+/** Rollout switch: AUTHZ_MODE_<AREA> = off, warn, shadow or enforce, starting in shadow. */
+export type AuthzMode = 'off' | 'warn' | 'shadow' | 'enforce';
 
 export const AUTHZ_AREAS = ['COMMANDS', 'ROUTES', 'DELEGATED', 'ADMIN', 'BROWSER'] as const;
 
@@ -11,7 +11,7 @@ export function authzMode(area: string, env: NodeJS.ProcessEnv = process.env): A
   const key = authzModeKey(area);
   const raw = env[key]?.trim().toLowerCase();
   if (!raw) return 'shadow';
-  if (raw === 'shadow' || raw === 'enforce') return raw;
+  if (raw === 'off' || raw === 'warn' || raw === 'shadow' || raw === 'enforce') return raw;
   throw new Error(`${key} must be "shadow" or "enforce"`);
 }
 

@@ -79,9 +79,10 @@ export type RefusalCode =
   | 'INVITER_NOT_AUTHORIZED'
   | 'SENDER_NOT_BOUND'
   | 'LINK_INVALID'
-  | 'AUTHZ_UNAVAILABLE';
+  | 'AUTHZ_UNAVAILABLE'
+  | 'effects-exceeded';
 
-export type RefusalStatus = 400 | 401 | 403 | 404 | 409 | 423 | 503;
+export type RefusalStatus = 400 | 401 | 403 | 404 | 409 | 423 | 500 | 503;
 
 /** HTTP status kept per refusal code. WORKSPACE_FROZEN stays 403 until the app handles 423. */
 export const REFUSAL_STATUS: Readonly<Record<RefusalCode, RefusalStatus>> = Object.freeze({
@@ -109,6 +110,7 @@ export const REFUSAL_STATUS: Readonly<Record<RefusalCode, RefusalStatus>> = Obje
   SENDER_NOT_BOUND: 400,
   LINK_INVALID: 404,
   AUTHZ_UNAVAILABLE: 503,
+  'effects-exceeded': 500,
 });
 
 export interface DecisionFacts {

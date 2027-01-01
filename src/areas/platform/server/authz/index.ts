@@ -1,7 +1,13 @@
 export { decide, recheckInTransaction, decisionActionOf, type DecideContext } from './decide';
 export { requireAction, authzMiddleware, AuthzRefusal, type AuthzCarrier, type AuthzMiddlewareOptions } from './refusal';
 export { AuthzRefusal as AuthzRefusalError, isAuthzRefusal } from './errors';
-export { door, installAuthzGate, findUndeclaredRoutes, AUTHZ_DOOR, type DoorSpec, type DoorMethod } from './door';
+export { door, doorHandler, installAuthzGate, findUndeclaredRoutes, AUTHZ_DOOR, type DoorSpec, type DoorMethod } from './door';
+export {
+  withRouteEffects, guardEffectsDb, guardEffectsStripe, guardEffectsEmail, effectExceededReason,
+  routeEffectsMode, activeEffectsContext, assertRouteEffect, reportEffect,
+  type EffectTouch, type EffectTouchKind,
+} from './effects';
+export { loadRouteTarget, type RouteTargetSpec, type LoadedRouteTarget } from './routeTarget';
 export { authzMode, authzModeKey, isEnforcing, AUTHZ_AREAS, type AuthzMode } from './modes';
 export {
   authzCounters, resetAuthzCounters, authzAllowRowRequired, authzRowFor, recordAuthzDecision,
