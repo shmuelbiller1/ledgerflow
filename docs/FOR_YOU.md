@@ -624,3 +624,7 @@ This change keeps the existing approval and limit settings. These decisions are 
 
 - The old `src/lib/openAmounts.ts` no longer exists on main. The current open-amounts converter is `src/server/services/openAmounts.ts:58-66`: `settlingRate` returns the document's rate (or 1 for the books' own currency), and `converter.inBooks` calls `convertMinorUnits`.
 - `src/lib/currencyMinorUnits.ts:52-60`: `roundConverted` adds `Math.max(1e-9, size * 2 ** -51)` before `Math.round`, so exact half-cent products that land just below the half round half away from zero. Test: `src/tests/block1-older-money-bugs.test.ts` — `convertMinorUnits(110750, 0.646, 'USD', 'USD') === 71545` (proof only; no code change for BUG-29).
+
+## Journal Entries totals views (AI #3)
+
+- [ ] **Cross-period reversals in Effective activity.** Should an entry in the chosen period stay out of Effective activity when its reversal is dated in another period, or cancel only when both sides are in the list? **Safe default used now:** Effective activity is the default view and pairs only entries present for the same period, so each period reconciles to its own ledger/trial balance movement. Tell me if you want cross-period reversals to remove the original from the earlier period too.

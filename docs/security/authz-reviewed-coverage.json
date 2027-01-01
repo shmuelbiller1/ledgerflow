@@ -21797,7 +21797,7 @@
     },
     {
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/entry-query'#1",
-      "fingerprint": "595d058873b9427fd3e2b6c7cf7973187a4bc942aacb47ab7345a6d978842388",
+      "fingerprint": "504a3f27ca2b3452f86a512f02022d074d78756038424788a6e9006c7e17ae4b",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
