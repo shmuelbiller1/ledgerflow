@@ -2,14 +2,13 @@ import { randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { errorMessage, HttpError, requestUser, type RequestUser, type UserRequest } from '../../../server/auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../../../server/db/firestore';
-import { hasPlatformAdminOverride } from '../../../areas/platform/server/platformAdminDirectory';
 import { withResponseRequestId } from '../../../server/utils/commandExecutor';
 import {
   deriveScopedOperationKey, executeIdempotent, extractCanonicalOperationId, IMPLICIT_REPLAY_WINDOW_MS, requestPayloadHash,
 } from '../../../server/utils/idempotency';
 import { logSafe, logSafeDetail } from '../../../server/utils/logSafe';
 import { pendingEntries, quotaFailureBody, withMonthlyQuota } from '../../../server/quotaMeter';
-import { refreshDirectoryAdminAuthority } from '../../platform/server';
+import { hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../../platform/server';
 import { mayPostEntries } from '../../../server/http/ledgerWriter';
 
 interface CommandContext {

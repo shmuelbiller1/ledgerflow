@@ -201,7 +201,7 @@ class MemoryQuery {
       },
     };
   }
-  async get(): Promise<{ docs: MemorySnapshot[]; size: number; empty: boolean }> {
+  async get(): Promise<{ docs: MemorySnapshot[]; size: number; empty: boolean; forEach: (callback: (doc: MemorySnapshot) => void) => void }> {
     const compareValues = (left: unknown, right: unknown): number => {
       if (typeof left === 'number' && typeof right === 'number') return left - right;
       return String(left ?? '').localeCompare(String(right ?? ''));
@@ -246,7 +246,7 @@ class MemoryQuery {
       // every snapshot carries the reference it came from, as production snapshots do: a service deletes
       // `snap.ref` (`tx.delete(doc.ref)`), and without it a bulk delete fails only in the test harness
       .map(row => new MemorySnapshot(row.data, row.id, new MemoryRef(this.db, this.collectionName, row.id)));
-    return { docs, size: docs.length, empty: docs.length === 0 };
+    return { docs, size: docs.length, empty: docs.length === 0, forEach: (callback: (doc: MemorySnapshot) => void) => { docs.forEach(callback); } };
   }
 }
 

@@ -15,7 +15,7 @@ import test, { after, before, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import express from 'express';
-import { TestSignIn } from './helpers/testSignIn';
+import { mintAnonJwt } from './helpers/anonJwt';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -28,34 +28,6 @@ import { registerLedgerMatchRoutes } from '../server/routes/ledgerMatchRoutes';
 import { registerLabelingRoutes } from '../server/routes/labelingRoutes';
 import type { ServerContext } from '../server/http/serverKit';
 
-async function mintAnonJwt(uid: string): Promise<string> {
-  const configuredDbUrl = process.env.LF_TEST_DATABASE_URL || process.env.DATABASE_URL || '';
-  if (configuredDbUrl.startsWith('postgres')) {
-    try {
-      const { getDb } = await import('../server/db/firestore');
-      await getDb().pool.query(
-        `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values ($1::uuid, $2, now(), '{}'::jsonb) on conflict (id) do update set email_confirmed_at = now()`,
-        [uid, `${uid}@sec13.test`],
-      );
-    } catch { /* no usable database: the claims fast path is the only path */ }
-  }
-  const nowSec = Math.floor(Date.now() / 1000);
-  return new TestSignIn({
-    is_anonymous: true,
-    email_verified: true,
-    aal: 'aal2',
-    role: 'authenticated',
-    auth_time: nowSec,
-    amr: [{ method: 'password', timestamp: nowSec }],
-    app_metadata: { provider: 'anonymous' },
-  })
-    .setSubject(uid)
-    .setAudience('authenticated')
-    .setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
-    .setIssuedAt()
-    .setExpirationTime('1h')
-    .sign();
-}
 
 describe('SEC-13 follow-up: workspace authz refusals answer 403 and 500s do not leak internals', () => {
   const ownerA = crypto.randomUUID();

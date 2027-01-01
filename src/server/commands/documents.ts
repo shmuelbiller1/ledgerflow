@@ -512,12 +512,38 @@ function createCommand<Schema extends z.ZodTypeAny>(config: {
   };
 }
 
+function documentMutationCommand<Schema extends z.ZodTypeAny>(
+  config: { name: `${string}.${string}`; collection: PostedDocumentType; input: Schema },
+  action: 'update' | 'delete',
+  prepare: (ctx: PrepareContext, raw: z.output<Schema>) => Promise<PreparedDocumentCommand>,
+): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
+  const { collection, input } = config;
+  return {
+    name: config.name,
+    apiKeyScope: 'write:transactions',
+    input,
+    roles: ROLES,
+    async authorizeInput(ctx, raw) {
+      await authorizeDocumentTarget(ctx, collection, String((raw as Record<string, unknown>).id));
+    },
+    prepare,
+    handler(ctx, tx) { return commitPrepared(ctx, tx); },
+    async preview(ctx, raw) {
+      return previewPrepared(ctx, await prepare(ctx, raw));
+    },
+    audit: (_input, result) => auditFor(result),
+    inverse: () => null,
+    risk: 'normal',
+    describe: commandDescription(collection, action),
+  };
+}
+
 function updateCommand<Schema extends z.ZodTypeAny>(config: {
   name: `${string}.${string}`;
   collection: PostedDocumentType;
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
-  const { collection, input } = config;
+  const { collection } = config;
   const prepare = async (ctx: PrepareContext, raw: z.output<Schema>) => {
     const inputRecord = raw as Record<string, unknown>;
     const data = (inputRecord.data || {}) as Record<string, unknown>;
@@ -548,24 +574,7 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
     const numberRepeated = 'number' in data ? await repeatedInvoiceNumber(ctx, { ...(prepared.document as Record<string, unknown>), ...data }, id) : undefined;
     return numberRepeated ? { ...prepared, numberRepeated } : prepared;
   };
-  return {
-    name: config.name,
-    apiKeyScope: 'write:transactions',
-    input,
-    roles: ROLES,
-    async authorizeInput(ctx, raw) {
-      await authorizeDocumentTarget(ctx, collection, String((raw as Record<string, unknown>).id));
-    },
-    prepare,
-    handler(ctx, tx) { return commitPrepared(ctx, tx); },
-    async preview(ctx, raw) {
-      return previewPrepared(ctx, await prepare(ctx, raw));
-    },
-    audit: (_input, result) => auditFor(result),
-    inverse: () => null,
-    risk: 'normal',
-    describe: commandDescription(collection, 'update'),
-  };
+  return documentMutationCommand(config, 'update', prepare);
 }
 
 function deleteCommand<Schema extends z.ZodTypeAny>(config: {
@@ -573,29 +582,12 @@ function deleteCommand<Schema extends z.ZodTypeAny>(config: {
   collection: PostedDocumentType;
   input: Schema;
 }): CommandDefinition<Schema, DocumentCommandResult, PreparedDocumentCommand> {
-  const { collection, input } = config;
+  const { collection } = config;
   const prepare = (ctx: PrepareContext, raw: z.output<Schema>) => {
     const inputRecord = raw as Record<string, unknown>;
     return preparePost(ctx, collection, String(inputRecord.id), 'delete', {}, typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined);
   };
-  return {
-    name: config.name,
-    apiKeyScope: 'write:transactions',
-    input,
-    roles: ROLES,
-    async authorizeInput(ctx, raw) {
-      await authorizeDocumentTarget(ctx, collection, String((raw as Record<string, unknown>).id));
-    },
-    prepare,
-    handler(ctx, tx) { return commitPrepared(ctx, tx); },
-    async preview(ctx, raw) {
-      return previewPrepared(ctx, await prepare(ctx, raw));
-    },
-    audit: (_input, result) => auditFor(result),
-    inverse: () => null,
-    risk: 'normal',
-    describe: commandDescription(collection, 'delete'),
-  };
+  return documentMutationCommand(config, 'delete', prepare);
 }
 
 export const invoiceCreateCommand = createCommand({ name: 'invoice.create', collection: 'invoices', field: 'invoice', input: invoiceCreateInput });

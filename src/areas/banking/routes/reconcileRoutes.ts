@@ -3,7 +3,7 @@ import { booksCurrency } from '../../../lib/bookCurrency';
 import { getCurrencyDivisor } from '../../../lib/moneyFormat';
 import express from 'express';
 import { getDb, isWorkspaceMemberData } from '../../../server/db/firestore';
-import { hasPlatformAdminOverride } from '../../platform/server/platformAdminDirectory';
+import { hasPlatformAdminOverride } from '../../platform/server';
 import type { Firestore } from '../../../server/db/firestore';
 import type { Transaction } from '../../../types';
 import { parseDateInTimezone } from '../../../lib/calendarDate';

@@ -115,6 +115,10 @@ describe('The client against the server (database)', { skip: !url && 'LF_TEST_DA
   before(async () => {
     process.env.DATABASE_URL = url;
     db = (await import('../server/db/firestore')).getDb();
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values ($1::uuid, $2, now(), '{}'::jsonb) on conflict (id) do update set email_confirmed_at = now()`,
+      ['33333333-3333-4333-8333-333333333333', 'sdk@example.test'],
+    );
     await db.collection('workspaces').doc(ws).set({ uid: '33333333-3333-4333-8333-333333333333', name: 'SDK Co', currency: 'USD', members: ['33333333-3333-4333-8333-333333333333'], bypassBilling: true });
     const account = (n: string, fields: Record<string, unknown>) => db.collection('chartAccounts').doc(acc(n)).set({ workspaceId: ws, uid: '33333333-3333-4333-8333-333333333333', balanceCents: 0, isActive: true, ...fields });
     await account('bank', { code: '1000', name: 'Bank', type: 'asset', category: 'Cash' });
@@ -138,6 +142,7 @@ describe('The client against the server (database)', { skip: !url && 'LF_TEST_DA
   after(async () => {
     server?.close();
     for (const table of ['transactions', 'chartAccounts', 'apiKeys', 'auditLogs', 'idempotencyKeys', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    await db.pool.query('delete from auth.users where id = $1::uuid', ['33333333-3333-4333-8333-333333333333']);
     await db.terminate();
   });
 

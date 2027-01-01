@@ -31,6 +31,10 @@ import { recordInRounds, recordInsideLimits, stepsInsideLimits, type RecordingAl
 import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { configuredAssistantWorldScope, draftableCommands, findAssistantCommands } from './agentOperations';
+import { recordSaveDiscoveryAllowed, recordSavePossible, recordSaveRefusal } from '../../areas/assistant/domain/recordSaveWork';
+export { recordSaveDiscoveryAllowed } from '../../areas/assistant/domain/recordSaveWork';
+import { partnerStepRefusal } from '../../areas/assistant/domain/partnerStepRefusal';
+export { partnerStepRefusal } from '../../areas/assistant/domain/partnerStepRefusal';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
@@ -56,107 +60,6 @@ const KIND_OF_AREA = new Map<string, PartnerWorkKind>(Object.entries({
 /** Labels are part of everyday work; every other setting of the books stays with its people. */
 const PARTNER_SETTINGS = new Set(['workspace.dimensionnode', 'workspace.dimensionnodes']);
 const PERSON_ONLY = new Set(['time.rates', 'savedlist.entityprofiles', 'savedlist.taxprofiles', 'savedlist.allocationrules']);
-
-/** The work a generic record write actually changes. `record.save` is not a details-only door. */
-const RECORD_COLLECTION_WORK: Readonly<Record<string, PartnerWorkKind>> = {
-  purchaseOrders: 'purchases', estimates: 'sales', inventory: 'stock', projects: 'projects',
-  loans: 'payments', assets: 'entries', taxRates: 'entries',
-};
-
-function recordSaveWorkKinds(input: unknown): readonly PartnerWorkKind[] | undefined {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;
-  const body = input as Record<string, unknown>;
-  if (typeof body.collection !== 'string') return undefined;
-  if (body.collection !== 'recurring') {
-    const kind = RECORD_COLLECTION_WORK[body.collection];
-    return kind ? [kind] : undefined;
-  }
-  const data = body.data && typeof body.data === 'object' && !Array.isArray(body.data)
-    ? body.data as Record<string, unknown> : {};
-  const kinds = new Set<PartnerWorkKind>();
-  if (data.type === 'invoice' || data.type === 'estimate' || data.invoiceTemplate || data.estimateTemplate) kinds.add('sales');
-  if (data.type === 'bill' || data.billTemplate) kinds.add('purchases');
-  if (data.type === 'entry' || data.template) kinds.add('entries');
-  return kinds.size ? [...kinds] : undefined;
-}
-
-/** The plain collection a word names when it is unambiguous, and the work kind that collection changes. */
-function recordCollectionForWords(words: string): { collection: string; work: PartnerWorkKind } | undefined {
-  const kind = kindIn(words);
-  if (kind && kind !== 'recurring') {
-    const work = RECORD_COLLECTION_WORK[kind];
-    return work ? { collection: kind, work } : undefined;
-  }
-  if (/\b(estimates?|quotes?)\b/i.test(words)) return { collection: 'estimates', work: 'sales' };
-  if (/\b(inventory|stock items?)\b/i.test(words)) return { collection: 'inventory', work: 'stock' };
-  if (/\bprojects?\b/i.test(words)) return { collection: 'projects', work: 'projects' };
-  return undefined;
-}
-
-/** A restricted connection may discover `record.save` only when the words name a collection its work allows. */
-export function recordSaveDiscoveryAllowed(words: string, work?: readonly PartnerWorkKind[]): boolean {
-  if (!work) return true;
-  const recurring = kindIn(words) === 'recurring';
-  if (recurring) {
-    const kinds: PartnerWorkKind[] = [];
-    if (/\b(invoices?|quotes?|estimates?)\b/i.test(words)) kinds.push('sales');
-    if (/\bbills?\b/i.test(words)) kinds.push('purchases');
-    if (/\b(entr(y|ies)|journals?)\b/i.test(words)) kinds.push('entries');
-    return kinds.some(kind => work.includes(kind));
-  }
-  const found = recordCollectionForWords(words);
-  return Boolean(found && work.includes(found.work));
-}
-
-/** Whether any plain record collection is within this connection's work at all. */
-function recordSavePossible(work?: readonly PartnerWorkKind[]): boolean {
-  if (!work) return true;
-  return [...Object.values(RECORD_COLLECTION_WORK), 'sales', 'purchases', 'entries'].some(kind => work.includes(kind as PartnerWorkKind));
-}
-
-function recordSaveRefusal(input: unknown, work?: readonly PartnerWorkKind[]): string | null {
-  if (!work) return null;
-  const kinds = recordSaveWorkKinds(input);
-  // With no input there is no safe collection to authorize. An unclear recurring template is
-  // refused too: guessing “details” would let the body choose a more sensitive collection later.
-  if (!kinds || kinds.some(kind => !work.includes(kind))) {
-    return 'It would change records outside this connection’s permitted work.';
-  }
-  return null;
-}
-
-/**
- * TB-12 (#2086): the limits must hold on every route to the same effect, so they are read from the step's input too.
- *
- * A command's own name says most of what it does, and the two that say too little are here:
- *
- * - `journal.bulk` posts a batch of entries *and*, in the same call, imports bank statement lines and mutates one
- *   record. A connection kept away from bank work could import a whole statement through it, and a connection whose
- *   owner never allowed deleting could delete an invoice, a bill, an order, a project or a credit with it.
- * - an automation rule records nothing itself: it does the deleting later, on every entry it matches, and inside the
- *   owner's recording limits. A connection may prepare a rule, never one that deletes.
- *
- * The reason is the words a refusal says, so the app can tell the person which limit it hit; `null` means the step's
- * own input adds nothing to its name.
- */
-export function partnerStepRefusal(command: string, input: unknown, work?: readonly PartnerWorkKind[]): string | null {
-  if (command === 'record.save') return recordSaveRefusal(input, work);
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
-  const body = input as Record<string, unknown>;
-  if (command === 'journal.bulk') {
-    const bankLines = body.bankLines;
-    if (work && !work.includes('bank') && Array.isArray(bankLines) && bankLines.length > 0) {
-      return 'It would import bank statement lines, and this connection is not kept for bank work.';
-    }
-    const mutation = body.entityMutation as { action?: unknown } | undefined;
-    if (mutation?.action === 'delete') return 'It would delete a record, and a connection never deletes in the books.';
-  }
-  if (command === 'autorule.create' || command === 'autorule.update') {
-    const rule = (body.rule ?? body.data) as { action?: { deleteTransaction?: unknown } } | undefined;
-    if (rule?.action?.deleteTransaction === true) return 'It would make a rule that deletes entries, and a connection never deletes in the books.';
-  }
-  return null;
-}
 
 /**
  * TB-12: `journal.bulk` carries one kind of work in its name and can carry another in its body. A batch of bank
