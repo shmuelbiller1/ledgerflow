@@ -12,7 +12,17 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-30 (Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+Last updated: 2027-01-01 (F-2 + TB-11 combined-report design questions added; Daily round schedule question added; Search in Russian, Arabic and Japanese existing-row question added; Online invoice card fee and cross-currency transfer questions added; Settings by category visual baseline question added; search palette test date question added).
+
+
+## 1 Jan — F-2 + TB-11 combined reports without intercompany money (#2086)
+
+- [ ] **How should an account be marked as between companies?** The design proposes an explicit chart-account role `intercompany` with a **Between my companies** checkbox. Old accounts whose name contains “intercompany” would keep working for now and be listed for you before building. **Safe default used now:** mark by explicit role; keep the old name rule only for compatibility until you confirm.
+- [ ] **Which intercompany pairs can be cancelled?** **Safe default used now:** only two exact opposite lines in the same posted entry, on marked accounts and with two different Company values. A pair posted in two separate entries stays in the combined report and is listed as not cancelled until a later rule is approved. Tell me if separate entries must also cancel.
+- [ ] **Where should the combined view appear?** **Safe default used now:** an explicit `companyView=combined` option on accrual profit and loss and balance sheet, with a separate Eliminations column; ordinary single-company and whole-book reports stay unchanged.
+- [ ] **What about cash, tax and cash-basis reports?** **Safe default used now:** cash and bank lines stay (an internal transfer nets to zero in total cash), tax lines stay, and combined cash-basis profit and loss comes later once paid intercompany amounts have a rule.
+- [ ] **What currency does a cancellation use?** **Safe default used now:** the books’ home currency at the source’s home-currency amount and date, with no new exchange gain or loss; a foreign line with no rate and no stored home amount is not computed, never assumed at rate 1.
+- [ ] **What happens when a source changes or a valid pair has no cancellation?** **Safe default used now:** exclude a stale cancellation from combined figures, show a health warning and never rewrite entries automatically; reverse the old cancellation and post a new one. Warn for uncancelled candidate pairs, but never block the month or post from a report.
 
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
