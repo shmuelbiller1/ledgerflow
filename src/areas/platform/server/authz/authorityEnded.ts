@@ -36,11 +36,11 @@ export function unregisterRevoker(id: string): boolean {
 }
 
 export function registeredRevokers(): string[] {
-  return [...revokers.keys()].sort();
+  return [...revokers.keys()].sort((a, b) => a.localeCompare(b));
 }
 
 export function revokersFor(kind: AuthorityChange['kind']): string[] {
-  return [...revokers.values()].filter(revoker => revoker.handles.includes(kind)).map(revoker => revoker.id).sort();
+  return [...revokers.values()].filter(revoker => revoker.handles.includes(kind)).map(revoker => revoker.id).sort((a, b) => a.localeCompare(b));
 }
 
 export interface AuthorityEventRow {

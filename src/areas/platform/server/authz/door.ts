@@ -135,7 +135,7 @@ export function findUndeclaredRoutes(app: express.Express): string[] {
     }
   };
   walk(routerStackOf(app));
-  return undeclared.sort();
+  return undeclared.sort((a, b) => a.localeCompare(b));
 }
 
 /** Wrap every unmarked matched route so it refuses with ACTION_UNDECLARED at run time. */

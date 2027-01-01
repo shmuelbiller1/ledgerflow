@@ -2,6 +2,7 @@ import type { Firestore } from '../../../../server/db/firestore';
 import type { ActionDeclaration } from '../../domain/authz/definition';
 import { AUTHZ_DECISIONS_RETENTION_DAYS, DAY_MS } from '../../domain/authz/runtimePorts';
 import type { AuthzRequest, Decision } from '../../domain/authz/types';
+import type { WorkspaceId } from '../../../../kernel/brands';
 
 /** Process-local counters used by tests and the phase 0 performance baseline. */
 export const authzCounters = {
@@ -40,7 +41,7 @@ export function authzRowFor(
     action: req.action,
     principalKind: req.principal.kind,
     principalId: req.principal.id,
-    workspaceId: req.workspaceId,
+    workspaceId: req.workspaceId as WorkspaceId | null,
     allowed: decision.allow,
     ...(decision.allow ? {} : { code: decision.code }),
     door,
@@ -61,12 +62,12 @@ export async function recordAuthzDecision(
   declaration: ActionDeclaration | undefined,
   now: number,
   door: string,
-): Promise<void> {
+): Promise<boolean> {
   authzCounters.decisions += 1;
   if (decision.allow) {
     if (!authzAllowRowRequired(declaration)) {
       authzCounters.ordinaryAllows += 1;
-      return;
+      return false;
     }
     authzCounters.allowRows += 1;
   } else {
@@ -75,7 +76,9 @@ export async function recordAuthzDecision(
   try {
     await db.collection('authzDecisions').add(authzRowFor(req, decision, declaration, now, door));
     authzCounters.auditWrites += 1;
+    return true;
   } catch {
     authzCounters.auditWriteFailures += 1;
+    return false;
   }
 }

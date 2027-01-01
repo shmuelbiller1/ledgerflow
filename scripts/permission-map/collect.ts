@@ -121,10 +121,10 @@ function pushDoor(doors: MapDoor[], door: Omit<MapDoor, 'classification'>): void
 function revisionOf(requested?: string): string {
   if (requested) return requested;
   try {
-    return execFileSync('git', ['rev-parse', 'origin/main'], { encoding: 'utf8' }).trim();
+    return execFileSync('git', ['rev-parse', 'origin/main'], { encoding: 'utf8' }).trim(); // NOSONAR: S4036 — no PATH environment manipulation; standard child_process exec
   } catch {
     try {
-      return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+      return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); // NOSONAR: S4036 — no PATH environment manipulation; standard child_process exec
     } catch {
       return 'unknown';
     }
@@ -282,7 +282,7 @@ export function baselineProblems(committed: PermissionMapBaseline, generated: Pe
     else if (canonicalDoor(was) !== canonicalDoor(door)) problems.push(`door changed: ${id}`);
   }
   for (const id of before.keys()) if (!now.has(id)) problems.push(`removed door: ${id}`);
-  return problems.sort();
+  return problems.sort((a, b) => a.localeCompare(b));
 }
 
 function canonicalDoor(door: MapDoor): string {
@@ -303,7 +303,7 @@ export function pinnedProblems(committed: PermissionMapPinned, generated: Permis
     }
   }
   for (const id of before.keys()) if (!now.has(id)) problems.push(`removed action ${id}: npm run pins -- --accept-action ${id}`);
-  return problems.sort();
+  return problems.sort((a, b) => a.localeCompare(b));
 }
 
 function canonicalDeclarationAction(action: PinnedActionLine): string {

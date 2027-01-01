@@ -63,7 +63,7 @@ function credentialFacts(kind: string, data: Record<string, unknown> | undefined
   const revoked = data.revoked === true || data.status === 'revoked' || data.active === false;
   const expiresAt = typeof data.expiresAt === 'number'
     ? data.expiresAt
-    : typeof data.expiresAt === 'string' && data.expiresAt ? Date.parse(data.expiresAt) : NaN;
+    : typeof data.expiresAt === 'string' && data.expiresAt ? Date.parse(data.expiresAt) : Number.NaN;
   const expired = Number.isFinite(expiresAt) && expiresAt <= now;
   return { credential: { revoked, expired } };
 }
