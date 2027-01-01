@@ -42,7 +42,7 @@ const nodes = [
 const CURRENCIES = [['USD', 100], ['JPY', 1]] as const;
 
 const books = (minor: number) => {
-  const rent = (id: string, property: string, major: number) => ({ id, workspaceId: 'w', date: `${year}-01-02`, description: id, status: 'completed', type: 'actual',
+  const rent = (id: string, property: string, major: number) => ({ id, workspaceId: 'w', date: `${year}-01-01`, description: id, status: 'completed', type: 'actual',
     lines: [{ accountId: 'cash', amountCents: major * minor }, { accountId: 'rent-in', amountCents: -major * minor, dimensions: { property } }] }) as unknown as Transaction;
   const budget = (id: string, value: string, major: number) => ({ id, uid: 'u', targetId: 'rent-in', targetType: 'account', period: 'monthly', amountCents: major * minor,
     startDate: `${year}-01-01`, endDate: `${year}-01-31`, createdAt: '', metadata: { label: { dimensionId: 'property', value } } }) as unknown as Budget & { metadata?: unknown };

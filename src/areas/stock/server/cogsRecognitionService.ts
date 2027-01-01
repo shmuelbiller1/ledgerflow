@@ -16,6 +16,11 @@ import { ledgerCreate } from '../../../server/services/ledgerDoor';
 import { stockMovesReady, writeStockMoves } from '../../../server/services/stockMoveService';
 import { writeServerAuditLog } from '../../../server/services/auditLogService';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../../lib/bookCurrency';
+import { directoryAuthorityOf, type DirectoryAdminUser } from '../../platform/server';
+import { workspaceIn } from '../../../server/db/oneSaving';
+import { assertPostingOpen, WORLDS_UNKNOWN } from '../../../lib/periodLock';
+
+type CogsActor = DirectoryAdminUser & { developerWorkspaceId?: string };
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
@@ -36,6 +41,8 @@ export interface CogsInput {
   uid: string;
   email?: string;
   admin?: boolean;
+  /** The complete verified caller; flat uid/admin remain for legacy direct callers. */
+  user?: CogsActor;
   wsData: Record<string, unknown>;
   itemId: string;
   quantitySold: number;
@@ -63,6 +70,9 @@ export interface CogsResult {
 
 /** The reads and checks ahead of the write: the item, its cost, and the two accounts. */
 export async function prepareCogs(db: Firestore, input: CogsInput): Promise<CogsAccounts> {
+  if (!Number.isSafeInteger(input.quantitySold) || input.quantitySold <= 0) {
+    throw new CogsError(400, 'The quantity sold must be a whole number above zero.');
+  }
   const accounts = await validateWorkspaceAccounts(db, input.workspaceId, [input.inventoryAccountId, input.cogsAccountId]);
   const inventoryAcc = accounts.get(input.inventoryAccountId);
   const cogsAcc = accounts.get(input.cogsAccountId);
@@ -81,6 +91,8 @@ export async function prepareCogs(db: Firestore, input: CogsInput): Promise<Cogs
   // the books, so recognizing COGS at the item's actual cost (unitCostCents) would leave Inventory out of
   // step. This manual path was not converted to the standard basis, so it is refused for standard items.
   const ws = (await db.collection('workspaces').doc(input.workspaceId).get()).data() as Record<string, unknown> | undefined;
+  if (!ws) throw new CogsError(404, 'Workspace not found');
+  assertPostingOpen(input.date, ws, input.uid, WORLDS_UNKNOWN);
   if (isStandardizing(ws) && validStandardCost(itemData.standardCostCents) !== null) {
     throw new CogsError(409, `${itemData.name || input.itemId} is valued at its standard cost and this workspace posts at the standard. Recognizing cost of goods by hand posts at the standard carrying basis (with the variance to the variance account), which is not supported yet: turn standard-cost posting off, or change the item's standard to none.`);
   }
@@ -100,9 +112,22 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
   const { workspaceId, itemId, quantitySold, date } = input;
   const { itemName, inventoryAcc, cogsAcc } = prepared;
   let { unitCostCents, totalCogsCents } = prepared;
+  if (!Number.isSafeInteger(quantitySold) || quantitySold <= 0) {
+    throw new CogsError(400, 'The quantity sold must be a whole number above zero.');
+  }
+  const ws = await workspaceIn(db, t, workspaceId) as Record<string, unknown> | undefined;
+  if (!ws) throw new CogsError(404, 'Workspace not found');
+  assertPostingOpen(date, ws, input.uid, WORLDS_UNKNOWN);
 
   // re-fetch the item inside the transaction, for race-condition safety
   const currentItemData = (await t.get(db.collection('inventory').doc(itemId))).data();
+  if (!currentItemData) throw new CogsError(404, `Inventory item ${itemId} not found.`);
+  if (!currentItemData.workspaceId || currentItemData.workspaceId !== workspaceId) {
+    throw new CogsError(403, 'Security Violation: Item not found in workspace.');
+  }
+  if (isStandardizing(ws) && validStandardCost(currentItemData.standardCostCents) !== null) {
+    throw new CogsError(409, `${currentItemData.name || itemId} is valued at its standard cost and this workspace posts at the standard. Recognizing cost of goods by hand posts at the standard carrying basis (with the variance to the variance account), which is not supported yet: turn standard-cost posting off, or change the item's standard to none.`);
+  }
   const currentQty = typeof currentItemData?.quantityAtHand === 'number' ? currentItemData.quantityAtHand : 0;
   if (quantitySold > currentQty) {
     // the legacy route answered a plain error here, which the handler turned into 400
@@ -119,16 +144,16 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
     date,
     description: `Inventory COGS Recognition: ${itemName} (Qty: ${quantitySold})`,
     totalAmountCents: totalCogsCents,
-    currency: bookCurrency(input.wsData),
+    currency: bookCurrency(ws),
     type: 'journal',
     status: 'approved',
-    isCleared: true,
+    isCleared: false,
     createdAt: new Date().toISOString(),
     lines: [
       { id: 'line-1', accountId: cogsAcc.id, accountName: cogsAcc.name, amountCents: totalCogsCents, description: `Recognize COGS for ${quantitySold} units of ${itemName}` },
       { id: 'line-2', accountId: inventoryAcc.id, accountName: inventoryAcc.name, amountCents: -totalCogsCents, description: `Reduce inventory asset for ${quantitySold} units of ${itemName}` },
     ],
-  }, { workspaceId, user: { uid: input.uid, admin: input.admin }, wsData: input.wsData }, undefined, t);
+  }, { workspaceId, user: input.user ? { ...directoryAuthorityOf(input.user), uid: input.uid } : { uid: input.uid, admin: input.admin }, wsData: ws }, undefined, t);
 
   await stockMovesReady(db);
   const txRef = db.collection('transactions').doc(validatedTx.id);
@@ -153,7 +178,7 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
     entityType: 'inventory',
     entityId: String(itemId),
     details: {
-      description: `Recorded COGS for ${quantitySold} units of ${itemName} (${formatMoney(totalCogsCents, bookCurrency(input.wsData))}) on ${date}`,
+      description: `Recorded COGS for ${quantitySold} units of ${itemName} (${formatMoney(totalCogsCents, bookCurrency(ws))}) on ${date}`,
       itemId,
       quantitySold,
       unitCostCents,

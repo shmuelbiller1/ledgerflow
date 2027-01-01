@@ -7,7 +7,7 @@ import { platformGrantActive, type PlatformGrantActor, type PlatformGrantRecord,
 import type { Firestore, Transaction } from '../../../server/db/firestore';
 import { writeAuditLogStrict } from '../../../server/http/serverKit';
 import { aiCreditsMirrorUpdate } from '../../../server/services/platformGrantCredits';
-import { activeCoveringGrants, mirrorForOutcome, ownedWorkspaces, workspaceOwnerUids } from '../../../server/services/platformGrantService';
+import { activeCoveringGrants, assertPlatformGrantActorAuthority, mirrorForOutcome, ownedWorkspaces, workspaceOwnerUids } from '../../../server/services/platformGrantService';
 import { grantFromDoc } from '../../../server/services/platformGrantRecords';
 import { deriveScopedOperationKey, executeIdempotent, requestPayloadHash } from '../../../server/utils/idempotency';
 
@@ -34,6 +34,7 @@ export async function setGrantLaterBooks(
 ): Promise<PlatformGrantRecord> {
   const now = new Date();
   const change = async (t: Transaction): Promise<PlatformGrantRecord> => {
+    await assertPlatformGrantActorAuthority(db, actor, t);
     const ref = db.collection('platformGrants').doc(grantId);
     const snap = await t.get(ref);
     if (!snap.exists) throw refused(404, 'No such access grant');
@@ -75,5 +76,6 @@ export async function setGrantLaterBooks(
   if (!operation) return db.runTransaction(change);
   return executeIdempotent(deriveScopedOperationKey('system', 'PLATFORM_GRANT_SCOPE', operation), {
     actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_GRANT_SCOPE', db, payloadHash: requestPayloadHash({ grantId, laterBooks, reason }),
+    shouldReplay: async t => { await assertPlatformGrantActorAuthority(db, actor, t); return true; },
   }, change);
 }

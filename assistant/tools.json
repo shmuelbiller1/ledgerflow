@@ -4813,7 +4813,7 @@
     },
     {
       "name": "propose_employee_create",
-      "description": "Propose employee.create for review; never apply it to the live books. Add one person to the payroll roster with their salary and filing details; do not use it to pay them, which a pay run does.\nExample input: {\"id\":\"emp_1\",\"name\":\"Dana Ruiz\",\"salaryCents\":7200000,\"payFrequency\":\"monthly\",\"filingStatus\":\"Single\",\"workerType\":\"employee\"}\nINVALID_INPUT: The salary is not whole cents, the pay frequency or the filing status is not one this payroll supports, or the email is not an address. Send the salary in cents and one of weekly/biweekly/semimonthly/monthly, and Single, Married or Head of Household.\nCONFLICT: The roster id is already used in another workspace. Let the screen mint a fresh id for this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to add the person.",
+      "description": "Propose employee.create for review; never apply it to the live books. Add one person to the payroll roster with their salary and filing details; do not use it to pay them, which a pay run does.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"id\":\"emp_1\",\"name\":\"Dana Ruiz\",\"salaryCents\":7200000,\"payFrequency\":\"monthly\",\"filingStatus\":\"Single\",\"workerType\":\"employee\"}\nINVALID_INPUT: The salary is not whole cents, the pay frequency or the filing status is not one this payroll supports, or the email is not an address. Send the salary in cents and one of weekly/biweekly/semimonthly/monthly, and Single, Married or Head of Household.\nCONFLICT: The roster id is already used in another workspace. Let the screen mint a fresh id for this workspace.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to add the person.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -7241,7 +7241,7 @@
     },
     {
       "name": "propose_invite_accept",
-      "description": "Propose invite.accept for review; never apply it to the live books. Join a workspace using an invitation addressed to your verified email; do not use this to invite another person or assign a role.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"token\":\"example-invitation-token\"}\nVERIFIED_EMAIL_REQUIRED: The signed-in person has not verified their email. Verify the address on the invite.\nINVITE_EMAIL_MISMATCH: The sign-in does not use the invited address. Sign in with the address on your invite.\nNOT_FOUND: The token is unknown. Ask the owner for an invitation.\nINVALID_INVITE: The token does not match the terms of the invitation. Ask for a new invitation.\nINVITE_EXPIRED: The invitation is no longer valid. Ask for a fresh invitation.\nINVITE_ALREADY_USED: The invitation is no longer pending. Open the workspace if you already joined, or ask for a fresh invitation.\nWORKSPACE_NOT_FOUND: The workspace no longer exists. Ask the owner which workspace to join.\nSEAT_LIMIT_EXCEEDED: The workspace has no seat left for another person. Ask the owner to free a seat or upgrade.",
+      "description": "Propose invite.accept for review; never apply it to the live books. Join a workspace using an invitation addressed to your verified email; do not use this to invite another person or assign a role.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"token\":\"example-invitation-token\"}\nVERIFIED_EMAIL_REQUIRED: The signed-in person has not verified their email. Verify the address on the invite.\nINVITE_EMAIL_MISMATCH: The sign-in does not use the invited address. Sign in with the address on your invite.\nNOT_FOUND: The token is unknown. Ask the owner for an invitation.\nINVALID_INVITE: The token does not match the terms of the invitation. Ask for a new invitation.\nINVITE_EXPIRED: The invitation is no longer valid. Ask for a fresh invitation.\nINVITE_ALREADY_USED: The invitation is no longer pending. Open the workspace if you already joined, or ask for a fresh invitation.\nINVITER_NOT_AUTHORIZED: The inviter no longer owns the workspace or their authority was cleared. Ask the current owner for a new invitation.\nWORKSPACE_NOT_FOUND: The workspace no longer exists. Ask the owner which workspace to join.\nSEAT_LIMIT_EXCEEDED: The workspace has no seat left for another person. Ask the owner to free a seat or upgrade.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -10339,6 +10339,11 @@
           "remove": {
             "type": "boolean"
           },
+          "world": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
           "month": {
             "type": "string",
             "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
@@ -13064,7 +13069,7 @@
     },
     {
       "name": "propose_vendor_update",
-      "description": "Propose vendor.update for review; never apply it to the live books. Update a vendor profile without changing its server-managed balance or recording a bill payment.\nExample input: {\"id\":\"vendor_123\",\"data\":{\"email\":\"ap@example.test\",\"category\":\"Office Supplies\"}}\nINVALID_INPUT: The vendor id or one of the supplied fields is invalid. Correct the vendor details and retry.\nNOT_FOUND: The vendor is not in the selected workspace. Reload the workspace and choose an existing vendor.\nCONFLICT: Somebody saved one of these fields after `opened` was read, and this save would put it back. Read the record again and send the change on top of it.",
+      "description": "Propose vendor.update for review; never apply it to the live books. Update a vendor profile without changing its server-managed balance or recording a bill payment.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"id\":\"vendor_123\",\"data\":{\"email\":\"ap@example.test\",\"category\":\"Office Supplies\"}}\nINVALID_INPUT: The vendor id or one of the supplied fields is invalid. Correct the vendor details and retry.\nNOT_FOUND: The vendor is not in the selected workspace. Reload the workspace and choose an existing vendor.\nCONFLICT: Somebody saved one of these fields after `opened` was read, and this save would put it back. Read the record again and send the change on top of it.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -14000,7 +14005,7 @@
     },
     {
       "name": "propose_workspace_branding",
-      "description": "Propose workspace.branding for review; never apply it to the live books. Save the logo, colour, address, footer and payment terms printed on documents; it changes what documents look like, never what they say.\nExample input: {\"branding\":{\"color\":\"#1F6FEB\",\"footer\":\"Thank you\"}}\nINVALID_INPUT: The logo is too large or not an image, the colour is not a hex colour, or a field is not one of the branding fields. Fix the field the answer names.\nFORBIDDEN: The caller is a bookkeeper or a viewer. Ask an owner or an accountant.",
+      "description": "Propose workspace.branding for review; never apply it to the live books. Save the logo, colour, address, footer and payment terms printed on documents; it changes what documents look like, never what they say.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"branding\":{\"color\":\"#1F6FEB\",\"footer\":\"Thank you\"}}\nINVALID_INPUT: The logo is too large or not an image, the colour is not a hex colour, or a field is not one of the branding fields. Fix the field the answer names.\nFORBIDDEN: The caller is a bookkeeper or a viewer. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -14019,7 +14024,7 @@
     },
     {
       "name": "propose_workspace_brandingprofiles",
-      "description": "Propose workspace.brandingprofiles for review; never apply it to the live books. Save the branding a label (for example one branch or one brand) prints on its documents instead of the books' branding; it changes what documents look like, never what they say.\nExample input: {\"profiles\":{\"labels\":{\"brand:A\":{\"color\":\"#0E7C66\",\"footer\":\"Brand A\"}}}}\nINVALID_INPUT: A label key is not \"dimension:node\", or a label's branding fails the branding rules. Fix the label or field the answer names.\nFORBIDDEN: The caller is a bookkeeper or a viewer. Ask an owner or an accountant.",
+      "description": "Propose workspace.brandingprofiles for review; never apply it to the live books. Save the branding a label (for example one branch or one brand) prints on its documents instead of the books' branding; it changes what documents look like, never what they say.\nHigh risk: the person must confirm this step alone with two-step sign-in.\nExample input: {\"profiles\":{\"labels\":{\"brand:A\":{\"color\":\"#0E7C66\",\"footer\":\"Brand A\"}}}}\nINVALID_INPUT: A label key is not \"dimension:node\", or a label's branding fails the branding rules. Fix the label or field the answer names.\nFORBIDDEN: The caller is a bookkeeper or a viewer. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {

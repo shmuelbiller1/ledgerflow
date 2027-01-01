@@ -1,10 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { buildGuestSampleBook, type GuestSampleBook } from '../src/areas/reports/domain/personalPages/guestSampleBooks';
+import { getLocalDateISO } from '../src/lib/calendarDate';
 import { scrollBoxProblems } from './helpers/phoneGeometry';
+
+/** November of the current year: eleven months of this-year figures, on any day. */
+const sampleToday = `${getLocalDateISO().slice(0, 4)}-11-30`;
 
 /** Browser-only guest books: the same sample books the guest picker loads, put straight into this tab's storage. */
 function sampleTables(kind: GuestSampleBook) {
-  const book = buildGuestSampleBook(kind, '2026-11-30');
+  const book = buildGuestSampleBook(kind, sampleToday);
   const tables: Record<string, Record<string, unknown>> = {
     workspaces: {
       guest: {

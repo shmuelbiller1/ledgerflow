@@ -70,7 +70,7 @@ describe('quotes and orders in a random order', { skip: !process.env.LF_TEST_DAT
         });
         const schedule = !lines.some(l => 'itemId' in l) && next() < 0.7 ? pick(SCHEDULES) : [];
         await ask(`quote Q${++number} ${currency} ${lines.map(l => `${l.quantity}x${l.unitPriceCents}${'itemId' in l ? ' stock' : ''}`).join(' + ')} ${schedule.join('/')}`, 'estimate.save', {
-          number: `Q${number}`, customerId, customerName: 'Acme', date: day(), expiryDate: '2026-12-31', currency, status: 'sent', amountCents: sum(lines.map(l => l.amountCents)), lines,
+          number: `Q${number}`, customerId, customerName: 'Acme', date: day(), expiryDate: '2099-12-31', currency, status: 'sent', amountCents: sum(lines.map(l => l.amountCents)), lines,
           ...(schedule.length ? { milestones: schedule.map((percent, i) => ({ id: `m${i}`, label: `Step ${i + 1}`, percent })) } : {}),
         });
       },
@@ -155,7 +155,7 @@ describe('quotes and orders in a random order', { skip: !process.env.LF_TEST_DAT
         if (q.orderedAt && q.status !== 'declined') assert.equal(orderStage(q, progress), billed >= q.amountCents ? 'invoiced' : billed > 0 ? 'partly invoiced' : 'order', story());
       }
       // the books: the invoices sent, in the books' currency, and nothing of a draft
-      const tb = await c.trialBalance('2026-12-31'), receivable = tb[c.codeOf('Receivables')] ?? 0;
+      const tb = await c.trialBalance('2099-12-31'), receivable = tb[c.codeOf('Receivables')] ?? 0;
       const digits = (code: string) => ({ JPY: 0, KWD: 3 } as Record<string, number>)[code] ?? 2;
       const owed = sum(all.filter(i => i.status !== 'void' && i.status !== 'draft').map(i => (i.currency === books ? i.amountCents : Math.round(i.amountCents * rate * 10 ** (digits(books) - digits(other))))));
       assert.equal(receivable, owed, `what customers owe\n${story()}`);

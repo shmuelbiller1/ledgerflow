@@ -193,6 +193,15 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     allocations = []
   } = payload;
 
+  if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
+    throw new PaymentRefusedError('The payment amount must be a whole number of cents above zero');
+  }
+  for (const alloc of allocations) {
+    if (!Number.isSafeInteger(alloc.amountCents) || alloc.amountCents <= 0) {
+      throw new PaymentRefusedError('Each payment allocation must be a whole number of cents above zero');
+    }
+  }
+
   {
     // 1. Fetch workspace for lockDate and default mappings
     const wsRef = db.collection('workspaces').doc(workspaceId);
@@ -370,6 +379,9 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
           settledByRecordsCents: (docData.settledByRecordsCents || 0) + alloc.amountCents,
           settledByRecordsBaseCents: recordsClearedBaseCents(docData, baseCurrency) + baseOf(parts),
           status: newStatus,
+          ...(currentPaid === 0 && newStatus !== docData.status
+            ? { prePaymentStatus: docData.prePaymentStatus ?? docData.status }
+            : {}),
           updatedAt: new Date().toISOString()
         }
       });

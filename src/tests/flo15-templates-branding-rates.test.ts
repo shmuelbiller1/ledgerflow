@@ -164,7 +164,7 @@ describe('template, rates and branding sandbox with PostgreSQL', { skip: !url &&
     const f = await sandboxFixture(live, t, { prefix: 'flo15-brand-stale', workspace: { branding: { footer: 'Old' } } });
     const draft = await f.add('workspace.branding', { branding: { footer: 'New' } });
     await live.doc(`workspaces/${f.workspaceId}`).update({ branding: { footer: 'Changed elsewhere' } });
-    const changed = await f.change({ kind: 'accept', revision: draft.revision });
+    const changed = await f.change({ kind: 'accept', revision: draft.revision, stepIds: [draft.steps[0].id], confirmHighRisk: draft.steps[0].id }, f.confirmed);
     assert.equal(changed.outcome, 'review-changed');
     assert.ok(changed.steps[0].preview.lines.some(line => line.includes('Changed elsewhere')));
     assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.branding, { footer: 'Changed elsewhere' });
@@ -183,20 +183,22 @@ describe('template, rates and branding sandbox with PostgreSQL', { skip: !url &&
     const draft = await f.add('workspace.branding', { branding: { color: '#abcdef', footer: 'New' } });
     assert.ok(draft.steps[0].preview.lines.some(line => line.includes('Old') && line.includes('New') && line.includes('#ABCDEF')));
     assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.branding, { color: '#112233', footer: 'Old' });
-    assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
+    assert.equal((await f.change({ kind: 'accept', revision: draft.revision, stepIds: [draft.steps[0].id], confirmHighRisk: draft.steps[0].id }, f.confirmed)).outcome, 'accepted');
     const s = await openSandbox({ user: f.owner } as UserRequest, f.workspaceId, live);
     const scope = { workspaceId: f.workspaceId, sandboxId: s.id };
     const next = await reviewSandbox({ user: f.owner } as UserRequest, scope, { kind: 'add', command: 'workspace.brandingprofiles', input: { label: 'property:north', branding: { footer: 'New north' } } }, live);
     assert.ok(next.steps[0].preview.lines.some(line => line.includes('Old north') && line.includes('New north')));
-    assert.equal((await reviewSandbox({ user: f.owner } as UserRequest, scope, { kind: 'accept', revision: next.revision }, live)).outcome, 'accepted');
+    assert.equal((await reviewSandbox({ user: f.confirmed } as UserRequest, scope, { kind: 'accept', revision: next.revision, stepIds: [next.steps[0].id], confirmHighRisk: next.steps[0].id }, live)).outcome, 'accepted');
     assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.brandingProfiles, { labels: { 'property:north': { footer: 'New north' }, 'property:south': { footer: 'Keep south' } } });
   });
 
   test('a company name stays as a person wrote it, and Flo can still change the rest', async t => {
     const f = await sandboxFixture(live, t, { prefix: 'flo15-brand-name', workspace: { branding: { footer: 'Old', companyName: 'Copper Kite Ltd' }, brandingProfiles: { labels: { 'brand:north': { companyName: 'North Kite' } } } } });
-    await f.add('workspace.branding', { branding: { footer: 'New' } });
+    const first = await f.add('workspace.branding', { branding: { footer: 'New' } });
+    assert.equal((await f.change({ kind: 'accept', revision: first.revision, stepIds: [first.steps[0].id], confirmHighRisk: first.steps[0].id }, f.confirmed)).outcome, 'accepted');
     const draft = await f.add('workspace.brandingprofiles', { label: 'brand:north', branding: { footer: 'North' } });
-    assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
+    const profileStep = draft.steps.at(-1)!;
+    assert.equal((await f.change({ kind: 'accept', revision: draft.revision, stepIds: [profileStep.id], confirmHighRisk: profileStep.id }, f.confirmed)).outcome, 'accepted');
     const saved = await f.data(`workspaces/${f.workspaceId}`);
     assert.deepEqual(saved?.branding, { footer: 'New', companyName: 'Copper Kite Ltd' });
     assert.deepEqual(saved?.brandingProfiles, { labels: { 'brand:north': { footer: 'North', companyName: 'North Kite' } } });
@@ -208,7 +210,7 @@ describe('template, rates and branding sandbox with PostgreSQL', { skip: !url &&
     const draft = await f.add('workspace.branding', { branding: { footer: 'New' } });
     assert.match(JSON.stringify(draft), /payment details on invoices stay/);
     assert.doesNotMatch(JSON.stringify(draft), /Kite Bank/);
-    assert.equal((await f.change({ kind: 'accept', revision: draft.revision })).outcome, 'accepted');
+    assert.equal((await f.change({ kind: 'accept', revision: draft.revision, stepIds: [draft.steps[0].id], confirmHighRisk: draft.steps[0].id }, f.confirmed)).outcome, 'accepted');
     assert.deepEqual((await f.data(`workspaces/${f.workspaceId}`))?.branding, { footer: 'New', howToPay });
   });
   test('unknown branding, images, unsupported rates and unauthorized users are refused', async t => {

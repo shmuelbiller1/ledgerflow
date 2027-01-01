@@ -23,7 +23,13 @@ async function keyPair(alg: string, kid: string) {
   return { jwk, privateKey };
 }
 
+const createdSubs: string[] = [];
 async function signed(alg: string, kid: string, privateKey: KeyLike, claims: JWTPayload = { sub: crypto.randomUUID(), role: 'authenticated' }) {
+  if (dbUrl && typeof claims.sub === 'string') {
+    const { getDb } = await import('../server/db/firestore');
+    await getDb().pool.query("insert into auth.users (id, email, email_confirmed_at) values ($1::uuid, $2, now()) on conflict (id) do nothing", [claims.sub, `${claims.sub}@example.test`]);
+    createdSubs.push(claims.sub);
+  }
   return new SignJWT(claims).setProtectedHeader({ alg, kid, typ: 'JWT' }).setIssuer(ISSUER).setAudience('authenticated')
     .setIssuedAt().setExpirationTime('1h').sign(privateKey);
 }
@@ -32,7 +38,12 @@ const refused = (err: unknown) => err instanceof AuthError && err.code === 'auth
 
 describe('PQ-2: sign-in token algorithms', () => {
   afterEach(() => setSigningKeysForTests(null));
-  after(async () => { if (dbUrl) await (await import('../server/db/firestore')).getDb().terminate(); });
+  after(async () => {
+    if (!dbUrl) return;
+    const db = (await import('../server/db/firestore')).getDb();
+    for (const sub of createdSubs) await db.pool.query('delete from auth.users where id = $1::uuid', [sub]);
+    await db.terminate();
+  });
 
   test('the list is the stronger curves plus today\'s, never none or a shared secret', () => {
     assert.deepEqual([...SIGNIN_TOKEN_ALGORITHMS], ['ES256', 'ES384', 'ES512', 'RS256', 'EdDSA']);

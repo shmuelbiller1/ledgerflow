@@ -1,4 +1,5 @@
 import { booksCurrency } from '../../lib/bookCurrency';
+import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
 import { optionalBool, positiveNumber, optionalText, nonempty, optionalIsoDayShape, optionalText500, z } from '../../lib/validation';
 import { changedByBoth, workspaceMissing } from './sharedRefusals';
@@ -241,7 +242,7 @@ export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevalu
   async handler(ctx, tx, input: PeriodFxRevaluationInput) {
     return revaluateForeignBalances(ctx.db, {
       workspaceId: ctx.workspaceId,
-      user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+      user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
       ...input,
       dryRun: false,
     }, tx);
@@ -249,7 +250,7 @@ export const periodFxRevaluationCommand: CommandDefinition<typeof periodFxRevalu
   async preview(ctx, input) {
     const plan = await revaluateForeignBalances(ctx.db, {
       workspaceId: ctx.workspaceId,
-      user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+      user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
       ...input,
       dryRun: true,
     });
@@ -288,7 +289,7 @@ export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRe
   async handler(ctx, tx, input: PeriodFxRevaluationUndoInput) {
     return undoRevaluation(ctx.db, {
       workspaceId: ctx.workspaceId,
-      user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
+      user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
       date: input.date || '',
     }, tx);
   },
@@ -489,6 +490,7 @@ export const periodSignOffBodySchema = z.object({
   itemId: nonempty.max(40),
   note: optionalText500,
   remove: optionalBool,
+  world: worldValue,
 }).strict();
 export const periodSignOffInput = periodSignOffBodySchema.extend({ month: monthInput }).strict();
 type PeriodSignOffInput = z.output<typeof periodSignOffInput>;
@@ -508,7 +510,7 @@ export const periodSignOffCommand: CommandDefinition<typeof periodSignOffInput, 
       lines: [
         input.remove ? 'Remove the existing review mark.' : 'Record that this checklist item was reviewed.',
         ...(input.note?.trim() ? [`Note: ${input.note.trim()}`] : []),
-        `Current period state: ${monthCloseState(input.month, ctx.workspace as PeriodLockSettings)}.`,
+        `Current period state: ${monthCloseState(input.month, ctx.workspace as PeriodLockSettings, input.world)}.`,
       ],
     };
   },

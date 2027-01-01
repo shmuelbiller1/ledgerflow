@@ -14,6 +14,7 @@ import {
   type EmergencyGrant, type EmergencyReason, type EmergencyRequest,
 } from '../../lib/floQuality/access';
 import { FLO_COLLECTIONS, logFloAccess, stageFloAccess } from './floQualityService';
+import { assertPlatformAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
 
 /** The state a grant is in now; `active` only inside its approved window. */
 export { emergencyState };
@@ -30,6 +31,9 @@ export async function createEmergencyGrant(db: Firestore, input: EmergencyReques
   if (problems.length) {
     throw Object.assign(new Error(problems.map(p => p.message).join(' ')), { status: 400, code: 'INVALID_EMERGENCY_REQUEST', problems });
   }
+  // The HTTP route also checks the session, but this service is a trust boundary for direct
+  // callers too. Verify the current directory grant rather than trusting an uid/email pair.
+  await assertPlatformAdminAuthority(db, { uid: input.actorUid, email: input.actorEmail });
   const now = new Date();
   const id = `emergency-${randomUUID()}`;
   const grant: EmergencyGrant = {
@@ -69,6 +73,9 @@ export async function approveEmergencyGrant(db: Firestore, input: {
 }): Promise<EmergencyGrant> {
   const ref = db.collection(FLO_COLLECTIONS.emergencyAccess).doc(input.id);
   return db.runTransaction(async tx => {
+    // Approve on the same transaction snapshot as the grant and both audit writes. A route
+    // middleware check alone could be stale by the time this mutation commits.
+    await assertPlatformAdminAuthority(db, { uid: input.approverUid, email: input.approverEmail }, tx);
     const snap = await tx.get(ref);
     if (!snap.exists) throw Object.assign(new Error('Grant not found'), { status: 404, code: 'GRANT_NOT_FOUND' });
     const grant = snap.data() as unknown as EmergencyGrant;
@@ -106,6 +113,7 @@ export async function approveEmergencyGrant(db: Firestore, input: {
 export async function revokeEmergencyGrant(db: Firestore, input: {
   id: string; actorUid: string; actorEmail: string; reason?: string;
 }): Promise<void> {
+  await assertPlatformAdminAuthority(db, { uid: input.actorUid, email: input.actorEmail });
   const ref = db.collection(FLO_COLLECTIONS.emergencyAccess).doc(input.id);
   const snap = await ref.get();
   if (!snap.exists) throw Object.assign(new Error('Grant not found'), { status: 404 });

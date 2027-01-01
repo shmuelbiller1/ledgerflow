@@ -7,6 +7,7 @@ import type { Firestore } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
 import { isUnresolved, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 import { AGENT_GRANTS_COLLECTION, AgentGrantRefused, assertAgentGrantUsable, type AgentGrantRecord } from '../auth/agentGrant';
 import { billFieldsOf } from '../../lib/sandboxReviewContract';
 import type { HandoffBill, HandoffDesk } from '../../lib/agentPartnerContract';
@@ -79,7 +80,7 @@ export async function handoffDesk(db: Firestore, workspaceId: string, user: { ui
     if (grant && await usable(grant)) waiting.push(billOf(row, grant.clientName, step));
   }
   waiting.sort((a, b) => Number(a.date > b.date) - Number(a.date < b.date));
-  const members = [...new Set([...(Array.isArray(workspace.members) ? workspace.members.map(String) : []), String(workspace.uid)])]
+  const members = workspaceMemberIds(workspace)
     .filter(uid => uid !== user.uid && ['accountant', 'owner'].includes(roleInWorkspace(workspace, uid)));
   const reviewers = await Promise.all(members.map(async uid => ({ uid, email: await emailOf(uid) })));
   return { handoffs, waiting, reviewers: reviewers.sort((a, b) => a.email.localeCompare(b.email)) };

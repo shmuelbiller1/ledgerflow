@@ -19,6 +19,7 @@ import { validateApiKeyScopes } from '../../lib/apiScopes';
 import { apiKeyLimit } from '../middleware/rateLimiters';
 import { FieldValue } from '../db/firestore';
 import { SecurityService } from '../../services/securityService';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const keyMissing = { code: 'NOT_FOUND', when: 'No such key, or it belongs to another workspace.', next: 'Check the key id in Settings → API keys.' };
 
@@ -369,19 +370,34 @@ export const apiKeyRevokePersonalCommand: CommandDefinition<typeof apiKeyRevokeP
   roles: COMMAND_ROLES,
   scope: 'person',
   peopleOnly: true,
+  async authorizeInput(ctx, input) {
+    // This also runs before an idempotent replay. A missing key is left to the replay/prepare
+    // contract; an existing foreign key requires the refreshed platform-admin override.
+    const ref = ctx.db.collection('apiKeys').doc(input.keyId);
+    const snapshot = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
+    const key = snapshot.data() || {};
+    if (snapshot.exists && key.uid !== ctx.actor && !hasPlatformAdminOverride(ctx.user)) {
+      throw Object.assign(new Error('Forbidden key revocation'), { status: 403 });
+    }
+  },
   async prepare(ctx, input) {
     const snapshot = await ctx.db.collection('apiKeys').doc(input.keyId).get();
     if (!snapshot.exists) throw Object.assign(new Error('API key not found.'), { status: 404 });
     const key = snapshot.data() || {};
     // the legacy route's rule: the key's maker, or a platform admin (`keyData.uid !== uid && !user.admin`)
-    if (key.uid !== ctx.actor && ctx.user.admin !== true) throw Object.assign(new Error('Forbidden key revocation'), { status: 403 });
+    if (key.uid !== ctx.actor && !hasPlatformAdminOverride(ctx.user)) throw Object.assign(new Error('Forbidden key revocation'), { status: 403 });
     return { name: String(key.name || input.keyId) };
   },
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('apiKeys').doc(input.keyId);
     const snapshot = await tx.get(ref);
+    const key = snapshot.data() || {};
+    // Preparation and the write are separate stages; re-check the refreshed authority at commit.
+    if (snapshot.exists && key.uid !== ctx.actor && !hasPlatformAdminOverride(ctx.user)) {
+      throw Object.assign(new Error('Forbidden key revocation'), { status: 403 });
+    }
     if (snapshot.exists) tx.delete(ref);
-    return { keyId: input.keyId, name: String((snapshot.data() || {}).name || (ctx.prepared as { name: string }).name) };
+    return { keyId: input.keyId, name: String(key.name || (ctx.prepared as { name: string }).name) };
   },
   async preview(_ctx, input) {
     return { title: `Revoke your API key ${input.keyId}`, lines: ['Anything still using it stops working at once'] };

@@ -31,6 +31,10 @@ import { recordInRounds, recordInsideLimits, stepsInsideLimits, type RecordingAl
 import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { configuredAssistantWorldScope, draftableCommands, findAssistantCommands } from './agentOperations';
+import { recordSaveDiscoveryAllowed, recordSavePossible, recordSaveRefusal } from '../../areas/assistant/domain/recordSaveWork';
+export { recordSaveDiscoveryAllowed } from '../../areas/assistant/domain/recordSaveWork';
+import { partnerStepRefusal } from '../../areas/assistant/domain/partnerStepRefusal';
+export { partnerStepRefusal } from '../../areas/assistant/domain/partnerStepRefusal';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
 import { learnedDifferences } from './rememberedDecisions';
@@ -58,38 +62,6 @@ const PARTNER_SETTINGS = new Set(['workspace.dimensionnode', 'workspace.dimensio
 const PERSON_ONLY = new Set(['time.rates', 'savedlist.entityprofiles', 'savedlist.taxprofiles', 'savedlist.allocationrules']);
 
 /**
- * TB-12 (#2086): the limits must hold on every route to the same effect, so they are read from the step's input too.
- *
- * A command's own name says most of what it does, and the two that say too little are here:
- *
- * - `journal.bulk` posts a batch of entries *and*, in the same call, imports bank statement lines and mutates one
- *   record. A connection kept away from bank work could import a whole statement through it, and a connection whose
- *   owner never allowed deleting could delete an invoice, a bill, an order, a project or a credit with it.
- * - an automation rule records nothing itself: it does the deleting later, on every entry it matches, and inside the
- *   owner's recording limits. A connection may prepare a rule, never one that deletes.
- *
- * The reason is the words a refusal says, so the app can tell the person which limit it hit; `null` means the step's
- * own input adds nothing to its name.
- */
-export function partnerStepRefusal(command: string, input: unknown, work?: readonly PartnerWorkKind[]): string | null {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
-  const body = input as Record<string, unknown>;
-  if (command === 'journal.bulk') {
-    const bankLines = body.bankLines;
-    if (work && !work.includes('bank') && Array.isArray(bankLines) && bankLines.length > 0) {
-      return 'It would import bank statement lines, and this connection is not kept for bank work.';
-    }
-    const mutation = body.entityMutation as { action?: unknown } | undefined;
-    if (mutation?.action === 'delete') return 'It would delete a record, and a connection never deletes in the books.';
-  }
-  if (command === 'autorule.create' || command === 'autorule.update') {
-    const rule = (body.rule ?? body.data) as { action?: { deleteTransaction?: unknown } } | undefined;
-    if (rule?.action?.deleteTransaction === true) return 'It would make a rule that deletes entries, and a connection never deletes in the books.';
-  }
-  return null;
-}
-
-/**
  * TB-12: `journal.bulk` carries one kind of work in its name and can carry another in its body. A batch of bank
  * statement lines and nothing else is bank work, so a connection kept for the bank imports its statement through it;
  * the other way round — a connection of entries sending bank lines — is refused by `partnerStepRefusal` below.
@@ -108,6 +80,7 @@ function bulkIsBankWork(command: string, input: unknown): boolean {
  * deletes) is refused here, the same way on every route that prepares or records it.
  */
 export function partnerMayPrepare(command: string, work?: readonly PartnerWorkKind[], input?: unknown): boolean {
+  if (command === 'record.save') return recordSaveRefusal(input, work) === null && stepRisk(command) !== 'high';
   const [area] = command.split('.');
   const named = KIND_OF_AREA.get(area);
   const kind = named && work && !work.includes(named) && bulkIsBankWork(command, input) ? 'bank' : named;
@@ -198,8 +171,17 @@ function draftableFor(context: AgentGrantContext) {
   return draftableCommands(context.workspace, agentRequestUser(context), context.role);
 }
 
-function commandsFor(context: AgentGrantContext) {
-  return draftableFor(context).filter(command => partnerMayPrepare(command.name, context.grant.work));
+function commandsFor(context: AgentGrantContext, words?: string) {
+  return draftableFor(context).filter(command => {
+    if (command.name === 'record.save' && words !== undefined) return recordSaveDiscoveryAllowed(words, context.grant.work);
+    return partnerMayPrepare(command.name, context.grant.work);
+  });
+}
+
+function availableCommandNames(context: AgentGrantContext, words?: string): string[] {
+  return draftableFor(context).filter(command => command.name === 'record.save'
+    ? (words !== undefined ? recordSaveDiscoveryAllowed(words, context.grant.work) : recordSavePossible(context.grant.work))
+    : partnerMayPrepare(command.name, context.grant.work)).map(command => command.name);
 }
 
 /** Flo is LedgerFlow's own assistant; another one reads the same sentences about itself. */
@@ -227,13 +209,13 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
   }
   const parsed = partnerFindInput.safeParse(raw ?? {});
   if (!parsed.success) throw new AgentGrantRefused('Say in a few words what to do', 400, 'INVALID_INPUT', parsed.error.issues);
-  const commands = commandsFor(context);
+  const commands = commandsFor(context, parsed.data.words);
   const own = personOnlyFor(parsed.data.words);
   // beside the actions, never instead of them: the words may still mean something an app can prepare
   const person = own?.notHere ? { notInLedgerFlow: { what: `${own.what} are not kept here.`, ...(own.instead ? { instead: own.instead } : {}) } } : own ? { doneByAPerson: { what: `${own.what} is not something an app can do or prepare: a person does it, on the page below.`, page: pageLink(own.page), ...(own.instead ? { instead: own.instead } : {}) } } : {};
   const matches = findAssistantCommands(commands, parsed.data.words, parsed.data.limit ?? 3);
   // An empty answer reads as "this cannot be done": say what there is, so the app can ask again by name.
-  if (!matches.length) return { actions: [], available: commands.map(command => command.name), next: 'No action fits these words. Ask again with only the thing and what to do with it, such as "create invoice" or "undo entry", or with a name from available.', ...person };
+  if (!matches.length) return { actions: [], available: availableCommandNames(context, parsed.data.words), next: 'No action fits these words. Ask again with only the thing and what to do with it, such as "create invoice" or "undo entry", or with a name from available.', ...person };
   return {
     ...person,
     actions: matches.map(({ command }) => {

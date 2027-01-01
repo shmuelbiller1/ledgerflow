@@ -23,6 +23,7 @@
   "why.closed": "Hay un mes cerrado. Reábrelo primero si la moneda estuvo mal desde el principio.",
   "why.taxReturn": "Hay una declaración de impuestos guardada en estos libros.",
   "why.payroll": "Hay nóminas procesadas en estos libros.",
+  "why.moved": "El negocio ya pasó a otra moneda de la empresa; los importes antiguos son correctos.",
   "why.otherCurrency": "Hay algo registrado en otra divisa: {currencies}.",
   "why.rate": "Algo se convirtió con un tipo de cambio, así que su importe en {home} se calculó.",
   "why.bank": "Un banco conectado informa de sus movimientos en {home}, así que {home} parece correcta.",

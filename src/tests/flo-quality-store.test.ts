@@ -41,6 +41,12 @@ async function seedWorkspace(db: Firestore) {
   await db.collection('workspaces').doc('w').set({
     uid: 'owner', members: ['owner', 'viewer'], roles: { viewer: 'viewer' }, currency: 'USD', plan: 'free',
   });
+  // Emergency mutations verify the directory themselves, not just the HTTP middleware. Keep the
+  // synthetic actors in the same directory shape as production administrators.
+  for (const uid of ['admin1', 'admin2', 'admin3']) {
+    await db.collection('admins').doc(uid).set({ uid, isAdmin: true });
+    await db.collection('users').doc(uid).set({ uid, role: 'admin' });
+  }
 }
 
 test('a free-plan turn is stored cleaned: the customer, invoice and amount become placeholders', async () => {
@@ -238,6 +244,24 @@ test('approving the same grant again returns it and logs nothing more', async ()
   await approveEmergencyGrant(db, { ...approval, approverUid: 'admin3', approverEmail: 'c@ledgerflow.test' });
   assert.equal(logged(), 2);
   assert.equal(again.expiresAt, first.expiresAt, 'the window is not extended');
+});
+
+test('a revoked administrator cannot approve an emergency grant through the service', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  const pending = await createEmergencyGrant(db, {
+    workspaceId: 'w', ticket: 'SUP-44', reason: 'bug_investigation' as const,
+    justification: 'The customer asked us to inspect this answer after a wrong total.',
+    minutes: 15 as const, actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', aal: 'aal2',
+    authenticatedAt: new Date().toISOString(),
+  });
+  await db.collection('admins').doc('admin2').update({ isAdmin: false });
+  await db.collection('users').doc('admin2').update({ role: 'client' });
+  await assert.rejects(
+    approveEmergencyGrant(db, { id: pending.id, approverUid: 'admin2', approverEmail: 'b@ledgerflow.test' }),
+    /rights were removed/,
+  );
+  assert.equal(rows('floEmergencyAccess').get(pending.id)?.status, 'pending_approval');
 });
 
 test('a revoke that lands between the read and the write is not overwritten by an approval', async () => {

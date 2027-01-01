@@ -26,6 +26,7 @@ import { useUIStore } from "../stores/useUIStore";
 import { LEDGER_COLLECTIONS, closedThroughFrom, entryListPartial, keysToStart } from "../lib/ledgerCollections";
 import type { LedgerCollectionSpec, LedgerKey } from "../lib/ledgerCollections";
 import { effectiveLockDate } from '../lib/periodLock';
+import { isWorkspaceMember, type WorkspaceMembership } from '../areas/platform/domain/workspaceMembership';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';
@@ -38,10 +39,9 @@ type LedgerState = ReturnType<typeof useLedgerStore.getState>;
 type AnalyticalPattern = LedgerState['analyticalPatternCache'][string];
 
 /** Subscribes to workspace metadata, user profile, and on-demand ledger collections for the active session. */
-/** Owner, an assigned role, or an extra owner: the same test as the database's lf_ws_role. */
-export function isWorkspaceMember(w: Partial<Workspace> & { roles?: Record<string, unknown>; admins?: Record<string, unknown> }, uid: string): boolean {
-  return w.uid === uid || typeof w.roles?.[uid] === 'string' || w.admins?.[uid] === true;
-}
+/** Owner, a listed member/legacy role, or an explicit additional owner. */
+export { isWorkspaceMember };
+export type { WorkspaceMembership };
 
 export function useLedgerData() {
   const user = useAuthStore(s => s.user);
@@ -293,10 +293,21 @@ export function useLedgerData() {
     active.current.delete('vendors');
   }, [viewOnly]);
   useEffect(() => {
+    if (!viewOnly) return;
+    // RC-12 pre-migration guard: the browser does not subscribe to auditLogs for a view-only member.
+    active.current.get('auditLogs')?.();
+    active.current.delete('auditLogs');
+    useDataNeedsStore.getState().markLoaded('auditLogs');
+  }, [viewOnly]);
+  useEffect(() => {
     if (!userUid || !currentWorkspaceId) return;
     // a failed collection waits for "Try again" (useDataNeedsStore.retry) before starting over
     const skip = new Set([...active.current.keys(), ...Object.keys(failed)]);
     for (const key of keysToStart(asked, skip)) {
+      if (key === 'auditLogs' && viewOnly) {
+        useDataNeedsStore.getState().markLoaded('auditLogs');
+        continue;
+      }
       const subscriptions = active.current;
       let unsub: (() => void) | null = null;
       let failedSynchronously = false;

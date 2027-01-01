@@ -1,5 +1,6 @@
 import type { Firestore } from '../db/firestore';
 import { mentionedPeople } from '../../lib/mentions';
+import { workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 import { notify } from './notificationService';
 
 /**
@@ -11,7 +12,7 @@ export async function notifyMentions(db: Firestore, input: { workspaceId: string
   try {
     const ws = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
     if (!ws) return [];
-    const uids = [...new Set([...(Array.isArray(ws.members) ? ws.members.map(String) : []), ...(ws.uid ? [String(ws.uid)] : [])])];
+    const uids = workspaceMemberIds(ws);
     const people = await Promise.all(uids.map(async uid => ({ uid, email: (await db.collection('users').doc(uid).get()).data()?.email as string | undefined })));
     const named = mentionedPeople(input.text, people, input.actorUid);
     if (!named.length) return [];

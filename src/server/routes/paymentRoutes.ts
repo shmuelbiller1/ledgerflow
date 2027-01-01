@@ -7,7 +7,8 @@ import { committedPaymentReplay, createPaymentIdempotent, PaymentApplyError } fr
 import { commandRefusalStatus, serviceRefusalCode } from '../http/serverKit';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
-import { getWorkspaceUserRole, AuthenticatedRequest, requireWorkspaceRole } from './workspaceRoutes';
+import { AuthenticatedRequest, requireWorkspaceRole } from './workspaceRoutes';
+import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { CreditError } from '../services/creditService';
 import { DepositError } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
@@ -17,6 +18,8 @@ import { getStripe, type Stripe } from '../services/stripeService';
 import { PayoutTransferError, sendPayoutTransfer } from '../services/payoutTransferService';
 import { PaymentRefusedError } from '../services/paymentOffsetLines';
 import { amountMoved } from '../../lib/openParts';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { booksCurrency } from '../../lib/bookCurrency';
 import { executeCommand } from '../utils/commandExecutor';
 import {
   paymentApplyCommand, paymentCreditApplyCommand, paymentCreditRefundCommand, paymentCreditsAutoApplyCommand,
@@ -235,12 +238,19 @@ export async function handlePayoutRun(
 
   try {
     const db = deps?.db ?? getDb();
-    const { data: wsData } = await validateWorkspaceMember(db, rawWorkspaceId, authReq.user);
-    if (!authReq.user.admin) {
-      const userRole = await getWorkspaceUserRole(db, rawWorkspaceId, authReq.user.uid);
-      if (!['owner', 'accountant', 'bookkeeper'].includes(userRole)) {
-        return res.status(403).json({ status: 'error', message: 'Forbidden: requires owner, accountant, or bookkeeper role' });
-      }
+    // A bearer token may have been issued before an admin grant was revoked. The membership
+    // validator refreshes that grant and returns the same effective identity for the role check.
+    const { data: wsData, user: currentUser } = await validateWorkspaceMember(db, rawWorkspaceId, authReq.user);
+    authReq.user = currentUser;
+    // PAY-1: payouts are limited to a workspace owner or accountant signed in as a person with
+    // fresh two-step verification. A platform-admin override does not bypass the role, API-key
+    // refusal or aal2; bookkeepers and viewers are refused.
+    const userRole = roleInWorkspace(wsData, authReq.user.uid);
+    if (userRole !== 'owner' && userRole !== 'accountant') {
+      return res.status(403).json({ status: 'error', code: 'ROLE_REQUIRED', message: 'Forbidden: requires owner or accountant role' });
+    }
+    if (authReq.user.developerWorkspaceId || authReq.user.usedApiKeyId || authReq.user.aal !== 'aal2') {
+      return res.status(403).json({ status: 'error', code: 'TWO_STEP_REQUIRED', message: 'High-risk payouts require a workspace owner or accountant signed in as a person with two-step verification.' });
     }
 
     const parsed = payoutRunSchema.safeParse(req.body);
@@ -272,6 +282,42 @@ export async function handlePayoutRun(
       if (snap.exists) vendorById.set(snap.id, (snap.data() || {}) as Record<string, unknown>);
     }
 
+    // Validate every target before the first payment or processor call. A missing target in a later
+    // item must not leave an earlier item paid, and a foreign target must never be discovered only
+    // after that item's payment was booked.
+    const billIds = Array.from(new Set(payouts.flatMap(item => item.allocations.map(allocation => allocation.documentId))));
+    const billSnaps = billIds.length > 0
+      ? await db.getAll(...billIds.map(id => db.collection('bills').doc(id)))
+      : [];
+    const billById = new Map<string, Record<string, unknown> | undefined>();
+    for (const snap of billSnaps) billById.set(snap.id, snap.exists ? (snap.data() || {}) : undefined);
+    for (const item of payouts) {
+      const replayFingerprint = {
+        workspaceId, uid: authReq.user.uid, vendorId: item.vendorId, amountCents: item.amountCents,
+        paymentDate: effectiveDate, cashAccountId, allocations: item.allocations,
+      };
+      let replayForItem: Record<string, unknown> | null = null;
+      try {
+        replayForItem = await committedPaymentReplay(db, workspaceId, item.operationId, authReq.user.uid, replayFingerprint);
+      } catch { /* let the item loop report a mismatched idempotency key */ }
+      if (replayForItem) continue;
+      const vendor = vendorById.get(item.vendorId);
+      if (!vendor) return res.status(404).json({ status: 'error', message: 'Payout vendor not found' });
+      if (vendor.workspaceId !== workspaceId) {
+        return res.status(403).json({ status: 'error', message: 'Forbidden: a payout vendor belongs to another workspace' });
+      }
+      for (const allocation of item.allocations) {
+        const document = billById.get(allocation.documentId);
+        if (!document) return res.status(404).json({ status: 'error', message: 'Payout bill not found' });
+        if (document.workspaceId !== workspaceId) {
+          return res.status(403).json({ status: 'error', message: 'Forbidden: a payout document belongs to another workspace' });
+        }
+        if (document.vendorId !== item.vendorId) {
+          return res.status(422).json({ status: 'error', message: 'The payout bill belongs to a different vendor' });
+        }
+      }
+    }
+
     const completed: Array<{
       vendorId: string;
       vendorName: string;
@@ -281,8 +327,24 @@ export async function handlePayoutRun(
       payoutReference: string;
     }> = [];
     const failed: Array<{ vendorId: string; vendorName: string; message: string; code?: string }> = [];
+    let legacyOnlyFailures = true;
     let totalDisbursedCents = 0;
     const totalPlatformFeeCents = 0;
+    const books = booksCurrency(wsData as Record<string, unknown>);
+    /** A payout's amount in the books' currency: its ledger entry, or an older saved payment at its own rate. */
+    const baseCentsOf = (result: { ledgerTransaction?: Parameters<typeof amountMoved>[0]; payment?: Record<string, unknown> } | undefined, stored: Record<string, unknown>, itemAmount: number) => {
+      const fromLedger = amountMoved(result?.ledgerTransaction || {});
+      if (fromLedger > 0) return fromLedger;
+      const payment = result?.payment || stored;
+      const currency = String(payment.currency || books).toUpperCase();
+      const amount = Number(payment.amountCents ?? itemAmount);
+      if (!Number.isSafeInteger(amount) || amount <= 0) return 0;
+      if (currency === books) return amount;
+      const rawRate = payment.paymentExchangeRate ?? payment.exchangeRate;
+      const rate = rawRate === undefined || rawRate === null || rawRate === '' ? Number.NaN : Number(rawRate);
+      if (!Number.isFinite(rate) || rate <= 0) throw new Error('The payout payment has no exchange rate for its currency');
+      return convertMinorUnits(amount, rate, currency, books);
+    };
 
     for (const item of payouts) {
       try {
@@ -327,7 +389,7 @@ export async function handlePayoutRun(
           const stored = (storedSnap.exists ? storedSnap.data() : r.payment) || {};
           const kept = (stored.payoutTransfer as { destination?: string } | undefined)?.destination;
           const ref = await sendTransfer(pid, stored.status === 'void' || stored.referenceNumber || kept ? kept || '' : requireConnectDest());
-          recordDone(pid, ref, amountMoved(r.ledgerTransaction || {}) || item.amountCents);
+          recordDone(pid, ref, baseCentsOf(r, stored, item.amountCents));
           continue;
         }
 
@@ -353,12 +415,14 @@ export async function handlePayoutRun(
           item.operationId,
           fp,
           { payoutTransferMetadataVersion: 1, payoutTransfer: { state: 'pending', operationId: item.operationId, batchId: payoutBatchId, destination: dest } },
-        ) as { paymentId?: string; id?: string; ledgerTransaction?: Parameters<typeof amountMoved>[0] };
+        ) as { paymentId?: string; id?: string; payment?: Record<string, unknown>; ledgerTransaction?: Parameters<typeof amountMoved>[0] };
         const pid = String(created.paymentId || created.id || item.operationId);
         const ref = await sendTransfer(pid, dest);
-        recordDone(pid, ref, amountMoved(created.ledgerTransaction || {}) || item.amountCents);
+        recordDone(pid, ref, baseCentsOf(created, {}, item.amountCents));
       } catch (itemErr) {
         console.error('[Payout run] payout item failed:', { vendorId: item.vendorId, operationId: item.operationId }, itemErr);
+        const typedFailure = itemErr instanceof PayoutTransferError || typeof (itemErr as { status?: unknown } | null)?.status === 'number';
+        if (typedFailure) legacyOnlyFailures = false;
         failed.push({
           vendorId: item.vendorId,
           vendorName: item.vendorName,
@@ -389,8 +453,15 @@ export async function handlePayoutRun(
       }, { db });
     }
 
-    res.json({
-      status: 'success',
+    const allCompleted = completed.length === payouts.length;
+    const allFailed = completed.length === 0;
+    const uncertain = failed.some(item => item.code === 'PAYOUT_UNCONFIRMED' || item.code === 'PAYOUT_VOIDED_UNKNOWN');
+    const voided = failed.some(item => item.code === 'PAYOUT_VOIDED');
+    // An older per-item failure without a typed payout outcome keeps the legacy 200 answer.
+    const legacyItemFailure = allFailed && legacyOnlyFailures;
+    const httpStatus = allCompleted || legacyItemFailure ? 200 : !allFailed ? 207 : uncertain ? 502 : voided ? 409 : 422;
+    res.status(httpStatus).json({
+      status: allCompleted || legacyItemFailure ? 'success' : allFailed ? 'error' : 'partial',
       payoutBatchId,
       completed,
       failed,
@@ -426,7 +497,8 @@ paymentRouter.get('/volume-summary', async (req, res) => {
   }
   try {
     const db = getDb();
-    const { data: wsData } = await validateWorkspaceMember(db, workspaceId, authReq.user);
+    const { data: wsData, user: currentUser } = await validateWorkspaceMember(db, workspaceId, authReq.user);
+    authReq.user = currentUser;
     const snap = await db.collection('payments').where('workspaceId', '==', workspaceId).get();
     const rows = snap.docs.map(d => d.data() as Record<string, unknown>);
     const byCurrency = new Map<string, Record<string, unknown>[]>();
