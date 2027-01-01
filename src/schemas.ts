@@ -79,6 +79,8 @@ export const TransactionLineSchema = /* @__PURE__ */ (() => z.object({
   taxSource: optionalText,
   quantity: optionalPositiveNumber,
   unitPriceCents: optionalCents,
+  /** F-7: on an expense line of a journal entry, the supplier this cost belongs to (optional). */
+  vendorId: optionalShortText,
 }))();
 
 export const TransactionSchema = /* @__PURE__ */ (() => z.object({
@@ -268,6 +270,7 @@ export const BankLineImportSchema = /* @__PURE__ */ (() => z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}/),
   description: z.string().max(1000).default(''),
   amountCents: integer.refine(Number.isSafeInteger),
+  reference: optionalShortText,
   status: z.enum(['pending', 'matched']).default('pending'),
   matchedTransactionId: z.string().nullable().optional(),
   accountId: optionalShortText,
@@ -319,6 +322,7 @@ export const InvoiceSchema = /* @__PURE__ */ (() => z.object({
   date: optionalText,
   dueDate: optionalText,
   paymentToken: optionalText,
+  numberNormalized: optionalText,
   notes: optionalLongText,
   taxRate: optionalPercent,
   taxAmountCents: optionalCents,
@@ -367,6 +371,8 @@ export const BillSchema = /* @__PURE__ */ (() => z.object({
   projectId: optionalText,
   issueDate: optionalText,
   date: optionalText,
+  numberNormalized: optionalText,
+  duplicateDate: optionalText,
   dueDate: z.string(),
   status: z.enum(['draft', 'pending', 'approved', 'paid', 'partially_paid', 'overdue', 'unpaid', 'void', 'rejected', 'cancelled']),
   tags: optionalTags,

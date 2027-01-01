@@ -1,6 +1,7 @@
 import type { DocumentData, Firestore } from '../db/firestore';
 import type { ChartAccount } from '../../types';
-import { resolveAccountRole, taxPayableInUse } from '../../lib/accountUtils';
+import { resolveAccountRole } from '../../lib/accountUtils';
+import { taxPayableInUse } from '../../areas/accounting/domain/accountClassification';
 import type { LedgerRow } from '../../lib/importAcceptance';
 
 /**

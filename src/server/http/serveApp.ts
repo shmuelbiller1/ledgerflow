@@ -17,6 +17,10 @@ export function mountSpaStaticRoutes(app: express.Express, distPath: string): vo
     standardHeaders: true,
     legacyHeaders: false,
   });
+  // express.static skips dot folders, so serve the security policy file explicitly before the SPA fallback.
+  app.get('/.well-known/security.txt', (_req, res) => {
+    res.type('text/plain').sendFile(path.join(distPath, '.well-known', 'security.txt'), { dotfiles: 'allow' });
+  });
   app.use(express.static(distPath));
   app.use('/assets', (_req, res) => {
     res.status(404).type('text/plain').send('Not Found');

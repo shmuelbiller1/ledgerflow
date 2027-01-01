@@ -119,6 +119,7 @@ import {csvMoneyForBook,type CsvValue} from './csvExport';
 import {parseCsv} from './csv';
 import {validCustomReportPeriod,type CustomReportPeriod} from './reportCustomPeriod';
 import {balancesAsOf} from './closingSnapshot';
+import { stateWord } from './stateWord';
 import { importWords } from '../locales/areas/import-words';
 export type ExportKind='ledger'|'accounts'|'customers'|'vendors'|'bank'|'trial-balance';
 export type TrialBalanceLayout='debit-credit'|'balance';
@@ -130,7 +131,7 @@ export function ledgerExportTable(transactions:Transaction[],accounts:ChartAccou
  const money=csvMoneyForBook(currency);
  return {headers:['Date','Transaction ID','Line','Description','Reference','Account ID','Account Code','Account Name','Debit','Credit','Base Currency','Status','Line Description'],rows:transactions.filter(tx=>isPostable(tx)&&tx.date>=period.startDate&&tx.date.slice(0,10)<=period.endDate).flatMap(tx=>tx.lines.map((line,index)=>{
   const amount=lineAmount(line, tx, currency),account=names.get(line.accountId);
-  return [tx.date,tx.id,index+1,tx.description,tx.reference||'',line.accountId,account?.code||'',account?.name||line.accountName||'Unknown account',money(amount>0?amount:0),money(amount<0?-amount:0),currency,tx.status,line.description||''];
+  return [tx.date,tx.id,index+1,tx.description,tx.reference||'',line.accountId,account?.code||'',account?.name||line.accountName||'Unknown account',money(amount>0?amount:0),money(amount<0?-amount:0),currency,stateWord(tx.status),line.description||''];
  }))};
 }
 /**

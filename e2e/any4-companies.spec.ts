@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mountJourney, remountJourney } from './support/journeyFixture';
 import { stockJourneyServer } from './support/stockJourneyServer';
 import { openTool } from './support/openTool';
+import { rowAction } from './support/rowActions';
 
 /**
  * #1319 ANY-4: the main path of each fictional company, on screen, against the real server and an isolated Postgres:
@@ -94,7 +95,8 @@ for (const company of COMPANIES) test(`${company.name}: set up, invoice for one 
     await server.refresh(page);
 
     // ---- 3. The customer pays.
-    await main.getByRole('button', { name: `Receive payment for invoice ${invoice.number}` }).click();
+    const invoiceRow = main.getByRole('row').filter({ hasText: invoice.number }).first();
+    await (await rowAction(page, invoiceRow, `Receive payment for invoice ${invoice.number}`)).click();
     await dialog.getByRole('button', { name: 'Record & Post Payment', exact: true }).click();
     await expect(dialog, `refused: ${refused.join(' | ')}`).toHaveCount(0);
     expect((await server.all('invoices'))[0]).toMatchObject({ status: 'paid', amountPaidCents: company.minor });

@@ -294,5 +294,19 @@
   "balanceSheetReport.retainedEarningsBeforeThisYear": "Retained Earnings (Before This Year)",
   "balanceSheetReport.retainedEarningsBeforeThisYearSub": "Profit of earlier years, kept in equity",
   "balanceSheetReport.netIncomeThisYear": "Net Income (This Year)",
-  "balanceSheetReport.netIncomeThisYearSub": "Profit and loss of this fiscal year"
+  "balanceSheetReport.netIncomeThisYearSub": "Profit and loss of this fiscal year",
+  "cashFlowView.allCompanies": "All companies",
+  "cashFlowView.company": "Company",
+  "cashFlowView.lineDividends": "Dividends",
+  "cashFlowView.lineFixedAssetPurchases": "Purchases of fixed assets",
+  "cashFlowView.lineFixedAssetSales": "Sales of fixed assets",
+  "cashFlowView.lineLoanReceived": "Loan money received",
+  "cashFlowView.lineLoanRepayments": "Loan repayments",
+  "cashFlowView.lineOtherInvesting": "Other investing movements",
+  "cashFlowView.lineOwnerContributions": "Owner contributions",
+  "cashFlowView.lineOwnerDrawings": "Owner drawings",
+  "cashFlowView.noFinancingActivity": "No financing activity in this period",
+  "cashFlowView.noInvestingActivity": "No investing activity in this period",
+  "cashFlowView.viewRecords": "View records",
+  "cashFlowView.showAllLines": "Show all {count} lines"
 }

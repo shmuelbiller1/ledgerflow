@@ -166,6 +166,8 @@
     "20270101000000_auditlog_writer_read.sql",
     "20270101010000_workspace_membership.sql",
     "20270101020000_customer_balance_refresh_indexes.sql",
+    "20270101030000_credit_note_lines_shape_guard.sql",
+    "20270101040000_journal_line_vendor.sql",
     "20270101050000_payment_once_unique.sql",
     "20270101060000_authz_audit_tables.sql"
   ],
@@ -335,7 +337,9 @@
     "20270101000000_auditlog_writer_read.sql": "0a947f4c8aaa28172ac5344d5726000fd899888fb8782b62d33fbe954b787edd",
     "20270101010000_workspace_membership.sql": "eddf48875f69fc92f1988deeb795a72e56f8d21679590cc923368d777ac9dcd5",
     "20270101020000_customer_balance_refresh_indexes.sql": "a78bc46d170c8dc4cd48b9f95f2939319c62bb288857c6c93572335014be1ef6",
+    "20270101030000_credit_note_lines_shape_guard.sql": "3c6cc54ecab8a2a4b5cdafd0fe067c4e1f9fb966c83a6b5f582e2d96b9fb2cad",
+    "20270101040000_journal_line_vendor.sql": "4bb50e017155b8ca737260d00c04fd268022d6be9e127806ce2e43f725ca4f0e",
     "20270101050000_payment_once_unique.sql": "bb00400bf1bd4516a700923a6120e1bfe46ce492227a0d28177399a071166b42",
-    "20270101060000_authz_audit_tables.sql": "cd093fa4687f00280c8082959ad75cb73b0fc6189bd6b06de04f323b420292f3"
+    "20270101060000_authz_audit_tables.sql": "23d069bd12189e73e7ce478ee5bac2a1bb1df261b8f64d6f0b29a6237873f3ea"
   }
 }

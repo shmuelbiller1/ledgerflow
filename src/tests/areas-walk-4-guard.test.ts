@@ -88,7 +88,7 @@ test('Settings and Access scrollable panels are keyboard reachable: exact leftov
 test('Settings and Access dialogs use the shared focus owner', () => {
   const leftovers = filesWhere(areaFiles, source => /role=["']dialog["']/.test(source) && !/useDialog\(/.test(source));
   assert.deepEqual(leftovers, []);
-  const hook = read('src/hooks/useDialog.ts');
+  const hook = read('src/ui/useDialog.ts');
   assert.match(hook, /e\.key !== 'Tab'/, 'useDialog handles Tab');
   assert.match(hook, /document\.activeElement === last[\s\S]*first\.focus\(\)/, 'Tab at the last control returns to the first');
   assert.match(hook, /document\.activeElement === first[\s\S]*last\.focus\(\)/, 'Shift+Tab at the first control returns to the last');

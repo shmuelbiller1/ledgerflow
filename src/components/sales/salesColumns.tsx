@@ -52,9 +52,9 @@ export interface InvoiceColumnDeps {
 }
 
 const invoiceRowActionVariants: InvoiceRowActionVariants = {
-  icon: 'btn-quiet btn-icon min-h-0 min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]',
-  primary: 'btn-primary btn-icon min-h-0 min-w-0 inline-block border-0 p-2.5 rounded-lg text-base font-normal shadow-sm',
-  danger: 'btn-danger btn-icon min-h-0 min-w-0 inline-block bg-[var(--neg)]/10 border-[var(--neg)]/30 p-2.5 rounded-lg text-base font-normal',
+  icon: 'btn-quiet btn-icon min-h-11 min-w-11 lg:min-h-0 lg:min-w-0 inline-block bg-[var(--surface)] border-[var(--line)] p-2.5 rounded-lg text-base font-normal text-[var(--muted)] hover:text-[var(--brass-text)]',
+  primary: 'btn-primary btn-icon min-h-11 min-w-11 lg:min-h-0 lg:min-w-0 inline-block border-0 p-2.5 rounded-lg text-base font-normal shadow-sm',
+  danger: 'btn-danger btn-icon min-h-11 min-w-11 lg:min-h-0 lg:min-w-0 inline-block bg-[var(--neg)]/10 border-[var(--neg)]/30 p-2.5 rounded-lg text-base font-normal',
   menuDanger: 'btn-danger border-0 bg-transparent text-[var(--neg)]',
   menuTonal: 'btn-tonal border-0 bg-transparent font-normal text-[var(--text)] shadow-none',
 };

@@ -17,7 +17,7 @@ import { parseLeftoverCounts, sourceFiles } from './helpers/sourceGuard';
 
 const ROOT = process.cwd();
 const CSS = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
-const DIALOG_HOOK = fs.readFileSync(path.join(ROOT, 'src/hooks/useDialog.ts'), 'utf8');
+const DIALOG_HOOK = fs.readFileSync(path.join(ROOT, 'src/ui/useDialog.ts'), 'utf8');
 
 const INTERACTIVE_ROLES = new Set(['button', 'switch', 'tab', 'option', 'menuitem', 'checkbox', 'radio']);
 const NATIVE_INTERACTIVE = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary', 'label', 'option']);

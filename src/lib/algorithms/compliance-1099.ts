@@ -2,6 +2,8 @@ import type { AlgoResultRow } from './types';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { isCashFlowCashAccount } from '../../areas/accounting/domain/accountClassification';
+import { isManualJournal } from '../../lib/manualJournalMarker';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { threshold1099CentsFor } from '../../areas/tax/domain/tax/us1099Thresholds';
 import { insightWords } from '../../locales/areas/insight-words';
@@ -53,6 +55,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
     const year = inputs['year'] || '2026';
     const yearNum = Number(year);
     const baseCurrency = ctx.reportingCurrency;
+    const accountsById = new Map((ctx.accounts || []).map(account => [account.id, account]));
     // The threshold comes from the product's own dated 1099 table for the year, never a hard-coded
     // $600. A year the IRS has not yet published (after 2026) falls back to the figure entered.
     let thresholdCents: number;
@@ -140,7 +143,37 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       // 2. Also find direct cash expense transactions paid to vendor (not mapped to a bill)
       transactions.forEach(tx => {
         if (!isPostable(tx) || !tx.date.startsWith(year)) return;
-        
+
+        const meta = (tx as { metadata?: { billId?: string; paymentId?: string; vendorCreditId?: string; invoiceId?: string; creditNoteId?: string; isReversal?: boolean; reversesTxId?: string } }).metadata;
+        const isJournal = tx.type === 'journal' || tx.type === 'reversal' || isManualJournal(tx)
+          || Boolean((tx as { reversalEventId?: string }).reversalEventId) || Boolean(meta?.isReversal || meta?.reversesTxId);
+        if (isJournal) {
+          // F-7 (#2086): a journal expense counts for the vendor named on its expense line, never by a guess from
+          // the payee or the description. A journal line with no vendor counts for no one, and a document's own
+          // entry is already counted above.
+          const documentEntry = meta?.billId || meta?.paymentId || meta?.vendorCreditId || meta?.invoiceId || meta?.creditNoteId
+            || (tx as typeof tx & { billId?: string }).billId || (tx as typeof tx & { source?: string }).source === 'bill';
+          if (documentEntry) return;
+          // money must have moved through a real cash or bank account, not just a credit to a loan or other
+          // non-payable account (the same cash account rule as the cash flow statement)
+          const hasCashLine = tx.lines?.some(l => {
+            const account = accountsById.get(l.accountId);
+            return Boolean(account && isCashFlowCashAccount(account));
+          });
+          if (!hasCashLine) return;
+          const named = tx.lines || [];
+          // signed: a reversal's negative expense line takes back the payment it reverses, so a payment and its
+          // reversal in the same year net to zero
+          const expCents = named
+            .filter(l => l.vendorId === vendor.id && (accounting.isExpense(l.accountId) || accounting.isCOGS(l.accountId)))
+            .reduce((s, l) => s + lineAmount(l, tx, ctx.reportingCurrency), 0);
+          if (expCents !== 0) {
+            paidCents += expCents;
+            sourceTransactionIds.add(tx.id);
+          }
+          return;
+        }
+
         const isVendorMatch = paidTo(tx) === vendor.id;
 
         if (isVendorMatch) {
@@ -151,7 +184,6 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
 
           if (isCashOut && hasExpense) {
             // Avoid double counting: a bill's own entry, and a payment's (with its exchange difference), are counted above
-            const meta = (tx as { metadata?: { billId?: string; paymentId?: string; vendorCreditId?: string } }).metadata;
             // a vendor credit's entry moves no money at all
             const isBillTx = meta?.billId || meta?.paymentId || meta?.vendorCreditId || (tx as typeof tx & { billId?: string }).billId || (tx as typeof tx & { source?: string }).source === 'bill';
             if (!isBillTx) {

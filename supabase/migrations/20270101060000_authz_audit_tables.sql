@@ -41,6 +41,12 @@ begin
       t
     );
     execute format('revoke all on public.%I from public, anon, authenticated, service_role', t);
+    execute format('drop policy if exists two_step_login on public.%I', t);
+    execute format(
+      'create policy two_step_login on public.%I as restrictive for all to authenticated '
+      'using ((select private.lf_mfa_ok())) with check ((select private.lf_mfa_ok()))',
+      t
+    );
   end loop;
 end $$;
 

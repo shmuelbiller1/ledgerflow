@@ -78,14 +78,14 @@ describe('EG-1 step 1: stock cost after a backdated purchase', { skip: !url && '
     .flatMap(t => t.lines || []).filter(l => l.accountId === acct[code].id).reduce((s, l) => s + l.amountCents, 0);
   const bill = async (id: string, itemId: string, date: string, quantity: number, unitCents: number) => {
     const data = {
-      id, workspaceId: ws, uid: OWNER, number: id.slice(-3), vendorId: 'v', vendorName: 'Supplier', date, dueDate: date, status: 'pending' as const, currency: 'USD',
+      id, workspaceId: ws, uid: OWNER, number: id, vendorId: 'v', vendorName: 'Supplier', date, dueDate: date, status: 'pending' as const, currency: 'USD',
       amountCents: quantity * unitCents, splits: [{ amountCents: quantity * unitCents, accountId: acct['1300'].id, description: 'Stock', itemId, quantity }],
     };
     await postBillLedger(id, data as never, ws, OWNER, { collection: 'bills', docId: id, action: 'update', data }, await context());
   };
   const invoice = async (id: string, itemId: string, date: string, quantity: number, dimensions?: Record<string, string>) => {
     const data = {
-      id, workspaceId: ws, uid: OWNER, number: id.slice(-4), customerId: 'acme', customerName: 'Acme', date, dueDate: date, status: 'sent' as const,
+      id, workspaceId: ws, uid: OWNER, number: id, customerId: 'acme', customerName: 'Acme', date, dueDate: date, status: 'sent' as const,
       amountCents: quantity * 3_000, amountPaidCents: 0, currency: 'USD', taxVersion: 2, taxAmountCents: 0,
       items: [{ id: 'l1', itemId, description: 'Stock', quantity, rateCents: 3_000, amountCents: quantity * 3_000, accountId: acct['4000'].id, ...(dimensions ? { dimensions } : {}) }],
     };

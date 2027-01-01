@@ -124,5 +124,19 @@
   "paymentRefusals.title4": "These documents have different currencies or exchange rates",
   "paymentRefusals.remedy4": "Record separate payments for documents with different currencies or exchange rates.",
   "refusalCodeWords.TURN_UNCERTAIN.sandbox.title": "The turn could not be confirmed",
-  "refusalCodeWords.TURN_UNCERTAIN.sandbox.remedy": "The turn may have drafted changes. Review the draft before starting another turn."
+  "refusalCodeWords.TURN_UNCERTAIN.sandbox.remedy": "The turn may have drafted changes. Review the draft before starting another turn.",
+  "refusalCodeWords.INVALID_DATE.title": "That date is not a real day on the calendar",
+  "refusalCodeWords.INVALID_DATE.remedy": "Give the date as YYYY-MM-DD, using a day that exists in that month.",
+  "refusalCodeWords.UNKNOWN_CURRENCY.title": "That currency code is not one the app knows",
+  "refusalCodeWords.UNKNOWN_CURRENCY.remedy": "Use a three-letter ISO 4217 code, such as USD, EUR or ILS.",
+  "refusalCodeWords.DUE_BEFORE_INVOICE_DATE.title": "The due date is before the invoice date",
+  "refusalCodeWords.DUE_BEFORE_INVOICE_DATE.remedy": "Choose a due date on or after the day the invoice is issued.",
+  "refusalCodeWords.EMPTY_JOURNAL_ENTRY.title": "Every line of this journal entry is zero",
+  "refusalCodeWords.EMPTY_JOURNAL_ENTRY.remedy": "Give at least one line an amount so the entry records something.",
+  "refusalCodeWords.REVENUE_ACCOUNT_INVALID.title": "Revenue cannot be posted to that account",
+  "refusalCodeWords.REVENUE_ACCOUNT_INVALID.remedy": "Choose an income (sales) account, not a bank, cash, expense or other account.",
+  "refusalCodeWords.CUSTOMER_REQUIRED.title": "This receivable needs a customer",
+  "refusalCodeWords.CUSTOMER_REQUIRED.remedy": "Name the customer the entry belongs to before saving.",
+  "refusalCodeWords.PARTY_NOT_FOUND.title": "That customer, vendor or account is not in these books",
+  "refusalCodeWords.PARTY_NOT_FOUND.remedy": "Choose an existing record from this company's customer, vendor or account list."
 }
