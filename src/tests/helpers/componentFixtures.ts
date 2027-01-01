@@ -33,7 +33,7 @@ export function setComponentWorkspace(role: WorkspaceRole = 'owner', currency: s
 export function markComponentCollectionsLoaded(...keys: LedgerKey[]): void {
   const loaded: Partial<Record<LedgerKey, boolean>> = {};
   for (const key of keys) loaded[key] = true;
-  useDataNeedsStore.setState({ loadedWorkspaceId: useAuthStore.getState().currentWorkspaceId, loaded, failed: {} });
+  useDataNeedsStore.setState({ loadedWorkspaceId: useAuthStore.getState().currentWorkspaceId, loaded, failed: {}, loaderActive: true });
 }
 
 /** A signed-in report screen with an arrived chart, journal, and who its customers and documents are, for this workspace. */

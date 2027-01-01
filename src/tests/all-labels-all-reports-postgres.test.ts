@@ -387,18 +387,15 @@ describe('every label through every report, filter and search', { skip: !process
             const spoken = mine.filter(says);
             return mine.filter(r => r.code === BANK && (says(r) || !spoken.length ? ticks(r.labels) : spoken.every(x => ticks(x.labels))));
           });
-          // money in at the mill for drinks sold on the quay: neither is told what the other's money was for, so it is refused
+          // money in at the mill for drinks sold on the quay: neither is told what the other's money was for, so the
+          // cash is shown on its own named line instead of refusing the whole report (TB-9)
           const [till, drinks] = rows.filter(r => r.key === 'old-heading').map(r => ticks(r.labels));
-          if (till !== drinks && till) {
-            for (const path of ['reports/cash-flow', 'reports/registry/cash-flow-statement']) {
-              const refused = await ask(path, { ...period, labels });
-              same(`cash flow ${labels} says which entry it cannot place`, [refused.status, (refused.json as Row).code, JSON.stringify(refused.json).includes('old-heading')], [400, 'LABEL_UNSUPPORTED', true]);
-            }
-            return;
-          }
           const flow = await read('reports/cash-flow', { ...period, labels });
           const [before, year] = [add(cash.filter(r => !inYear(r))), cash.filter(inYear)];
-          if (flow) same(`cash flow ${labels}`, [flow.openingCashCents, flow.netChange, flow.closingCashCents, flow.investing.total], [before, add(year), before + add(year), add(year.filter(r => r.key === 'digger'))]);
+          if (flow) {
+            same(`cash flow ${labels}`, [flow.openingCashCents, flow.netChange, flow.closingCashCents, flow.investing.total], [before, add(year), before + add(year), add(year.filter(r => r.key === 'digger'))]);
+            if (till !== drinks && till) same(`cash flow ${labels} names the unexplained cash`, [flow.unexplained?.name, flow.unexplained?.total, flow.unexplainedCash?.count], ['Unexplained cash', 11_000, 1]);
+          }
           const file = await read('reports/registry/cash-flow-statement', { ...period, labels });
           if (file) same(`file: cash flow ${labels}`, file.totals.netCents, add(year));
         }));

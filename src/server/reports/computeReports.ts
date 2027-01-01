@@ -7,7 +7,8 @@ import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccoun
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
 import { storedCustomFields } from "../../lib/customFields";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
-import { LabelExpressionError, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
+import { dayNumber } from "../../lib/calendarDate";
+import { isUnexplainedCashLine, markUnexplainedCashLine, scopeCashEntriesToExpression, type ResolvedLabelExpression } from "../../lib/labelExpression";
 
 export { INVOICE_IS_ISSUED, BILL_IS_ISSUED };
 
@@ -274,8 +275,9 @@ export function isCashFlowCashAccount(acc: ChartAccount): boolean {
 /**
  * RCC-1: a label filter's cash flow, the one rule the cash-flow routes, the registry, Flo and the Cash flow screen share.
  * Only posted entries count (a draft or a voided entry never reaches the cash flow, so it cannot make it unanswerable).
- * Throws LabelExpressionError (LABEL_UNSUPPORTED) when an unlabelled cash line serves lines both inside and outside
- * the filter: the books do not say how much of that cash is the filter's (labelExpression.ts).
+ * Cash the filter cannot attribute (an unlabelled bank line serving lines inside and outside the filter, or kept cash
+ * lines that do not net to zero because the other side is outside it) is marked as unexplained cash, never a refusal.
+ * computeCashFlow shows the rest on its usual lines and that cash on its own named line.
  */
 export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly ChartAccount[], transactions: readonly T[], expr: ResolvedLabelExpression | null, homeCurrency: string | undefined, period?: { startDate?: string; endDate?: string }): T[] {
   if (!expr) return [...transactions];
@@ -284,25 +286,19 @@ export function scopeCashFlowToLabels<T extends Transaction>(accounts: readonly 
   // (Codex P2 on #1349: an unpaid invoice storing a shared name refused P1's cash flow)
   const withCash = transactions.filter(t => isPostable(t) && (t.lines || []).some(l => cashIds.has(l.accountId)));
   const scoped = scopeCashEntriesToExpression(withCash, expr, line => cashIds.has(line.accountId));
-  // Codex P1 on #1349: an entry whose kept lines are all cash and do not net to zero moves cash between the filter and
-  // the rest — a transfer from one label's cash to another's, or a bank line labelled apart from what it paid for.
-  // computeCashFlow classifies cash by its other lines and has none here, so it would drop the movement while the
-  // labelled cash balance moves (closing cash ≠ opening + net change). Refused, like the split receipt, never dropped.
-  // Only in the period reported: one before it is part of the labelled opening cash, which it moves consistently.
-  const transfers = scoped.filter(t => {
-    if (period && !isTransactionInDateRange(t, period.startDate, period.endDate)) return false;
+  // An entry whose kept lines are all cash and do not net to zero moves cash between the filter and the rest — a
+  // transfer from one label's cash to another's, or a bank line labelled apart from what it paid for. There are no
+  // noncash lines to say what the cash was for, so mark it as unexplained cash rather than drop it or refuse the
+  // whole report. Only the period reported is classified; an earlier one is part of the labelled opening cash.
+  return scoped.map(t => {
+    if (period && !isTransactionInDateRange(t, period.startDate, period.endDate)) return t;
     const lines = t.lines || [];
     // in the books' currency, as computeCashFlow and the labelled opening cash count it (owner review on #1349: a
     // foreign entry with no stored home amounts rounds each line at the books' minor unit, not a dollar's)
-    return lines.length > 0 && lines.every(l => cashIds.has(l.accountId)) && lines.reduce((sum, l) => sum + lineAmount(l, t, homeCurrency), 0) !== 0;
+    const allCash = lines.length > 0 && lines.every(l => cashIds.has(l.accountId));
+    if (!allCash || lines.reduce((sum, l) => sum + lineAmount(l, t, homeCurrency), 0) === 0) return t;
+    return { ...t, lines: lines.map(markUnexplainedCashLine) };
   });
-  if (transfers.length) {
-    const shown = transfers.slice(0, 5).map(t => `${String(t.date || '').slice(0, 10)} ${String(t.id ?? '')}`.trim()).join(', ');
-    throw new LabelExpressionError('LABEL_UNSUPPORTED',
-      `${transfers.length} entr${transfers.length === 1 ? 'y moves' : 'ies move'} cash on lines inside ${expr.text} that do not net to zero, with every other line of the entry outside it (${shown}${transfers.length > 5 ? ', …' : ''}), so the labelled cash moves with nothing in the filter to say what for (a transfer between labels, or a rounding difference left on cash), which no cash-flow section can show. Give the entry's cash lines one label, or read that cash on the general ledger.`,
-      { count: transfers.length, entries: transfers.slice(0, 20).map(t => ({ id: String(t.id ?? ''), date: String(t.date || '').slice(0, 10) })) });
-  }
-  return scoped;
 }
 
 const INVESTING_ASSET = /fixed|equipment|property|vehicle|machinery|furniture|building|land|investment|depreciation|intangible/;
@@ -341,6 +337,9 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     operating: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
     investing: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
     financing: { total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
+    unexplained: { name: 'Unexplained cash', total: 0, inflow: 0, outflow: 0, items: [] as { name: string; amount: number }[] },
+    unexplainedCashCents: 0,
+    unexplainedCash: { name: 'Unexplained cash', count: 0, amountCents: 0, entries: [] as { id: string; date: string; amountCents: number }[] },
     netChange: 0
   };
 
@@ -353,11 +352,22 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     };
     if (!lines.some(isCash)) return;
 
+    // Cash the label filter could not attribute to it (a shared unlabelled bank line, or a cash-only transfer between
+    // labels) is shown on its own named line, never guessed into a section and never a refusal of the whole report.
+    const unexplainedCashLines = lines.filter(line => isCash(line) && isUnexplainedCashLine(line));
+    if (unexplainedCashLines.length) {
+      const amount = unexplainedCashLines.reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
+      cashFlow.unexplainedCash.entries.push({ id: String(tx.id ?? ''), date: String(tx.date || '').slice(0, 10), amountCents: amount });
+      cashFlow.unexplained.total += amount;
+      if (amount > 0) cashFlow.unexplained.inflow += amount;
+      else if (amount < 0) cashFlow.unexplained.outflow += -amount;
+    }
+
     // #803: selling a fixed asset is one investing movement of cash; its gain or loss and catch-up
     // depreciation are not cash received, so they are not spread over the operating section
     const kind = String((tx.metadata as { type?: unknown } | undefined)?.type || '');
     if (kind === 'asset-disposal' || kind === 'asset-partial-disposal') {
-      const cash = lines.filter(isCash).reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
+      const cash = lines.filter(line => isCash(line) && !isUnexplainedCashLine(line)).reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
       if (cash !== 0) {
         cashFlow.investing.total += cash;
         if (cash > 0) cashFlow.investing.inflow += cash;
@@ -372,7 +382,7 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     // leaves the $8,000 noncash financing out of the cash sections (it is a separate disclosure).
     // The noncash legs classify the entry: when every noncash leg agrees on a section the cash
     // movement goes there; when they disagree each section carries its own signed share (below).
-    const cashLines = lines.filter(isCash);
+    const cashLines = lines.filter(line => isCash(line) && !isUnexplainedCashLine(line));
     const cashDelta = cashLines.reduce((sum, line) => sum + lineAmount(line, tx, homeCurrency), 0);
     if (cashDelta === 0) return;
     const nonCashLines = lines.filter(l => !isCash(l));
@@ -421,7 +431,13 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
     for (const [sec, amount] of parts) assign(sec, amount);
   });
 
-  cashFlow.netChange = cashFlow.operating.total + cashFlow.investing.total + cashFlow.financing.total;
+  if (cashFlow.unexplained.total !== 0 || cashFlow.unexplainedCash.entries.length > 0) {
+    cashFlow.unexplained.items.push({ name: 'Unexplained cash', amount: cashFlow.unexplained.total });
+  }
+  cashFlow.unexplainedCashCents = cashFlow.unexplained.total;
+  cashFlow.unexplainedCash.count = cashFlow.unexplainedCash.entries.length;
+  cashFlow.unexplainedCash.amountCents = cashFlow.unexplained.total;
+  cashFlow.netChange = cashFlow.operating.total + cashFlow.investing.total + cashFlow.financing.total + cashFlow.unexplained.total;
 
   return cashFlow;
 }
@@ -544,15 +560,87 @@ export function computeStatement(
   homeCurrency: string | undefined,
 ) {
   const start = startDate || "1970-01-01";
+  const end = endDate || "2099-12-31";
   const home = homeCurrency ? homeCurrency.toUpperCase() : undefined;
+  // TB-3: a statement is in the customer's (vendor's) own currency when one is set, else the books' currency
+  const contactCurrency = typeof (contact as { currency?: unknown } | undefined)?.currency === 'string'
+    ? String((contact as { currency?: string }).currency).trim().toUpperCase() : '';
+  let statementCurrency = contactCurrency || home;
   // a document in another currency counts at its own rate, by each currency's minor units (¥ has none, KWD three)
+  const positive = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined);
+  const dayOf = (ymd: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}/.test(ymd)) return undefined;
+    const day = dayNumber(ymd);
+    return Number.isFinite(day) ? day : undefined;
+  };
+  const docDate = (doc: { date?: string; issueDate?: string; paymentDate?: string }) => String(doc.date || doc.issueDate || doc.paymentDate || '').slice(0, 10);
+  const sources = [...invoices, ...bills, ...payments, ...credits] as Array<{ id?: string; date?: string; issueDate?: string; paymentDate?: string; currency?: string; exchangeRate?: number; paymentExchangeRate?: number }>;
+  // the rate of a currency from the account's documents, taken by date (closest to the statement date, never load order)
+  const statementDay = dayOf(end);
+  const rateFor = (currency: string) => {
+    const rated = sources.flatMap(doc => {
+      if (String(doc.currency || '').toUpperCase() !== currency) return [];
+      const rate = positive(doc.paymentExchangeRate) ?? positive(doc.exchangeRate);
+      return rate ? [{ doc, rate }] : [];
+    });
+    if (rated.length === 0) return undefined;
+    const distance = (doc: { date?: string; issueDate?: string; paymentDate?: string }) => {
+      const day = dayOf(docDate(doc));
+      return statementDay !== undefined && day !== undefined ? Math.abs(statementDay - day) : Infinity;
+    };
+    rated.sort((a, b) => distance(a.doc) - distance(b.doc) || docDate(b.doc).localeCompare(docDate(a.doc)) || String(a.doc.id || '').localeCompare(String(b.doc.id || '')));
+    return rated[0].rate;
+  };
+  let currencyNote: string | undefined;
+  let statementToBookRate = 1;
+  if (home && statementCurrency && statementCurrency !== home) {
+    const rate = rateFor(statementCurrency);
+    if (rate) {
+      statementToBookRate = rate;
+    } else {
+      // Never assume a rate of 1: with no known rate keep the whole statement in the books' currency and say why.
+      currencyNote = `No exchange rate for ${statementCurrency} is known for this account, so the whole statement stays in ${home}, the books' currency.`;
+      statementCurrency = home;
+    }
+  }
   const inHome = (doc: { currency?: string; exchangeRate?: number }, cents: number | undefined) => {
     const amount = cents || 0;
+    if (!statementCurrency) return amount;
     const from = doc.currency ? String(doc.currency).toUpperCase() : undefined;
-    if (!home || !from || from === home) return amount;
-    return convertMinorUnits(amount, typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1, from, home);
+    if (!from || from === statementCurrency) return amount;
+    const rate = positive(doc.exchangeRate) ?? 1;
+    if (!home || statementCurrency === home) return convertMinorUnits(amount, rate, from, statementCurrency);
+    if (from === home) return convertMinorUnits(amount, 1 / statementToBookRate, home, statementCurrency);
+    const inBook = convertMinorUnits(amount, rate, from, home);
+    return convertMinorUnits(inBook, 1 / statementToBookRate, home, statementCurrency);
   };
-  const end = endDate || "2099-12-31";
+  /** TB-24: a payment values what it cleared at each document's rate and the unapplied part at the payment day's rate. */
+  const paymentInHome = (payment: Payment) => {
+    const rec = payment as Payment & { paymentExchangeRate?: number; unappliedCents?: number; unappliedBaseCents?: number; allocations?: Array<{ amountCents?: number }> };
+    const amount = rec.amountCents || 0;
+    if (!statementCurrency) return amount;
+    const from = rec.currency ? String(rec.currency).toUpperCase() : undefined;
+    if (from && from === statementCurrency) return amount;
+    const bookedRate = positive(rec.exchangeRate) ?? 1;
+    const dayRate = positive(rec.paymentExchangeRate) ?? bookedRate;
+    const split = (currency: string) => {
+      const list = Array.isArray(rec.allocations) ? rec.allocations : [];
+      const allocated = list.reduce((sum, part) => sum + (Number(part?.amountCents) || 0), 0);
+      const clearedCents = Math.min(amount, Math.max(0, allocated));
+      const unappliedCents = typeof rec.unappliedCents === 'number' ? Math.max(0, Number(rec.unappliedCents)) : Math.max(0, amount - clearedCents);
+      const cleared = convertMinorUnits(clearedCents, bookedRate, currency, home || currency);
+      const unapplied = typeof rec.unappliedBaseCents === 'number' && Number.isSafeInteger(rec.unappliedBaseCents) && rec.unappliedBaseCents >= 0
+        ? rec.unappliedBaseCents
+        : convertMinorUnits(unappliedCents, dayRate, currency, home || currency);
+      return cleared + unapplied;
+    };
+    if (!home || statementCurrency === home) {
+      if (!from || from === home) return amount;
+      return split(from);
+    }
+    const inBook = !from || from === home ? amount : split(from);
+    return convertMinorUnits(inBook, 1 / statementToBookRate, home, statementCurrency);
+  };
 
   const contactId = contact?.id || '';
   const isCustomer = type === 'customer';
@@ -565,14 +653,14 @@ export function computeStatement(
       openingBalanceCents += inHome(inv, inv.amountCents);
     });
     payments.filter((p) => p.contactId === contactId && (p.date || '') < start && p.direction === 'received' && p.status === 'posted').forEach((p) => {
-      openingBalanceCents -= inHome(p, p.amountCents);
+      openingBalanceCents -= paymentInHome(p);
     });
   } else {
     bills.filter((b) => b.vendorId === contactId && (b.date || b.issueDate || '') < start && BILL_IS_ISSUED.has(b.status)).forEach((b) => {
       openingBalanceCents += inHome(b, b.amountCents);
     });
     payments.filter((p) => p.contactId === contactId && (p.date || '') < start && p.direction === 'made' && p.status === 'posted').forEach((p) => {
-      openingBalanceCents -= inHome(p, p.amountCents);
+      openingBalanceCents -= paymentInHome(p);
     });
   }
 
@@ -593,13 +681,14 @@ export function computeStatement(
 
   /** A payment in the stream is money against the balance, whichever side of it the contact is on. */
   const pushPaymentActivity = (p: Payment) => {
+    const amount = paymentInHome(p);
     activityItems.push({
       id: p.id,
       date: p.date || '',
       type: 'Payment',
       reference: p.reference || p.id,
-      amountCents: -inHome(p, p.amountCents),
-      creditCents: inHome(p, p.amountCents),
+      amountCents: -amount,
+      creditCents: amount,
       debitCents: 0
     });
   };
@@ -664,7 +753,8 @@ export function computeStatement(
     contactId,
     contactName: contact?.name || 'Contact',
     type,
-    ...(home ? { currency: home } : {}),
+    ...(statementCurrency ? { currency: statementCurrency } : {}),
+    ...(currencyNote ? { currencyNote } : {}),
     startDate: start,
     endDate: end,
     openingBalanceCents,

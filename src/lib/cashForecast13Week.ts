@@ -58,11 +58,15 @@ export interface CashForecastInput {
   weeks?: number;
   invoices: readonly ForecastDocument[];
   bills: readonly ForecastDocument[];
+  /** TB-3: open customer credit notes are money out (a credit the customer can use or be paid back) */
+  creditNotes?: readonly ForecastDocument[];
+  /** open vendor credits are money in */
+  vendorCredits?: readonly ForecastDocument[];
   recurring: readonly ForecastRecurringRule[];
 }
 
 export interface CashForecastLine {
-  kind: 'invoice' | 'bill' | 'recurring';
+  kind: 'invoice' | 'bill' | 'creditNote' | 'vendorCredit' | 'recurring';
   id: string;
   /** The invoice, bill or rule itself: a rule has one line for each time, and an invoice partly held back has two. */
   recordId: string;
@@ -159,6 +163,17 @@ type OwedDocument = HeldBackDocument & { id: string; currency?: string; status?:
  * What is still owed on an invoice or bill, by the day it is due: the deposit, payments and credits are off, and what the
  * customer holds back (BI-07) comes on its own day. A held-back part without a day has none here either.
  */
+/** TB-3: what is left on an open credit note (vendor credit), on its own date. */
+export function openCreditForecast(row: { id: string; number?: string; date?: string; dueDate?: string; amountCents?: number; remainingCents?: number; appliedCents?: number; refundedCents?: number; currency?: string; status?: string }, label: string): ForecastDocument[] {
+  const status = String(row.status || '').toLowerCase();
+  if (!['open', 'partially_applied'].includes(status)) return [];
+  const left = typeof row.remainingCents === 'number'
+    ? row.remainingCents
+    : Math.max(0, (Number(row.amountCents) || 0) - (Number(row.appliedCents) || 0) - (Number(row.refundedCents) || 0));
+  if (!(left > 0)) return [];
+  return [{ id: row.id, recordId: row.id, label, expectedDate: row.dueDate || row.date, amountCents: left, currency: row.currency, status: row.status }];
+}
+
 export function owedByDay(row: OwedDocument, label: string): ForecastDocument[] {
   const held = heldBackCents(row);
   const own = { id: row.id, label, currency: row.currency, status: row.status };
@@ -239,6 +254,8 @@ export function cashForecast13Week(input: CashForecastInput): CashForecastReport
 
   for (const invoice of input.invoices) place('invoice', invoice, 'inflow');
   for (const bill of input.bills) place('bill', bill, 'outflow');
+  for (const credit of input.creditNotes || []) place('creditNote', credit, 'outflow');
+  for (const credit of input.vendorCredits || []) place('vendorCredit', credit, 'inflow');
 
   let unclassifiedRecurring = 0;
   let inactiveRecurring = 0;

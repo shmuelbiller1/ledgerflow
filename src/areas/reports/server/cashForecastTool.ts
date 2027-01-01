@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import type { ChartAccount, RecurringTransaction, Transaction } from '../../../types';
 import type { Firestore } from '../../../server/db/firestore';
-import { cashForecast13Week, owedByDay, recurringDirection, DEFAULT_FORECAST_WEEKS, type ForecastDocument, type ForecastRecurringRule } from '../../../lib/cashForecast13Week';
+import { cashForecast13Week, owedByDay, openCreditForecast, recurringDirection, DEFAULT_FORECAST_WEEKS, type ForecastDocument, type ForecastRecurringRule } from '../../../lib/cashForecast13Week';
 import { holdsMoney, openingDebitCents } from '../../../lib/accountUtils';
 import { isPostable, lineAmount, transactionDate } from '../../../lib/txFilters';
 import { formatTzDate } from '../../../server/utils/formatTzDate';
@@ -91,9 +91,15 @@ export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, inp
     .docs.map(doc => ({ id: doc.id, ...doc.data() }) as Record<string, unknown>);
   const recurring = (await db.collection('recurring').where('workspaceId', '==', ctx.workspaceId).get())
     .docs.map(doc => ({ id: doc.id, ...doc.data() }) as RecurringTransaction);
+  const [creditNotes, vendorCredits] = await Promise.all(['creditNotes', 'vendorCredits'].map(async collection => {
+    const snap = await db.collection(collection).where('workspaceId', '==', ctx.workspaceId).get();
+    return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as Record<string, unknown>);
+  }));
 
   const invoiceDocuments: ForecastDocument[] = invoices.flatMap(row => owedByDay(row as never, String(row.number || row.customerName || 'Invoice')));
   const billDocuments: ForecastDocument[] = bills.flatMap(row => owedByDay(row as never, String(row.number || row.vendorName || 'Bill')));
+  const creditDocuments: ForecastDocument[] = creditNotes.flatMap(row => openCreditForecast(row as never, String(row.number || row.customerName || 'Credit note')));
+  const vendorCreditDocuments: ForecastDocument[] = vendorCredits.flatMap(row => openCreditForecast(row as never, String(row.number || row.vendorName || 'Vendor credit')));
   const rules: ForecastRecurringRule[] = recurring.map(rule => ({
     id: rule.id,
     label: rule.description || rule.payee || 'Recurring entry',
@@ -114,6 +120,8 @@ export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, inp
     weeks: input.weeks ?? DEFAULT_FORECAST_WEEKS,
     invoices: invoiceDocuments,
     bills: billDocuments,
+    creditNotes: creditDocuments,
+    vendorCredits: vendorCreditDocuments,
     recurring: rules,
   });
 
@@ -142,6 +150,6 @@ export async function runCashForecast(db: Firestore, ctx: BooksToolsContext, inp
       netCents: week.netCents,
       closingCents: week.closingCents,
     })),
-    note: textFor('Every open invoice and bill is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted.', input.locale ?? 'en'),
+    note: textFor('Every open invoice, bill, customer credit note and vendor credit is expected on its own due date, and every recurring rule on its next occurrences; nothing is posted.', input.locale ?? 'en'),
   };
 }

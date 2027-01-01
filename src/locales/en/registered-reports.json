@@ -148,6 +148,7 @@
   "openDocuments.bill": "Bill",
   "openDocuments.creditNote": "Credit note",
   "openDocuments.vendorCredit": "Vendor credit",
+  "openDocuments.unappliedPayment": "Unapplied payment",
   "salesByProduct.title": "Sales by Product",
   "salesByProduct.product": "Product",
   "salesByProduct.sku": "SKU",

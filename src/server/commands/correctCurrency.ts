@@ -14,7 +14,7 @@ export const correctCurrencyInput = z.object({ from: code, to: code }).strict();
 type Input = z.output<typeof correctCurrencyInput>;
 interface CorrectCurrencyResult { workspaceId: string; from: string; to: string; records: number; reversible: boolean }
 
-const TABLES = RESTORE_COLLECTIONS.map(table => table.coll);
+const TABLES = [...RESTORE_COLLECTIONS.map(table => table.coll), 'banks', 'integrationConnections'];
 
 /** Why the numbers may not simply be named in another currency; the screen says the same in the person's language. */
 const WHY: Record<CorrectionBlocker, string> = {
@@ -29,6 +29,7 @@ const WHY: Record<CorrectionBlocker, string> = {
   linkedBooks: 'an entry is linked to another set of books',
   drafts: 'prepared work is still waiting for someone’s review',
   tooMany: `there are more than ${MOST_ROWS} records`,
+  moved: 'the business already moved to another home currency',
 };
 
 type Reader = Parameters<typeof readCurrencyRows>[0];

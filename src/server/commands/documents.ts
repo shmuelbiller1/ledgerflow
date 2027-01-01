@@ -26,7 +26,7 @@ import type { InventoryItem, Transaction as LedgerTransaction } from '../../type
 import type { PriceList } from '../../lib/priceLists';
 
 import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
-import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { billInputRefusal, invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
 import { creditNoteSourceProblem } from '../../areas/accounting/domain/creditSource';
 
 const optionalDocumentId = id200.refine(id => !id.includes('/'), 'Document id cannot contain a slash').optional();
@@ -201,6 +201,12 @@ async function refuseBadInvoice(ctx: PrepareContext, data: Record<string, unknow
   if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
 }
 
+/** TB-14: a bill names a supplier that must be in these books, asked in the one place every create path passes. */
+async function refuseBadBill(ctx: PrepareContext, data: Record<string, unknown>): Promise<void> {
+  const refusal = await billInputRefusal(ctx.db, ctx.workspaceId, data);
+  if (refusal) throw new CommandRefusal(refusal.message, refusal.status, refusal.code, refusal.details);
+}
+
 /** TB-14: the number this invoice repeats from another live one, said out loud as a warning (the save goes on). */
 async function repeatedInvoiceNumber(ctx: PrepareContext, data: Record<string, unknown>, ownId: string) {
   if (typeof data.number !== 'string' || !data.number.trim()) return undefined;
@@ -251,6 +257,7 @@ async function prepareCreate(
   const id = typeof data.id === 'string' && data.id ? data.id : ctx.db.collection(collection).doc().id;
   const document = { ...data, id, workspaceId: ctx.workspaceId };
   if (collection === 'invoices') await refuseBadInvoice(ctx, document, undefined, options);
+  else if (collection === 'bills' && !options?.partyKnown) await refuseBadBill(ctx, document);
   const prepared = await preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
   const numberRepeated = collection === 'invoices' ? await repeatedInvoiceNumber(ctx, document, id) : undefined;
   return numberRepeated ? { ...prepared, numberRepeated } : prepared;
@@ -501,6 +508,10 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       inputRecord.opened as Record<string, unknown> | undefined,
     );
     if (collection === 'creditNotes' && !(data.status === 'void' || data.status === 'draft')) await checkCreditNoteSource(ctx, prepared.document);
+    if (collection === 'bills') {
+      if ('vendorId' in data) await refuseBadBill(ctx, { ...(prepared.document as Record<string, unknown>), ...data });
+      return prepared;
+    }
     if (collection !== 'invoices') return prepared;
     // TB-14: an update is judged on what it changes. A save that does not touch a date, a currency, the customer, the
     // lines or the number leaves those as the book keeps them (an old imported invoice is not refused for being old).

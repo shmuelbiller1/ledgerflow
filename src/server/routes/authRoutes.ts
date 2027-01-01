@@ -345,7 +345,7 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
 
   const AuditBody = z
     .object({
-      event: z.enum(["login", "logout", "token_refresh", "failed_login", "password_reset"]),
+      event: z.enum(["login", "logout", "token_refresh", "failed_login", "password_reset", "session_resumed", "workspace_opened"]),
       workspaceId: nonempty.max(128).optional(),
       metadata: z
         .record(z.string(), z.union([z.string().max(200), z.number(), z.boolean()]))
@@ -367,7 +367,10 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
         email: user.email,
         metadata: parsed.data.metadata,
         // SEC-12: whether the account has a two-step code now, read by the server (never from the browser)
-        ...(parsed.data.event === "login" ? { authenticator: await hasVerifiedAuthenticator(user.uid, { fresh: true }).catch(() => undefined) } : {}),
+        // A resumed session and a workspace open are reading points too: a stolen session must still raise the removal alert.
+        ...(["login", "session_resumed", "workspace_opened"].includes(parsed.data.event)
+          ? { authenticator: await hasVerifiedAuthenticator(user.uid, { fresh: true }).catch(() => undefined) }
+          : {}),
       });
       res.json({ success: true, id });
     } catch (error) {

@@ -449,9 +449,11 @@ describe('Stage 3: Browser Bundle & PWA Safety Invariants', () => {
         'Workbox precache manifest must not contain duplicate URLs'
       );
       assert.ok(
-        precacheUrls.length >= 15 && precacheUrls.length <= 136,
-        `Expected shell static-closure precache (15..136 entries), got ${precacheUrls.length}`
+        precacheUrls.length >= 15 && precacheUrls.length <= 114,
+        `Expected shell static-closure precache (15..114 entries), got ${precacheUrls.length}`
       );
+      // APW-15: lazy overlays are not part of a first visit. Precache only the shell; runtime caching
+      // fetches each overlay chunk when it is opened, keeping them out of the service worker install.
       for (const prefix of [
         'FeedbackWidget-',
         'LedgerAutoAuditor-',
@@ -462,8 +464,8 @@ describe('Stage 3: Browser Bundle & PWA Safety Invariants', () => {
         'LegalModal-',
       ]) {
         assert.ok(
-          precacheUrls.some((u) => u.includes(prefix)),
-          `Expected lazy shell/overlay chunk ${prefix}* in sw.js precache`
+          !precacheUrls.some((u) => u.includes(prefix)),
+          `Lazy overlay chunk ${prefix}* must not be in sw.js precache`
         );
       }
       assert.ok(

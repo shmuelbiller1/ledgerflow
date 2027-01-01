@@ -192,6 +192,15 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     allocations = []
   } = payload;
 
+  if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
+    throw new PaymentRefusedError('The payment amount must be a whole number of cents above zero');
+  }
+  for (const alloc of allocations) {
+    if (!Number.isSafeInteger(alloc.amountCents) || alloc.amountCents <= 0) {
+      throw new PaymentRefusedError('Each payment allocation must be a whole number of cents above zero');
+    }
+  }
+
   {
     // 1. Fetch workspace for lockDate and default mappings
     const wsRef = db.collection('workspaces').doc(workspaceId);
@@ -369,6 +378,9 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
           settledByRecordsCents: (docData.settledByRecordsCents || 0) + alloc.amountCents,
           settledByRecordsBaseCents: recordsClearedBaseCents(docData, baseCurrency) + baseOf(parts),
           status: newStatus,
+          ...(currentPaid === 0 && newStatus !== docData.status
+            ? { prePaymentStatus: docData.prePaymentStatus ?? docData.status }
+            : {}),
           updatedAt: new Date().toISOString()
         }
       });
@@ -510,11 +522,12 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
     // the number names the entry and its lines, and is taken after the last read: until then the entry stands without it
     const entryNamed = (paymentNumber: string) => {
       // each document is cleared under its own labels; the part held as an advance belongs to none yet
-      const offsetLines = buildOffsetLines({ isReceipt, paymentNumber, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate });
+      const offsetLines = buildOffsetLines({ isReceipt, paymentNumber, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate, unappliedRate: cashRate });
       const advanceLines = advance && advanceBaseCents > 0 ? [{
         accountId: advance.id,
         amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
-        description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentNumber}`
+        description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentNumber}`,
+        ...rateOn(cashRate)
       }] : [];
 
       return withTotal({

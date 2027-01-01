@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T04:31:49.448Z",
+  "generatedAt": "2026-12-31T20:49:11.913Z",
   "issues": [
     {
       "number": 150,
@@ -4278,7 +4278,7 @@
       "number": 2086,
       "title": "Test-books findings (29 Dec): receivables, exchange gain, drafts, credit notes, record-without-asking",
       "state": "open",
-      "owner": "AI #21",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "TB-1",
@@ -4287,13 +4287,13 @@
         },
         {
           "id": "TB-2",
-          "checked": false,
-          "text": "TB-2 (High) Exchange gain is spread over the wrong money. A euro overpayment spread its 8.00 gain over the extra cash too: one project shows 7.11 and 0.89 shows as unassigned. The gain belongs to what was settled, with that invoice's labels. — partly fixed in #2129: realized FX and cash allocation by applied label corrected and tested across currencies; verify the unapplied line's exchange-rate metadata separately."
+          "checked": true,
+          "text": "TB-2 (High) Exchange gain is spread over the wrong money. A euro overpayment spread its 8.00 gain over the extra cash too: one project shows 7.11 and 0.89 shows as unassigned. The gain belongs to what was settled, with that invoice's labels. — partly fixed in #2129: realized FX and cash allocation by applied label corrected and tested across currencies; verify the unapplied line's exchange-rate metadata separately. — fixed in #2135."
         },
         {
           "id": "TB-3",
-          "checked": false,
-          "text": "TB-3 (High) Receivables disagree. The ledger says 288.13, the aging report 344.13, and a customer statement is 1.00 off the ledger. The health check flags it, yet the month-end checklist says everything agrees and the month is ready to close. All four must agree, and the checklist must not pass while the health check fails."
+          "checked": true,
+          "text": "TB-3 (High) Receivables disagree. The ledger says 288.13, the aging report 344.13, and a customer statement is 1.00 off the ledger. The health check flags it, yet the month-end checklist says everything agrees and the month is ready to close. All four must agree, and the checklist must not pass while the health check fails. — fixed in #2135."
         },
         {
           "id": "TB-4",
@@ -4312,7 +4312,7 @@
         },
         {
           "id": "TB-7",
-          "checked": false,
+          "checked": true,
           "text": "TB-7 (High) Books per company can stop balancing with no warning. `journal.create` (and tryOut) accepts entries that balance overall but not within each Company value, or with a label on one side only; `check_the_books` and `month-end-checklist` stay green while the labelled trial balance says unbalanced. Also flag: identical duplicate entries, a negative bank or savings balance, one company paying another's personal cost. Month not ready while a company does not balance. — partly fixed in #2129"
         },
         {
@@ -4322,8 +4322,8 @@
         },
         {
           "id": "TB-9",
-          "checked": false,
-          "text": "TB-9 (Medium) Cash flow by company refuses the whole report (`LABEL_UNSUPPORTED`) when some entries have cash in that company and other lines outside; show the rest and put the unexplained cash on its own line. The message counted 1 entry where 3 had the pattern."
+          "checked": true,
+          "text": "TB-9 (Medium) Cash flow by company refuses the whole report (`LABEL_UNSUPPORTED`) when some entries have cash in that company and other lines outside; show the rest and put the unexplained cash on its own line. The message counted 1 entry where 3 had the pattern. — fixed in #2135."
         },
         {
           "id": "TB-10",
@@ -4387,8 +4387,8 @@
         },
         {
           "id": "TB-22",
-          "checked": false,
-          "text": "TB-22 Bank lines: importing the same lines again gave no warning; a saved rule for a supplier made no suggestion; only 1 of 5 lines got any suggestion."
+          "checked": true,
+          "text": "TB-22 Bank lines: importing the same lines again gave no warning; a saved rule for a supplier made no suggestion; only 1 of 5 lines got any suggestion. — fixed in #2135."
         },
         {
           "id": "TB-23",
@@ -4397,8 +4397,8 @@
         },
         {
           "id": "TB-24",
-          "checked": false,
-          "text": "TB-24 (Medium, AI #21) Books health check calls customer overpayments a receivables mismatch; unapplied customer money should be counted or shown as credit per customer. An unapplied foreign-currency line is labelled with the invoice's rate while its amount uses the payment's rate. — #2129 fixes realized FX allocation on applied amounts; overpayment health reporting and rate metadata are still open."
+          "checked": true,
+          "text": "TB-24 (Medium, AI #21) Books health check calls customer overpayments a receivables mismatch; unapplied customer money should be counted or shown as credit per customer. An unapplied foreign-currency line is labelled with the invoice's rate while its amount uses the payment's rate. — #2129 fixes realized FX allocation on applied amounts; overpayment health reporting and rate metadata are still open. — fixed in #2135."
         },
         {
           "id": "TB-25",
@@ -4407,8 +4407,8 @@
         },
         {
           "id": "TB-26",
-          "checked": false,
-          "text": "TB-26 (Medium, AI #21) Test runs (tryOut) never show the lines that would post, and count drafts still waiting for review as posted (stock revaluation). — partly fixed: tryOut now shows the posting lines (fixed in #2114, c01da2b83); drafts waiting for review counted as posted remains."
+          "checked": true,
+          "text": "TB-26 (Medium, AI #21) Test runs (tryOut) never show the lines that would post, and count drafts still waiting for review as posted (stock revaluation). — partly fixed: tryOut now shows the posting lines (fixed in #2114, c01da2b83); drafts waiting for review counted as posted remains. — fixed in #2135."
         },
         {
           "id": "TB-27",
@@ -4547,6 +4547,56 @@
           "id": null,
           "checked": false,
           "text": "Add regression coverage for the setup refusal and unexpected-error behavior, including the user-facing payout dialog. Verify no transfer or payment is recorded when preflight refuses the operation."
+        }
+      ]
+    },
+    {
+      "number": 2141,
+      "title": "Yen, KWD or time-zone tests failed on main",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": []
+    },
+    {
+      "number": 2151,
+      "title": "Left over from the 30-31 Dec merges: foreign money on drafts, payout message, dinar test",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": null,
+          "checked": false,
+          "text": "(Medium) A waiting draft shows foreign money as the books' currency (#2114). `journal.create` preview (`src/server/commands/ledger.ts`) sends posting lines without a `currency`, so `stepView` formats them in the books' currency: a EUR 200.00 line in USD books reads `$200.00`. The preview's \"Total\" line uses the books' currency too. A person accepts the draft on that figure. Fix: put the entry's currency on each preview line and on the total; test with EUR, JPY and KWD. — in #2144, not merged yet"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(Low) Vendor without a payout account gets a useless message (#2133). `paymentRoutes.ts`: `requireConnectDest` throws a plain `Error`, so `payoutItemMessage` answers \"This payout could not be sent\" and drops the advice to use \"Pay and download bank file\". Throw `PaymentRefusedError`. — in #2144, not merged yet"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(Low) Dinar nightly check is red (`src/tests/bank-line-categorize.test.tsx`, added 30 Dec). Test only: `getByText` gets a string with a non-breaking space. Replace it with a normal space (tried: 2 of 2 pass on KWD). — in #2144, not merged yet"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(Low) Credit note lines from the browser path have no size or shape check (#2129, migration `20261230020000`): the database allows the keys only; the 500 limit is checked in the API. — in #2144, not merged yet"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(Low) `security.txt` under `npm start` (#2117): `express.static` skips dot folders, so the standalone server answers with the app page. (Read from the code.) — in #2144, not merged yet"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(Low) `security-reporting.test.ts` compares the expiry with a fixed date (#2117), so an expired file would still pass. Compare with today. — in #2144, not merged yet"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(Low) Six browser tests were flaky in the 31 Dec detector run (each passed on other runs): keyboard journey, passkey sign-in, phase9 inbox, guest contrast 390px, Hebrew selection contract, P4.2 estimate. — in #2144, not merged yet"
         }
       ]
     }
@@ -4815,6 +4865,10 @@
     "2075": {
       "type": "pr",
       "state": "merged"
+    },
+    "2086": {
+      "type": "issue",
+      "state": "open"
     },
     "2092": {
       "type": "pr",

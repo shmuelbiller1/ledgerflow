@@ -254,5 +254,16 @@ export function useLedgerComputation(
     };
   }, [smartFilteredTransactions, accounts, accountMap, bookCurrency]);
 
-  return { smartFilteredTransactions, transactionsWithBalance, stats, conflicts: stats.conflicts };
+  // Effective activity: a reversed entry and its reversal add nothing. All activity is `stats`.
+  const effectiveStats = useMemo(() => {
+    const { inflowCents, outflowCents, totalExposure, postableCount } = calculateFilteredTotals(
+      smartFilteredTransactions,
+      accounts,
+      bookCurrency,
+      { includeReversed: false },
+    );
+    return { inflowCents, outflowCents, totalExposure, postableCount };
+  }, [smartFilteredTransactions, accounts, bookCurrency]);
+
+  return { smartFilteredTransactions, transactionsWithBalance, stats, effectiveStats, conflicts: stats.conflicts };
 }
