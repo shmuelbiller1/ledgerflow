@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T19:57:00.845Z",
+  "generatedAt": "2027-01-01T21:25:29.611Z",
   "issues": [
     {
       "number": 150,
@@ -3599,7 +3599,7 @@
       "number": 1620,
       "title": "Small findings from pull requests (inbox, stays open)",
       "state": "open",
-      "owner": "AI #21",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "SF-05",
