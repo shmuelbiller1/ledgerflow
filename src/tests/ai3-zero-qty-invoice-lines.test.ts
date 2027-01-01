@@ -56,6 +56,10 @@ describe('APW-14 the shared zero-quantity invoice line rule', () => {
     assert.equal(invoiceLineProblem([], { posting: true })?.code, 'no-meaningful-line');
     assert.equal(invoiceLineProblem([{ quantity: 0.4, rateCents: 1 }], { posting: true })?.code, 'no-meaningful-line', 'rounding to 0 is not a real amount');
     assert.equal(invoiceLineProblem([{ quantity: 0.5, rateCents: 1 }], { posting: true }), null, '0.5 of one cent rounds to one cent');
+    assert.equal(invoiceLineProblem([], { posting: true, headerAmounts: [12345] }), null, 'an imported header amount can post');
+    assert.equal(invoiceLineProblem([], { posting: true, headerAmounts: [0, 12345] }), null, 'lineSumCents can carry the header amount');
+    assert.equal(invoiceLineProblem([], { posting: true, headerAmounts: [0, '0'] })?.code, 'no-meaningful-line');
+    assert.equal(invoiceLineProblem([{ quantity: 0, rateCents: 100 }], { posting: true, headerAmounts: [12345] })?.code, 'zero-quantity', 'a zero line is refused even with a header amount');
   });
 
   test('API create refuses quantity 0, allows 0.5, 1 at price 0 on a draft and negative quantities', async () => {
@@ -166,6 +170,24 @@ describe('APW-14 the shared zero-quantity invoice line rule', () => {
     const posted = await refusal(await h.run(OWNER, 'document.post', { collection: 'invoices', docId, action: 'update', data: { status: 'pending' } }));
     assert.equal(posted.status, 400, posted.message);
     assert.equal(posted.message, INVOICE_POSTING_NO_LINE_MESSAGE);
+  });
+
+  test('a legacy header-amount invoice posts without usable lines, and a zero line beside it is still refused', async () => {
+    const h = await harness();
+    const docId = id('inv-header');
+    h.db.seed(`invoices/${docId}`, {
+      id: docId, workspaceId: WS, uid: OWNER, number: 'INV-HEADER', customerId: id('c1'), customerName: 'Alder Studio',
+      status: 'draft', amountCents: 12345, currency: TEST_CURRENCY, date: '2026-03-10', dueDate: '2026-04-10', lines: [], items: [],
+    });
+    const posted = await h.run(OWNER, 'document.post', { collection: 'invoices', docId, action: 'update', data: { status: 'pending' } });
+    assert.equal(posted.status, 200, await posted.clone().text());
+    const stored = h.db.read(`invoices/${docId}`) as { status?: string; amountCents?: number };
+    assert.deepEqual([stored.status, stored.amountCents], ['pending', 12345]);
+    const zeroLine = await refusal(await h.run(OWNER, 'document.post', {
+      collection: 'invoices', docId, action: 'update', data: { lines: [{ description: 'Zero line', quantity: 0, unitPriceCents: 100, amountCents: 0 }] },
+    }));
+    assert.equal(zeroLine.status, 400, zeroLine.message);
+    assert.match(zeroLine.message, /quantity other than 0/);
   });
 
   test('foreign currency rounding: JPY 0.4 × 1 rounds to 0 and cannot post, while 0.5 × 1 and EUR 0.5 × 1.01 can', async () => {

@@ -76,7 +76,10 @@ export async function invoiceInputRefusal(
         throw new InvoiceInputRefusal(INVOICE_LINE_ZERO_MESSAGE, 400, 'INVALID_INPUT', { line: String(row?.description || '') });
       }
     }
-    if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents') && invoiceLineProblem(rows, { posting: true })?.code === 'no-meaningful-line') {
+    // Imported and legacy invoices may carry their amount in the header (`amountCents` or `lineSumCents`) with no usable
+    // lines; posting them still passes. A zero-quantity line is refused above in every case.
+    if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents')
+      && invoiceLineProblem(rows, { posting: true, headerAmounts: [data.amountCents, data.lineSumCents] })?.code === 'no-meaningful-line') {
       throw new InvoiceInputRefusal(INVOICE_POSTING_NO_LINE_MESSAGE, 400, 'INVALID_INPUT');
     }
     for (const row of asked('lines', 'items', 'revenueAccountId') ? rows : []) {

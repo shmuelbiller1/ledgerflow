@@ -314,7 +314,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     }
     // APW-14: the shared invoice line rule, defined once in accounting/domain and used by every door.
     const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
-    const lineProblem = invoiceLineProblem(items, { posting: postingStatus });
+    const lineProblem = invoiceLineProblem(items, { posting: postingStatus, headerAmounts: [invoice.amountCents, invoice.lineSumCents] });
     if (lineProblem?.code === 'zero-quantity') {
       showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.quantityMustNotBeZero'));
       return;
