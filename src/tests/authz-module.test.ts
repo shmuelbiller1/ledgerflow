@@ -79,6 +79,23 @@ describe('sensitive-field registry', () => {
       group: 'vendor_bank', action: 'vendor.bank_details.read',
     });
     assert.equal(fieldActionFor(registry, 'vendors.name', 'write'), undefined);
+    assert.deepEqual(fieldActionFor(registry, 'bankDetails', 'write'), {
+      group: 'vendor_bank', action: 'vendor.bank_details.set',
+    });
+    assert.deepEqual(fieldActionFor(registry, 'vendors.bankDetails', 'read'), {
+      group: 'vendor_bank', action: 'vendor.bank_details.read',
+    });
+    assert.deepEqual(fieldActionFor(registry, 'employees.bankRouting', 'write'), {
+      group: 'employee_bank', action: 'employee.bank_details.set',
+    });
+    assert.deepEqual(fieldActionFor(registry, 'employees.bankAccountType', 'read'), {
+      group: 'employee_bank', action: 'employee.bank_details.read',
+    });
+    assert.deepEqual(fieldActionFor(registry, 'employees.hourlyRateCents', 'write'), {
+      group: 'employee_pay_rate', action: 'employee.pay_rate.set',
+    });
+    assert.equal(fieldActionFor(registry, 'employees.routingNumber', 'write'), undefined);
+    assert.equal(fieldActionFor(registry, 'employees.hourlyRate', 'write'), undefined);
     assert.deepEqual(unknownRegistryPaths(registry, ['vendors.bankDetails.*']), []);
     assert.throws(() => parseSensitiveFieldRegistry({ schemaVersion: 1, entries: [{ group: 'x', paths: [], writeAction: 'a.b.set' }] }), /field paths/);
   });
@@ -255,6 +272,12 @@ describe('allowed-row policy, revokers and recording wrapper', () => {
     assert.deepEqual(row.revokedBy, { 'test-revoker': 2 });
     const rows = db.docs.get('authorityEvents');
     assert.equal(rows?.size, 1);
+    const memberRow = [...(rows?.values() ?? [])].find(entry => entry.kind === 'member_removed');
+    assert.equal(memberRow?.workspaceId, 'ws_a', 'workspace-scoped events carry the top-level workspaceId');
+    const personRow = await endAuthority(tx, { kind: 'person_suspended', uid: 'u_x' }, owner());
+    assert.equal('workspaceId' in personRow, false, 'person-global events stay without a workspace scope');
+    const personStored = [...(db.docs.get('authorityEvents')?.values() ?? [])].find(entry => entry.kind === 'person_suspended');
+    assert.equal(personStored !== undefined && 'workspaceId' in personStored, false);
     assert.throws(() => registerRevoker({
       id: 'test-revoker', handles: ['member_removed'], async run() { return { revoked: 0 }; },
     }), /more than once/);

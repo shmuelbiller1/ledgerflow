@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  collectPermissionMap, pinnedMapOf, baselineProblems, pinnedProblems,
+  collectPermissionMap, pinnedMapOf, nextPinnedMap, baselineProblems, pinnedProblems,
   loadCommittedBaseline, loadCommittedPinned, pinnedActionsOf,
   BASELINE_FILE, PINNED_FILE, type DoorKind,
 } from '../../scripts/permission-map/collect';
@@ -79,6 +79,26 @@ describe('pinned action list', () => {
     assert.equal(accepted.actions.find(line => line.id === 'vendor.update')?.declarationHash, 'changed');
     const added = nextPinnedActions(current, [...current, { id: 'vendor.new.read', declarationHash: 'x', doorList: [], status: 'approved', effect: 'read', recheckInTransaction: false }]);
     assert.deepEqual(added.added, ['vendor.new.read']);
+  });
+
+  test('ordinary regeneration preserves existing action pins until a changed or removed action is accepted by name', () => {
+    const baseline = loadCommittedBaseline();
+    const actions = allDeclaredActions();
+    const existing = pinnedMapOf(baseline, actions);
+    const changedActions = actions.map(action => (
+      action.id === 'vendor.update' ? { ...action, summary: 'Changed summary for the pin test' } : action
+    ));
+    const preserved = nextPinnedMap(baseline, changedActions, existing);
+    assert.deepEqual(preserved.actions, existing.actions);
+    const accepted = nextPinnedMap(baseline, changedActions, existing, pinExactNames(['--accept-action', 'vendor.update'], '--accept-action'));
+    assert.notEqual(
+      accepted.actions.find(line => line.id === 'vendor.update')?.declarationHash,
+      existing.actions.find(line => line.id === 'vendor.update')?.declarationHash,
+    );
+    const removed = nextPinnedMap(baseline, actions.filter(action => action.id !== 'vendor.update'), existing);
+    assert.ok(removed.actions.some(line => line.id === 'vendor.update'));
+    const initialized = nextPinnedMap(baseline, actions, undefined);
+    assert.deepEqual(initialized.actions, existing.actions);
   });
 });
 

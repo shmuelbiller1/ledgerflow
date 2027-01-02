@@ -4,6 +4,7 @@
  * Brands vanish at run time, so they cost nothing. They keep a workspace id, a record id and a
  * whole minor-unit amount apart at compile time. This module is pure: no I/O, no wall clock.
  */
+import { convertMinorUnits } from '../lib/currencyMinorUnits';
 
 declare const workspaceBrand: unique symbol;
 declare const recordBrand: unique symbol;
@@ -71,11 +72,17 @@ export function sameCurrency(a: string, b: string): boolean {
 
 /**
  * Convert an amount with one rate. The result is rounded to a whole minor unit and checked.
- * The caller keeps the source and target currency codes: the brand is compile-time only.
+ * The caller supplies the source and target currency codes at run time: the brand is compile-time
+ * only, and the currencies may have different minor-unit precision (JPY 0, USD 2, KWD 3).
  */
-export function convert<F extends string, T extends string>(a: Minor<F>, rate: Rate<F, T>): Minor<T> {
+export function convert<F extends string, T extends string>(
+  a: Minor<F>,
+  rate: Rate<F, T>,
+  from: F,
+  to: T,
+): Minor<T> {
   if (!Number.isFinite(rate) || rate <= 0) throw new Error('An exchange rate must be positive and finite');
-  const converted = Math.round(a * rate);
+  const converted = convertMinorUnits(a, rate, from, to);
   if (!Number.isSafeInteger(converted)) throw new Error('Converted amount is outside safe integer range');
   return converted as Minor<T>;
 }

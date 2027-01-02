@@ -44,6 +44,8 @@ export function revokersFor(kind: AuthorityChange['kind']): string[] {
 }
 
 export interface AuthorityEventRow {
+  /** Top-level scope used by the authorityEvents.workspace_id generated column. Absent on person-global events. */
+  workspaceId?: string;
   kind: AuthorityChange['kind'];
   change: AuthorityChange;
   by: { kind: Principal['kind']; id: string };
@@ -60,7 +62,9 @@ export async function endAuthority(tx: Transaction, change: AuthorityChange, by:
     const result = await revoker.run(tx, change);
     revokedBy[revoker.id] = result.revoked;
   }
+  const workspaceId = 'workspaceId' in change ? change.workspaceId : undefined;
   const row: AuthorityEventRow = {
+    ...(workspaceId ? { workspaceId } : {}),
     kind: change.kind,
     change,
     by: { kind: by.kind, id: by.id },
