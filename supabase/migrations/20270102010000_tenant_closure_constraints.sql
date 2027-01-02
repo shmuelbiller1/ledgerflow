@@ -12,7 +12,7 @@
 --      exists, the constraint stays NOT VALID for existing rows but still refuses every new or
 --      changed row until the filed rows are repaired and the constraint is validated later.
 
-create or replace function public.lf_invoice_customer_in_workspace(p_workspace_id text, p_data jsonb)
+create or replace function private.lf_invoice_customer_in_workspace(p_workspace_id text, p_data jsonb)
 returns boolean
 language sql
 immutable
@@ -29,7 +29,7 @@ as $$
       );
 $$;
 
-create or replace function public.lf_bill_vendor_in_workspace(p_workspace_id text, p_data jsonb)
+create or replace function private.lf_bill_vendor_in_workspace(p_workspace_id text, p_data jsonb)
 returns boolean
 language sql
 immutable
@@ -46,7 +46,7 @@ as $$
       );
 $$;
 
-create or replace function public.lf_payment_invoice_in_workspace(p_workspace_id text, p_data jsonb)
+create or replace function private.lf_payment_invoice_in_workspace(p_workspace_id text, p_data jsonb)
 returns boolean
 language sql
 immutable
@@ -84,27 +84,30 @@ as $$
       );
 $$;
 
-revoke execute on function public.lf_invoice_customer_in_workspace(text, jsonb) from public, anon, authenticated;
-revoke execute on function public.lf_bill_vendor_in_workspace(text, jsonb) from public, anon, authenticated;
-revoke execute on function public.lf_payment_invoice_in_workspace(text, jsonb) from public, anon, authenticated;
+revoke execute on function private.lf_invoice_customer_in_workspace(text, jsonb) from public, anon, authenticated;
+revoke execute on function private.lf_bill_vendor_in_workspace(text, jsonb) from public, anon, authenticated;
+revoke execute on function private.lf_payment_invoice_in_workspace(text, jsonb) from public, anon, authenticated;
+grant execute on function private.lf_invoice_customer_in_workspace(text, jsonb) to authenticated, service_role;
+grant execute on function private.lf_bill_vendor_in_workspace(text, jsonb) to authenticated, service_role;
+grant execute on function private.lf_payment_invoice_in_workspace(text, jsonb) to authenticated, service_role;
 
 alter table public.invoices
   drop constraint if exists invoices_customer_same_workspace_check;
 alter table public.invoices
   add constraint invoices_customer_same_workspace_check
-  check (public.lf_invoice_customer_in_workspace(workspace_id, data)) not valid;
+  check (private.lf_invoice_customer_in_workspace(workspace_id, data)) not valid;
 
 alter table public.bills
   drop constraint if exists bills_vendor_same_workspace_check;
 alter table public.bills
   add constraint bills_vendor_same_workspace_check
-  check (public.lf_bill_vendor_in_workspace(workspace_id, data)) not valid;
+  check (private.lf_bill_vendor_in_workspace(workspace_id, data)) not valid;
 
 alter table public.payments
   drop constraint if exists payments_invoice_same_workspace_check;
 alter table public.payments
   add constraint payments_invoice_same_workspace_check
-  check (public.lf_payment_invoice_in_workspace(workspace_id, data)) not valid;
+  check (private.lf_payment_invoice_in_workspace(workspace_id, data)) not valid;
 
 -- File every existing cross-workspace reference in the workspace audit trail. Existing rows stay
 -- exactly as they are; this only records what a later validation must wait for.

@@ -67,6 +67,8 @@ describe('Database coverage guard (every collection has a table and access rules
       billingLedgerTraces: 'written by the billing routes on the server',
       supportTickets: 'no screen reads them',
       supportMessages: 'no screen reads them',
+      supportSessions: 'Phase 4 admin support sessions are server-only access records, read by admin routes',
+      ownerRestoreRequests: 'Phase 4 owner restore requests are server-only admin records',
     };
     const unexplained = WORKSPACE_SCOPED_COLLECTIONS.filter(c => !loaded.has(c) && !NOT_LOADED_BY_BROWSER[c]);
     assert.deepStrictEqual(unexplained, [],

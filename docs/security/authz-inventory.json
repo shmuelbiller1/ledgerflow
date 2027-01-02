@@ -36219,11 +36219,11 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20270102010000_tenant_closure_constraints.sql:public.lf_bill_vendor_in_workspace#1",
+      "id": "sql-function-definition:supabase/migrations/20270102010000_tenant_closure_constraints.sql:private.lf_bill_vendor_in_workspace#1",
       "kind": "sql-function-definition",
       "source": "supabase/migrations/20270102010000_tenant_closure_constraints.sql",
-      "operation": "public.lf_bill_vendor_in_workspace",
-      "fingerprint": "4399b98c0620b3f916f402850e410a3e8abca99f0480ee92f9096b1689de7891",
+      "operation": "private.lf_bill_vendor_in_workspace",
+      "fingerprint": "cb8c85307f843481197d50468f94ea3802dbef0135d77d29c742c84cb77d0cbb",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,
@@ -36232,11 +36232,11 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20270102010000_tenant_closure_constraints.sql:public.lf_invoice_customer_in_workspace#1",
+      "id": "sql-function-definition:supabase/migrations/20270102010000_tenant_closure_constraints.sql:private.lf_invoice_customer_in_workspace#1",
       "kind": "sql-function-definition",
       "source": "supabase/migrations/20270102010000_tenant_closure_constraints.sql",
-      "operation": "public.lf_invoice_customer_in_workspace",
-      "fingerprint": "11174c9007767ded324e3b8929435fe22981b26e48bcdad7c8ebe91467c38f03",
+      "operation": "private.lf_invoice_customer_in_workspace",
+      "fingerprint": "878ee1527ee721c8416794ffaabc0869d4bfdcc46309be6d77ef44a77ba399cb",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,
@@ -36245,11 +36245,11 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20270102010000_tenant_closure_constraints.sql:public.lf_payment_invoice_in_workspace#1",
+      "id": "sql-function-definition:supabase/migrations/20270102010000_tenant_closure_constraints.sql:private.lf_payment_invoice_in_workspace#1",
       "kind": "sql-function-definition",
       "source": "supabase/migrations/20270102010000_tenant_closure_constraints.sql",
-      "operation": "public.lf_payment_invoice_in_workspace",
-      "fingerprint": "41e16cbd30c04325705b178fc33e8fc5b54b65ac091a1b1760d4e118727e598e",
+      "operation": "private.lf_payment_invoice_in_workspace",
+      "fingerprint": "c130d485ad8d3d5c9732468cbee731b4be1e7424a1f3bbb54a95446c0b34309c",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,
