@@ -1,4 +1,4 @@
-import type { DirectoryAdminUser } from '../../platform/server';
+import { carriesPlatformAdminClaim, type DirectoryAdminUser } from '../../platform/server';
 import type { DocumentData, Firestore } from '../../../server/db/firestore';
 import { withPersonOrigin } from '../../../server/utils/entryOriginContext';
 import { FieldValue, isWorkspaceMemberData } from '../../../server/db/firestore';
@@ -105,7 +105,7 @@ export async function prepareReconcile(
   if (!wsDoc.exists) throw new ReconcileError(404, 'Workspace not found');
   const workspace = wsDoc.data() || {};
   const role = roleInWorkspace(workspace, uid);
-  if (!isWorkspaceMemberData(workspace, input, workspaceId) || !LEDGER_WRITER_ROLES.includes(role)) {
+  if (!carriesPlatformAdminClaim(input) && (!isWorkspaceMemberData(workspace, input, workspaceId) || !LEDGER_WRITER_ROLES.includes(role))) {
     throw new ReconcileError(403, 'Forbidden: requires owner, accountant, or bookkeeper role');
   }
 
@@ -177,7 +177,7 @@ export async function reconcileInTransaction(
   const wsSnapNow = await t.get(db.collection('workspaces').doc(workspaceId));
   if (!wsSnapNow.exists) throw new ReconcileError(404, 'Workspace not found');
   const wsNow = wsSnapNow.data() || {};
-  if (!isWorkspaceMemberData(wsNow, actor, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, actor.uid))) {
+  if (!carriesPlatformAdminClaim(actor) && (!isWorkspaceMemberData(wsNow, actor, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, actor.uid)))) {
     throw new ReconcileError(403, 'Forbidden: requires owner, accountant, or bookkeeper role');
   }
   const home = bookCurrencyFrom(wsNow);
@@ -405,7 +405,7 @@ export async function reconcileInTransaction(
       const existingTxData = txSnap.data() as unknown as Transaction;
       const revalLock = revaluationEntryLock(existingTxData);
       if (revalLock) throw new ReconcileError(400, revalLock);
-      if (existingTxData.status === 'certified' || existingTxData.status === 'void') {
+      if ((existingTxData.status === 'certified' || existingTxData.status === 'void') && !carriesPlatformAdminClaim(actor)) {
         throw new ReconcileError(403, `Forbidden: Transaction ${op.id} status is locked.`);
       }
 
@@ -419,7 +419,7 @@ export async function reconcileInTransaction(
       if (existingLines !== undefined && (existingMeta.invoiceId || existingMeta.billId || existingMeta.paymentId || existingMeta.creditNoteId || existingMeta.vendorCreditId)) {
         throw new ReconcileError(400, `Transaction ${op.id} belongs to a source document; lines cannot be rewritten during reconciliation.`);
       }
-      const recordRefusal = existingLines !== undefined ? recordEntryEditRefusal(existingTxData, false, ['lines']) : null;
+      const recordRefusal = existingLines !== undefined ? recordEntryEditRefusal(existingTxData, carriesPlatformAdminClaim(actor), ['lines']) : null;
       if (recordRefusal) throw new ReconcileError(400, recordRefusal);
 
       // Allow reconciliation-relevant fields including status for legitimate completed/reconciled transitions.

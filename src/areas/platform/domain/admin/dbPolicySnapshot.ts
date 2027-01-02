@@ -48,7 +48,7 @@ function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === 'object') {
     const obj = value as Record<string, unknown>;
-    return Object.fromEntries(Object.keys(obj).sort().map(key => [key, canonical(obj[key])]));
+    return Object.fromEntries(Object.keys(obj).sort((a, b) => a.localeCompare(b)).map(key => [key, canonical(obj[key])]));
   }
   return value;
 }
