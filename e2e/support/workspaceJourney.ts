@@ -120,10 +120,18 @@ export async function createInvoiceAndWait(
   await dialog.locator('#inv-item-rate-0').fill(rate);
   await dialog.locator('#inv-item-acc-0').fill('Sales');
   await expect(dialog.getByText(`$${Number(rate).toFixed(2)}`).first()).toBeVisible();
-  await waitResponse(page, server, 'POST', '/commands/invoice.create', () =>
+  const reply = await waitResponse(page, server, 'POST', '/commands/invoice.create', () =>
     exactButton(dialog, action === 'send' ? 'Send Invoice' : 'Save Draft').click());
   await expect(dialog).toHaveCount(0);
-  return (await server.all('invoices'))[0];
+  const answer = await reply.json() as { data?: { documentId?: string; documentNumber?: string } };
+  const createdId = answer.data?.documentId;
+  const createdNumber = answer.data?.documentNumber;
+  const created = (await server.all('invoices')).find(invoice =>
+    (createdId ? invoice.id === createdId : false) || (createdNumber ? invoice.number === createdNumber : false));
+  if (!created) {
+    throw new Error(`invoice.create returned no invoice matching id ${createdId || '(none)'} or number ${createdNumber || '(none)'}`);
+  }
+  return created;
 }
 
 /** Pays part of an invoice through the visible payment dialog and waits for the saving response. */
