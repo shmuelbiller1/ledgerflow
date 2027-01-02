@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { documentCurrency } from '../../lib/bookCurrency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { commandStageId } from '../db/pg/commandStage';
@@ -63,6 +64,13 @@ import { applyBillLineTaxOnSave } from '../../areas/tax/server/billLineTaxSave';
  * through commitLedgerBulk. L94-STEP2B: credit notes and vendor credits too, and deleting any of the four.
  */
 export type PostedDocumentType = 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits';
+
+/** Only fields whose value differs from the stored document count as changed; a full record that repeats stored lines leaves them untouched. */
+export function changedDocumentKeys(existing: Record<string, unknown> | undefined, data: Record<string, unknown>): Set<string> {
+  const keys = Object.keys(data);
+  if (!existing) return new Set(keys);
+  return new Set(keys.filter(key => !isDeepStrictEqual(existing[key], data[key])));
+}
 
 export interface DocumentPostInput {
   collection: PostedDocumentType;
@@ -201,7 +209,7 @@ export async function prepareDocumentPost(
   if (collection === 'invoices' && action !== 'delete') {
     // an invoice already saved is judged on what this save changes (posting a draft changes nothing of it, and an
     // old imported invoice is not refused for its age); a new one is judged whole
-    const touched = existing ? new Set(Object.keys(sanitizedData)) : undefined;
+    const touched = existing ? changedDocumentKeys(existing, sanitizedData) : undefined;
     const refusal = await invoiceInputRefusal(db, workspaceId, document, touched, {
       parties: false,
       ...(transaction ? { transaction } : {}),

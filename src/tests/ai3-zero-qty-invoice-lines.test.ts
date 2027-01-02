@@ -157,6 +157,27 @@ describe('APW-14 the shared zero-quantity invoice line rule', () => {
     assert.match(refused.message, /quantity greater than zero/);
   });
 
+  test('a full-record save that repeats an old zero line still saves an unrelated field, and a changed line is judged', async () => {
+    const h = await harness();
+    const docId = id('inv-old-full');
+    const items = [{ id: 'l1', description: 'Import row', quantity: 0, rateCents: 5000, amountCents: 0, accountId: id('sales') }];
+    h.db.seed(`invoices/${docId}`, {
+      id: docId, workspaceId: WS, uid: OWNER, number: 'INV-OLD-FULL', customerId: id('c1'), customerName: 'Alder Studio',
+      status: 'draft', amountCents: 0, lineSumCents: 0, currency: TEST_CURRENCY, date: '2026-03-10', dueDate: '2026-04-10', items,
+    });
+    const notes = await h.run(OWNER, 'invoice.update', {
+      id: docId,
+      data: { notes: 'Called the customer', amountCents: 0, lineSumCents: 0, items },
+    });
+    assert.equal(notes.status, 200, await notes.clone().text());
+    const touched = await refusal(await h.run(OWNER, 'invoice.update', {
+      id: docId,
+      data: { notes: 'Called again', amountCents: 0, lineSumCents: 0, items: [{ ...items[0], description: 'Edited old zero line' }] },
+    }));
+    assert.equal(touched.status, 400, touched.message);
+    assert.match(touched.message, /quantity greater than zero/);
+  });
+
   test('an empty draft saves and posting it is refused with the shared reason', async () => {
     const h = await harness();
     const draft = await h.run(OWNER, 'invoice.create', {

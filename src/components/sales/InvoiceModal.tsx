@@ -166,6 +166,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const [items, setItems] = useState<InvoiceEditorLine[]>([
     { id: crypto.randomUUID(), description: '', quantity: 1, rateCents: 0, amountCents: 0, accountId: '' }
   ]);
+  // The lines as the saved record opened: an old zero-quantity line does not block an unrelated edit.
+  const openedLines = useRef('');
 
   const taxRates = useLedgerStore(s => s.taxRates || []);
   const salesCodes = useMemo(() => taxRates.filter(r => r.type === 'Sales' && r.appliesTo !== 'purchases').map(taxCodeFromRate), [taxRates]);
@@ -209,9 +211,13 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       ...(preset ? { paymentTerms: preset, dueDate: calculateDueDate(initialInvoice.date || prev.date || '', preset) } : {}),
     }));
     if (initialInvoice.items && initialInvoice.items.length > 0) {
-      setItems(initialInvoice.items.map(line => defaults.fill(line, hints)));
+      const loaded = initialInvoice.items.map(line => defaults.fill(line, hints));
+      openedLines.current = JSON.stringify(loaded);
+      setItems(loaded);
     } else if (!initialInvoice.id) {
       setItems(prev => prev.map(line => defaults.fill(line, hints)));
+    } else {
+      openedLines.current = JSON.stringify(items);
     }
   }
 
@@ -353,9 +359,21 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError('inv-customer', t('invoiceModal.pleaseSelectCustomer'));
       return;
     }
-    // APW-14: the shared invoice line rule, defined once in accounting/domain and used by every door.
-    const linePosting = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
-    const lineProblem = invoiceLineProblem(items, { posting: linePosting, headerAmounts: [invoice.amountCents, invoice.lineSumCents] });
+    // APW-04: payment, credit, write-off and reversal records own the paid/partially paid/written-off status.
+    // An edit keeps a payment-managed status as it was saved so a correction to a part-paid invoice is not refused.
+    const paymentManaged = Boolean(initialInvoice && (
+      ['paid', 'partially_paid', 'written_off'].includes(String(initialInvoice.status))
+      || Number(initialInvoice.writtenOffCents) > 0
+    ));
+    const actionToSave = paymentManaged ? String(initialInvoice!.status) as Invoice['status'] : actionStatus;
+    // APW-14: the shared invoice line rule, defined once in accounting/domain and used by every door. Like the
+    // server, judge lines the person changed, and an unchanged old line when the status change posts the invoice.
+    const linePosting = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionToSave));
+    const linesChanged = !editingExisting || JSON.stringify(items) !== openedLines.current;
+    const statusChangePosts = editingExisting && actionToSave !== initialInvoice?.status && linePosting;
+    const lineProblem = linesChanged || statusChangePosts
+      ? invoiceLineProblem(items, { posting: linePosting, headerAmounts: [invoice.amountCents, invoice.lineSumCents] })
+      : null;
     if (lineProblem?.code === 'zero-quantity') {
       showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.quantityMustBeAboveZero'));
       return;
@@ -364,13 +382,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.negativeQuantityUseCredit'));
       return;
     }
-    // APW-04: payment, credit, write-off and reversal records own the paid/partially paid/written-off status.
-    // An edit keeps a payment-managed status as it was saved so a correction to a part-paid invoice is not refused.
-    const paymentManaged = Boolean(initialInvoice && (
-      ['paid', 'partially_paid', 'written_off'].includes(String(initialInvoice.status))
-      || Number(initialInvoice.writtenOffCents) > 0
-    ));
-    const actionToSave = paymentManaged ? String(initialInvoice!.status) as Invoice['status'] : actionStatus;
     if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionToSave, saved: initialInvoice })) {
       showFieldError('inv-exchange-rate', currencyText('rateNeeded', { currency, home: workspaceCurrency }));
       return;

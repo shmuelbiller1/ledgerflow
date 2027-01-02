@@ -14,6 +14,7 @@ import { BillSchema, CreditNoteSchema, InvoiceSchema, VendorCreditSchema } from 
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { agreedPostingDay, todayIn } from '../services/postingContextLoader';
 import {
+  changedDocumentKeys,
   commitPreparedDocumentPost,
   prepareDocumentPost,
   type DocumentPostInput,
@@ -557,7 +558,10 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
     // An update is judged on what it changes. A save that does not touch a date, a currency, the party, the lines or
     // the number leaves those as the book keeps them (an old imported document is not refused for being old), and a
     // document being voided is never refused for the values it is replacing.
-    const touched = new Set(Object.keys(data).filter(key => ['date', 'dueDate', 'issueDate', 'status', 'currency', 'customerId', 'vendorId', 'lines', 'items', 'splits', 'returnedGoods', 'revenueAccountId'].includes(key)));
+    const ref = ctx.db.collection(collection).doc(id);
+    const snapshot = ctx.transaction ? await ctx.transaction.get(ref) : await ref.get();
+    const changed = changedDocumentKeys(snapshot.data() as Record<string, unknown> | undefined, data);
+    const touched = new Set([...changed].filter(key => ['date', 'dueDate', 'issueDate', 'status', 'currency', 'customerId', 'vendorId', 'lines', 'items', 'splits', 'returnedGoods', 'revenueAccountId'].includes(key)));
     if (touched.size) {
       const merged = { ...(prepared.document as Record<string, unknown>), ...data };
       await refuseBadDocument(ctx, collection, merged, touched);

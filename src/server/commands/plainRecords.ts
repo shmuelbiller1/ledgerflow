@@ -10,7 +10,7 @@ import {
   PLAIN_RECORD_COLLECTIONS, PLAIN_RECORD_SERVER_KEYS, isPlainRecordCollection, type PlainRecordCollection,
 } from '../../lib/plainRecords';
 import { saveJobName } from '../../areas/work/server/saveJobName';
-import { INVOICE_LINE_NEGATIVE_MESSAGE, INVOICE_LINE_ZERO_MESSAGE, invoiceLineProblem } from '../../areas/accounting/domain/invoiceLineRules';
+import { invoiceLineProblem, invoiceLineProblemMessage } from '../../areas/accounting/domain/invoiceLineRules';
 import type { CommandContext, CommandDefinition } from './types';
 
 /**
@@ -170,7 +170,7 @@ export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, Record
       const problem = invoiceLineProblem(lines);
       if (problem?.code === 'zero-quantity' || problem?.code === 'negative-quantity') {
         const line = lines[problem.lineIndex] as Record<string, unknown> | undefined;
-        const message = problem.code === 'zero-quantity' ? INVOICE_LINE_ZERO_MESSAGE : INVOICE_LINE_NEGATIVE_MESSAGE;
+        const message = invoiceLineProblemMessage(problem);
         throw Object.assign(new HttpError(message, 400), {
           code: 'INVALID_INPUT', field: `invoiceTemplate.items.${problem.lineIndex}.quantity`, line: String(line?.description || ''),
         });

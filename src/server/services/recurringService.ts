@@ -19,7 +19,7 @@ import { freshCopy } from '../../lib/freshCopy';
 import { nextEstimateDraft } from '../../lib/recurringEstimates';
 import { isRetryable } from '../db/pg/sql';
 import { isPastEnd } from '../../areas/accounting/domain/scheduleEnd';
-import { INVOICE_LINE_NEGATIVE_MESSAGE, INVOICE_LINE_ZERO_MESSAGE, invoiceLineProblem } from '../../areas/accounting/domain/invoiceLineRules';
+import { invoiceLineProblem, invoiceLineProblemMessage } from '../../areas/accounting/domain/invoiceLineRules';
 import { findDueRecurring } from '../../lib/recurringEngine';
 import { addDaysYMD } from '../../lib/fiscalCalendar';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
@@ -138,8 +138,7 @@ async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: 
     : [{ id: `${rule.id}-line`, description: String(legacy.description || rule.description || ''), quantity: 1, rateCents: amountCents, amountCents, accountId: '' }];
   // APW-14: an old schedule saved before the rule cannot write a zero or negative invoice line either.
   const lineProblem = invoiceLineProblem(items);
-  if (lineProblem?.code === 'zero-quantity') throw new Error(INVOICE_LINE_ZERO_MESSAGE);
-  if (lineProblem?.code === 'negative-quantity') throw new Error(INVOICE_LINE_NEGATIVE_MESSAGE);
+  if (lineProblem) throw new Error(invoiceLineProblemMessage(lineProblem));
   const invoiceRef = db.collection('invoices').doc();
   const currency = String(t.currency || bookCurrencyOf(workspace));
   const { rateUsed, ...rate } = await rateOfTheDay(currency, bookCurrencyOf(workspace), date);

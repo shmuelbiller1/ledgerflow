@@ -194,6 +194,25 @@ describe('Invoice dialog', () => {
     assert.deepEqual(saved[0].items?.map(line => [line.description, line.quantity, line.rateCents]), [['Free sample', 1, 0], ['Half hour', 0.5, 10000]]);
   });
 
+  test('an old invoice keeps its old zero line on an unrelated edit, and posting it refuses that line', async () => {
+    const oldInvoice = {
+      id: 'old-zero', number: 'INV-OLD-ZERO', customerId: 'c1', customerName: 'Acme Ltd', status: 'draft',
+      amountCents: 0, lineSumCents: 0, currency: 'USD', date: '2026-01-01', dueDate: '2026-01-31',
+      items: [{ id: 'l1', description: 'Import row', quantity: 0, rateCents: 0, amountCents: 0, accountId: 'rev' }],
+    } as Partial<Invoice>;
+    const saved = setup(oldInvoice);
+    type(input('Due Date'), '2026-02-28');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    assert.equal(saved[0].items?.[0].quantity, 0);
+    cleanup();
+    const posted = setup(oldInvoice);
+    type(input('Due Date'), '2026-02-28');
+    await act(async () => { fireEvent.click(screen.getByText('Save & Close')); });
+    assert.equal(posted.length, 0);
+    assert.match(document.getElementById('inv-item-qty-0-error')?.textContent || '', /quantity greater than zero/);
+  });
+
   test('an empty draft is allowed, and posting it needs a meaningful line', async () => {
     const draft = setup();
     type(input('Customer'), 'Acme Ltd');

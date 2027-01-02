@@ -51,6 +51,13 @@ const meaningfulLines = (rows: ReadonlyArray<unknown>): boolean => rows.some(val
   return description !== '' || itemId !== '' || money('amountCents') || money('rateCents') || money('unitPriceCents');
 });
 
+/** The plain sentence for a problem with an invoice's lines, shared by every door that refuses it. */
+export function invoiceLineProblemMessage(problem: InvoiceLineProblem): string {
+  if (problem.code === 'zero-quantity') return INVOICE_LINE_ZERO_MESSAGE;
+  if (problem.code === 'negative-quantity') return INVOICE_LINE_NEGATIVE_MESSAGE;
+  return INVOICE_POSTING_NO_LINE_MESSAGE;
+}
+
 /** The first problem with an invoice's lines, or null when the lines pass the shared rule. */
 export function invoiceLineProblem(
   rows: ReadonlyArray<unknown>,

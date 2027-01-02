@@ -1,6 +1,6 @@
 import { WRITERS } from './types';
 import { id200, optionalDict, trimmedNonempty, nonempty, z } from '../../lib/validation';
-import { commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost, replayDocumentRequest,
+import { changedDocumentKeys, commitPreparedDocumentPost, prepareDocumentRequest, previewDocumentPost, replayDocumentRequest,
   type DocumentPostInput, type DocumentPostResult, type PreparedDocumentRequest } from '../services/documentPostService';
 import { requestPayloadHash } from '../utils/idempotency';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -38,7 +38,7 @@ async function assertDocumentValues(ctx: Pick<CommandContext, 'db' | 'workspaceI
   // must not let a value refusal reveal the stored record's dates or party.
   if (existing && existing.workspaceId !== ctx.workspaceId) return;
   const merged = existing ? { ...existing, ...post.data } : post.data;
-  const touched = existing ? new Set(Object.keys(post.data)) : undefined;
+  const touched = existing ? changedDocumentKeys(existing, post.data) : undefined;
   // Posting does not write a customer or vendor. The save door already checked them, and a document kept from
   // before its party was removed must still be able to post.
   const refusal = await documentInputRefusal(ctx.db, ctx.workspaceId, post.collection, merged, touched, {

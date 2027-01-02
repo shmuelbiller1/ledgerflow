@@ -12,9 +12,7 @@ import {
   isDraftPlaceholderId, isVoidDocumentStatus, missingPartyCheck, partylessLedgerCheck,
   revenueAccountCheck, unknownCurrencyCheck, type InputProblem,
 } from '../domain/entryInputGuards';
-import {
-  INVOICE_LINE_NEGATIVE_MESSAGE, INVOICE_LINE_ZERO_MESSAGE, INVOICE_POSTING_NO_LINE_MESSAGE, invoiceLineProblem,
-} from '../domain/invoiceLineRules';
+import { invoiceLineProblem, invoiceLineProblemMessage } from '../domain/invoiceLineRules';
 
 export type InputValueRefusal = { code: InputProblem['code'] | 'INVALID_INPUT' | 'WRONG_WORKSPACE'; message: string; status: number; details?: Record<string, unknown> };
 
@@ -262,15 +260,16 @@ export async function documentInputRefusal(
         const row = invoiceRows[problem.lineIndex];
         return {
           code: 'INVALID_INPUT',
-          message: problem.code === 'zero-quantity' ? INVOICE_LINE_ZERO_MESSAGE : INVOICE_LINE_NEGATIVE_MESSAGE,
+          message: invoiceLineProblemMessage(problem),
           status: 400,
           details: { line: String(row?.description || '') },
         };
       }
     }
-    if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents')
-      && invoiceLineProblem(invoiceRows, { posting: true, headerAmounts: [data.amountCents, data.lineSumCents] })?.code === 'no-lines') {
-      return { code: 'INVALID_INPUT', message: INVOICE_POSTING_NO_LINE_MESSAGE, status: 400 };
+    const postingProblem = posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents')
+      ? invoiceLineProblem(invoiceRows, { posting: true, headerAmounts: [data.amountCents, data.lineSumCents] }) : null;
+    if (postingProblem?.code === 'no-lines') {
+      return { code: 'INVALID_INPUT', message: invoiceLineProblemMessage(postingProblem), status: 400 };
     }
   }
 
