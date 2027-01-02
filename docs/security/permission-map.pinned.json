@@ -609,7 +609,7 @@
     },
     {
       "id": "employee.bank_details.read",
-      "declarationHash": "d534706f87dc8612436e781277765034d41359a9bc58771abec69208906ebca3",
+      "declarationHash": "6df033b16a77c146791092776aede338de5b3a5eb130e25ba0bedcdd11fc02f0",
       "doorList": [],
       "status": "approved",
       "effect": "read",
@@ -617,7 +617,7 @@
     },
     {
       "id": "employee.bank_details.set",
-      "declarationHash": "ad3b97ea35b3656116914b5caef9274b68e2c74b048ee5a602363bb73077639c",
+      "declarationHash": "afbf7d1c84a42417f79356cb16c87cb2bd9872b76bb1b9981eb13f6386ae91d6",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -633,7 +633,7 @@
     },
     {
       "id": "employee.pay_rate.read",
-      "declarationHash": "e94597d2c060142647e6959151b95aade3e4090b25c75b4d48b38705828e89e1",
+      "declarationHash": "06b8275d3fea65fba700d5024148c77f209e6e37ce9ba1f7396c5a3a438b1918",
       "doorList": [],
       "status": "approved",
       "effect": "read",
@@ -641,7 +641,7 @@
     },
     {
       "id": "employee.pay_rate.set",
-      "declarationHash": "ed0aeb1f0212e3bde5825fc3d3febb39b18b97c07a5a962977b8c9480237101c",
+      "declarationHash": "78d9d60ae7a5f352d635826fcc4e1205e7cd7b2ab183eca058f487444816aae6",
       "doorList": [],
       "status": "approved",
       "effect": "write",

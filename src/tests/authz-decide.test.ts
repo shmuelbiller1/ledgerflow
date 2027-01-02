@@ -251,6 +251,36 @@ describe('decide()', () => {
     if (aal2.allow) assert.deepEqual(aal2.facts.fieldGroups, ['vendor_bank']);
   });
 
+  test('field actions: replacing or removing a parent object needs the permissions of its sensitive descendants', async () => {
+    const db = seedEnvironment();
+    const target = { table: 'vendors', id: 'v_a', workspaceId: 'ws_a' };
+    const aal1Owner = person('u_owner', 'owner', { assurance: { aal: 'aal1', authTime: NOW - 1000 } });
+    const replaced = await decide(
+      req('vendor.update', aal1Owner, 'ws_a', { target, fields: ['bankDetails'] }),
+      ctx(db),
+    );
+    assert.equal(replaced.allow, false);
+    if (!replaced.allow) {
+      assert.equal(replaced.code, 'FIELD_NOT_ALLOWED');
+      assert.match(replaced.reason, /vendor_bank/);
+    }
+    const removed = await decide(
+      req('vendor.update', aal1Owner, 'ws_a', { target, fields: ['vendors.bankDetails'] }),
+      ctx(db),
+    );
+    assert.equal(removed.allow, false);
+    if (!removed.allow) {
+      assert.equal(removed.code, 'FIELD_NOT_ALLOWED');
+      assert.match(removed.reason, /vendor_bank/);
+    }
+    const allowed = await decide(
+      req('vendor.update', person('u_owner', 'owner'), 'ws_a', { target, fields: ['bankDetails'] }),
+      ctx(db),
+    );
+    assert.equal(allowed.allow, true);
+    if (allowed.allow) assert.deepEqual(allowed.facts.fieldGroups, ['vendor_bank']);
+  });
+
   test('refuses a target in another workspace with TARGET_NOT_FOUND and 404', async () => {
     const db = seedEnvironment();
     const decision = await decide(

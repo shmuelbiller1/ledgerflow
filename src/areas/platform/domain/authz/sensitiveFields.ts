@@ -51,6 +51,13 @@ export function parseSensitiveFieldRegistry(raw: unknown): SensitiveFieldRegistr
   return Object.freeze({ schemaVersion: data.schemaVersion as number, entries: Object.freeze(entries) });
 }
 
+function isAncestorPath(candidate: string, path: string): boolean {
+  const candidateParts = candidate.split('.');
+  const pathParts = path.split('.');
+  if (candidateParts.length <= pathParts.length) return false;
+  return pathParts.every((part, index) => candidateParts[index] === '*' || candidateParts[index] === part);
+}
+
 function patternMatches(pattern: string, path: string): boolean {
   const cleanPath = path.trim().replace(/^\.+/, '');
   if (!cleanPath) return false;
@@ -62,12 +69,19 @@ function patternMatches(pattern: string, path: string): boolean {
   const regexOf = (candidate: string) => new RegExp(
     `^${candidate.split('*').map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`,
   );
-  return candidates.some(candidate => regexOf(candidate).test(cleanPath));
+  return candidates.some(candidate => (
+    regexOf(candidate).test(cleanPath) || isAncestorPath(candidate, cleanPath)
+  ));
+}
+
+/** Every registry entry a field path belongs to, including parent objects of sensitive paths. */
+export function sensitiveEntriesForPath(registry: SensitiveFieldRegistry, path: string): SensitiveFieldEntry[] {
+  return registry.entries.filter(entry => entry.paths.some(pattern => patternMatches(pattern, path)));
 }
 
 /** The registry entry a field path belongs to, or undefined when the path is ordinary data. */
 export function sensitiveEntryForPath(registry: SensitiveFieldRegistry, path: string): SensitiveFieldEntry | undefined {
-  return registry.entries.find(entry => entry.paths.some(pattern => patternMatches(pattern, path)));
+  return sensitiveEntriesForPath(registry, path)[0];
 }
 
 /** The field action a path needs for a write or unmasked read. */
@@ -78,8 +92,20 @@ export function fieldActionFor(
 ): { group: string; action: string } | undefined {
   const entry = sensitiveEntryForPath(registry, path);
   if (!entry) return undefined;
-  const action = effect === 'read' ? entry.readAction ?? entry.writeAction : entry.writeAction;
-  return { group: entry.group, action };
+  return fieldActionOf(entry, effect);
+}
+
+/** Every field action a path needs for a write or unmasked read (all sensitive descendants of a parent object). */
+export function fieldActionsFor(
+  registry: SensitiveFieldRegistry,
+  path: string,
+  effect: 'read' | 'write',
+): Array<{ group: string; action: string }> {
+  return sensitiveEntriesForPath(registry, path).map(entry => fieldActionOf(entry, effect));
+}
+
+function fieldActionOf(entry: SensitiveFieldEntry, effect: 'read' | 'write'): { group: string; action: string } {
+  return { group: entry.group, action: effect === 'read' ? entry.readAction ?? entry.writeAction : entry.writeAction };
 }
 
 /** Whether every sensitive path present in the declaration's fields registry is covered by the registry. */
