@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { allDeclaredActions, getDeclaredAction } from '../areas/platform/server/authz/declarations';
-import { authzCommandShadowDisagreements } from '../areas/platform/server/authz/commandAuthz';
+import { authzCommandShadowDisagreements, checkCommandAuthz } from '../areas/platform/server/authz/commandAuthz';
 import { authzMode } from '../areas/platform/server/authz/modes';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
@@ -101,6 +101,97 @@ describe('phase 1 command declarations and runner', () => {
       if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
       else process.env.AUTHZ_MODE_COMMANDS = previous;
     }
+  });
+
+  test('shadow writes each disagreement to authzDecisions with both the old and the new answer (AI #1 review)', async () => {
+    const previous = process.env.AUTHZ_MODE_COMMANDS;
+    delete process.env.AUTHZ_MODE_COMMANDS;
+    try {
+      const db = books();
+      const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
+      authzCommandShadowDisagreements.length = 0;
+      const outcome = await runRegisteredCommand(
+        fakeRequest(owner, { workspaceId, input: { workspaceId, value: 'x' } }),
+        { definition: recordingCommand(counters), workspaceId, input: { workspaceId, value: 'x' } },
+        runnerDependencies(db),
+      );
+      assert.equal(outcome.ok, true);
+      const rows = db.entries('authzDecisions').map(entry => entry.data);
+      const row = rows.find(entry => entry.action === 'demo.record' && entry.shadow === true);
+      assert.ok(row, 'shadow disagreement row is stored');
+      assert.equal(row.oldAnswer, 'allow');
+      assert.equal(row.newAnswer, 'refuse');
+      assert.equal(row.code, 'ACTION_UNDECLARED');
+    } finally {
+      if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
+      else process.env.AUTHZ_MODE_COMMANDS = previous;
+    }
+  });
+
+  test('shadow catches a decide() that throws: the command still succeeds and the fault is recorded (AI #1 review)', async () => {
+    const previous = process.env.AUTHZ_MODE_COMMANDS;
+    delete process.env.AUTHZ_MODE_COMMANDS;
+    try {
+      const db = books();
+      const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
+      authzCommandShadowDisagreements.length = 0;
+      const throwingCheck: typeof checkCommandAuthz = (command, user, opts) => checkCommandAuthz(command, user, {
+        ...opts,
+        decideFn: () => { throw new Error('decide exploded'); },
+      });
+      const outcome = await runRegisteredCommand(
+        fakeRequest(owner, { workspaceId, input: { workspaceId, value: 'x' } }),
+        { definition: recordingCommand(counters), workspaceId, input: { workspaceId, value: 'x' } },
+        { ...runnerDependencies(db), authzCheck: throwingCheck },
+      );
+      assert.equal(outcome.ok, true, JSON.stringify(outcome));
+      assert.equal(counters.runs, 1, 'the command handler still ran');
+      const rows = db.entries('authzDecisions').map(entry => entry.data);
+      assert.ok(rows.some(row => row.code === 'AUTHZ_UNAVAILABLE' && row.shadow === true && row.oldAnswer === 'allow'), 'the thrown decision is recorded');
+    } finally {
+      if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
+      else process.env.AUTHZ_MODE_COMMANDS = previous;
+    }
+  });
+
+  test('shadow never hands its transaction to the decision read (AI #1 review)', async () => {
+    const db = books();
+    const opts = {
+      db: db as unknown as import('../server/db/firestore').Firestore,
+      workspaceId,
+      role: 'owner' as const,
+      now: Date.now(),
+      tx: {} as never,
+      decideFn: async () => {
+        throw new Error('reading through the write transaction would abort Postgres');
+      },
+    };
+    const result = await checkCommandAuthz(
+      { name: 'demo.record', roles: ['owner'] } as never,
+      { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
+      opts,
+    );
+    assert.equal(result.mode, 'shadow');
+    assert.deepEqual(result.decisions, []);
+    assert.ok(authzCommandShadowDisagreements.some(item => item.code === 'AUTHZ_UNAVAILABLE'));
+  });
+
+  test('every high-risk registered command refuses a legacyRoute call without two-step sign-in (AI #1 review)', async () => {
+    const db = books();
+    const stale: RequestUser = { uid: owner.uid, email: owner.email, aal: 'aal1', auth_time: Math.floor(Date.now() / 1000) };
+    let checked = 0;
+    for (const command of commandRegistry.list()) {
+      if (command.risk !== 'high' || command.scope === 'person') continue;
+      const outcome = await runRegisteredCommand(
+        fakeRequest(stale, {}),
+        { definition: command, workspaceId, input: {}, legacyRoute: true },
+        runnerDependencies(db),
+      );
+      assert.equal(outcome.ok, false, `${command.name} must not run without two-step`);
+      if (!outcome.ok) assert.equal(outcome.code, 'TWO_STEP_REQUIRED', command.name);
+      checked += 1;
+    }
+    assert.ok(checked > 0, 'there is at least one high-risk workspace command');
   });
 
   test('payment-once migration is after 20270101040000 and adds a unique workspace/operation index', async () => {
