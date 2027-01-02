@@ -140,9 +140,10 @@ export function commandSensitiveFields(commandName: string, input: unknown): str
   return [...found];
 }
 
-async function keyScopes(db: Firestore, keyId: string): Promise<string[]> {
+async function keyScopes(db: Firestore, keyId: string, tx?: Transaction): Promise<string[]> {
   try {
-    const snap = await db.collection('apiKeys').doc(keyId).get();
+    const ref = db.collection('apiKeys').doc(keyId);
+    const snap = tx ? await tx.get(ref) : await ref.get();
     const data = snap.exists ? (snap.data() as Record<string, unknown> | undefined) : undefined;
     return Array.isArray(data?.scopes) ? data.scopes.filter((scope): scope is string => typeof scope === 'string') : [];
   } catch {
@@ -166,7 +167,7 @@ async function principalFor(
       kind: 'api_key', id: keyId, actingFor: user.uid,
       ...(user.developerWorkspaceId || opts.workspaceId ? { boundWorkspaceId: user.developerWorkspaceId || opts.workspaceId || undefined } : {}),
       credentialId: keyId, credentialIssuedAt: 0,
-      ceiling: { role: opts.role, scopes: await keyScopes(opts.db, keyId) },
+      ceiling: { role: opts.role, scopes: await keyScopes(opts.db, keyId, opts.tx) },
       assurance: { aal: 'none' },
     };
   }
