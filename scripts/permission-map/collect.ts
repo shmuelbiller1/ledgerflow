@@ -5,7 +5,7 @@
  * jobRegistry, Flo tools, partner operations and browser RPC calls. Actions come only from the
  * declared actions in code; nobody edits a generated map by hand.
  *
- *   npx tsx scripts/permission-map/collect.ts --write
+ *   npx tsx scripts/permission-map/collect.ts --write [--accept-action <id>…]
  *   npx tsx scripts/permission-map/collect.ts --check
  */
 import { createHash } from 'node:crypto';
@@ -21,6 +21,7 @@ import { commandRegistry } from '../../src/server/commands/defaultRegistry';
 import { ASSISTANT_READ_TOOL_NAMES, proposedToolName } from '../../src/server/services/assistantToolDefinitions';
 import { PARTNER_OPERATIONS } from '../../src/lib/agentPartnerContract';
 import { collectRuntimeRoutes } from '../../src/tests/helpers/authzRuntimeRoutes';
+import { nextPinnedActions, pinExactNames } from './pin';
 
 export const GENERATOR_VERSION = '1.0.0';
 export const BASELINE_FILE = 'docs/security/permission-map.baseline.json';
@@ -264,6 +265,23 @@ export function pinnedMapOf(baseline: PermissionMapBaseline, actions: ActionDecl
   };
 }
 
+/**
+ * The pinned snapshot after an ordinary regeneration: doors, counts and revision follow the
+ * baseline, while existing action pins stay as they were until a reviewer accepts a changed or
+ * removed action by name. A snapshot that does not exist yet is initialized from the current actions.
+ */
+export function nextPinnedMap(
+  baseline: PermissionMapBaseline,
+  actions: ActionDeclaration[],
+  existing: PermissionMapPinned | undefined,
+  accepted: (id: string) => boolean = () => false,
+): PermissionMapPinned {
+  const fresh = pinnedMapOf(baseline, actions);
+  if (!existing) return fresh;
+  const next = nextPinnedActions(existing.actions, pinnedActionsOf(actions), accepted);
+  return { ...fresh, actions: next.actions };
+}
+
 /** Problems when the regenerated map differs from the committed snapshot. */
 export function baselineProblems(committed: PermissionMapBaseline, generated: PermissionMapBaseline): string[] {
   const problems: string[] = [];
@@ -322,15 +340,20 @@ async function main(argv: string[]): Promise<void> {
   const revision = revisionAt >= 0 ? argv[revisionAt + 1] : undefined;
   const baseline = await collectPermissionMap({ revision });
   const actions = allDeclaredActions();
-  const pinned = pinnedMapOf(baseline, actions);
   if (write) {
+    const pinnedPath = path.resolve(process.cwd(), PINNED_FILE);
+    const existing = fs.existsSync(pinnedPath)
+      ? JSON.parse(fs.readFileSync(pinnedPath, 'utf8')) as PermissionMapPinned
+      : undefined;
+    const pinned = nextPinnedMap(baseline, actions, existing, pinExactNames(argv, '--accept-action'));
     fs.writeFileSync(path.resolve(process.cwd(), BASELINE_FILE), `${JSON.stringify(baseline, null, 2)}\n`);
-    fs.writeFileSync(path.resolve(process.cwd(), PINNED_FILE), `${JSON.stringify(pinned, null, 2)}\n`);
+    fs.writeFileSync(pinnedPath, `${JSON.stringify(pinned, null, 2)}\n`);
     console.log(`Wrote ${BASELINE_FILE} and ${PINNED_FILE} at revision ${baseline.revision}`);
     console.log(`Doors: ${JSON.stringify(baseline.counts)}`);
     console.log(`Actions: ${pinned.actions.length}`);
     return;
   }
+  const pinned = pinnedMapOf(baseline, actions);
   if (check) {
     const problems = [
       ...baselineProblems(loadCommittedBaseline(), baseline),
