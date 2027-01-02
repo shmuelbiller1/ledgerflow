@@ -618,7 +618,7 @@ function asyncMembershipCommands(): fc.Arbitrary<fc.AsyncCommand<{ state: Member
       },
       toString: () => `demote(${role})`,
     })),
-    ...(['suspend', 'remove', 'delete'] as const).map((type) => ({
+    ...(['suspend', 'remove', 'delete'] as const).map((type) => fc.constant({
       check: (m: Model) => m.state.status !== 'deleted' && (type !== 'suspend' || m.state.status !== 'suspended'),
       run: async (m: Model, r: Real) => {
         const event: MembershipEvent = { type, at: m.now };

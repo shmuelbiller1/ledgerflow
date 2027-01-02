@@ -37,38 +37,48 @@ export interface CommandShadowDisagreement {
   at: number;
 }
 
+/** One pending shadow row, written inside the command transaction only when the command runs. */
+export interface ShadowDecisionRow {
+  action: string;
+  principalKind: string;
+  principalId: string;
+  workspaceId: string | null;
+  allowed: boolean;
+  code?: string;
+  door: string;
+  at: number;
+  expiresAt: number;
+  shadow: true;
+  oldAnswer: 'allow' | 'refuse';
+  oldCode?: string;
+  newAnswer: 'allow' | 'refuse';
+}
+
 /** Process-local list of shadow disagreements; phase 1 never lets shadow refuse a command. */
 export const authzCommandShadowDisagreements: CommandShadowDisagreement[] = [];
 
 const SHADOW_DECISION_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
-/** Write one shadow disagreement row with both the old guard answer and the new decision answer. */
-async function recordShadowDisagreement(
-  db: Firestore,
-  row: {
-    action: string; command: string; principalKind: string; principalId: string; workspaceId: string | null;
-    newAllowed: boolean; newCode?: string; oldAllowed: boolean; oldCode?: string; at: number;
-  },
-): Promise<void> {
-  try {
-    await db.collection('authzDecisions').doc().set({
-      action: row.action,
-      principalKind: row.principalKind,
-      principalId: row.principalId,
-      workspaceId: row.workspaceId,
-      allowed: row.newAllowed,
-      ...(row.newCode ? { code: row.newCode } : {}),
-      door: `command:${row.command}`,
-      at: row.at,
-      expiresAt: row.at + SHADOW_DECISION_RETENTION_MS,
-      shadow: true,
-      oldAnswer: row.oldAllowed ? 'allow' : 'refuse',
-      ...(row.oldCode ? { oldCode: row.oldCode } : {}),
-      newAnswer: row.newAllowed ? 'allow' : 'refuse',
-    });
-  } catch {
-    // Best-effort shadow decision log: a failed write never changes the command outcome.
-  }
+/** Build one shadow disagreement row with both the old guard answer and the new decision answer. */
+function shadowDecisionRow(row: {
+  action: string; command: string; principalKind: string; principalId: string; workspaceId: string | null;
+  newAllowed: boolean; newCode?: string; oldAllowed: boolean; oldCode?: string; at: number;
+}): ShadowDecisionRow {
+  return {
+    action: row.action,
+    principalKind: row.principalKind,
+    principalId: row.principalId,
+    workspaceId: row.workspaceId,
+    allowed: row.newAllowed,
+    ...(row.newCode ? { code: row.newCode } : {}),
+    door: `command:${row.command}`,
+    at: row.at,
+    expiresAt: row.at + SHADOW_DECISION_RETENTION_MS,
+    shadow: true,
+    oldAnswer: row.oldAllowed ? 'allow' : 'refuse',
+    ...(row.oldCode ? { oldCode: row.oldCode } : {}),
+    newAnswer: row.newAllowed ? 'allow' : 'refuse',
+  };
 }
 
 const ALL_REGISTRY_PATHS = [
@@ -198,9 +208,10 @@ export async function checkCommandAuthz(
   command: { name: string; scope?: string; allowPlatformAdmin?: boolean; actions?: string[] },
   user: CommandAuthzUser,
   opts: CommandAuthzOptions,
-): Promise<{ mode: 'shadow' | 'enforce'; decisions: Decision[] }> {
+): Promise<{ mode: 'shadow' | 'enforce'; decisions: Decision[]; shadowRows: ShadowDecisionRow[] }> {
   const mode: 'shadow' | 'enforce' = authzMode('commands') === 'enforce' ? 'enforce' : 'shadow';
   const decisions: Decision[] = [];
+  const shadowRows: ShadowDecisionRow[] = [];
   const decideFn = opts.decideFn ?? decide;
   for (const action of commandActions(command)) {
     try {
@@ -223,33 +234,33 @@ export async function checkCommandAuthz(
           });
         }
         authzCommandShadowDisagreements.push({ command: command.name, action, code: decision.code, at: opts.now });
-        await recordShadowDisagreement(opts.db, {
+        shadowRows.push(shadowDecisionRow({
           action, command: command.name,
           principalKind: request.principal.kind, principalId: request.principal.id,
           workspaceId: request.workspaceId, newAllowed: false, newCode: decision.code,
           oldAllowed: true, at: opts.now,
-        });
+        }));
       } else if (opts.oldRefusal) {
         // Old guard refused, new decision allows: store that direction too.
-        await recordShadowDisagreement(opts.db, {
+        shadowRows.push(shadowDecisionRow({
           action, command: command.name,
           principalKind: request.principal.kind, principalId: request.principal.id,
           workspaceId: request.workspaceId, newAllowed: true,
           oldAllowed: false, oldCode: opts.oldRefusal.code, at: opts.now,
-        });
+        }));
       }
     } catch (error) {
       if (mode === 'enforce') throw error;
       // Shadow never changes an outcome: an unexpected throw from the decision is recorded only.
       const code = 'AUTHZ_UNAVAILABLE';
       authzCommandShadowDisagreements.push({ command: command.name, action, code, at: opts.now });
-      await recordShadowDisagreement(opts.db, {
+      shadowRows.push(shadowDecisionRow({
         action, command: command.name, principalKind: user.uid, principalId: user.uid,
         workspaceId: opts.workspaceId, newAllowed: false, newCode: code,
         oldAllowed: true, at: opts.now,
-      });
+      }));
     }
   }
-  return { mode, decisions };
+  return { mode, decisions, shadowRows };
 }
 

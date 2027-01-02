@@ -8,4 +8,6 @@ export {
 } from './server/platformAdminDirectory';
 export * from './server/authz/index';
 export * from './domain/authz/index';
+export * from './domain/lifecycles';
+export * from './server/lifecycles/lifecycleRunner';
 export { createSystemRuntime, systemRuntime } from './server/systemRuntime';
