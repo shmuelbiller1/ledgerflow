@@ -26,7 +26,7 @@ import { format } from 'date-fns/format';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { isProvisionalInvoiceNumber, nextDocumentNumber, PROVISIONAL_INVOICE_NUMBER } from '../../services/documentNumbers';
+import { isProvisionalInvoiceNumber, previewDocumentNumber, PROVISIONAL_INVOICE_NUMBER } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../areas/tax/domain/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
@@ -391,12 +391,13 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     submitLock.current = true;
     setIsSubmitting(true); lastStatus.current = actionToSave; reportCreditLimitRefusal(null);
     try {
-      // Reserve the real number only when the form is saved or issued; an abandoned form uses none.
+      // Show the next free number at save; the save itself takes it in the same transaction, so a refused or
+      // abandoned form burns no number.
       let number = invoice.number;
       if (!editingExisting && !keepsOwnNumber && isProvisionalInvoiceNumber(number)) {
         try {
-          number = await nextDocumentNumber(currentWorkspaceId || 'default', 'invoice');
-          // Keep the reserved number in the form so a refused save or retry reuses it instead of reserving another.
+          number = await previewDocumentNumber(currentWorkspaceId || 'default', 'invoice');
+          // Keep the offered number in the form so a retry saves with it unless another invoice took it meanwhile.
           setInvoice(prev => ({ ...prev, number }));
           setFieldErrors(({ 'inv-number': _stale, ...rest }) => rest);
         } catch (e) {

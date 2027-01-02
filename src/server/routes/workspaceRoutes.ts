@@ -343,6 +343,7 @@ workspaceRouter.post('/:workspaceId/next-number', requireWorkspaceRole(['owner',
       type: req.body?.type,
       ...(req.body?.entityId !== undefined ? { entityId: req.body.entityId } : {}),
       ...(req.body?.language !== undefined ? { language: req.body.language } : {}),
+      ...(req.body?.previewOnly === true ? { previewOnly: true } : {}),
     },
     formatResponse(outcome) {
       if (outcome.ok) {

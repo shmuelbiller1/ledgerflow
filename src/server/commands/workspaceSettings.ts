@@ -11,7 +11,7 @@ import { validStandardCost } from '../../lib/standardCostSettings';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { MODULES, modulesProblem, type Modules } from '../../lib/modules';
 import { RetentionSettingsSchema, retentionFor } from '../../lib/retention';
-import { allocateInTransaction, formatDocumentNumber, numberingDocId, NUMBERED_TYPES, resolveSeries, type NumberedType } from '../services/numberingService';
+import { allocateInTransaction, formatDocumentNumber, numberingDocId, NUMBERED_TYPES, peekNextNumberInTransaction, resolveSeries, type NumberedType } from '../services/numberingService';
 import { moduleAuditSummary, ModuleSettingError, setModulesInTransaction } from '../services/moduleService';
 import {
   completeSetupInTransaction,
@@ -231,6 +231,8 @@ export const workspaceNextNumberInput = z.object({
   type: z.enum(NUMBERED_TYPES as unknown as [NumberedType, ...NumberedType[]]),
   entityId: trimmedNonempty.max(64).regex(/^[\p{L}\p{N}._:-]+$/u, 'Use letters, digits and . _ : -').optional(),
   language: z.enum(LANGUAGES).optional(),
+  /** The form asks what the next free number is without reserving it; the save takes the real number. */
+  previewOnly: z.boolean().optional(),
 }).strict();
 type WorkspaceNextNumberInput = z.output<typeof workspaceNextNumberInput>;
 type WorkspaceNextNumberResult = { type: NumberedType; number: string };
@@ -244,7 +246,10 @@ export const workspaceNextNumberCommand: CommandDefinition<typeof workspaceNextN
   input: workspaceNextNumberInput,
   roles: WRITERS,
   async handler(ctx, tx, input: WorkspaceNextNumberInput) {
-    const number = await allocateInTransaction(ctx.db, tx, ctx.workspaceId, input.type, numberingDate(), input);
+    const today = numberingDate();
+    const number = input.previewOnly
+      ? await peekNextNumberInTransaction(ctx.db, tx, ctx.workspaceId, input.type, today, input)
+      : await allocateInTransaction(ctx.db, tx, ctx.workspaceId, input.type, today, input);
     return { type: input.type, number };
   },
   async preview(ctx, input) {
@@ -256,7 +261,8 @@ export const workspaceNextNumberCommand: CommandDefinition<typeof workspaceNextN
       lines: [formatDocumentNumber(series), 'Preview only; execution reserves this number.'],
     };
   },
-  audit(_input, result) {
+  audit(input, result) {
+    if (input.previewOnly) return null;
     return {
       action: 'DOCUMENT_NUMBER_ALLOCATED',
       entityType: 'numberingSeries',

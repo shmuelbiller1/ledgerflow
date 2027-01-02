@@ -15446,6 +15446,9 @@
               "he",
               "es"
             ]
+          },
+          "previewOnly": {
+            "type": "boolean"
           }
         },
         "required": [

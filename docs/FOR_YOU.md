@@ -12,7 +12,7 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2027-01-01 (Provisional invoice number and duplicate-number refusal question added; RMA year-rollover note added).
+Last updated: 2027-01-02 (Provisional invoice number save-transaction note added).
 
 ## 1 Jan — RMA number year rollover (iss143 test)
 
@@ -22,6 +22,7 @@ Last updated: 2027-01-01 (Provisional invoice number and duplicate-number refusa
 ## 1 Jan — Provisional invoice numbers and a clash on save
 
 - [ ] **A new invoice number is provisional until save; a repeated number on a new invoice is refused with the next free number.** Opening the new invoice form shows `INV-…` marked "Next free number, not saved yet" and uses no number. Saving or issuing takes the next free number; closing without saving uses none. Two people who open the form at once may see the same provisional number; the first save keeps its number and the other save is refused with a plain explanation and the next free number, which it can save with. Editing an existing invoice to a repeated number keeps the old warning and still saves, because imported books can hold duplicate numbers. **Safe default used now:** provisional number, reserve on save, and refuse a duplicate on a new invoice; tell me if a repeated number on a new invoice should stay only a warning.
+- [ ] **The real number is reserved inside the invoice save transaction, not when the form asks for a preview.** The form asks for the next free number only to show it; that preview is not a reservation, and the server takes the real number in the same transaction that saves the invoice. A refused save (for example a credit-limit refusal), a failed request or an abandoned form therefore burns no number, and issuing an invoice later does not take a second number. The existing `workspace.nextnumber` API still reserves when called without `previewOnly`, as its own contract says. **Safe default used now:** take the number on the invoice save/create (drafts and issued invoices both have a number, and the code already treats that save as the moment of truth); tell me if you would rather reserve only when a draft is issued.
 
 ## 1 Jan — Appwalk report: warning colour and the Flo strip
 
