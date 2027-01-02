@@ -154,6 +154,34 @@ describe('phase 1 command declarations and runner', () => {
     }
   });
 
+  test('shadow stores the old-refuses, new-allows disagreement in a separate observation transaction', async () => {
+    const previous = process.env.AUTHZ_MODE_COMMANDS;
+    delete process.env.AUTHZ_MODE_COMMANDS;
+    try {
+      const db = books();
+      const workspace = db.read(`workspaces/${workspaceId}`)!;
+      db.seed(`workspaces/${workspaceId}`, { ...workspace, status: 'pending_deletion' });
+      db.seed('vendors/v-1', { id: 'v-1', workspaceId, name: 'Old Vendor' });
+      const input = { id: 'v-1', data: { name: 'New Vendor' } };
+      const outcome = await runRegisteredCommand(
+        fakeRequest(owner, input),
+        { definition: vendorUpdateCommand, workspaceId, input },
+        runnerDependencies(db),
+      );
+      assert.equal(outcome.ok, false);
+      if (!outcome.ok) assert.equal(outcome.code, 'WORKSPACE_PENDING_DELETION');
+      const row = db.entries('authzDecisions').map(entry => entry.data).find(entry => entry.action === 'vendor.update' && entry.shadow === true);
+      assert.ok(row, 'the old-refuse, new-allow disagreement is stored');
+      assert.equal(row.oldAnswer, 'refuse');
+      assert.equal(row.oldCode, 'WORKSPACE_PENDING_DELETION');
+      assert.equal(row.newAnswer, 'allow');
+      assert.equal(row.allowed, true);
+    } finally {
+      if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
+      else process.env.AUTHZ_MODE_COMMANDS = previous;
+    }
+  });
+
   test('shadow never hands its transaction to the decision read (AI #1 review)', async () => {
     const db = books();
     const opts = {

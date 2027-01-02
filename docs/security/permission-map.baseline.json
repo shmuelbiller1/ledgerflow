@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "generator": "scripts/permission-map/collect.ts",
   "generatorVersion": "1.0.0",
-  "revision": "878eec184e0cfb3221ee64c647b8dc7644a542af",
+  "revision": "3b15042d187acba6b7185968919055128ca37fd0",
   "counts": {
     "route": 583,
     "webhook": 5,

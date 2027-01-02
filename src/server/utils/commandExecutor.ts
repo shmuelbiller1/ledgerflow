@@ -220,6 +220,18 @@ export function personCommandScope(uid: string): string {
   return `person:${uid}`;
 }
 
+/** Best-effort observation rows: a separate transaction, never the command's, and never changes a refusal. */
+async function recordShadowObservation(db: ReturnType<typeof getDb>, rows: ShadowDecisionRow[]): Promise<void> {
+  if (rows.length === 0) return;
+  try {
+    await db.runTransaction(async tx => {
+      for (const row of rows) tx.set(db.collection('authzDecisions').doc(), { ...row });
+    });
+  } catch {
+    // Best-effort shadow decision log: a failed observation write never changes the command outcome.
+  }
+}
+
 type CommandAccessRefusal = Extract<CommandExecutionOutcome, { ok: false }>;
 
 interface CommandAccess {
@@ -300,7 +312,7 @@ async function commandAccess(
       // "old refuses, new allows" disagreement is written with both answers.
       if (error instanceof CommandRefusal && authzMode('commands') !== 'enforce') {
         try {
-          await (dependencies.authzCheck ?? checkCommandAuthz)(command, user, {
+          const observed = await (dependencies.authzCheck ?? checkCommandAuthz)(command, user, {
             db,
             workspaceId: personScope ? null : workspaceId,
             role,
@@ -308,6 +320,7 @@ async function commandAccess(
             now: Date.now(),
             oldRefusal: { allowed: false, code: error.code ?? 'REFUSED' },
           });
+          await recordShadowObservation(db, observed.shadowRows);
         } catch {
           // Best-effort shadow observation: the old guard refusal stands.
         }
