@@ -6,6 +6,7 @@ import { getDb } from '../db/firestore';
 import { verifyInviteTokenSignature } from '../../lib/inviteManager';
 import { inviteAcceptCommand, inviteTokenParamsSchema } from '../commands/invites';
 import { executeCommand } from '../utils/commandExecutor';
+import { authzMode } from '../../areas/platform/server/authz/modes';
 
 import { BRAND_NAME } from '../../config/brand';
 export const invitePublicRouter = express.Router();
@@ -95,6 +96,12 @@ invitePublicRouter.get('/:token', async (req, res) => {
 invitePublicRouter.post('/:token/accept', async (req, res) => {
   const parsedParams = inviteTokenParamsSchema.safeParse(req.params);
   if (!parsedParams.success) return sendError(res, 'Invalid invite token format', 400, parsedParams.error.issues);
+  if (authzMode('commands') === 'enforce') {
+    const user = (req as unknown as UserRequest).user;
+    if (user && user.email_verified !== true) {
+      return sendError(res, 'Verify your email address first, then open the invitation again.', 403);
+    }
+  }
   return executeCommand(req, res, {
     definition: inviteAcceptCommand, workspaceId: '', input: parsedParams.data,
     legacyRoute: true, legacyOperationId: 'ignore',

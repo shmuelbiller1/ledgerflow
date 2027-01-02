@@ -146,7 +146,8 @@ function maskedBank(value: unknown): Record<string, string> | null {
 export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, VendorResult> = {
   name: 'vendor.update', apiKeyScope: 'write:vendors', peopleOnly: true,
   input: vendorUpdateInput,
-  roles: ['owner', 'accountant'] as const,
+  // Q7: bookkeepers edit ordinary vendor details; bank details still need owner/accountant with aal2.
+  roles: WRITERS,
   async authorizeInput(ctx, input) {
     if (input.data.bankDetails !== undefined) assertVendorBankAuthority(ctx);
   },

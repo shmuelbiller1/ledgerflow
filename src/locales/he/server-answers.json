@@ -3615,5 +3615,6 @@
   "runtime.requiresClock": "Runtime דורש שעון",
   "runtime.requiresIdGenerator": "Runtime דורש מחולל מזהים",
   "runtime.requiresPort": "Runtime דורש את הפורט {port}",
-  "systemRuntime.portNotConfigured": "פורט {port} של Authz אינו מוגדר"
+  "systemRuntime.portNotConfigured": "פורט {port} של Authz אינו מוגדר",
+  "decide.workspaceNotOpenForChanges": "סביבת העבודה הזו אינה פתוחה לשינויים"
 }

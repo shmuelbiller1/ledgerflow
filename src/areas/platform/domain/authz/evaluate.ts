@@ -33,6 +33,8 @@ export interface EvaluationFacts {
   issuerIsOwner?: boolean;
   amountMinor?: number;
   actionFacts?: { ok: boolean; code?: RefusalCode; status?: RefusalStatus; reason?: string };
+  /** Internal: a field-action sub-decision checks the field group without loading a target record. */
+  skipTargetCheck?: boolean;
 }
 
 function onlyPerson(principals: ActionDeclaration['principals']): boolean {
@@ -98,12 +100,16 @@ export function evaluateAction(
     }
   }
 
-  // 7. Role, capped by the credential ceiling.
+  // 7. Role, capped by the credential ceiling. An API key is still a person-backed credential and
+  // obeys the action's workspace roles: the old guard checks command.roles for API keys too.
   let effectiveRole: Role | undefined;
-  if (rule.roles && rule.roles.length > 0 && personBacked) {
+  const roleRule = rule.roles && rule.roles.length > 0
+    ? rule
+    : principal.kind === 'api_key' ? declaration.principals.person : undefined;
+  if (roleRule?.roles && roleRule.roles.length > 0 && personBacked) {
     const live = facts.workspace?.role ?? 'viewer';
     effectiveRole = lowerRole(live, principal.ceiling?.role);
-    if (!rule.roles.includes(effectiveRole)) {
+    if (!roleRule.roles.includes(effectiveRole)) {
       return refusal(action, 'ROLE_REQUIRED', 'Your role in this workspace may not perform this action');
     }
   }
@@ -140,7 +146,7 @@ export function evaluateAction(
   // 10. Target: loaded target's workspace equals the decided workspace. An action whose target
   // lives outside a workspace tenant states the owner on the record; only that person (or the
   // principal acting for them) may use it.
-  if (declaration.target) {
+  if (declaration.target && !facts.skipTargetCheck) {
     if (!req.target) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
     if (decidedWorkspace !== null && req.target.workspaceId !== decidedWorkspace) {
       return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');

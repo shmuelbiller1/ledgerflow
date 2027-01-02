@@ -74,6 +74,7 @@ export interface ActionDeclaration {
 }
 
 const ACTION_ID = /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/;
+const COMMAND_ACTION_ID = /^[a-z][a-z0-9]*\.[a-z][a-z0-9]*$/;
 const VERBS = new Set<string>(ACTION_VERBS);
 /** Named platform-admin actions in the spec use these administrative verbs under platform.*. */
 const PLATFORM_VERBS = new Set(['suspend', 'reactivate', 'freeze', 'unfreeze', 'compare', 'open']);
@@ -97,10 +98,31 @@ export function actionNameProblem(id: string): string | undefined {
   return undefined;
 }
 
+/** Command names remain action ids as they are (spec: command names stay action ids), with the command shape. */
+export function commandActionNameProblem(id: string): string | undefined {
+  return COMMAND_ACTION_ID.test(id) ? undefined : `Command action id "${id}" must be lower case parts joined by dots`;
+}
+
+function validateEffects(id: string, effects: ActionEffects | undefined): void {
+  if (!effects) return;
+  if (!Array.isArray(effects.reads) || !Array.isArray(effects.writes) || !Array.isArray(effects.external)
+    || !Array.isArray(effects.emits) || !Array.isArray(effects.failures) || !Array.isArray(effects.invariants)) {
+    throw new Error(`Action ${id} has malformed effects`);
+  }
+  if (!['none', 'posts', 'reverses', 'edits_draft'].includes(effects.ledger)) {
+    throw new Error(`Action ${id} has unknown ledger effect`);
+  }
+  if (typeof effects.moneyOut !== 'boolean') throw new Error(`Action ${id} must declare moneyOut`);
+}
+
 /** Validate and freeze one action declaration. Throws on a programming error. */
 export function defineAction(declaration: ActionDeclaration): Readonly<ActionDeclaration> {
   const problem = actionNameProblem(declaration.id);
   if (problem) throw new Error(problem);
+  if (declaration.effect === 'money_out' && !declaration.effects) {
+    throw new Error(`Money action ${declaration.id} must declare its effects`);
+  }
+  validateEffects(declaration.id, declaration.effects);
   if (!declaration.summary.trim()) throw new Error(`Action ${declaration.id} needs a plain summary`);
   if (!EFFECTS.has(declaration.effect)) throw new Error(`Action ${declaration.id} has an unknown effect`);
   if (!SENSITIVITIES.has(declaration.sensitivity)) throw new Error(`Action ${declaration.id} has an unknown sensitivity`);
@@ -120,6 +142,34 @@ export function defineAction(declaration: ActionDeclaration): Readonly<ActionDec
   if (declaration.status === 'known_wrong' && !declaration.knownWrong) {
     throw new Error(`Action ${declaration.id} is known_wrong and needs its private id`);
   }
+  return Object.freeze(declaration);
+}
+
+/**
+ * Validate a command's action declaration. Command names keep their existing shape and an action
+ * for a command must declare its effects (phase 1).
+ */
+export function defineCommandAction(declaration: ActionDeclaration): Readonly<ActionDeclaration> {
+  const problem = commandActionNameProblem(declaration.id);
+  if (problem) throw new Error(problem);
+  if (!declaration.effects) throw new Error(`Command action ${declaration.id} must declare its effects`);
+  validateEffects(declaration.id, declaration.effects);
+  if (!declaration.summary.trim()) throw new Error(`Action ${declaration.id} needs a plain summary`);
+  if (!EFFECTS.has(declaration.effect)) throw new Error(`Action ${declaration.id} has an unknown effect`);
+  if (!SENSITIVITIES.has(declaration.sensitivity)) throw new Error(`Action ${declaration.id} has an unknown sensitivity`);
+  if (!TENANTS.has(declaration.tenant)) throw new Error(`Action ${declaration.id} has an unknown tenant rule`);
+  if (!STATUSES.has(declaration.status)) throw new Error(`Action ${declaration.id} has an unknown status`);
+  if (declaration.effect !== 'read' && declaration.recheckInTransaction !== true) {
+    throw new Error(`Action ${declaration.id} must set recheckInTransaction true`);
+  }
+  if (Object.keys(declaration.principals).length === 0) throw new Error(`Action ${declaration.id} must list at least one principal kind`);
+  for (const [kind, rule] of Object.entries(declaration.principals)) {
+    if (!KINDS.has(kind)) throw new Error(`Action ${declaration.id} names unknown principal kind ${kind}`);
+    for (const role of rule?.roles ?? []) {
+      if (!ROLES.has(role)) throw new Error(`Action ${declaration.id} names unknown role ${role}`);
+    }
+  }
+  if (!declaration.audit.event.trim()) throw new Error(`Action ${declaration.id} needs an audit event`);
   return Object.freeze(declaration);
 }
 

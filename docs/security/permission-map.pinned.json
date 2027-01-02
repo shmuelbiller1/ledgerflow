@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "comment": "Pinned permission map. A new, removed or changed action, or a door that moves between actions, fails until a reviewer accepts it by name with npm run pins -- --accept-action <id>. Regenerating never accepts.",
-  "baselineRevision": "878eec184e0cfb3221ee64c647b8dc7644a542af",
+  "baselineRevision": "3b15042d187acba6b7185968919055128ca37fd0",
   "generatorVersion": "1.0.0",
   "counts": {
     "route": 583,
@@ -13,8 +13,96 @@
     "browser_rpc": 4,
     "total": 1232
   },
-  "doorsDigest": "23f05ddb5ea186b2312f48aa733329be1031180335970caedcd4024a4e838078",
+  "doorsDigest": "c7d2dbcf52c8de3e96acddd060a7119e880e96c00b7fc4d89a470de314023632",
   "actions": [
+    {
+      "id": "account.importarchive",
+      "declarationHash": "4f592af896512f18fdc2c5862d55e14e081097a020a1555f6280682a153570b9",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "account.makerecoverycodes",
+      "declarationHash": "d99037dde4fda88b7b4d5ed200343686ef0628648f281af9ed9485683cc9f12d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "account.merge",
+      "declarationHash": "8e52ea1feaf6a66f7bcbca1cc716972d5a01230680558b85c06af702d3600c0d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "account.mergepreview",
+      "declarationHash": "9679bb78d057bf73febc6ced5546cc1a34a5aa153888b9d6f5e54532d104899f",
+      "doorList": [],
+      "status": "approved",
+      "effect": "read",
+      "recheckInTransaction": false
+    },
+    {
+      "id": "account.setnotificationemail",
+      "declarationHash": "6e9416404a22c693062132f9d95511c04dccf1978536bc122295d308ca2a27a6",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "account.userecoverycode",
+      "declarationHash": "43cd1f85e13c29797275d6e1e0e22a87ffc8711954d6904a5b4202669ca78b78",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "alerts.update",
+      "declarationHash": "c26f56f2ce78dca7b2418a5685ea975d84294032e2a35a24052742e3e3e73c1a",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "apikey.provision",
+      "declarationHash": "f87bafb861d721ccf682de26a1a820652c742119e9633f0253c8a39ab06f5def",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "apikey.rename",
+      "declarationHash": "4f2ed12530cc05437b988d9a56cba1af4bf981a7a231eeb7201249a28d21ff2b",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "apikey.revoke",
+      "declarationHash": "8b445867bc9d2266d1f9dbda030133d92df6ded0cae7781dedb8075ae35f8af0",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "apikey.revokepersonal",
+      "declarationHash": "5be19ad70e6cbd59a18faf9facf29c727e290b461ba16b16f598e941a3bfb283",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
     {
       "id": "apikey.scope.read",
       "declarationHash": "84fc1fab76af06832f7a0fadf161c3452748f9e1ad4c8cd0ea7b00fdcf77bbf3",
@@ -32,6 +120,494 @@
       "recheckInTransaction": true
     },
     {
+      "id": "asset.costaddition",
+      "declarationHash": "0c69fc586def2bea5820a45cf09385086a6820208b45343a75aa9ecfa753a991",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "asset.dispose",
+      "declarationHash": "41eae34540e55312f38ddf5813c380e6b597fbb11b21bdbaaf5ebff70f1f01cd",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "asset.placeservice",
+      "declarationHash": "27c5b9697028b6ed209630cb868daf76545e72f24cb3bb67cbe114a4788b14df",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "asset.transfer",
+      "declarationHash": "13eeeb4cff76fc8054287f12b3f5f105b7189b7b08dc2c1ef39f0ee453d6a2d2",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "asset.undispose",
+      "declarationHash": "2b6e3c70eb27f066659da00a7863e0d62747fd198aa33be69bec77cc4988bf80",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "asset.undoplaceservice",
+      "declarationHash": "5e881f3091b035efc51169faf633d62fba30cebd4802ef7fe6193c654f95e8af",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "asset.undotransfer",
+      "declarationHash": "cbd10d2adb21710103bce1dbc5ad71eb911ea53984830d13202c68420ed4999b",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "assistant.deletechat",
+      "declarationHash": "0db8d79f4f2fa47da9f174528e699e24d3b512109cc402b6ab77f6eb6104c7f8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "assistant.forgetmemory",
+      "declarationHash": "0caac883792d5c15d7ea5448e4afebc48ba9010e0db66d0a719948a060059ff1",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "assistant.forgetremembered",
+      "declarationHash": "0a3102f7705d6185715a3623c86a37c271adeb53ca968c5db2f33a3a0b561101",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "assistant.makerule",
+      "declarationHash": "7f9246bf1eeb3023d0be950d3b7500a8d68bf6e6022079186b390bb046ba451b",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "assistant.renamechat",
+      "declarationHash": "83fb58b4dac3f309aab1504585d71e082f8a72e8029d0fbc2e286cfbe6af3e3a",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "assistant.setmemory",
+      "declarationHash": "286230715ac4a8169ac49acc23215a26aa26f4e45c29b7e927e33c20e145ba82",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "audit.deep",
+      "declarationHash": "3dca9aecaf098313c2a787ac5061148363dce7c88219082fcd25945327998799",
+      "doorList": [],
+      "status": "approved",
+      "effect": "read",
+      "recheckInTransaction": false
+    },
+    {
+      "id": "auditlog.append",
+      "declarationHash": "11c60144b473e5b7f5e34074e48b065e69bd8db7f70c2f3cd80379cce00dda74",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "autorule.create",
+      "declarationHash": "88f011333a3a3d023c81f77a21e88c816f52877bfd273658e9af067f53847361",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "autorule.delete",
+      "declarationHash": "7c9d4ef970316a1979c004ee3ada8ab1dbec47631c1b2d75d045477ac3d2ed0c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "autorule.group",
+      "declarationHash": "8241d122d9d97cf98c0eff9c091762a50b663f01091e7d4c74dafce3f3fc96b7",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "autorule.learn",
+      "declarationHash": "66c7195a59fb5f0479207e8dbb776e29a86fa2add5fdf1d6930b4b4e04e8df9d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "autorule.recordalone",
+      "declarationHash": "e6045210f333b76b28641925aed0ae76d5da7df0f9f744c4786e5d36cb0936fc",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "autorule.recordhits",
+      "declarationHash": "c13e7b05e6254d19412d56d7ab9b798a48e1fd73812513980f65e02645ad215b",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "autorule.reset",
+      "declarationHash": "44a6e5002658d0bf332b5802773950a46382b5e6ccd0219e3f56dc2c1268b2f6",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "autorule.update",
+      "declarationHash": "e12144a05e794be5f58e68e9c197c50f7a6bfa6d8afbe0226e517757bbdba43c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "bank.reconnect",
+      "declarationHash": "8883639be085b8dc0c5d6c09e9cbbdea53e50ec8d704d8c747d47f82711abecd",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "bill.create",
+      "declarationHash": "19f1b71d28b6776d21b24aba1bc96873f4e4e6d3d322a087f1703e055171b5c9",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "bill.delete",
+      "declarationHash": "edd1fe6e63fb741b0bda02fde63726de38eb6bb6f95f4107c197e3ffc3cc0295",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "bill.spread",
+      "declarationHash": "0301c38823317bfc1ebc9541374892093a60c1f2d874cc2844edb86b951a48f6",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "bill.spreadundo",
+      "declarationHash": "6547bba39f2a1f5a1d727f2acac4ecfbee9cddc6280e7317281765b1c0230c5e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "bill.update",
+      "declarationHash": "78e8d0afa74a13a02cb7aa7689e3574347211e40d6698b73f3091b2bbedb8e90",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "billing.recordcompute",
+      "declarationHash": "b5f6192efed52bcf5ab7d32f144e9c06e85ad001c171f2f888af22d65bb59b34",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "budget.delete",
+      "declarationHash": "d8c0598bafd8ac8e42e86f34e123758ca2f6fc9c40cc552df90c60d31868d5da",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "budget.save",
+      "declarationHash": "82e1da2a3a1d30dd7c9fb51ab3f6b55893417ac46aea019452aacf80fed42ca2",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "chartaccount.create",
+      "declarationHash": "506bd932361007fa66f33e61bebc88369ab74da94a1c4179aea862f56b19c4d8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "chartaccount.delete",
+      "declarationHash": "a93b4a8a423cd9d7cf23112648fc612020897e8bac63eab35dfee87fbdf82aad",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "chartaccount.register",
+      "declarationHash": "4abf43a61655ef9c36c723e3d37713a1e4cc1a4fc00ed85b1ac5e9beac06d5c0",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "chartaccount.update",
+      "declarationHash": "e8b138b96738f23eaf0ddc25e750e8168b2fedbc406847f5f28145e131ce5e24",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "consolidation.posteliminations",
+      "declarationHash": "c9f706605dbbee7c2f80f0b8c1a654725e0c905e6cd901b8134409ea510b669d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "consolidation.postworldeliminations",
+      "declarationHash": "f58e39ad4b8bcd9551106311e77e60019d7eb9dea26990d97e008fd670689bf0",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "consolidation.verify",
+      "declarationHash": "b97e4b24d7ef68e8105051b9ef49352bc4033fd31528511a8debb971d7791aed",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "contact.delete",
+      "declarationHash": "64e579b5d02690171e8e5040b777b4aa861e2a91588c2a8e641100e7e40d6283",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "contact.merge",
+      "declarationHash": "1d94e6fc52094a4118d3a92573e5f5105b6293fb8f78df88438926403563d466",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "creditnote.create",
+      "declarationHash": "fda05031e2c110dbd6af6a24cdce5a0326151637261f0cb09271306c28657ea1",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "creditnote.delete",
+      "declarationHash": "ec1be525b482d75021089895f99f3b552cf8b954a74ca7a3b7e30ed1cd727e56",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "creditnote.update",
+      "declarationHash": "300df11ab5bff0ae5d2645c02b12a45b4d1afb0bfc3d310e1e266daecd7a0ed4",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "crm.dealcreate",
+      "declarationHash": "eed2dcf4f523e5f63ba730b30c6036fa0e3d26e57c92551583d3fdc22c563f83",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "crm.dealestimate",
+      "declarationHash": "32f550b6d348c1c53617095bec06dd01eb27553c407e2d409965ba19d10e2f54",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "crm.dealinvoice",
+      "declarationHash": "8218a5b1371d663e6e735812ede2db629464e999f71ae94bd11d45b57497d277",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "crm.dealremove",
+      "declarationHash": "e187831d5654ae9f5d33ab8f7aa7190f3794391fb39c10c2887b0fb754e60028",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "crm.dealstage",
+      "declarationHash": "f64a61f441676a6bd3f6db5cbc73372caefecf1909ae123bde7732717de33fa7",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "crm.dealupdate",
+      "declarationHash": "08bbf81f81262c8b926f2aefcb1ffe0c351664e0fdb5614cd0e7b37b53be82f0",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "crm.leadcreate",
+      "declarationHash": "7efdd3721396b31f298b679fb2d94b5926f1826ca8df872cd04d1ade03349685",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "crm.leadremove",
+      "declarationHash": "bb7eb9e87eac4c4f48caf0795b36d43b012779bf6529b298d4392e670806773a",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "crm.leadupdate",
+      "declarationHash": "663aa1e7203491eb8d4b0c6b7fd60a3258936e914f284c41e29a72f517a074cc",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "crm.stages",
+      "declarationHash": "0670d79afde0f7d58984d11ff5b6aa24f4eb3b7138cca4d86acf12916c9a23f7",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "customer.balance",
+      "declarationHash": "16af22ebee55bd3332b4f3c7f7b0ed28f55bf54f4591924f477191778ee9c6cf",
+      "doorList": [],
+      "status": "approved",
+      "effect": "read",
+      "recheckInTransaction": false
+    },
+    {
+      "id": "customer.create",
+      "declarationHash": "a6b3763331fe50e6af7d0c8a31470a17eb854624711390bc32922cd3cd6ed731",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "customer.update",
+      "declarationHash": "d52510ebd68c006f75120b9f202e8ac54506f813e99b0372ec8e97eaf2f4b3fe",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "dimensions.migrate",
+      "declarationHash": "d72367c57db9d81ae2afb0ea8b96251fd0ae2507326c551cc274711c03be0257",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "document.post",
+      "declarationHash": "3097b199f836a73c1bd78f669720d068e27ffae2bc60ce47a0aeb00e73abd065",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "document.remove",
+      "declarationHash": "dc542a54390980b187305e6600ca1bb49e4d50be331e77ce13386043f76e5bdb",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "document.save",
+      "declarationHash": "d58202724875551fe1eceb3ea57d14e2d98362d5e95abed67117d3130610ea92",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
       "id": "employee.bank_details.read",
       "declarationHash": "6df033b16a77c146791092776aede338de5b3a5eb130e25ba0bedcdd11fc02f0",
       "doorList": [],
@@ -42,6 +618,14 @@
     {
       "id": "employee.bank_details.set",
       "declarationHash": "afbf7d1c84a42417f79356cb16c87cb2bd9872b76bb1b9981eb13f6386ae91d6",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "employee.create",
+      "declarationHash": "9d14cf90dc48951e3edb71a3ec43161af149e9509e6a2a6a9160155b961b7d69",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -64,6 +648,390 @@
       "recheckInTransaction": true
     },
     {
+      "id": "employee.update",
+      "declarationHash": "ded7092dab0f3e90441972dcce64ba0e360d9964095e433d1591cd45e715a691",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "entrylink.create",
+      "declarationHash": "7a7bd2aaaa06ee3d0e2403133f6724ca36f9e2cf164edc154f2d5752f3a1f3ba",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "entrylink.remove",
+      "declarationHash": "ee4bef4e2fe518d931857844442b9134c6f0ccde776d7933b91bbdaddd6c0375",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "estimate.convert",
+      "declarationHash": "a87546529c9e07f057768f7d30689662d1555e3053cb2d5c9ffc4e27ee26003a",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "estimate.dropship",
+      "declarationHash": "c21d4a090fdd902e16f41ab3d4915cafa5ba8dee40d7bf6682379a11a4a4fec4",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "estimate.save",
+      "declarationHash": "dea89f1d174d930ac13b975c686f7c6ab1b309242da22a719c35d94bf08353eb",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "estimate.signlink",
+      "declarationHash": "01a6d0c414883451d5aa9aaf0077871fdd63d2c5238d2c54ebf0b757f8cfcbcb",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "estimate.status",
+      "declarationHash": "d03f8fc5b54f41b3febb60196cd63747f74e56f171c811306eac435bdc17e03b",
+      "doorList": [],
+      "status": "approved",
+      "effect": "read",
+      "recheckInTransaction": false
+    },
+    {
+      "id": "groups.closeperiod",
+      "declarationHash": "757fa7a362b93995327f1215c202dc389fb415329444eb3f0b2e8cd5b6cdcde1",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "groups.closestatus",
+      "declarationHash": "76ef6b73899f5dfe5e5037d94f38b465658e35d004d5d32a0cc0b014e7d96532",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "groups.create",
+      "declarationHash": "38bac0f7e23daaef17d7a2b61e15e50a3175fab64fbd8793a413356ced580b77",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "groups.delete",
+      "declarationHash": "ff1a61ecc2aa6880d1fcbb14171d038b28a775808404d6d7f851bd200ae8019e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "groups.keeprates",
+      "declarationHash": "c5aa34db4c79f2ae7b78204fea21bc681aeae7f215cc943118e1759c4e4bb22e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "groups.setlinemerges",
+      "declarationHash": "9d2f768b085a75af2183109b6d6ae9358838db9a7d11f57b9e5351decf0eeb42",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "groups.share",
+      "declarationHash": "1f9523370d521f88b56bb4ab6d16a73c88d0d56a182a9070b26a9f31c6d2dbf2",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "groups.unshare",
+      "declarationHash": "8ba2d26d57bef8cfba0c612afe45f310807c80f155a20a4bdfed2be5d0c44835",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "groups.update",
+      "declarationHash": "ffcd97be9250026607fef885d07c87a90fe0958a54cb4370bc582bba61d7e9e4",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "integration.dismissexception",
+      "declarationHash": "463ae490b0e8b478024916241f6d56f2535b028f87153c555e7d20f703f86d70",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "integration.gmailconnectrefresh",
+      "declarationHash": "8e50ce1981458660110c918325480ef84b1774422cdd3767de7ce5cbe982f4d9",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "integration.gmailconnectstart",
+      "declarationHash": "c16f024f75ee4f7aef883c152cbbd54d2bd231879753b200deeb96895c2237b8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "integration.gmaildisconnect",
+      "declarationHash": "b503f9da64256093a5f15a47f2c0052f371aa2bc4e4a6586a7279003e32018d7",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "integration.retryexception",
+      "declarationHash": "2d27536b642456ba29b6f1fcd1cc6cf52c6a5b77890665461089341fd288c9c7",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "integration.stripeaccounts",
+      "declarationHash": "170de1ccd02ff6523d5fc10d580e52fa0b73f662437d73e63cdaa880ad2b2503",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "integration.stripeconnectrefresh",
+      "declarationHash": "1588fe7c473893bd6d4d555a718207a728adc86efc0c3b48d32583a4a95b1ace",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "integration.stripeconnectstart",
+      "declarationHash": "c7123fc529f0e7c6c7fbf5a8f8c444dfd6066f556d235642e8d8b3e2dfa0017f",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "integration.sync",
+      "declarationHash": "8f27cf1979465f1599875164d9aecc97033b45943a0d4294331ee080549c00ea",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.adjust",
+      "declarationHash": "4d92559b4bac1faedf06c5d5fc61ec6ae0ce0345611827b2aa605c4c5ecd6f64",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.categoryrename",
+      "declarationHash": "556b48cb9e33d9862b09a04128ce7a78b6450eb0f2b1378f67dff9bd54d99a3a",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.cogs",
+      "declarationHash": "6a4c1ee88e47b2fcb83f492230a2cf03aeb25adb4a55cf6f3113965dfb62e74c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.consignmentmove",
+      "declarationHash": "d6d6c59c41bbe323e62783c764af09172e74611fabafa9af38de28561f616bf9",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.count",
+      "declarationHash": "66710f65628813eda1b0af31fb3d65ab88c59ea640f628f931664342964ef8fc",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.deliver",
+      "declarationHash": "8e104c47e029d541718253f27ec62a4cbf116c3850d01851bee6337a6ad2449a",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.landedcost",
+      "declarationHash": "26cda345e3034baf6e27bc39cdf11c9bd2d2ed2a1a1deaad6b7b2b5453aca75d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.landedcostundo",
+      "declarationHash": "dcee7a0cdccadbbab23c1d2e366778560ff146f26708c422512bcf1a656e72b7",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.return",
+      "declarationHash": "f14d5a2f8a94128bb62d2b6a11a4d1e7c8e61402e351fe9cea438f8d9688c1f4",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.revalue",
+      "declarationHash": "df97b67c97ad63f7ded1aa68c93b4badad59ad0eea4a5a63a4f4fe50f78de3be",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.stockclosing",
+      "declarationHash": "b6b1883e19c2b084a4a56d34b0771356c98df9ffd2a3735867c247c9ec6f4d44",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.stockpolicy",
+      "declarationHash": "bb3f22b4cbb38d73e206593fc6a95f4bd76ce949f113af14b4c9741b23a33da7",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.transfer",
+      "declarationHash": "c494de1a63bd4093eae4ef6ef9815fc46a2b0578251dbbfabbb0f573a20b6416",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventory.undodelivery",
+      "declarationHash": "acb7af232f45c5d95440f848d1b88508238b1d5b87139e7a646c8eb252450d5b",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventoryitem.delete",
+      "declarationHash": "d7184ae923dd163619ef98d3c3d5e4efefcbcfae08aadacea559d3ec05484f97",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventoryitem.field",
+      "declarationHash": "28d0aeb3c1ab6061080d83d1ec4ebc7ee8ba4d43b435d0bf8a1ed065e9c91e3a",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "inventoryitem.save",
+      "declarationHash": "e81e38f2855a4c8c1feae523bfb4705e61f1641a16f09bc17eb2fab2e182a4a3",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "invite.accept",
+      "declarationHash": "e69b967223c11ef60541bd83be5fc87f5e26477924fac66536a35df03a6214ad",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "invoice.create",
+      "declarationHash": "482f3e5c97e4bd2f66f10a51d74531d98fe191d7343ba8d43fc67a377f47778b",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "invoice.delete",
+      "declarationHash": "45d863804351d32d7d1b19724739d8e81f7af60d99cb65d90ea792193030cd21",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "invoice.email",
+      "declarationHash": "e1ac14a80959e529a3c419eaf9984e35dde6d1c72d760492fb2d5deaf7114055",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "invoice.paylinkrevoke",
+      "declarationHash": "d9fbc717d0bd4238e09415eea7a1221e4127471997d817916c4b5d544ab267b8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
       "id": "invoice.public.pay",
       "declarationHash": "46b31c1db5a1323dfe4542ee57dcce364b13154274144d67a98117ae7e5a7489",
       "doorList": [],
@@ -80,8 +1048,160 @@
       "recheckInTransaction": false
     },
     {
+      "id": "invoice.spread",
+      "declarationHash": "14b806ce41a121084005486598a439d141ba34216b80c0239741b44c3663be50",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "invoice.spreadundo",
+      "declarationHash": "b659836af92f3173b1df01d66688f7fcd16efa2f37e7f3639a6db80802652306",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "invoice.update",
+      "declarationHash": "99446605204a38f322e23654421b405b933129305e7d45449f46536d228e9ec8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "invoice.writeoff",
+      "declarationHash": "cdc9c09132e125f47d3259506bd12a3aa8059b9813c2333733e1a64f61ce03e8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "invoice.writeoffreverse",
+      "declarationHash": "150c3c19f47a9d0a2a5fb30beb9cfac7dc2063bd7a450798eb70e53be1ea2f24",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "journal.batchupdate",
+      "declarationHash": "873023bbbfad76d3a0fb4d79feca9ced9a270a1efa4da20a6d7f448ea61196e0",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "journal.bulk",
+      "declarationHash": "d016f0e4192b2f728d68d00cd7e1d34b8e1913bb23318a3b8064770e3a4025fc",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "journal.create",
+      "declarationHash": "6ab688932913381f58428b2533c8fca901e8ead25e86d691f880293e29c95a8c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "journal.delete",
+      "declarationHash": "526ed14a1917223dcc1a8fb32a682d7754c205d24b8e1c0c2b9469f780cdedf8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "journal.edit",
+      "declarationHash": "15e823d65d1c45d22929fbe46f83a0cab3288dfb4f88010401e915ba8b1837d5",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "journal.intercompany",
+      "declarationHash": "974f78feae129df9290802645d08eb2e9aa99a21e2f405da557fabb819c91049",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
       "id": "journal.post",
       "declarationHash": "8e24f6594b4de258208fd7e5649c48b529b5f19f51067735638029d99b25390e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "journal.recategorize",
+      "declarationHash": "5c0097769628e5af76fd1b55c7952b9be7e83daf4c77e8cb955873d8684499d7",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "journal.reverse",
+      "declarationHash": "70111e03a72d53fc9700a0db9721fcbb8f2c8e5b5190c4ad1ff2e65ae90a7808",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "journaltemplate.remove",
+      "declarationHash": "61cff0aebdf69e2417587d45dfb1f0cdd378b2ebbe51a39cacc33c519a83009e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "journaltemplate.save",
+      "declarationHash": "fe0b6ad05283e4214ae644650cc73b14cc32b4c0e531082776a04cb7030613d2",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "lease.capitalize",
+      "declarationHash": "cebf37664396a4f72ee080be3ee38c930d8d0f14bd4ba97327aa4de12f805765",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "loan.payment",
+      "declarationHash": "621df570e4175d6463b50a3f8fe3a1a3d41f8356d32083b87f9f3796fc42c171",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "notification.read",
+      "declarationHash": "85b551b6faa9347aae552404e8c7d88a4f2a1ffab7d967b6d256a9d21621f011",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "numbering.update",
+      "declarationHash": "f098f17092de337a81e399d9c7f257b8dbc84edd7c8988d9a398d42887b603e6",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -93,6 +1213,62 @@
       "doorList": [],
       "status": "approved",
       "effect": "credential",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payment.apply",
+      "declarationHash": "7789bc5696dd2796ee704d9e3d3cf81f59b5abd149a7379ef74eace1b1380161",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payment.creditapply",
+      "declarationHash": "7f0dbe7062999dc542a762fafe7748a3b0da74fc1598394506a3b8857ed690b9",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payment.creditrefund",
+      "declarationHash": "4f6b2857082cc1fa587f4216420027ec5ab4ec0bf385da10206034bdb1d7f41b",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payment.creditsautoapply",
+      "declarationHash": "187fca83cff42e62c8ad894ae845ecc4c3b848cc940c28ed87056e0f09bbcafc",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payment.deposit",
+      "declarationHash": "4d8c23521d9346718a76906a51eed366a0b67958036a56aea65efcba0b1c3775",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payment.receive",
+      "declarationHash": "1e6d39ff2de39926e5764d781aaaf408290943c261542a451437c35f38da4994",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payment.void",
+      "declarationHash": "93dadb6e40406445837cf05adf7c4044fd20c7c082145b0ec7c59b3bd8b32076",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
       "recheckInTransaction": true
     },
     {
@@ -136,6 +1312,150 @@
       "recheckInTransaction": true
     },
     {
+      "id": "payroll.approval",
+      "declarationHash": "1a4ed267895260e11c881e5a304dc0d1527e0ba7eea895654cdf3efe4ae31c0f",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payroll.approve",
+      "declarationHash": "c46bc9f6529c726ba99d16168491876e851ad203f555281ca04f6faaabc410fc",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payroll.import",
+      "declarationHash": "6d93d301c3dff7febf7ef387e6fe208004e1babc7975678d47af520fac0d2429",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payroll.posting",
+      "declarationHash": "58bcc5182655aa1930171c72c553df9c46c0f13440c3ed2a5a3dbd0bde5c80e0",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payroll.reject",
+      "declarationHash": "3b59525a9046e10ed0c677564d02263bb8f4a67977edc70b4c2f22a047e57850",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payroll.run",
+      "declarationHash": "2554ef0ee838818f5ba6676ad5cade9ca8f00492c0e56f26c6536d8f69510439",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "payroll.undo",
+      "declarationHash": "e4cd7c3f00a31b2d1d52d17cc964f30235a2fed3a6bcc825c006a4ff033372cd",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.balancesrebuild",
+      "declarationHash": "8f8b8c47f968edcf3e0f3c457a1123fb2f9ded2db5eb97db20a7a36b7fa5f8ab",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.close",
+      "declarationHash": "a5b47ba0debf8f9cdfac09a70f94c320ba65ead0d1a9808c15a9f2000feae571",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.closesteps",
+      "declarationHash": "de60295edafd043cb20bf4fcc02d7a8052dfa060e7f5b2abe1ee520e0b9b639d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.depreciation",
+      "declarationHash": "13f2119a74560b6394301b40977615bb858d32010d8b4b9e2d7189026a729c45",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.fxrevaluation",
+      "declarationHash": "3f67895d691c0e7deadc7e9b326ddd4628109e9ee157099e21ad8a8fd65563ea",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.fxrevaluationundo",
+      "declarationHash": "29f7f1a77389cddc3f53460b12a2ede141b6068fc3dd3c125a89c173456091ca",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.relock",
+      "declarationHash": "50d6a96a164cc5056eba35bca1df35ddc9987f86bba9585ecec8eb11b00fed9e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.reopen",
+      "declarationHash": "efa1a89b53499e535acdfc56b9c86f8856bdcfa1af7d25f4ffdd8acef363a989",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.signoff",
+      "declarationHash": "556829530b817d261843dbac82680c7e05066fc17c7b8e46ae05341ab8b74cf6",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.unlock",
+      "declarationHash": "3e840da11baf0f28cdc0d1921be463cd4824fb1dbb7eeb8f22cb42a53ee4ea61",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "period.yearclose",
+      "declarationHash": "253b164fb00bae6d3520e37f3d4d133aa570984dc4fad1c749f82702ead3f20c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
       "id": "platform.db_policy.compare",
       "declarationHash": "8839362352be6d51440d05ced8e1e90ccd945321f7469fdf749d660f7cb7d351",
       "doorList": [],
@@ -160,12 +1480,564 @@
       "recheckInTransaction": true
     },
     {
+      "id": "portal.linkcreate",
+      "declarationHash": "a1dc0f66385074ddfd0a85ac653f0e6f67781f13a8fc1504c0e45fbd02c20475",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "portal.linkrevoke",
+      "declarationHash": "b64e548debd85791d1ba4f9e38d9c70bb966132959c213039fffdc022a2a9d28",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "presence.beat",
+      "declarationHash": "cc092ae868c6fa2e94ead5cd739e5fce17115c7605ab510a5676790d0f133484",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "presence.leave",
+      "declarationHash": "b2fa77aeed4ac2d2727f57a440236930ff52466679ff30d7b2e2413371d8c0bb",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "project.create",
+      "declarationHash": "23c0545d05756b006ae76579932ef7e84a9a077294874d1f3e5b0545782111bd",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "project.delete",
+      "declarationHash": "5fd22a51be892b307bf67ef1451383c0de7f9aedcf2caa888485a78b4144c05e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "project.restore",
+      "declarationHash": "eedb70911c7e00e66d4909a8ffa038007177e618883855f04ee8da34308a6d93",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "purchaseorder.receive",
+      "declarationHash": "6e5e79f8432ec252927d24868e1c93ff2ab68f62af4b4f68a810ebb00d9d8dd8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "purchaseorder.undoreceipt",
+      "declarationHash": "4f0971c9e371903e86b89ad4a97744ca91f4ba6ddded8202b1c5dcc0a80edd99",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "query.ask",
+      "declarationHash": "e630903178e5b80de1055821afe4dacb6ed5322c2f51f93c9bb8e6c38151d3be",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "query.close",
+      "declarationHash": "6cc7b14b1de34442b0db2e5a83c6c0b00768af80aa2d9021e85714c6a922566e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "query.reply",
+      "declarationHash": "80012ca57df8989ffbedabdfad30794fc854f4123afdb064618260b4ef829b45",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "reconciliations.bankline",
+      "declarationHash": "276405a1c729e465a6f6162ead0dc3650c088572d1dcbe0cfe872bd902a4d51b",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "reconciliations.banklinedeposit",
+      "declarationHash": "dcde9bd3147bc18fe2190132936f5ac865a0dd7edb8d393ce45d1749883e5191",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "reconciliations.banklinepay",
+      "declarationHash": "30daa05f1349278c990ed60fd427c122ec28bf737013fc764943da87d9aede4a",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "reconciliations.banklinesplit",
+      "declarationHash": "88883d2fb17b1f79fd2b7a575bc7d6c5134c860941f151be293674ca0df7b3a5",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "reconciliations.bankrules",
+      "declarationHash": "db0cbb9252981d2c22b2f82306ed3a35f0e0a25c5a3880dc4158a303fbe72b91",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "reconciliations.clear",
+      "declarationHash": "b1b9e0a5d3cd521231cd3220818ce676696e12423147430a6ff1351f86f6ab73",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "reconciliations.complete",
+      "declarationHash": "5ce629ddc597ab1b72789f3d85c51ec161eb95b9c58b30e97bd19fc190308843",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "reconciliations.reconcile",
+      "declarationHash": "b965a5b0045895220a82c75559b162a43e6716d95b5955e7bf25aabd2413ccb0",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "record.delete",
+      "declarationHash": "ffc762c5235ab961c18ec37402bd0571234a97c33cd2a345a15198d1f3779a95",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "record.fields",
+      "declarationHash": "598b30198852d8b7657c67c3417b4fd5d9d2ded60dd7000405a19f35606a264c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "record.save",
+      "declarationHash": "f4ec36687bcf36c53c3f31068c67b947f5d7e5ed934e384a41e912fb83d6fd0d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "reportschedule.preview",
+      "declarationHash": "68ae81abba27c6402e4e5fff21f92f6efaf75e348e53421dbf1d8def76a8aca3",
+      "doorList": [],
+      "status": "approved",
+      "effect": "read",
+      "recheckInTransaction": false
+    },
+    {
+      "id": "reportschedule.send",
+      "declarationHash": "d17c8fbca2e75f378259282072d1417d8e2bc68456349565ae98f170642b3263",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "revenue.recognize",
+      "declarationHash": "57d1992666c0b8e98aac474969dec1cfb111c3a0486560069e344dcd71252d7c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "rma.move",
+      "declarationHash": "1d0ca611a922e2f739e60090ebaa894644b37974cad87cdf3bbc4e5c1bbfc02d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "rma.request",
+      "declarationHash": "968e1e99642ad633482cba1e0684899a4d203abec081612e02cafd73423162ec",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "savedlist.allocationrules",
+      "declarationHash": "ca2671962488ea41ebb01e97a2792c3e2a2ee1225fa2977e20c426c04549df83",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "savedlist.approvaldelegate",
+      "declarationHash": "7b3744f2d1534999ab028ae296354426ac6b28bce529e70c0cbb440c712eb6e9",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "savedlist.customergroup",
+      "declarationHash": "035a42428f766f5e3b60f2590498220d964873a120b757279227f7664ad9e76c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "savedlist.entityprofiles",
+      "declarationHash": "1fc182845bba15705790e80977362fbca99f7d18d085af49cac48fbda392b41d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "savedlist.facts",
+      "declarationHash": "4f2a5f32b4684816a819279d1e55983d1128746d209964ab73efc7f239dd0ac0",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "savedlist.paymenttype",
+      "declarationHash": "dd3e168e39f32fb4fb69e84b35fa7d666ce71543367affbce7a27c4435ad6727",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "savedlist.pricelists",
+      "declarationHash": "ad0dbf1260ddea6f7f06dd616128f7474b9edb15d8ef8b547297aed969d56a39",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "savedlist.roledashboard",
+      "declarationHash": "c0e4bdda559f9112fd5c3c406d73096f472a58e685697def1fc9a3332c6045d9",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "savedlist.salesreps",
+      "declarationHash": "d8e37dcf7abef2695bbcc3a70ef4caefd2f1206f7ec6942bac3a0ddb9d608ba9",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "savedlist.taxprofiles",
+      "declarationHash": "08ddc4861cca42e990386aa6bed6f0e22e93399673878b7a802c3d0a66a15f45",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "security.twoperson",
+      "declarationHash": "01dbc940383592b3cecf32a1c0e143d969ce9548124f3319c0add9678537616e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "security.twostep",
+      "declarationHash": "cba0184fa4513410bc852392da6513959e2e3719c3c69505a17c2b99efa091ba",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "seller.meteringpreview",
+      "declarationHash": "e3af9a9840fa9f3d73c23f8095f5f725ee42f95ed589a36197dcaba45a5563fc",
+      "doorList": [],
+      "status": "approved",
+      "effect": "read",
+      "recheckInTransaction": false
+    },
+    {
+      "id": "seller.meteringrun",
+      "declarationHash": "24a3de4160da9d033f86deb2bc3588fc99ae9522d8c86befbc4fbdcd2c129723",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "seller.provisionclient",
+      "declarationHash": "d32471fcac992552af3462687efb2f09ca563851c607311c44e9fe5af78b895c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "seller.saveplan",
+      "declarationHash": "407a12fbb34a675fcf87c6d9abb42f30b5bf7cb74c87b717b435fb15923bff73",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "stages.define",
+      "declarationHash": "5739f938928eca3d76f49ffcc44ed3e19eb2afd5ac7296ab2d5f4cda67385324",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "stages.move",
+      "declarationHash": "5a8d2ef58e6e5f685dff9ce45f98cfcb0d74e224993e69e9b50b60b093ea46d7",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "support.message",
+      "declarationHash": "9f4a2bbe5f2a2195cf47f6d7c11a197f767b1fa9af6ad5120f1d79a590df7e09",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "support.platformstatus",
+      "declarationHash": "54e4d0f4f4b3896e6b4806aeb468f38f7a4b2f19f0545460ff1e2dc71c6dc720",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "support.reply",
+      "declarationHash": "7f59e7e94bcb5575cc6f8acd9bad3625d96edf32984d84d467258f653bf64159",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "support.status",
+      "declarationHash": "06320bbeb8514c5b5182b1d04a06223467f74e37e0bf847d5678d050a4496069",
+      "doorList": [],
+      "status": "approved",
+      "effect": "read",
+      "recheckInTransaction": false
+    },
+    {
+      "id": "support.tags",
+      "declarationHash": "0ea03404aba26ce062365a4e46fa71c09692bccbc6f8b2b6a9ff912d0db7bd4b",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "support.ticket",
+      "declarationHash": "06211f9e0d9aafc4dc119d7f510cada6eb32eba01a9fbe343462f48d5c46f1c6",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
       "id": "system.job.run_now",
       "declarationHash": "fb501d07a2463b93d289c901275202aa1b056b8e49dce4d75b8b77eafe9b4d9a",
       "doorList": [],
       "status": "approved",
       "effect": "admin",
       "recheckInTransaction": true
+    },
+    {
+      "id": "tag.change",
+      "declarationHash": "2c13c2cc49d727e44c2116298e4d5798249f92db540de9d880d65332da83f697",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "tasks.create",
+      "declarationHash": "4c0fbbaeba8246a77671422e3debdcf06b8b89422accc7efd0308a16c052ff31",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "tasks.remove",
+      "declarationHash": "cbb550d5197dd7861dd9982f5f6a8a845c93c1012b7e1c1fd58fd6947186dee8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "tasks.status",
+      "declarationHash": "01458bc409f12518882015b553d7b14abdbc9e4d579148a9c9ea8cb7cc2d5f1e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "read",
+      "recheckInTransaction": false
+    },
+    {
+      "id": "tax.file",
+      "declarationHash": "f06467ab9bb31eb691977a1c1582440c5304d8a8ae495bf8ed5491f7231663e8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "time.invoice",
+      "declarationHash": "50e79c78061d7bb68418657d0fe32059dd572cc6820a26915f06e29bfeae89c4",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "time.log",
+      "declarationHash": "070237b0dd93af0aa8dfcedf40308f8aae8ddcdceab4c96fd3adec8a88f90cdd",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "time.move",
+      "declarationHash": "b807c0c1af2df57e9968020eb294926a0e730e95d353ef42e39235ea32b2da83",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "time.rates",
+      "declarationHash": "4fd7cd40a258273f0d85cfe22f3a37b333ff63160909854ee836b512d2126d77",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "time.remove",
+      "declarationHash": "a810316d8188e2693277dc981e93e4e3324730963dc6efdce10ecf309982a339",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "time.update",
+      "declarationHash": "0f03ceeda5baea3a59b98ad5c73220f33d0ffc468c38e36b541e3b166624159e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "transaction.reset",
+      "declarationHash": "9ffa4f905b3c932005e8f88a05aa92ba833e67f0f8c732b7168704f7eb0d0658",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "user.aikeyremove",
+      "declarationHash": "1e080cae09246f1141518a21eb95d7c784475c0b36138d00d650183ebf881b81",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "user.aikeyset",
+      "declarationHash": "74dbea1f5a6822fccbd5b171fcf48669eb5a2ce3cfb9579e93c0c678541ca233",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "user.preferences",
+      "declarationHash": "ea7f2ac048e34fa41b7f6fa573d10ce85590cf7022856e7e80f0319f98006ead",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "user.provision",
+      "declarationHash": "21a42adbed972391f3bb5f684319d8ade3906fd5a0c3672b899ab09c24756bd5",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "vendor.balance",
+      "declarationHash": "8c7ccfd0eba75f40ee57732b2961ba68c6deaacf338ca4adfbb24ed4eea4b987",
+      "doorList": [],
+      "status": "approved",
+      "effect": "read",
+      "recheckInTransaction": false
     },
     {
       "id": "vendor.bank_details.read",
@@ -184,8 +2056,144 @@
       "recheckInTransaction": true
     },
     {
+      "id": "vendor.create",
+      "declarationHash": "4d758658dc5fac32b46534bac8b3c96e3aa4126133a0e12caeea52445d49c531",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "vendor.portallinkcreate",
+      "declarationHash": "75377be9868f45e66a66396e3a64e82f1adf36b3cdcf4e31109eb66b036b39e2",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "vendor.portallinkrevoke",
+      "declarationHash": "947e87f8cfca3f82741dd3c7831c39383b2429e7693ec5aa9bc58e79abd9f9a8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
       "id": "vendor.update",
       "declarationHash": "c965870d4e7bfbf939f768dd9c94d3ac948f981b76e0757a6b2858b75f858ac8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "vendorcredit.create",
+      "declarationHash": "0dd511f327c5c1293291439ef88b394fa3ad2431ed08d02199ce39afbafbcd6f",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "vendorcredit.delete",
+      "declarationHash": "e47dc9a89c69c2fec565b851fa5a3e233a12fd130cf7fbbdae1e8431e98226c1",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "vendorcredit.update",
+      "declarationHash": "0920a486a735e6086d6322032440035772184f58bb6bbba50a8ae49e398f9932",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "vendorupload.accept",
+      "declarationHash": "c3e39a971b5d1e4744162c3af6ea7de05901f2ac553d5ff95f00128d7c7b671c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "vendorupload.reject",
+      "declarationHash": "4e3277ae08d1fef3e41958e2a3bb4079079bc61c6907006bc4b1613bdd1532d3",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "warranty.update",
+      "declarationHash": "8e504dcd2dbe2dc25e1ff315d8ee6dbfcbcc482d0eb551af677304eb57f7b5ef",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "watches.create",
+      "declarationHash": "4b8c0bc817f32573e37b861ab3bca775a3b55b8d8ffd9e09a3f160c517801870",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "watches.remove",
+      "declarationHash": "6b161ea36f2d0ff36fd01d8c8d836fdd8ea09e4b89e27ac22f17d6a144a4984f",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "webhook.create",
+      "declarationHash": "ce6cd4635815ab422ba490fbbe12c27adfbd48fe5d5ea720d88b95d79d88661d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "webhook.delete",
+      "declarationHash": "e8c6f06e2c021690a20298e1c55a88007255a86618f2fe402e5752d829f9c2b3",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "webhook.replay",
+      "declarationHash": "71e3cc369e1e18cbde349c10d86bd9eb13246b0bf327500885726f009f52a23d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "webhook.rotatesecret",
+      "declarationHash": "f6bf3eab6c9a34d285f69b5c0d7a1a68112c3e8e86dc854bc36c7cf87bc6f673",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "webhook.test",
+      "declarationHash": "ea97b2ba18df573b0efe8a79241b0f1d654c39aaf20e40aee3ea25e13e4196e8",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "webhook.update",
+      "declarationHash": "984693721563881cbaf5ab0512024cf5efeac14233ef47573684991bc7d7b2d9",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -208,12 +2216,156 @@
       "recheckInTransaction": true
     },
     {
+      "id": "workspace.addmember",
+      "declarationHash": "e5e9417f3ebd144657d090829a591917d93cede2cddfbb94d2d49c3ca80dcda2",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.apicreate",
+      "declarationHash": "e2959bb3e39097b8d24609a52f319d273995546ed894e06c9def8aa5f270d4e9",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.applytemplate",
+      "declarationHash": "75919fffccfe726089a6ef6b6c10ea347425ab1e83c0b9efef4d6fde4e1ac666",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.automationstop",
+      "declarationHash": "678f569220ca893fa309365005a8058c3e51fdff8c31f6ac70d79d1062b02c7a",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
       "id": "workspace.backup.export",
       "declarationHash": "7178aa0de3318fd3d695b050814bd9e28a8511d7a1411d4e70b5c28ce8e170f7",
       "doorList": [],
       "status": "approved",
       "effect": "read",
       "recheckInTransaction": false
+    },
+    {
+      "id": "workspace.branding",
+      "declarationHash": "9dad291f69dc93fc7da08dbe067f5fc069d698b39ba41796d04dcebfdb8b842e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.brandingprofiles",
+      "declarationHash": "0da76096e3f095646817fa31357d4a3008edcbc5fa90e919a4b873314deb7e1e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.budgetcontrol",
+      "declarationHash": "d07af9160e571da96c04ec59899bf2872276cbe5f01f1591bfe2ecc44862bfdf",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.budgeteditors",
+      "declarationHash": "618ea7b650428abd1e4f91bf2864113a48e74c3365902bcceb1fca18376655c6",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.canceldeletion",
+      "declarationHash": "fb7bedd55eda0b741fca415b84dc4da88a5e708e465666072bf1b224afc2ee67",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.correctcurrency",
+      "declarationHash": "b4bc9d8f60a61c88a5fd468173086df1a6c9a134b861da4a94d33f247fd8369c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.create",
+      "declarationHash": "a90a1d5954f05a7101a181b11c9a868ff690b22038261ad41524705381df1515",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.dimensionaxes",
+      "declarationHash": "ee5da1691a5f02472583c86653bcc794c9e8d284e535e71e2fa5845860b321ea",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.dimensionnode",
+      "declarationHash": "bceb4994777b7153534e57e42833aae9f0afb315da1e81ec4ca61590b21e3262",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.dimensionnodes",
+      "declarationHash": "83a256ecb9e0accaefbf7e60fd3579aa252148c8282c35b197ddaf947bc896da",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.dimensionnodesmigrate",
+      "declarationHash": "fef283efc6a329a50d297c5100c37ab5a213a0a9bd3ecc6d97cefa63d4b8866f",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.importmap",
+      "declarationHash": "2023902ad9278dd82b47f659aa35a9fee13970c68021b90044e2e4660c3146ac",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.importrecords",
+      "declarationHash": "67b1da9437fd8af961d8597c32ae38be20814cb3714fa7e4b390c308afa89340",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.invite",
+      "declarationHash": "c07a0cad1d1941a60d43a17e4464eedebbf5220a6671dbec05e31c1c337b5082",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
     },
     {
       "id": "workspace.invite.accept",
@@ -232,8 +2384,152 @@
       "recheckInTransaction": true
     },
     {
+      "id": "workspace.modules",
+      "declarationHash": "3e3bc444f2a97bdad95c57815baf7756b8929fd7c18800d0c1494f53e29c086a",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.movecurrency",
+      "declarationHash": "bfdf3110753f174fc5ae0b1b5a668c3636692c4f76065f57dfbe7d430027f8a1",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.nextnumber",
+      "declarationHash": "37af4622f59fcfa51e1f40ef92c928bc4d0cf71c3bd0e78ed4c9261cbcbc461c",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.openingbalances",
+      "declarationHash": "da6b57a45716f658ae18eacc8be375ee55e8d1679c91683a5d02540ab1f80526",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
       "id": "workspace.payment_instructions.set",
       "declarationHash": "9f17af3ba854fa981d9f63429f4247c861e9811391e4c7228ed9b26550ee9f73",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.removemember",
+      "declarationHash": "b10d69608985e37b3f2f4b1ff5a7b98567c51407a0dde1a242130e5fe925ce10",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.reopenmoved",
+      "declarationHash": "96b6a0ebc37eeb4be5e55b822550db0a90f97c13ec4a6c9ab4a173fe0f9b701d",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.restorebackup",
+      "declarationHash": "1a15cc5d6d1deccdad74ef8cbe97219b5d18f73489ebf000041122a516e12d05",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.restoremaps",
+      "declarationHash": "449a587f726c8c83829bdc45f88ab49aa311a2118bd8148137687ecf88aed157",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.retention",
+      "declarationHash": "a2171d9d89d914513118186c7e9099752ce198484b877a8c8892226b7bf54088",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.revokeinvite",
+      "declarationHash": "971e9528d614e2d4e79c8b51aa43febc755b3d39ecb7afd37117cafbb5ee6fa2",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.savetemplate",
+      "declarationHash": "7c18685d0836e559e57dfff497e1ba217ca8349bcc954984ef719bae460baead",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.scheduledeletion",
+      "declarationHash": "58220fe53590745a34b600f6ef5fa2e208868cb4acc81567507b92063e862019",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.scheduledwork",
+      "declarationHash": "941c984f9ddd0be93d887bd62eeb2c2daa899e867d8f63347bf5d49412f40dbb",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.settings",
+      "declarationHash": "e266228c88225e2a325319b289179ec818330e49e905675f15485f1defad0a14",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.setupcomplete",
+      "declarationHash": "e122d719a4c06c6f90564648ccbf51b3044f5e844451f441be93378ce4b3a43e",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.setupplan",
+      "declarationHash": "5ca36cad6704072a61109d83ac6bef7f49f8bdf5b285a3b57b8ba1ac91e1ef91",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.setupplananswers",
+      "declarationHash": "fb381c28fdc9c0347a9dc006b7bfc62c8bc9e756513947e01305752cb4c08961",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.standardcosting",
+      "declarationHash": "5e59f3a752e5e0c4bd6223544cb81f2043c5932c46bc7e99e23e76f061f661f8",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -246,6 +2542,22 @@
       "status": "approved",
       "effect": "read",
       "recheckInTransaction": false
+    },
+    {
+      "id": "workspace.undoimport",
+      "declarationHash": "9c6f2a4b8d10102b7d5227444ce7a79b9b93fbf470acc981ba2cbd4088acf581",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
+    },
+    {
+      "id": "workspace.updaterole",
+      "declarationHash": "b966b58ecae928d90876552e310b77c6c7f0a3bfb5a93644de3f03289b2214ff",
+      "doorList": [],
+      "status": "approved",
+      "effect": "write",
+      "recheckInTransaction": true
     }
   ]
 }

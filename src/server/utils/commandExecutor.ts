@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { withCommandOrigin, isRecordedAlone } from './entryOriginContext';
-import { errorMessage, requestUser } from '../auth/requestUser';
+import { requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
 import { getDb, isWorkspaceMemberData } from '../db/firestore';
@@ -29,9 +29,11 @@ import {
   IMPLICIT_REPLAY_WINDOW_MS,
 } from './idempotency';
 import { logSafeDetail } from './logSafe';
-import { responseRequestId } from '../http/serverKit';
-import { pendingEntries, QuotaPolicyUnavailable, withMonthlyQuota } from '../quotaMeter';
-import { ZodError, type ZodType } from 'zod';
+import { pendingEntries, withMonthlyQuota } from '../quotaMeter';
+import type { ZodType } from 'zod';
+import { checkCommandAuthz, stageShadowDecisionRows, type ShadowDecisionRow } from '../../areas/platform/server/authz/commandAuthz';
+import { defaultResponse, errorOutcome, isRecord, previewErrorOutcome, withResponseRequestId } from '../../areas/platform/server/commandResponses';
+import { authzMode } from '../../areas/platform/server/authz/modes';
 
 /**
  * Legacy routes can assemble command input from both the request body and URL parameters. Hash the
@@ -52,22 +54,15 @@ export function withLegacyInputIdempotencyHash<Schema extends ZodType, Result, P
   };
 }
 
-/** The response's request id on a JSON body that does not carry one yet (K3: one reader, serverKit's). */
-export function withResponseRequestId<T>(res: Response, body: T): T {
-  if (!isRecord(body) || typeof body.requestId === 'string') return body;
-  const requestId = responseRequestId(res);
-  return requestId ? ({ ...body, requestId } as T) : body;
-}
+export { errorOutcome, withResponseRequestId } from '../../areas/platform/server/commandResponses';
 
 export interface CommandRunnerDependencies {
   getDb?(): Firestore;
   auditWriter?: typeof writeServerAuditLog;
   outboxWriter?: typeof publishCommandOutbox | false;
   checkCapacity?(req: Request, workspaceId: string, resource: Parameters<typeof requirePlanCapacity>[0], db: Firestore, input: unknown): Promise<void>;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+  /** Test seam for the phase 1 shadow check (for example a decide() that throws). */
+  authzCheck?: typeof checkCommandAuthz;
 }
 
 function valueAtPath(value: unknown, path: string): unknown {
@@ -82,6 +77,14 @@ function valueAtPath(value: unknown, path: string): unknown {
 /** #941: a sign-in time (seconds) no older than `windowSec`; a missing time is never recent. */
 export function signedInWithin(authTime: number | undefined, windowSec: number, nowMs = Date.now()): boolean {
   return typeof authTime === 'number' && authTime > 0 && nowMs / 1000 - authTime <= windowSec;
+}
+
+/** Shadow keeps the old legacy-route two-step skip; enforce applies the new gate on every route. */
+function legacyRouteSkipsTwoStep(invocation: Pick<CommandInvocation, 'legacyRoute'>, command: { name: string }): boolean {
+  return invocation.legacyRoute === true
+    && authzMode('commands') !== 'enforce'
+    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge'
+    && command.name !== 'security.twostep' && command.name !== 'security.twoperson';
 }
 
 export class CommandRefusal extends Error {
@@ -132,59 +135,6 @@ export async function enforcePlanCapacity(
   }
 }
 
-function defaultResponse(outcome: CommandExecutionOutcome): { status: number; body: unknown } {
-  if (outcome.ok) {
-    return { status: outcome.status, body: { status: 'success', command: outcome.command, data: outcome.data, replayed: outcome.replayed } };
-  }
-  return {
-    status: outcome.status,
-    body: {
-      status: 'error',
-      command: outcome.command,
-      message: outcome.message,
-      ...(outcome.code ? { code: outcome.code } : {}),
-      ...(outcome.details !== undefined ? { details: outcome.details } : {}),
-    },
-  };
-}
-
-export function errorOutcome(error: unknown, command: string): CommandExecutionOutcome {
-  // D5BW1: a metered save refused because its workspace policy could not be read keeps its own answer (503,
-  // QUOTA_POLICY_UNAVAILABLE) instead of being reported as an unexplained internal failure.
-  if (error instanceof QuotaPolicyUnavailable) {
-    return { ok: false, status: error.status, command, message: error.message, code: error.code, error };
-  }
-  if (error instanceof ZodError) {
-    return { ok: false, status: 400, command, message: 'Invalid command input', code: 'INVALID_INPUT', details: error.issues, error };
-  }
-  // AUP-25: a closed period reaches the runner as a plain "Period Locked" error (assertPostingOpen, the
-  // transaction validator) from many services; it is a refusal the person can act on, never a 500
-  const periodLocked = (error as { reason?: unknown } | null)?.reason === 'PERIOD_LOCKED' || /^Period Locked\b/i.test(errorMessage(error));
-  const status = Number((error as { status?: unknown } | null)?.status) || (periodLocked ? 409 : 500);
-  const body = (error as { body?: unknown } | null)?.body;
-  const code = typeof (error as { code?: unknown } | null)?.code === 'string'
-    ? String((error as { code: string }).code)
-    : periodLocked ? 'PERIOD_LOCKED' : status === 409 ? 'CONFLICT' : status === 403 ? 'FORBIDDEN' : (error as { reason?: unknown } | null)?.reason === 'INVALID_INPUT' ? 'INVALID_INPUT' : undefined;
-  const message = status >= 500 ? 'An internal server error occurred.' : errorMessage(error);
-  return {
-    ok: false,
-    status,
-    command,
-    message,
-    ...(code ? { code } : {}),
-    ...((error as { details?: unknown } | null)?.details !== undefined ? { details: (error as { details?: unknown }).details } : {}),
-    ...(body !== undefined ? { details: body } : {}),
-    error,
-  };
-}
-
-function previewErrorOutcome(error: unknown, command: string): Exclude<CommandPreviewOutcome, { ok: true }> {
-  const outcome = errorOutcome(error, command);
-  return outcome.ok
-    ? { ok: false, status: 500, command, message: 'Command preview failed', code: 'PREVIEW_FAILED' }
-    : outcome;
-}
-
 /**
  * Commands a workspace scheduled for deletion still accepts: cancelling the deletion, and retention
  * (a legal hold or a longer grace period), which must stay possible until the purge runs.
@@ -225,6 +175,7 @@ interface CommandAccess {
   db: ReturnType<typeof getDb>;
   workspace: Record<string, unknown>;
   role: CommandRole;
+  shadowRows: ShadowDecisionRow[];
 }
 
 /**
@@ -266,6 +217,7 @@ async function commandAccess(
 
   const db = (dependencies.getDb || getDb)();
   if (db.sandboxId) return { refused: new CommandRefusal('This command entry point requires the live database', 409, 'LIVE_DB_REQUIRED') };
+  const shadowRows: ShadowDecisionRow[] = [];
   // Re-read a verified directory grant before even an idempotent replay or preview can use it.
   user = await withoutRevokedDirectoryAdmin(db, user);
   let workspace: Record<string, unknown> = {};
@@ -275,6 +227,9 @@ async function commandAccess(
       const snapshot = await db.collection('workspaces').doc(workspaceId).get();
       if (!snapshot.exists) throw new CommandRefusal('Workspace not found', 404, 'WORKSPACE_NOT_FOUND');
       const data = snapshot.data() || {};
+      // Carry the real workspace role even when the old guard refuses; do not judge an API key
+      // with the initial owner ceiling.
+      role = roleInWorkspace(data, user.uid) as CommandRole;
       const platformAdminOverride = command.allowPlatformAdmin === true && hasFreshPlatformAdminOverride(user) && !user.developerWorkspaceId;
       if (!isWorkspaceMemberData(data, user, workspaceId) && !platformAdminOverride) {
         // Keep the established role refusal for a stale admin claim carried by a key; either way
@@ -282,18 +237,45 @@ async function commandAccess(
         const adminClaim = hasPlatformAdminOverride(user) || (isApiKeyIdentity(user) && user.admin === true);
         throw new CommandRefusal('Not a member of this workspace', 403, adminClaim ? 'ROLE_REQUIRED' : 'NOT_A_MEMBER');
       }
-      const workspaceRole = roleInWorkspace(data, user.uid) as CommandRole;
-      if (!command.roles.includes(workspaceRole) && !platformAdminOverride) {
+      if (!command.roles.includes(role) && !platformAdminOverride) {
         throw new CommandRefusal(`Forbidden: command ${command.name} requires one of [${command.roles.join(', ')}]`, 403, 'ROLE_REQUIRED');
       }
       if (options.assertActive) assertWorkspaceActiveForCommand(data, command.name);
-      role = workspaceRole;
       workspace = data;
     } catch (error) {
+      // Shadow decision log: when the old guard refuses, still ask the new decision once with the
+      // real role so an "old refuses, new allows" disagreement is visible. A refused call writes
+      // nothing and opens no transaction; the old guard refusal stands.
+      if (error instanceof CommandRefusal && authzMode('commands') !== 'enforce') {
+        try {
+          await (dependencies.authzCheck ?? checkCommandAuthz)(command, user, {
+            db,
+            workspaceId: personScope ? null : workspaceId,
+            role,
+            input: invocation.input,
+            now: Date.now(),
+            oldRefusal: { allowed: false, code: error.code ?? 'REFUSED' },
+          });
+        } catch {
+          // Best-effort shadow observation: the old guard refusal stands.
+        }
+      }
       return { refused: error };
     }
   }
-  return { user, personScope, workspaceId, db, workspace, role };
+  try {
+    const authz = await (dependencies.authzCheck ?? checkCommandAuthz)(command, user, {
+      db,
+      workspaceId: personScope ? null : workspaceId,
+      role,
+      input: invocation.input,
+      now: Date.now(),
+    });
+    shadowRows.push(...authz.shadowRows);
+  } catch (error) {
+    return { refused: error };
+  }
+  return { user, personScope, workspaceId, db, workspace, role, shadowRows };
 }
 
 const OPERATION_ID_SHAPE = /^[A-Za-z0-9_.:-]{1,128}$/;
@@ -393,12 +375,9 @@ export async function runRegisteredCommand(
   const access = await commandAccess(req, invocation, dependencies, { assertActive: true });
   if ('refusal' in access) return access.refusal;
   if ('refused' in access) return errorOutcome(access.refused, command.name);
-  const { user, personScope, workspaceId, db, role, workspace } = access;
+  const { user, personScope, workspaceId, db, role, workspace, shadowRows } = access;
 
-  const legacySkipsTwoStep = invocation.legacyRoute
-    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge'
-    && command.name !== 'security.twostep' && command.name !== 'security.twoperson';
-  if (command.risk === 'high' && !legacySkipsTwoStep && (user.developerWorkspaceId || user.aal !== 'aal2')) {
+  if (command.risk === 'high' && !legacyRouteSkipsTwoStep(invocation, command) && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
   }
   if (command.recentSignInSec && !signedInWithin(user.auth_time, command.recentSignInSec)) {
@@ -571,6 +550,7 @@ export async function runRegisteredCommand(
     // registered by the final successful attempt are run after commit.
     afterCommitCallbacks.length = 0;
     didRunHandler = false;
+    const transactionShadowRows: ShadowDecisionRow[] = [...shadowRows];
     // Refresh even a person-scoped context: support replies and other person commands can
     // independently require the platform-admin author role.
     const committedUser = await currentAuthority(tx);
@@ -580,6 +560,16 @@ export async function runRegisteredCommand(
       const latestWorkspace = latest.data();
       // The workspace can change after authentication; a verified platform grant must still exist at commit.
       context.role = assertCommandCommitAccess(command, latestWorkspace, committedUser, workspaceId, date, commandWorlds(command, input, latestWorkspace as never));
+      // The permission redesign repeats the same decision inside the write transaction, with the
+      // workspace and identity read again through it. In enforce mode it uses the transaction;
+      // in shadow mode the pre-transaction decision already recorded disagreements, and reading
+      // through the pool while the transaction holds its connection exhausts the pool.
+      if (authzMode('commands') === 'enforce') {
+        const txAuthz = await (dependencies.authzCheck ?? checkCommandAuthz)(command, committedUser, {
+          db, tx, workspaceId, role: context.role, input, now: Date.now(),
+        });
+        transactionShadowRows.push(...txAuthz.shadowRows);
+      }
       context.workspace = latestWorkspace || {};
     }
     if (command.authorizeInput) {
@@ -606,6 +596,7 @@ export async function runRegisteredCommand(
     const result = command.capacity === 'transactions'
       ? await withMonthlyQuota(tx as never, db, workspaceId, context.workspace, pendingEntries(input), run)
       : await run();
+    stageShadowDecisionRows(tx, db, transactionShadowRows);
     didRunHandler = true;
     return result;
   };
@@ -673,10 +664,7 @@ export async function previewCommand(
   if ('refused' in access) return previewErrorOutcome(access.refused, command.name);
   const { user, workspaceId, db, role, workspace } = access;
 
-  const legacySkipsTwoStep = invocation.legacyRoute
-    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge'
-    && command.name !== 'security.twostep' && command.name !== 'security.twoperson';
-  if (command.risk === 'high' && !legacySkipsTwoStep && (user.developerWorkspaceId || user.aal !== 'aal2')) {
+  if (command.risk === 'high' && !legacyRouteSkipsTwoStep(invocation, command) && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
   }
 

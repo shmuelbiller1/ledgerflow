@@ -75,13 +75,13 @@ type Answer = {
   status: string;
   httpStatus: number;
 };
-async function run(db: MemoryDb, processor: { stripe: Stripe }, items: Array<[vendor: string, operationId: string]>, user: { uid: string; aal?: string } = { uid: UID, aal: 'aal2' }): Promise<Answer> {
+async function run(db: MemoryDb, processor: { stripe: Stripe }, items: Array<[vendor: string, operationId: string]>, user: { uid: string; aal?: string } = { uid: UID, aal: 'aal2' }, amount = AMOUNT): Promise<Answer> {
   let answer: unknown;
   let httpStatus = 200;
   const res = { status(code: number) { httpStatus = code; return this; }, json(body: unknown) { answer = body; return this; } };
   await handlePayoutRun({
     user, body: { workspaceId: WS, cashAccountId: 'cash', paymentDate: '2026-11-20', payouts: items.map(([v, operationId]) => ({
-      vendorId: v, vendorName: `Vendor ${v}`, amountCents: AMOUNT, operationId, allocations: [{ documentId: `bill_${v}`, documentType: 'bill', amountCents: AMOUNT }],
+      vendorId: v, vendorName: `Vendor ${v}`, amountCents: amount, operationId, allocations: [{ documentId: `bill_${v}`, documentType: 'bill', amountCents: amount }],
     })) },
   } as unknown as express.Request, res as unknown as express.Response, { db: db as unknown as Firestore, stripe: processor.stripe });
   return { ...(answer as Omit<Answer, 'httpStatus'>), httpStatus };
@@ -100,8 +100,8 @@ const age = (db: MemoryDb, hours: number) => {
   }
 };
 
-// Stripe takes forints in hundredths: 48,000 forints are sent as 4,800,000 and booked as 48,000
-for (const [currency, sent] of [['USD', AMOUNT], ['JPY', AMOUNT], ['KWD', AMOUNT], ['HUF', AMOUNT * 100]] as const) {
+// Stripe takes forints and króna in hundredths: 48,000 are sent as 4,800,000 and booked as 48,000
+for (const [currency, sent] of [['USD', AMOUNT], ['JPY', AMOUNT], ['KWD', AMOUNT], ['HUF', AMOUNT * 100], ['ISK', AMOUNT * 100]] as const) {
   test(`a refused transfer leaves nothing paid, and a new payout pays the bill once (${currency})`, async () => {
     const db = books(currency); const bank = new Processor(); bank.next = [refusal()];
     const first = await run(db, bank, [['v1', 'op-1'], ['v2', 'op-2']]);
@@ -114,6 +114,19 @@ for (const [currency, sent] of [['USD', AMOUNT], ['JPY', AMOUNT], ['KWD', AMOUNT
     assert.deepEqual(bank.sent.map(s => [s.params.amount, s.params.currency]), Array(2).fill([sent, currency.toLowerCase()]));
   });
 }
+
+test('a KWD payout with a non-zero last fils digit is refused before anything is sent', async () => {
+  const db = books('KWD');
+  for (const id of ['v1', 'v2']) {
+    db.seed(`bills/bill_${id}`, { ...db.read(`bills/bill_${id}`)!, amountCents: 48_001, totalAmountCents: 48_001 });
+  }
+  const bank = new Processor();
+  const answer = await run(db, bank, [['v1', 'kwd-bad']], { uid: UID, aal: 'aal2' }, 48_001);
+  assert.equal(answer.failed.length, 1);
+  assert.equal(answer.failed[0].code, 'PAYOUT_REFUSED');
+  assert.equal(bank.sent.length, 0, 'no processor transfer is created for an amount Stripe cannot take');
+  assert.equal(paid(db), 0);
+});
 
 test('payout batch responses distinguish completed, partial, refused, and unconfirmed outcomes', async () => {
   const completedDb = books(); const completedBank = new Processor();

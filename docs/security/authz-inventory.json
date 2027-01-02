@@ -9128,7 +9128,8 @@
         "command": "vendor.update",
         "roles": [
           "owner",
-          "accountant"
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "high",
@@ -13342,7 +13343,7 @@
       "kind": "command",
       "operation": "apikey.provision",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13367,7 +13368,7 @@
       "kind": "command",
       "operation": "apikey.rename",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13392,7 +13393,7 @@
       "kind": "command",
       "operation": "apikey.revoke",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13417,7 +13418,7 @@
       "kind": "command",
       "operation": "apikey.revokepersonal",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -13445,7 +13446,7 @@
       "kind": "command",
       "operation": "user.aikeyremove",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -13473,7 +13474,7 @@
       "kind": "command",
       "operation": "user.aikeyset",
       "source": "src/server/commands/apiKeys.ts",
-      "fingerprint": "d1cf74a25612e0651bca6814210fe3ba7186e121f8b0b63c4c37563e1d212ed8",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16210,7 +16211,7 @@
       "kind": "command",
       "operation": "invite.accept",
       "source": "src/server/commands/invites.ts",
-      "fingerprint": "5dabf9e3bad9cd74c8078dc7cb872bb4f137abdd9aad745df5b587cdf4259702",
+      "fingerprint": "44ff9f2a95e6ba6968251b6ce8e2c72040753c39e8594cefb33e519be216d928",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -18116,7 +18117,7 @@
       "kind": "command",
       "operation": "vendor.create",
       "source": "src/server/commands/vendors.ts",
-      "fingerprint": "d93ebfe72b5996ef276b4bce5f44cce07fa8c289a69f8ac559c82d8faa70621c",
+      "fingerprint": "6c90a48d79e9237399d7548a8c4a7de3a4c6a23f8da0115d5920c0862c5c7263",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -18143,12 +18144,13 @@
       "kind": "command",
       "operation": "vendor.update",
       "source": "src/server/commands/vendors.ts",
-      "fingerprint": "d93ebfe72b5996ef276b4bce5f44cce07fa8c289a69f8ac559c82d8faa70621c",
+      "fingerprint": "6c90a48d79e9237399d7548a8c4a7de3a4c6a23f8da0115d5920c0862c5c7263",
       "policy": "command-workspace",
       "details": {
         "roles": [
           "owner",
-          "accountant"
+          "accountant",
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "high",
@@ -28082,13 +28084,14 @@
       "kind": "express-route",
       "source": "src/server/routes/invitePublicRoutes.ts",
       "operation": "invitePublicRouter.post '/:token/accept'",
-      "fingerprint": "b821cb67d901b255e8e403f5b008a72e3968fa67ecaaa9f37bb94dcb1c26fee3",
+      "fingerprint": "9a14beb0123e9d133fee4c29ff0d393e95f287311846cfd4456138f8c499da64",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:token/accept'",
         "middleware": [],
         "guardCallCandidates": [
+          "authzMode",
           "executeCommand",
           "inviteTokenParamsSchema.safeParse"
         ],

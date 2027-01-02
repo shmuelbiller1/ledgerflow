@@ -10,6 +10,7 @@ import { isWorkspaceMember, workspaceRole } from '../../domain/workspaceMembersh
 import { recordAuthzDecision } from './audit';
 import { getDeclaredAction, loadSensitiveFieldRegistry } from './declarations';
 import { AuthzRefusal } from './errors';
+import { PENDING_DELETION_ALLOWED, worksInMovedBooks } from '../../../../server/utils/movedBooks';
 
 export interface DecideContext {
   db: Firestore;
@@ -23,6 +24,8 @@ export interface DecideContext {
   record?: boolean;
   /** Internal: field-action recursion guard. */
   visited?: ReadonlySet<string>;
+  /** Internal: field-action sub-decision checks only the field group, not a target record. */
+  fieldCheck?: boolean;
   /** Optional facts already read by the caller (action-specific checks). */
   actionFacts?: EvaluationFacts['actionFacts'];
 }
@@ -111,7 +114,7 @@ async function decideWithFacts(
   const { principal } = req;
   const personBacked = PERSON_BACKED.has(principal.kind);
   const personUid = personBacked ? principal.actingFor ?? principal.id : undefined;
-  const facts: EvaluationFacts = { now, actionFacts: ctx.actionFacts };
+  const facts: EvaluationFacts = { now, actionFacts: ctx.actionFacts, ...(ctx.fieldCheck ? { skipTargetCheck: true } : {}) };
 
   // Workspace and membership are read live, never from a role-only shortcut.
   const boundWorkspace = declaration.tenant === 'signed_sender' || declaration.tenant === 'link_bound'
@@ -130,13 +133,24 @@ async function decideWithFacts(
     workspaceData = dataOf(snapshot);
     const member = personUid ? isWorkspaceMember(workspaceData, personUid) : false;
     const liveRole = member && personUid ? roleOf(workspaceRole(workspaceData, personUid)) ?? 'viewer' : undefined;
+    const pendingDeletionBlocked = workspaceData?.status === 'pending_deletion'
+      && !PENDING_DELETION_ALLOWED.has(req.action);
+    const movedBlocked = Boolean(workspaceData?.movedTo) && !worksInMovedBooks(req.action);
+    const workspaceBlocked = workspaceData?.concurrentUserLimit === 0
+      || workspaceData?.status === 'frozen' || workspaceData?.status === 'deleting' || workspaceData?.frozen === true
+      || pendingDeletionBlocked || movedBlocked;
     facts.workspace = {
       exists: Boolean(workspaceData),
       member,
       ...(liveRole ? { role: liveRole } : {}),
-      active: !(workspaceData?.status === 'frozen' || workspaceData?.status === 'deleting' || workspaceData?.frozen === true),
+      active: !workspaceBlocked,
       automationStop: workspaceData?.automationStop === true,
     };
+    // Every old-guard workspace-state refusal must also refuse under the new decision, even for
+    // an older declaration that does not carry limits.workspaceActive.
+    if (workspaceBlocked && (!ctx.actionFacts || ctx.actionFacts.ok !== false)) {
+      facts.actionFacts = { ok: false, code: 'WORKSPACE_FROZEN', reason: 'This workspace is not open for changes' };
+    }
   }
 
   // Credential state for key and grant kinds.
@@ -156,7 +170,7 @@ async function decideWithFacts(
   }
 
   // Target workspace and existence, loaded by the caller.
-  if (declaration.target && req.target) {
+  if (declaration.target && req.target && !ctx.fieldCheck) {
     const targetData = dataOf(await readDoc(ctx, declaration.target.table, req.target.id));
     facts.target = {
       exists: Boolean(targetData),
@@ -186,8 +200,8 @@ async function decideWithFacts(
       }
       if (visited.has(check.action)) continue;
       const sub = await decide(
-        { ...req, action: check.action, fields: undefined },
-        { ...ctx, record: false, visited, actionFacts: undefined },
+        { ...req, action: check.action, fields: undefined, target: undefined },
+        { ...ctx, record: false, visited, actionFacts: undefined, fieldCheck: true },
       );
       if (sub.allow) allowed.add(check.action);
     }

@@ -258,7 +258,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "vendor.create": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:vendors","risk":"normal"},
   "vendor.portallinkcreate": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "vendor.portallinkrevoke": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
-  "vendor.update": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:vendors","risk":"high","peopleOnly":true},
+  "vendor.update": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:vendors","risk":"high","peopleOnly":true},
   "vendorcredit.create": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "vendorcredit.delete": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},
   "vendorcredit.update": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal"},

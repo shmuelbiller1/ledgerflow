@@ -3,7 +3,7 @@
  * the generated baseline; it never keeps a list of open gaps. Phase 0 runs at warn.
  */
 import type { ActionDeclaration } from '../../src/areas/platform/domain/authz/definition';
-import { actionNameProblem } from '../../src/areas/platform/domain/authz/definition';
+import { actionNameProblem, commandActionNameProblem } from '../../src/areas/platform/domain/authz/definition';
 import type { SensitiveFieldRegistry } from '../../src/areas/platform/domain/authz/sensitiveFields';
 import type { PermissionMapBaseline } from './collect';
 
@@ -52,17 +52,19 @@ export function evaluateRulebook(input: RulebookInput): RuleFinding[] {
   const invariantIds = new Set(input.invariants.invariants.map(entry => entry.id));
   const registryPaths = new Set(input.registry.entries.flatMap(entry => entry.paths));
   const declaredIds = new Set(input.actions.map(action => action.id));
+  const commandActionIds = new Set(input.baseline.doors.filter(door => door.kind === 'command').flatMap(door => door.actions));
 
   for (const action of input.actions) {
     if (ids.has(action.id)) emit(findings, 'action-declared-once', `Action ${action.id} is declared more than once`, { actionId: action.id });
     ids.add(action.id);
-    const naming = actionNameProblem(action.id);
+    const naming = commandActionIds.has(action.id) ? commandActionNameProblem(action.id) : actionNameProblem(action.id);
     if (naming) emit(findings, 'action-naming', naming, { actionId: action.id });
     if (action.effect !== 'read' && action.recheckInTransaction !== true) {
       emit(findings, 'action-recheck-in-transaction', `Action ${action.id} does not recheck inside the transaction`, { actionId: action.id });
     }
     if (!action.effects) {
-      emit(findings, 'effects-declared', `Action ${action.id} has no declared effects yet (optional in phase 0)`, { actionId: action.id });
+      const required = input.policy.phase >= 1 && (commandActionIds.has(action.id) || action.effect === 'money_out');
+      emit(findings, 'effects-declared', `Action ${action.id} has no declared effects yet (${required ? 'required in phase 1 for commands and money actions' : 'optional for this action'})`, { actionId: action.id });
     } else {
       for (const invariant of action.effects.invariants) {
         if (!invariantIds.has(invariant)) {

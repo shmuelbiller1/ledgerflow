@@ -8,6 +8,7 @@ import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 import { workspaceRole } from '../../areas/platform/domain/workspaceMembership';
 import { isExplicitWorkspaceMember, workspaceMemberIds } from '../../areas/platform/domain/workspaceRoster';
 import { COMMAND_ROLES, type CommandContext, type CommandDefinition } from './types';
+import { authzMode } from '../../areas/platform/server/authz/modes';
 
 export const inviteTokenParamsSchema = z.object({ token: z.string().min(10, 'Token too short').max(256, 'Token too long') });
 const input = inviteTokenParamsSchema.strict();
@@ -39,10 +40,11 @@ async function target({ db, user }: Context, { token }: z.output<typeof input>, 
   const ws = await (tx ? tx.get(wsRef) : wsRef.get());
   if (!ws.exists) throw new CommandRefusal('Workspace not found', 404, 'WORKSPACE_NOT_FOUND');
   const data = ws.data() || {};
-  // A recorded inviter must still hold the authority that created this invitation. In particular,
-  // account deletion clears invitedByUid; an explicit null must never make that invite usable again.
-  // Old rows with no inviter field predate this check and remain a documented compatibility case.
-  if (Object.prototype.hasOwnProperty.call(invite, 'invitedByUid')) {
+  // The inviter must still hold the authority that created this invitation. In particular,
+  // account deletion clears invitedByUid. Shadow keeps the old compatibility path for rows with no
+  // inviter field; enforce also refuses those rows (Q1, awaiting the owner's yes).
+  const checkInviter = authzMode('commands') === 'enforce' || Object.prototype.hasOwnProperty.call(invite, 'invitedByUid');
+  if (checkInviter) {
     const inviterUid = typeof invite.invitedByUid === 'string' ? invite.invitedByUid : '';
     if (!inviterUid || workspaceRole(data, inviterUid) !== 'owner') {
       throw new CommandRefusal('The person who sent this invitation no longer owns the workspace. Ask for a new invitation.', 403, 'INVITER_NOT_AUTHORIZED');

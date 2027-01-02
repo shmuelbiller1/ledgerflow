@@ -7,6 +7,7 @@ import { PURCHASES_AUTHZ_ACTIONS } from '../../../purchases/server';
 import { PAYROLL_AUTHZ_ACTIONS } from '../../../payroll/server';
 import { ACCOUNTING_AUTHZ_ACTIONS } from '../../../accounting/server';
 import { SALES_AUTHZ_ACTIONS } from '../../../sales/server';
+import { COMMAND_AUTHZ_ACTIONS } from './commandActions.generated';
 
 /** All declared actions, each declared once. Regenerated into the pinned map by the generator. */
 export function allDeclaredActions(): ActionDeclaration[] {
@@ -16,6 +17,7 @@ export function allDeclaredActions(): ActionDeclaration[] {
     ...PAYROLL_AUTHZ_ACTIONS,
     ...ACCOUNTING_AUTHZ_ACTIONS,
     ...SALES_AUTHZ_ACTIONS,
+    ...COMMAND_AUTHZ_ACTIONS,
   ];
 }
 

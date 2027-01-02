@@ -47,8 +47,25 @@ test('workspace invite acceptance rechecks the inviter current ownership', async
   );
 });
 
-test('workspace invite acceptance keeps the legacy exception for rows with no recorded inviter', async () => {
-  await assert.doesNotReject(() => preview(null, true));
+test('workspace invite acceptance keeps the legacy no-inviter row in shadow and refuses it in enforce (Q1)', async () => {
+  const previous = process.env.AUTHZ_MODE_COMMANDS;
+  delete process.env.AUTHZ_MODE_COMMANDS;
+  try {
+    await assert.doesNotReject(() => preview(null, true), 'shadow keeps the old compatibility path');
+  } finally {
+    if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
+    else process.env.AUTHZ_MODE_COMMANDS = previous;
+  }
+  process.env.AUTHZ_MODE_COMMANDS = 'enforce';
+  try {
+    await assert.rejects(
+      () => preview(null, true),
+      (error: unknown) => (error as { code?: string }).code === 'INVITER_NOT_AUTHORIZED',
+    );
+  } finally {
+    if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
+    else process.env.AUTHZ_MODE_COMMANDS = previous;
+  }
 });
 
 function staffInvitation(token: string): AdminInvitation {

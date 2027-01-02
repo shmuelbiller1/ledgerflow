@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "phase": 0,
-  "comment": "Permission map rulebook. Phase 0 runs every rule at warn. A rule turns to error only in the phase that makes it pass.",
+  "phase": 1,
+  "comment": "Permission map rulebook. Phase 1 keeps every rule at warn; commands and money actions require declared effects. A rule turns to error only in the phase that makes it pass.",
   "rules": [
     { "id": "action-declared-once", "severity": "warn", "description": "Each action id is declared once with defineAction() and exported by its owning area public.ts." },
     { "id": "action-naming", "severity": "warn", "description": "An action id is lower case dots, with a verb from the closed list as its last part." },
     { "id": "action-recheck-in-transaction", "severity": "warn", "description": "Every action whose effect is not read has recheckInTransaction true." },
     { "id": "declared-door-refused", "severity": "warn", "description": "Every door carries an action declaration or a public marker; an undeclared door is refused." },
     { "id": "declared-covers-reach", "severity": "warn", "description": "The inferred reach of a door (tables, writes, outside services) falls inside the declared actions' effects." },
-    { "id": "effects-declared", "severity": "warn", "description": "Every action declares its effects; optional in phase 0 and required in phase 1 for commands and money actions." },
+    { "id": "effects-declared", "severity": "warn", "description": "Every action declares its effects; required from phase 1 for commands and money actions." },
     { "id": "effects-invariants-exist", "severity": "warn", "description": "Every invariant id an action lists exists in docs/security/invariants.json." },
     { "id": "money-destination-fields", "severity": "warn", "description": "Every door that writes a sensitive-field registry path declares that path's field action." },
     { "id": "sensitive-reads-declared", "severity": "warn", "description": "Reading a sensitive-field registry path unmasked is its own read action, never covered by record.read." },
