@@ -3621,22 +3621,5 @@
   "runtime.requiresPort": "El runtime requiere el puerto {port}",
   "systemRuntime.portNotConfigured": "El puerto {port} de Authz no está configurado",
   "lifecycle.outboxEventNotFound": "No se encontró el evento de Outbox {eventId}",
-  "lifecycle.outboxEventHasNoData": "El evento de Outbox {eventId} no tiene datos",
-  "phase4.adminAction.0": "Se esperaba un rechazo",
-  "phase4.adminAction.1": "Introduzca un motivo escrito de al menos {reasonMinLength} caracteres",
-  "phase4.adminAction.2": "Esta acción no tiene una declaración aprobada",
-  "phase4.adminAction.3": "Este tipo de solicitante no puede realizar esta acción",
-  "phase4.adminAction.4": "El administrador de la plataforma {uid} realizó {id}: {auditReason}",
-  "phase4.adminAction.5": "Desactivar una protección es una acción del propietario: {disabled}",
-  "phase4.adminAction.6": "Este espacio de trabajo todavía tiene un propietario activo",
-  "phase4.adminAction.7": "Elija a la persona que se restaurará como propietario",
-  "phase4.adminAction.8": "El administrador de la plataforma {uid} solicitó restaurar al propietario {restoreUid}: {reason}",
-  "phase4.adminAction.9": "No se encontró la solicitud de restauración del propietario",
-  "phase4.adminAction.10": "Esta restauración del propietario ya fue aprobada",
-  "phase4.adminAction.11": "Otro administrador de la plataforma debe aprobar esta restauración del propietario",
-  "phase4.adminAction.12": "No se encontró la persona",
-  "phase4.adminAction.13": "Una corrección debe ser un asiento de reversión o ajuste",
-  "phase4.adminAction.14": "Una corrección nunca edita un asiento en su lugar",
-  "phase4.adminAction.15": "Leer los libros del cliente requiere una sesión de soporte abierta",
-  "phase4.adminAction.16": "Se requiere un motivo escrito de al menos {reasonMinLength} caracteres"
+  "lifecycle.outboxEventHasNoData": "El evento de Outbox {eventId} no tiene datos"
 }

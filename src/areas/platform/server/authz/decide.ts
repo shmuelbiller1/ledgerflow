@@ -6,7 +6,6 @@ import type { Runtime } from '../../domain/authz/runtimePorts';
 import type { ActionId, AllowDecision, AuthzRequest, Decision, Role } from '../../domain/authz/types';
 import { refusal } from '../../domain/authz/types';
 import { personIsSuspended } from '../personSuspension';
-import { supportSessionId, isSupportSessionOpen } from '../../domain/admin/supportSession';
 import { isWorkspaceMember, workspaceRole } from '../../domain/workspaceMembership';
 import { recordAuthzDecision } from './audit';
 import { getDeclaredAction, loadSensitiveFieldRegistry } from './declarations';
@@ -148,34 +147,6 @@ async function decideWithFacts(
     Object.assign(facts, credentialFacts(principal.kind, dataOf(snapshot), now));
   }
 
-  // A platform admin is never a workspace member. Reread the directory grant through the
-  // transaction for every platform action.
-  if (principal.kind === 'platform_admin' && declaration.id.startsWith('platform.')) {
-    const grant = dataOf(await readDoc(ctx, 'admins', principal.id));
-    facts.adminDirectoryGrant = grant?.isAdmin === true || grant?.admin === true;
-  }
-
-  // Support session: deterministic per admin and workspace, checked at the decision clock.
-  if (principal.kind === 'platform_admin' && declaration.supportSession && req.workspaceId) {
-    const sessionDoc = dataOf(await readDoc(ctx, 'supportSessions', supportSessionId(principal.id, req.workspaceId)));
-    facts.supportSessionOpen = isSupportSessionOpen(sessionDoc, principal.id, req.workspaceId, now);
-  } else if (principal.kind === 'platform_admin' && declaration.id === 'platform.workspace.owner.restore' && req.workspaceId) {
-    const activeOwners: string[] = [];
-    const roles = (workspaceData?.roles && typeof workspaceData.roles === 'object') ? workspaceData.roles as Record<string, unknown> : {};
-    const members = Array.isArray(workspaceData?.members) ? workspaceData.members.filter((uid): uid is string => typeof uid === 'string') : Object.keys(roles);
-    for (const uid of members) {
-      const role = roles[uid];
-      const ownerLike = role === 'owner';
-      if (!ownerLike) continue;
-      const ownerProfile = dataOf(await readDoc(ctx, 'users', uid));
-      const gone = !ownerProfile || ownerProfile.accountStatus === 'suspended' || ownerProfile.accountStatus === 'deleted' || ownerProfile.deleted === true;
-      if (!gone) activeOwners.push(uid);
-    }
-    facts.actionFacts = activeOwners.length > 0
-      ? { ok: false, code: 'ROLE_REQUIRED', reason: 'This workspace still has an active owner' }
-      : ctx.actionFacts ?? { ok: true };
-  }
-
   // Person suspension and deletion.
   if (personUid) {
     const profile = dataOf(await readDoc(ctx, 'users', personUid));
@@ -240,16 +211,6 @@ async function decideWithFacts(
     facts.issuerIsOwner = workspaceData ? workspaceRole(workspaceData, personUid) === 'owner' : false;
   }
   if (typeof req.facts?.amountMinor === 'number') facts.amountMinor = req.facts.amountMinor;
-  if (typeof req.facts?.reason === 'string') facts.reason = req.facts.reason;
-  if (principal.kind === 'platform_admin' && declaration.id === 'platform.ledger.correction.post') {
-    const kind = req.facts?.correctionKind;
-    if (kind !== undefined && kind !== 'reversal' && kind !== 'adjustment') {
-      facts.actionFacts = { ok: false, code: 'FIELD_NOT_ALLOWED', reason: 'A correction must be a reversing or adjusting entry' };
-    }
-    if (req.facts?.inPlace === true) {
-      facts.actionFacts = { ok: false, code: 'FIELD_NOT_ALLOWED', reason: 'A correction never edits an entry in place' };
-    }
-  }
 
   return evaluateAction(declaration, req, facts);
 }

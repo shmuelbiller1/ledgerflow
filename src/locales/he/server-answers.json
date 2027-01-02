@@ -3621,22 +3621,5 @@
   "runtime.requiresPort": "Runtime דורש את הפורט {port}",
   "systemRuntime.portNotConfigured": "פורט {port} של Authz אינו מוגדר",
   "lifecycle.outboxEventNotFound": "אירוע Outbox {eventId} לא נמצא",
-  "lifecycle.outboxEventHasNoData": "לאירוע Outbox {eventId} אין נתונים",
-  "phase4.adminAction.0": "נדחה כמצופה",
-  "phase4.adminAction.1": "יש להזין סיבה בכתב באורך {reasonMinLength} תווים לפחות",
-  "phase4.adminAction.2": "לפעולה הזו אין הצהרה מאושרת",
-  "phase4.adminAction.3": "סוג זה של קורא אינו רשאי לבצע את הפעולה הזו",
-  "phase4.adminAction.4": "מנהל הפלטפורמה {uid} ביצע {id}: {auditReason}",
-  "phase4.adminAction.5": "כיבוי הגנה הוא פעולה של הבעלים: {disabled}",
-  "phase4.adminAction.6": "לסביבת העבודה הזו עדיין יש בעלים פעיל",
-  "phase4.adminAction.7": "יש לבחור את האדם שיוחזר כבעלים",
-  "phase4.adminAction.8": "מנהל הפלטפורמה {uid} ביקש שחזור בעלים עבור {restoreUid}: {reason}",
-  "phase4.adminAction.9": "בקשת שחזור הבעלים לא נמצאה",
-  "phase4.adminAction.10": "שחזור הבעלים הזה כבר אושר",
-  "phase4.adminAction.11": "מנהל פלטפורמה אחר חייב לאשר את שחזור הבעלים הזה",
-  "phase4.adminAction.12": "האדם לא נמצא",
-  "phase4.adminAction.13": "תיקון חייב להיות פקודת היפוך או התאמה",
-  "phase4.adminAction.14": "תיקון אינו עורך פקודה במקומה",
-  "phase4.adminAction.15": "לקריאת ספרי הלקוח נדרש סשן תמיכה פתוח",
-  "phase4.adminAction.16": "נדרשת סיבה בכתב באורך {reasonMinLength} תווים לפחות"
+  "lifecycle.outboxEventHasNoData": "לאירוע Outbox {eventId} אין נתונים"
 }

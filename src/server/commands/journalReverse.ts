@@ -34,6 +34,7 @@ import { carriedLink, INTERCOMPANY_LINK_KEYS } from '../../areas/reports/domain/
 import { LOAN_INSTALLMENT_KEY } from '../../lib/loans';
 import type { CommandDefinition } from './types';
 import { OPENING_BALANCE_TYPE } from '../../lib/openingBalances';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 export const journalReverseInput = z.object({
   id: id200,
@@ -113,11 +114,11 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
 
     // #652/#662: an invoice's, bill's, payment's or credit's entry is reversed through that document, so
     // the document and the books cannot disagree. The browser already refuses this; the route did not.
-    const documentRefusal = documentEntryRefusal(origData as { metadata?: Record<string, unknown> }) || recordEntryReverseRefusal(origData);
+    const documentRefusal = documentEntryRefusal(origData as { metadata?: Record<string, unknown> }, hasPlatformAdminOverride(user)) || recordEntryReverseRefusal(origData, hasPlatformAdminOverride(user));
     if (documentRefusal) throw new HttpError(documentRefusal, 409);
 
     // Status lock check on original
-    if (origData.status === 'certified' || origData.status === 'void') {
+    if ((origData.status === 'certified' || origData.status === 'void') && !hasPlatformAdminOverride(user)) {
       throw new HttpError(`Forbidden: Transaction ${id} status is locked (${origData.status}).`, 403);
     }
 

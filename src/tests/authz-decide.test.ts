@@ -10,7 +10,6 @@ import type {
   AuthzRequest, Decision, Principal, PrincipalKind, Role,
 } from '../areas/platform/domain/authz/types';
 import { createFakeRuntime } from './fakes/authzRuntime';
-import { supportSessionId } from '../areas/platform/domain/admin/supportSession';
 import { FakeAuthzDb, fakeTransaction } from './fakes/authzDb';
 
 const NOW = 1_800_000_000_000;
@@ -289,38 +288,22 @@ describe('decide()', () => {
     }
   });
 
-  test('checks admin step-up and support session, and writes an allow row for admin actions', async () => {
+  test('checks admin step-up and writes an allow row for admin actions', async () => {
     const db = seedEnvironment();
-    db.seed('admins', 'admin_1', { uid: 'admin_1', isAdmin: true });
-    db.seed('supportSessions', supportSessionId('admin_1', 'ws_a'), {
-      adminUid: 'admin_1', workspaceId: 'ws_a', status: 'open',
-      openedAt: NOW - 1000, expiresAt: NOW + 1000, reason: 'Investigate a reported posting problem',
-    });
-    const reason = { facts: { reason: 'Investigate a reported posting problem' } };
     const stale = await decide(
-      req('platform.workspace.read_books', principal('platform_admin', 'admin_1', { assurance: { aal: 'aal2', stepUpAt: NOW - 700_000 } }), 'ws_a', reason),
+      req('platform.workspace.read_books', principal('platform_admin', 'admin_1', { assurance: { aal: 'aal2', stepUpAt: NOW - 700_000 } }), 'ws_a'),
       ctx(db),
     );
     assert.equal(stale.allow, false);
     if (!stale.allow) assert.equal(stale.code, 'ADMIN_STEP_UP_REQUIRED');
 
     const fresh = await decide(
-      req('platform.workspace.read_books', principal('platform_admin', 'admin_1', { assurance: { aal: 'aal2', stepUpAt: NOW - 10_000 } }), 'ws_a', reason),
+      req('platform.workspace.read_books', principal('platform_admin', 'admin_1', { assurance: { aal: 'aal2', stepUpAt: NOW - 10_000 } }), 'ws_a'),
       ctx(db),
     );
     assert.equal(fresh.allow, true);
     assert.equal(documentRows(db).length, 2);
     assert.equal(documentRows(db)[1].allowed, true);
-    assert.equal(documentRows(db)[1].reason, 'Investigate a reported posting problem');
-
-    const noSession = seedEnvironment();
-    noSession.seed('admins', 'admin_1', { uid: 'admin_1', isAdmin: true });
-    const refused = await decide(
-      req('platform.workspace.read_books', principal('platform_admin', 'admin_1', { assurance: { aal: 'aal2', stepUpAt: NOW - 10_000 } }), 'ws_a', reason),
-      ctx(noSession),
-    );
-    assert.equal(refused.allow, false);
-    if (!refused.allow) assert.equal(refused.code, 'PRINCIPAL_NOT_ALLOWED');
   });
 
   test('checks limits: frozen workspace and automation stop', async () => {

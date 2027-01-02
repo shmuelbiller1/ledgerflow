@@ -20,7 +20,6 @@ import {
 import { MembershipRunner, OutboxRunner } from '../areas/platform/server/lifecycles/lifecycleRunner';
 import type { Role } from '../areas/platform/domain/authz/types';
 import { createFaultRuntime } from './fakes/faultRuntime';
-import { modelOptions, modelSteps } from './helpers/longRun';
 
 const NOW = 1_800_000_000_000;
 const ROLES: readonly Role[] = ['viewer', 'bookkeeper', 'accountant', 'owner'];
@@ -336,16 +335,16 @@ function membershipCommands(): fc.Arbitrary<fc.Command<MembershipModel, Membersh
   return [invite, fc.constant(accept), issue, queue, retry, demote, fc.constant(end('suspend', 'suspended')), fc.constant(end('remove', 'removed')), fc.constant(end('delete', 'deleted')), advance, readCheck];
 }
 
-describe(`phase 3: membership and credential model (fc.commands, ${modelSteps()} steps)`, () => {
+describe('phase 3: membership and credential model (fc.commands, 30 steps)', () => {
   test('every ordering keeps the revoke/retry and 5 s credential rules', () => {
     fc.assert(fc.property(
-      fc.commands(membershipCommands(), { maxCommands: modelSteps() }),
+      fc.commands(membershipCommands(), { maxCommands: 30 }),
       commands => {
         const setup = { model: new MembershipModel(), real: new MembershipReal() };
         fc.modelRun(() => setup, commands);
         assertMembershipMirror(setup.model, setup.real.state);
       },
-    ), modelOptions(70501, 60));
+    ), { numRuns: 60 });
   });
 });
 
@@ -504,16 +503,16 @@ function outboxCommands(): fc.Arbitrary<fc.Command<OutboxModel, OutboxReal>>[] {
   return [fc.constant(claim), success, duplicateSuccess, fail, fc.constant(finish), advance, deliver, fc.constant(replay)];
 }
 
-describe(`phase 3: outbox delivery model (fc.commands, ${modelSteps()} steps)`, () => {
+describe('phase 3: outbox delivery model (fc.commands, 30 steps)', () => {
   test('every ordering keeps subscriber-once, recipient check each attempt and the back-off steps', () => {
     fc.assert(fc.property(
-      fc.commands(outboxCommands(), { maxCommands: modelSteps() }),
+      fc.commands(outboxCommands(), { maxCommands: 30 }),
       commands => {
         const setup = { model: new OutboxModel(), real: new OutboxReal() };
         fc.modelRun(() => setup, commands);
         assertOutboxMirror(setup.model, setup.real.state);
       },
-    ), modelOptions(70502, 60));
+    ), { numRuns: 60 });
   });
 });
 
@@ -523,7 +522,7 @@ describe(`phase 3: outbox delivery model (fc.commands, ${modelSteps()} steps)`, 
 
 const PG = Boolean(process.env.LF_TEST_DATABASE_URL);
 
-describe(`phase 3: membership model on Postgres (real runner, fc.commands, ${modelSteps()} steps)`, { skip: !PG && 'needs LF_TEST_DATABASE_URL' }, () => {
+describe('phase 3: membership model on Postgres (real runner, fc.commands, 30 steps)', { skip: !PG && 'needs LF_TEST_DATABASE_URL' }, () => {
   let db: Awaited<ReturnType<typeof import('../server/db/firestore')['getDb']>>;
   before(async () => {
     process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
@@ -535,7 +534,7 @@ describe(`phase 3: membership model on Postgres (real runner, fc.commands, ${mod
     const personId = `u_lifecycle_${Date.now().toString(36)}`;
     const runtime = createFaultRuntime({ now: NOW, faults: { moveClockMs: 0 } });
     fc.assert(fc.asyncProperty(
-      fc.commands(asyncMembershipCommands(), { maxCommands: modelSteps() }),
+      fc.commands(asyncMembershipCommands(), { maxCommands: 30 }),
       async commands => {
         await db.collection('users').doc(personId).set({ uid: personId, membershipLifecycle: initialMembership(personId) });
         const setup = {
@@ -547,7 +546,7 @@ describe(`phase 3: membership model on Postgres (real runner, fc.commands, ${mod
         assert.deepEqual(setup.real.state.ranWorkIds, setup.model.state.ranWorkIds);
         assert.deepEqual(setup.real.state.credentials.map(c => [c.id, c.revokedAt ?? null]), setup.model.state.credentials.map(c => [c.id, c.revokedAt ?? null]));
       },
-    ), modelOptions(70503, 15));
+    ), { numRuns: 15 });
   });
 });
 
@@ -734,7 +733,7 @@ describe('phase 3: outbox model on Postgres (real runner, fc.commands, 30 steps)
       })),
     ];
     fc.assert(fc.asyncProperty(
-      fc.commands(cmds, { maxCommands: modelSteps() }),
+      fc.commands(cmds, { maxCommands: 30 }),
       async commands => {
         const initial = createOutboxEvent({ id: eventId, at: NOW, maxAttempts: 5, recipients: [{ id: 'person_a' }, { id: 'person_b' }] });
         const runner = new OutboxRunner(db, runtime);
@@ -747,6 +746,6 @@ describe('phase 3: outbox model on Postgres (real runner, fc.commands, 30 steps)
         assert.equal(setup.real.state.status, setup.model.state.status);
         assert.equal(new Set(setup.real.state.subscriberSuccessLog).size, setup.real.state.subscriberSuccessLog.length);
       },
-    ), modelOptions(70504, 12));
+    ), { numRuns: 12 });
   });
 });

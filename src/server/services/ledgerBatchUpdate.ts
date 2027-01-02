@@ -11,7 +11,6 @@
  * command (`journal.batchupdate`) can run it with the runner's checks in front of it: a service may
  * not import from `routes/`, and a route-file transaction cannot be handed to another transaction.
  */
-import type { DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 import { formatMoney } from '../../lib/moneyFormat';
 import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -31,6 +30,7 @@ import { revaluationEntryLock } from '../../areas/stock/server/stockRevaluationS
 import { writeServerAuditLog } from './auditLogService';
 import { auditSnapshot, recordEntryEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
 import { settlesUnpostedRefusal } from '../../areas/banking/server/reconciliationAudit';
+import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 
 /** The entry's home-currency debits, read the way the reports read them (a line's own base amount or rate first). */
 function homeDebits(tx: Transaction, homeCurrency: string): number {
@@ -156,7 +156,7 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
     const workspace = await workspaceIn(db, t, workspaceId);
     // the route answered 403 only for the membership refusal it made before opening the transaction;
     // a role that changed in between was, and remains, one of the handler's 400s
-    if (!workspace || !isWorkspaceMemberData(workspace, actor, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, uid))) {
+    if (!hasPlatformAdminOverride(actor) && (!workspace || !isWorkspaceMemberData(workspace, actor, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, uid)))) {
       throw Object.assign(new Error('Only owners, accountants and bookkeepers change entries'), { status: 400 });
     }
     const refs = ids.map(id => db.collection('transactions').doc(id));
@@ -198,7 +198,7 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       const labelsOnly = updateData.lines !== undefined && linesDifferOnlyByDimensions(entry?.lines, updateData.lines);
       const touchesAmounts = (updateData.lines !== undefined && !labelsOnly) || updateData.status !== undefined || unsettles;
       // a locked or settled entry is one of the handler's 400s, message included — not a 403
-      if (((entry?.status === 'certified' || entry?.status === 'void') || (settledFlag && touchesAmounts))) {
+      if (!hasPlatformAdminOverride(actor) && ((entry?.status === 'certified' || entry?.status === 'void') || (settledFlag && touchesAmounts))) {
         throw Object.assign(new Error(`Forbidden: Transaction ${id} status is locked, cleared, or reconciled.`), { status: 400 });
       }
       delete updateData.expectedUpdatedAt;
@@ -224,7 +224,7 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         if (!Array.isArray(lines) || lines.length < 2) throw Object.assign(new Error(`Entry ${id} needs at least two lines`), { status: 400 });
         // #843: on a posted entry a batch moves amounts between accounts; it never restates the rate. Each
         // line keeps a rate the entry already has, and the home-currency debits stay what they were.
-        if (isPostedEntry(entry as Partial<Transaction>)) {
+        if (!hasPlatformAdminOverride(actor) && isPostedEntry(entry as Partial<Transaction>)) {
           const entryRate = Number(entry?.exchangeRate ?? 1);
           const oldLines = (Array.isArray(entry?.lines) ? entry.lines : []) as Array<Record<string, unknown>>;
           const rates = new Set([entryRate, ...oldLines.map(line => Number(line.exchangeRate ?? entryRate))]);
@@ -237,7 +237,7 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         settleHomeCurrency(settled, (workspace as { currency?: string } | undefined)?.currency);
         updateData.lines = settled.lines;
         checkLedgerEntry(settled as unknown as Record<string, unknown>, (workspace as { currency?: string } | undefined)?.currency);
-        if (isPostedEntry(entry as Partial<Transaction>) && Array.isArray(entry?.lines)
+        if (!hasPlatformAdminOverride(actor) && isPostedEntry(entry as Partial<Transaction>) && Array.isArray(entry?.lines)
           // settling a reallocation at the same rate may move a rounding cent per line, never more
           && Math.abs(homeDebits(entry as Transaction, home) - homeDebits(settled, home)) > lines.length) {
           throw Object.assign(new Error(`Entry ${id}: a batch may not change what a posted entry is worth in the home currency; edit or reverse the entry instead`), { status: 400 });
@@ -258,10 +258,10 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         throw Object.assign(new Error(`Invalid status '${updateData.status}' provided for transaction ${id}.`), { status: 400 });
       }
       // #843: the same rule as the entry editor — a posted entry is reversed, never un-posted in place
-      const unpost = postedStatusRefusal(entry as Partial<Transaction>, updateData.status, false);
+      const unpost = postedStatusRefusal(entry as Partial<Transaction>, updateData.status, hasPlatformAdminOverride(actor));
       if (unpost) throw Object.assign(new Error(`Entry ${id}: ${unpost}`), { status: 400 });
       // review stamps and new labels on its lines leave the record as it is
-      const rewrite = recordEntryEditRefusal(entry as Partial<Transaction> as Transaction, false, Object.keys(updateData).filter(k => !(k in METADATA_STAMPS) && !(k === 'lines' && labelsOnly)));
+      const rewrite = recordEntryEditRefusal(entry as Partial<Transaction> as Transaction, hasPlatformAdminOverride(actor), Object.keys(updateData).filter(k => !(k in METADATA_STAMPS) && !(k === 'lines' && labelsOnly)));
       if (rewrite) throw Object.assign(new Error(`Entry ${id}: ${rewrite}`), { status: 409 });
       const merged = withPartialLabels(entry ?? {}, { ...updateData, ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}) }) as unknown as Transaction;
       // #1493 review: a batch edit must not reach into a closed world, from either its stored or proposed world values.

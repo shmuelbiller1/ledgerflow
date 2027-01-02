@@ -8,6 +8,7 @@ import {
   type CreditLimitCustomer, type CreditLimitInvoice,
 } from '../../lib/customerCreditLimits';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
@@ -67,7 +68,7 @@ export async function enforceCreditLimit(db: Firestore, t: Tx, input: {
 
   const message = creditLimitRefusalMessage(customer.name, check, home);
   const figures = { limitCents: check.limitCents, owedCents: check.owedCents, thisCents: check.thisCents, totalCents: check.totalCents, currency: home };
-  const role = roleInWorkspace(input.workspace, input.user.uid);
+  const role = hasPlatformAdminOverride(input.user) ? 'owner' : roleInWorkspace(input.workspace, input.user.uid);
   const mayOverride = CREDIT_LIMIT_OVERRIDE_ROLES.includes(role);
   if (!input.override) throw new BulkRefusal(409, { error: message, code: 'CREDIT_LIMIT', creditLimit: figures, canOverride: mayOverride });
   if (!mayOverride) throw new BulkRefusal(403, { error: `${message}. Only an owner or accountant can issue it anyway`, code: 'CREDIT_LIMIT_OVERRIDE_REFUSED', creditLimit: figures });

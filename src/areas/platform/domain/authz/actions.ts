@@ -1,58 +1,6 @@
 import { defineAction, type ActionDeclaration } from './definition';
 
 /** Platform-area action declarations. Exported by src/areas/platform/public.ts. */
-type Effects = NonNullable<ActionDeclaration['effects']>;
-
-/** Shared builder for platform-admin declarations so their common safeguards live in one place. */
-function platformAdminAction(spec: {
-  id: string;
-  summary: string;
-  sensitivity: ActionDeclaration['sensitivity'];
-  tenant: ActionDeclaration['tenant'];
-  effect?: ActionDeclaration['effect'];
-  auditEvent: string;
-  reads: string[];
-  writes: string[];
-  ledger?: Effects['ledger'];
-  external?: Effects['external'];
-  approvals?: Effects['approvals'];
-  emits?: string[];
-  failures: string[];
-  invariants?: Effects['invariants'];
-  ownerNotice?: boolean;
-  reasonMinLength?: number;
-  supportSession?: boolean;
-  refused?: boolean;
-}): Readonly<ActionDeclaration> {
-  return defineAction({
-    id: spec.id,
-    summary: spec.summary,
-    effect: spec.effect ?? 'admin',
-    sensitivity: spec.sensitivity,
-    principals: { platform_admin: {} },
-    tenant: spec.tenant,
-    assurance: { adminStepUpSec: 600 },
-    recheckInTransaction: true,
-    ...(spec.ownerNotice === false ? {} : { ownerNotice: 'always' as const }),
-    ...(spec.reasonMinLength === undefined ? {} : { reasonMinLength: spec.reasonMinLength }),
-    ...(spec.supportSession ? { supportSession: true as const } : {}),
-    ...(spec.refused ? { refused: true as const } : {}),
-    audit: { event: spec.auditEvent },
-    effects: {
-      reads: spec.reads,
-      writes: spec.writes,
-      ledger: spec.ledger ?? 'none',
-      external: spec.external ?? [],
-      moneyOut: false,
-      ...(spec.approvals ? { approvals: spec.approvals } : {}),
-      emits: spec.emits ?? [],
-      failures: spec.failures,
-      invariants: spec.invariants ?? [],
-    },
-    status: 'approved',
-  });
-}
-
 export const PLATFORM_AUTHZ_ACTIONS: readonly ActionDeclaration[] = [
   defineAction({
     id: 'workspace.backup.export',
@@ -212,131 +160,35 @@ export const PLATFORM_AUTHZ_ACTIONS: readonly ActionDeclaration[] = [
     },
     status: 'approved',
   }),
-  platformAdminAction({
+  defineAction({
     id: 'platform.workspace.read_books',
-    summary: "Read a workspace's books inside an open support session",
-    sensitivity: 'whole_workspace', tenant: 'workspace', auditEvent: 'ADMIN_READ_BOOKS',
-    reads: ['workspaces', 'transactions', 'documents', 'supportSessions'], writes: ['auditLogs', 'authzDecisions'],
-    failures: ['ADMIN_STEP_UP_REQUIRED', 'PRINCIPAL_NOT_ALLOWED'],
-    reasonMinLength: 10, supportSession: true,
+    summary: 'Read a workspace\'s books inside an open support session',
+    effect: 'admin',
+    sensitivity: 'whole_workspace',
+    principals: { platform_admin: {} },
+    tenant: 'workspace',
+    assurance: { adminStepUpSec: 600 },
+    recheckInTransaction: true,
+    ownerNotice: 'always',
+    audit: { event: 'ADMIN_READ_BOOKS' },
+    status: 'approved',
   }),
-  platformAdminAction({
+  defineAction({
     id: 'platform.person.suspend',
     summary: 'Suspend or reactivate a person at the platform level',
-    sensitivity: 'credential', tenant: 'person', auditEvent: 'PERSON_SUSPENDED',
-    reads: ['users', 'authorityEvents'], writes: ['users', 'authorityEvents', 'auditLogs'],
-    external: ['email'], emits: ['authority.ended'],
-    failures: ['ADMIN_STEP_UP_REQUIRED', 'ACCOUNT_SUSPENDED'], reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.person.reactivate',
-    summary: 'Reactivate a person suspended at the platform level',
-    sensitivity: 'credential', tenant: 'person', auditEvent: 'PERSON_REACTIVATED',
-    reads: ['users', 'authorityEvents'], writes: ['users', 'auditLogs'],
-    external: ['email'], emits: ['authority.reactivated'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.support_session.open',
-    summary: 'Open a support session for one workspace, for at most two hours',
-    sensitivity: 'normal', tenant: 'workspace', auditEvent: 'SUPPORT_SESSION_OPENED',
-    reads: ['workspaces', 'supportSessions', 'users'], writes: ['supportSessions', 'auditLogs'],
-    external: ['email'], emits: ['support_session.opened'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.workspace.freeze',
-    summary: 'Freeze a workspace without changing its books',
-    sensitivity: 'normal', tenant: 'workspace', auditEvent: 'WORKSPACE_FROZEN_BY_ADMIN',
-    reads: ['workspaces'], writes: ['workspaces', 'auditLogs'], external: ['email'], emits: ['workspace.frozen'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.workspace.unfreeze',
-    summary: 'Unfreeze a workspace without changing its books',
-    sensitivity: 'normal', tenant: 'workspace', auditEvent: 'WORKSPACE_UNFROZEN_BY_ADMIN',
-    reads: ['workspaces'], writes: ['workspaces', 'auditLogs'], external: ['email'], emits: ['workspace.unfrozen'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.ledger.correction.post',
-    summary: 'Post a reversing or adjusting entry to a workspace ledger',
-    sensitivity: 'normal', tenant: 'workspace', auditEvent: 'ADMIN_LEDGER_CORRECTION_POSTED',
-    reads: ['workspaces', 'transactions'], writes: ['transactions', 'auditLogs'], ledger: 'reverses',
-    external: ['email'], emits: ['ledger.correction.posted'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], invariants: ['tenant-closure'], reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.workspace.security.set',
-    summary: "Turn a workspace protection on; turning one off stays the owner's action",
-    sensitivity: 'credential', tenant: 'workspace', auditEvent: 'ADMIN_WORKSPACE_SECURITY_SET',
-    reads: ['workspaces'], writes: ['workspaces', 'auditLogs'], external: ['email'], emits: ['workspace.security.set'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.workspace.owner.restore',
-    summary: 'Restore an owner to a workspace whose owners are all gone or suspended, with two admins',
-    sensitivity: 'credential', tenant: 'workspace', auditEvent: 'ADMIN_WORKSPACE_OWNER_RESTORED',
-    reads: ['workspaces', 'users'], writes: ['workspaces', 'authorityEvents', 'auditLogs'],
-    external: ['email'], approvals: ['two_person'], emits: ['workspace.owner.restored'],
-    failures: ['ADMIN_STEP_UP_REQUIRED', 'ROLE_REQUIRED'], reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.apikey.revoke',
-    summary: 'Revoke an API key in a tenant without creating one',
-    effect: 'credential', sensitivity: 'credential', tenant: 'workspace', auditEvent: 'ADMIN_API_KEY_REVOKED',
-    reads: ['apiKeys', 'workspaces'], writes: ['apiKeys', 'auditLogs'], external: ['email'], emits: ['apikey.revoked'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.ledger.unpost',
-    summary: 'Unpost a posted ledger entry (always refused for a platform admin)',
-    sensitivity: 'normal', tenant: 'workspace', auditEvent: 'ADMIN_LEDGER_UNPOST_REFUSED',
-    reads: ['workspaces', 'transactions'], writes: [], failures: ['PRINCIPAL_NOT_ALLOWED'],
-    reasonMinLength: 10, refused: true,
-  }),
-  platformAdminAction({
-    id: 'platform.apikey.create',
-    summary: 'Create an API key in a tenant (always refused for a platform admin)',
-    effect: 'credential', sensitivity: 'credential', tenant: 'workspace', auditEvent: 'ADMIN_API_KEY_CREATE_REFUSED',
-    reads: ['workspaces', 'apiKeys'], writes: [], failures: ['PRINCIPAL_NOT_ALLOWED'],
-    reasonMinLength: 10, refused: true,
-  }),
-  platformAdminAction({
-    id: 'platform.directory.grant.create',
-    summary: 'Give a platform grant to a person',
-    sensitivity: 'credential', tenant: 'none', auditEvent: 'PLATFORM_GRANT_CREATED',
-    reads: ['users', 'platformGrants'], writes: ['platformGrants', 'auditLogs'],
-    external: ['email'], failures: ['ADMIN_STEP_UP_REQUIRED'],
-    ownerNotice: false, reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.directory.grant.extend',
-    summary: 'Extend a platform grant',
-    sensitivity: 'credential', tenant: 'none', auditEvent: 'PLATFORM_GRANT_EXTENDED',
-    reads: ['platformGrants'], writes: ['platformGrants', 'auditLogs'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], ownerNotice: false, reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.directory.grant.revoke',
-    summary: 'Revoke a platform grant',
-    sensitivity: 'credential', tenant: 'none', auditEvent: 'PLATFORM_GRANT_REVOKED',
-    reads: ['platformGrants'], writes: ['platformGrants', 'auditLogs'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], ownerNotice: false, reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.directory.plan_override.set',
-    summary: 'Set a plan override for a person',
-    sensitivity: 'credential', tenant: 'none', auditEvent: 'PLATFORM_PLAN_OVERRIDE_SET',
-    reads: ['users'], writes: ['users', 'auditLogs'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], ownerNotice: false, reasonMinLength: 10,
-  }),
-  platformAdminAction({
-    id: 'platform.directory.global_config.set',
-    summary: 'Change global platform configuration',
-    sensitivity: 'normal', tenant: 'none', auditEvent: 'PLATFORM_GLOBAL_CONFIG_SET',
-    reads: ['platformConfig'], writes: ['platformConfig', 'auditLogs'],
-    failures: ['ADMIN_STEP_UP_REQUIRED'], ownerNotice: false, reasonMinLength: 10,
+    effect: 'admin',
+    sensitivity: 'credential',
+    principals: { platform_admin: {} },
+    tenant: 'person',
+    assurance: { adminStepUpSec: 600 },
+    recheckInTransaction: true,
+    ownerNotice: 'always',
+    audit: { event: 'PERSON_SUSPENDED' },
+    effects: {
+      reads: ['users'], writes: ['users', 'authorityEvents', 'auditLogs'], ledger: 'none',
+      external: ['email'], moneyOut: false, emits: [], failures: ['ADMIN_STEP_UP_REQUIRED'], invariants: [],
+    },
+    status: 'approved',
   }),
   defineAction({
     id: 'platform.db_policy.compare',
@@ -344,13 +196,12 @@ export const PLATFORM_AUTHZ_ACTIONS: readonly ActionDeclaration[] = [
     effect: 'admin',
     sensitivity: 'normal',
     principals: { system_job: {} },
-    tenant: 'workspace',
+    tenant: 'none',
     recheckInTransaction: true,
     audit: { event: 'DB_POLICY_COMPARED' },
     effects: {
-      reads: ['workspaces', 'pg_policies', 'table_privileges', 'rls_flags', 'security_definer_functions'],
-      writes: ['auditLogs', 'notifications'], ledger: 'none',
-      external: ['email'], moneyOut: false, emits: ['db_policy.drift'], failures: ['WORKSPACE_NOT_FOUND'], invariants: ['tenant-closure'],
+      reads: ['workspaces'], writes: ['auditLogs'], ledger: 'none',
+      external: [], moneyOut: false, emits: [], failures: [], invariants: [],
     },
     status: 'approved',
   }),

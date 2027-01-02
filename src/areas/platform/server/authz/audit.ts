@@ -48,7 +48,6 @@ export function authzRowFor(
     at: now,
     expiresAt: now + AUTHZ_DECISIONS_RETENTION_DAYS * DAY_MS,
     ...(declaration ? { effect: declaration.effect } : {}),
-    ...(typeof req.facts?.reason === 'string' && req.facts.reason.trim() ? { reason: req.facts.reason.trim() } : {}),
   };
 }
 

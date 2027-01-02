@@ -66,7 +66,7 @@ export const apiKeyProvisionCommand: CommandDefinition<typeof apiKeyProvisionInp
   name: 'apikey.provision', apiKeyScope: 'write:workspaces',
   input: apiKeyProvisionInput,
   roles: OWNERS,
-  // Only a workspace owner mints a key. A platform admin may never create a tenant key.
+  allowPlatformAdmin: true,
   // only a signed-in person mints a key: an API key could otherwise mint itself a wider one
   peopleOnly: true,
   // #941: minting a key is owner-sensitive, so a stolen long-lived session cannot do it
@@ -387,7 +387,7 @@ export const apiKeyRevokePersonalCommand: CommandDefinition<typeof apiKeyRevokeP
     const snapshot = await ctx.db.collection('apiKeys').doc(input.keyId).get();
     if (!snapshot.exists) throw Object.assign(new Error('API key not found.'), { status: 404 });
     const key = snapshot.data() || {};
-    // The legacy route's rule: the key's maker, or a platform admin through the directory check.
+    // the legacy route's rule: the key's maker, or a platform admin (`keyData.uid !== uid && !user.admin`)
     if (key.uid !== ctx.actor && !hasPlatformAdminOverride(ctx.user)) throw Object.assign(new Error('Forbidden key revocation'), { status: 403 });
     return { name: String(key.name || input.keyId) };
   },
