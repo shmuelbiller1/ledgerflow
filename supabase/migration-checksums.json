@@ -170,8 +170,7 @@
     "20270101040000_journal_line_vendor.sql",
     "20270101050000_payment_once_unique.sql",
     "20270101060000_permission_audit_tables.sql",
-    "20270102000000_support_and_owner_restore_tables.sql",
-    "20270102010000_tenant_closure_constraints.sql"
+    "20270102000000_support_and_owner_restore_tables.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -343,7 +342,6 @@
     "20270101040000_journal_line_vendor.sql": "4bb50e017155b8ca737260d00c04fd268022d6be9e127806ce2e43f725ca4f0e",
     "20270101050000_payment_once_unique.sql": "bb00400bf1bd4516a700923a6120e1bfe46ce492227a0d28177399a071166b42",
     "20270101060000_permission_audit_tables.sql": "23d069bd12189e73e7ce478ee5bac2a1bb1df261b8f64d6f0b29a6237873f3ea",
-    "20270102000000_support_and_owner_restore_tables.sql": "c3018b98063532572ce5a3ae5c4bf86d79f6b77fd5e19ba6a092f2bb086b31a7",
-    "20270102010000_tenant_closure_constraints.sql": "9095de8a1bf3cc9a9f1da4f6512af66d2b9cf8131dc8bb211a6e8ce090753c78"
+    "20270102000000_support_and_owner_restore_tables.sql": "c3018b98063532572ce5a3ae5c4bf86d79f6b77fd5e19ba6a092f2bb086b31a7"
   }
 }

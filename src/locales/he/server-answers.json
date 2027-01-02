@@ -3638,6 +3638,5 @@
   "phase4.adminAction.13": "תיקון חייב להיות פקודת היפוך או התאמה",
   "phase4.adminAction.14": "תיקון אינו עורך פקודה במקומה",
   "phase4.adminAction.15": "לקריאת ספרי הלקוח נדרש סשן תמיכה פתוח",
-  "phase4.adminAction.16": "נדרשת סיבה בכתב באורך {reasonMinLength} תווים לפחות",
-  "phase5.dbPolicy.invalidSnapshot": "תמונת מצב של מדיניות מסד הנתונים אינה תקינה: {file}"
+  "phase4.adminAction.16": "נדרשת סיבה בכתב באורך {reasonMinLength} תווים לפחות"
 }

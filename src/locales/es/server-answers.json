@@ -3638,6 +3638,5 @@
   "phase4.adminAction.13": "Una corrección debe ser un asiento de reversión o ajuste",
   "phase4.adminAction.14": "Una corrección nunca edita un asiento en su lugar",
   "phase4.adminAction.15": "Leer los libros del cliente requiere una sesión de soporte abierta",
-  "phase4.adminAction.16": "Se requiere un motivo escrito de al menos {reasonMinLength} caracteres",
-  "phase5.dbPolicy.invalidSnapshot": "Instantánea de política de base de datos no válida: {file}"
+  "phase4.adminAction.16": "Se requiere un motivo escrito de al menos {reasonMinLength} caracteres"
 }

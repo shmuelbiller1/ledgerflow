@@ -3638,6 +3638,5 @@
   "phase4.adminAction.13": "A correction must be a reversing or adjusting entry",
   "phase4.adminAction.14": "A correction never edits an entry in place",
   "phase4.adminAction.15": "Reading tenant books needs an open support session",
-  "phase4.adminAction.16": "A written reason of at least {reasonMinLength} characters is required",
-  "phase5.dbPolicy.invalidSnapshot": "Invalid database policy snapshot: {file}"
+  "phase4.adminAction.16": "A written reason of at least {reasonMinLength} characters is required"
 }

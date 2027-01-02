@@ -4,16 +4,16 @@
   "baselineRevision": "3b15042d187acba6b7185968919055128ca37fd0",
   "generatorVersion": "1.0.0",
   "counts": {
-    "route": 584,
+    "route": 583,
     "webhook": 5,
     "command": 290,
     "flo_tool": 307,
     "partner_operation": 13,
     "job": 30,
     "browser_rpc": 4,
-    "total": 1233
+    "total": 1232
   },
-  "doorsDigest": "ef300cffe141e8e684a4c5b4a47ba7d4f11f4fc6a47b1935dab0a08e289462f2",
+  "doorsDigest": "c7d2dbcf52c8de3e96acddd060a7119e880e96c00b7fc4d89a470de314023632",
   "actions": [
     {
       "id": "account.importarchive",
@@ -1473,7 +1473,7 @@
     },
     {
       "id": "platform.db_policy.compare",
-      "declarationHash": "bd60f8ed393300a4dc7f01d702dc07b3f3adb48e494ad26cc7c2eef4ba693172",
+      "declarationHash": "8839362352be6d51440d05ced8e1e90ccd945321f7469fdf749d660f7cb7d351",
       "doorList": [],
       "status": "approved",
       "effect": "admin",
