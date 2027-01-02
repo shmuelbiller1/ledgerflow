@@ -1,8 +1,13 @@
 import { beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { evaluateAction, type EvaluationFacts } from '../areas/platform/domain/authz/evaluate';
-import { getDeclaredAction } from '../areas/platform/server/authz/declarations';
+import {
+  getDeclaredAction, loadSensitiveFieldRegistry, resetSensitiveFieldRegistryCacheForTests,
+} from '../areas/platform/server/authz/declarations';
 import { decide, recheckInTransaction } from '../areas/platform/server/authz/decide';
 import { authzCounters, resetAuthzCounters } from '../areas/platform/server/authz/audit';
 import { AuthzRefusal } from '../areas/platform/server/authz/errors';
@@ -395,6 +400,32 @@ describe('decide()', () => {
     assert.equal(documentRows(db)[0].code, 'AUTHZ_UNAVAILABLE');
   });
 
+  test('a broken sensitive-field registry is a programming error and throws, not AUTHZ_UNAVAILABLE (AI #1 review)', async () => {
+    const db = seedEnvironment();
+    const original = process.cwd();
+    const empty = mkdtempSync(join(tmpdir(), 'lf-authz-registry-'));
+    resetSensitiveFieldRegistryCacheForTests();
+    try {
+      process.chdir(empty);
+      await assert.rejects(
+        () => decide(
+          req('vendor.update', person('u_owner', 'owner'), 'ws_a', {
+            target: { table: 'vendors', id: 'v_a', workspaceId: 'ws_a' },
+            fields: ['bankDetails.accountNumber'],
+          }),
+          ctx(db),
+        ),
+        (error: unknown) => error instanceof Error && /sensitive-fields\.json/.test(error.message),
+      );
+      assert.equal(documentRows(db).length, 0, 'no AUTHZ_UNAVAILABLE row is written for a programming error');
+    } finally {
+      process.chdir(original);
+      resetSensitiveFieldRegistryCacheForTests();
+      rmSync(empty, { recursive: true, force: true });
+      loadSensitiveFieldRegistry();
+    }
+  });
+
   test('recheckInTransaction passes while authority holds and refuses after a role is lowered', async () => {
     const db = seedEnvironment();
     const request = req('vendor.update', person('u_owner', 'owner'), 'ws_a', { target: { table: 'vendors', id: 'v_a', workspaceId: 'ws_a' } });
@@ -433,11 +464,11 @@ describe('decide()', () => {
     if (!decision.allow) assert.equal(decision.code, 'TARGET_NOT_FOUND');
   });
 
-  test('an action target outside a workspace tenant is usable only by the owner stated on the record (AI #1 review)', () => {
+  test('an action target outside a workspace tenant needs the owner stated on the record (AI #1 review)', () => {
     const declaration = {
-      id: 'note.read', summary: 'Read a personal note.', effect: 'read', sensitivity: 'low',
+      id: 'note.read', summary: 'Read a personal note.', effect: 'read', sensitivity: 'normal',
       principals: { person: {} }, tenant: 'person', target: { table: 'notes', mustMatchWorkspace: true, loadedBy: 'caller' },
-      recheckInTransaction: false, audit: { event: 'note.read' }, status: 'active',
+      recheckInTransaction: false, audit: { event: 'note.read' }, status: 'approved',
     } as never;
     const facts = { now: NOW } as EvaluationFacts;
     const ownerReq = req('note.read', person('u_owner', 'owner'), null, {
@@ -450,6 +481,12 @@ describe('decide()', () => {
     const refused = evaluateAction(declaration, otherReq, facts);
     assert.equal(refused.allow, false);
     if (!refused.allow) assert.equal(refused.code, 'TARGET_NOT_FOUND');
+    const noOwnerReq = req('note.read', person('u_owner', 'owner'), null, {
+      target: { table: 'notes', id: 'n1', workspaceId: null },
+    });
+    const noOwner = evaluateAction(declaration, noOwnerReq, facts);
+    assert.equal(noOwner.allow, false, 'a target outside a workspace must state its owner');
+    if (!noOwner.allow) assert.equal(noOwner.code, 'TARGET_NOT_FOUND');
   });
 
   test('decide() with its facts in hand has p99 under 1 ms', () => {
