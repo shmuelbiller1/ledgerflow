@@ -461,7 +461,7 @@ export async function approveOwnerRestoreAction(
     const nextWorkspace = {
       ...workspace,
       roles: { ...before, [nextRequest.restoreUid]: 'owner' },
-      members: members.includes(nextRequest.restoreUid) ? members : [...members, nextRequest.restoreUid],
+      members: members.indexOf(nextRequest.restoreUid) !== -1 ? members : [...members, nextRequest.restoreUid],
       updatedAt: input.now,
     };
     tx.set(wsRef, nextWorkspace);

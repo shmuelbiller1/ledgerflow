@@ -33,6 +33,8 @@ export const WORKSPACE_SCOPED_COLLECTIONS = [
   'billingLedgerTraces',
   'supportTickets',
   'supportMessages',
+  'supportSessions', // Phase 4 admin support sessions: workspace-scoped access records, go with the workspace
+  'ownerRestoreRequests', // Phase 4 owner restore requests: workspace-scoped admin requests, go with the workspace
   'leads',
   'deals'
 ] as const;
