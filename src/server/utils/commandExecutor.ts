@@ -32,7 +32,7 @@ import { logSafeDetail } from './logSafe';
 import { responseRequestId } from '../http/serverKit';
 import { pendingEntries, QuotaPolicyUnavailable, withMonthlyQuota } from '../quotaMeter';
 import { ZodError, type ZodType } from 'zod';
-import { checkCommandAuthz } from '../../areas/platform/server/authz/commandAuthz';
+import { checkCommandAuthz, type ShadowDecisionRow } from '../../areas/platform/server/authz/commandAuthz';
 import { authzMode } from '../../areas/platform/server/authz/modes';
 
 /**
