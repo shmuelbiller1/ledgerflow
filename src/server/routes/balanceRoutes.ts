@@ -6,7 +6,7 @@ import express from 'express';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import { getDb, type Firestore } from '../db/firestore';
 import { isWorkspaceNotFoundError, reportReadScope } from '../reports/readScope';
-import { activityOver, balancesAsOf, freshSnapshot, customerGrossProfitOver, itemGroupMarginOver, purchaseTrendsOver, registrationThresholdOver, spreadWaterfallOver, chartExplorationOver, customerLifetimeValueOver, ALL_HISTORY_FROM, generalLedgerOver, entryQueryOver, entryYearsOf, referencesOver, salesTrendsOver, expenseByCategoryOver, incomeBySourceOver, monthlyAveragesOver, profitabilityOver, tagReportOver, salesByItemOver, topLinesOver } from '../services/balanceService';
+import { activityOver, balancesAsOf, freshSnapshot, customerGrossProfitOver, itemGroupMarginOver, purchaseTrendsOver, registrationThresholdOver, spreadWaterfallOver, chartExplorationOver, customerLifetimeValueOver, ALL_HISTORY_FROM, generalLedgerOver, journalTotalsOver, entryQueryOver, entryYearsOf, referencesOver, salesTrendsOver, expenseByCategoryOver, incomeBySourceOver, monthlyAveragesOver, profitabilityOver, tagReportOver, salesByItemOver, topLinesOver } from '../services/balanceService';
 import { olderEntriesOf } from '../services/olderEntries';
 import { OLDER_ENTRY_KINDS, olderEntriesNeedId, type OlderEntriesAsk } from '../../lib/olderEntries';
 import { ENTRY_QUERY_TEXT_MAX } from '../../lib/entryQuery';
@@ -440,11 +440,33 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
     const cents = (k: string) => (text(k) === '' ? undefined : Number(text(k)));
     const min = cents('min'), max = cents('max');
     const accountIds = text('accounts') ? text('accounts').split(',').filter(Boolean) : [];
-    const ok = [min, max].every(v => v === undefined || Number.isSafeInteger(v)) && text('q').length <= ENTRY_QUERY_TEXT_MAX && accountIds.length <= 200;
-    const range = rangeQuery(req, res, ok, `, q (at most ${ENTRY_QUERY_TEXT_MAX} characters), min and max (whole cents), accounts (at most 200 ids)`);
+    const askedView = text('view');
+    const view = askedView === 'all' ? 'all' : 'effective';
+    const ok = [min, max].every(v => v === undefined || Number.isSafeInteger(v)) && text('q').length <= ENTRY_QUERY_TEXT_MAX && accountIds.length <= 200 && ['', 'effective', 'all'].includes(askedView);
+    const range = rangeQuery(req, res, ok, `, q (at most ${ENTRY_QUERY_TEXT_MAX} characters), min and max (whole cents), accounts (at most 200 ids), view (effective or all)`);
     if (!range) return;
     if (!(await allowMember(range.workspaceId, req, res))) return;
-    await answerRange(res, 'the matching entries', async () => ({ ...range, ...await entryQueryOver(db, range.workspaceId, range.from, range.to, { searchTerm: text('q') || undefined, minAmountCents: min, maxAmountCents: max, accountIds }) }));
+    await answerRange(res, 'the matching entries', async () => {
+      const result = await entryQueryOver(db, range.workspaceId, range.from, range.to, { searchTerm: text('q') || undefined, minAmountCents: min, maxAmountCents: max, accountIds });
+      return { ...range, ...result, view, totals: result.journalTotals[view] };
+    });
+  });
+
+  /**
+   * GET /api/v1/balances/journal-totals?workspaceId=…&from&to[&view=effective|all] — the Journal Entries In/Out totals
+   * over the entries of the period, by the screen's own rule (journalTotalsOver). Default view is effective. Read-only.
+   */
+  balanceRouter.get('/journal-totals', async (req, res) => {
+    const askedView = typeof req.query.view === 'string' ? req.query.view : '';
+    const view = askedView === 'all' ? 'all' : 'effective';
+    const range = rangeQuery(req, res, ['', 'effective', 'all'].includes(askedView), ' and view (effective or all)');
+    if (!range) return;
+    if (!(await allowMember(range.workspaceId, req, res))) return;
+    await answerRange(res, 'the journal entry totals', async () => {
+      const result = await journalTotalsOver(db, range.workspaceId, range.from, range.to);
+      const chosen = result[view];
+      return { ...range, view, ...chosen, totals: chosen, effective: result.effective, all: result.all, entriesRead: result.entriesRead };
+    });
   });
 
   /**

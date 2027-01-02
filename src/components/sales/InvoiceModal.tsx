@@ -1,3 +1,4 @@
+import '../../areas/sales/domain/paidDocumentEditRemedy';
 import { useDocumentDefaults } from '../../hooks/useDocumentDefaults';
 import { useStartingCurrency } from '../../hooks/useStartingCurrency';
 import CurrencyDefaultNote from '../common/CurrencyDefaultNote';
@@ -30,6 +31,8 @@ import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../areas/tax/domain/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../areas/tax/domain/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
 import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown as percentShown, taxPercentStored as percentStored, TAX_TREATMENTS } from '../../areas/tax/domain/taxCodes';
+import { invoiceLineProblem } from '../../areas/accounting/domain/invoiceLineRules';
+import { nextFreeInvoiceNumberFromRefusal } from '../../areas/sales/domain/invoiceNumberRefusal';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import DocumentLineEditor, { type InvoiceEditorLine } from '../common/DocumentLineEditor';
@@ -67,6 +70,31 @@ interface InvoiceModalProps {
 /** What a sale receipt adds to the saved invoice: where the money went and how (not stored on the invoice). */
 export interface ReceiptPayment { cashAccountId: string; method: string }
 
+/** Money already paid, applied or written off: payment and credit records own these fields. */
+const SETTLEMENT_FIELDS = [
+  'amountPaidCents',
+  'settledByRecordsCents',
+  'settledByRecordsBaseCents',
+  'writtenOffCents',
+  'paidExcludesWriteOff',
+  'writtenOffBaseCents',
+  'writeOffTransactionId',
+  'writeOffReversalTransactionId',
+  'writeOffReason',
+  'writtenOffAt',
+  'refundedCents',
+  'refundTransactionIds',
+  'appliedTo',
+] as const;
+
+/** An edit sends the full record, except its untouched status and the settlement fields. */
+function editedInvoicePayload(initial: Partial<Invoice>, full: Partial<Invoice> & { attachmentFiles?: File[] }): Partial<Invoice> & { attachmentFiles?: File[] } {
+  const payload = { ...full } as Record<string, unknown>;
+  if (payload.status === initial.status) delete payload.status;
+  for (const key of SETTLEMENT_FIELDS) delete payload[key];
+  return payload as Partial<Invoice> & { attachmentFiles?: File[] };
+}
+
 function createInvoiceFormState(initialInvoice?: Partial<Invoice>): Partial<Invoice> {
   const today = format(new Date(), 'yyyy-MM-dd');
   // An existing invoice keeps its number; a new form shows a provisional number and reserves the real one on save.
@@ -80,6 +108,20 @@ function createInvoiceFormState(initialInvoice?: Partial<Invoice>): Partial<Invo
     // Older records may predate dueDate. Match aging's fallback instead of blocking an unrelated edit.
     dueDate: initialInvoice?.dueDate || initialInvoice?.date || today,
   };
+}
+
+/** The server's sentence, unwrapped from the JSON envelope the save error handler adds for support. */
+function plainRefusalMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (raw.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(raw) as { error?: unknown };
+      if (typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error;
+    } catch {
+      return raw;
+    }
+  }
+  return raw || salesWords.t('invoiceModalOptionsAndFooter.numberTaken');
 }
 
 /** Modal form for creating or editing a customer invoice or sales receipt and its line-level dimension labels. */
@@ -311,20 +353,24 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError('inv-customer', t('invoiceModal.pleaseSelectCustomer'));
       return;
     }
-    const zeroQuantityLine = items.findIndex(item => Number(item.quantity) === 0);
-    if (zeroQuantityLine >= 0) {
-      showFieldError(`inv-item-qty-${zeroQuantityLine}`, t('invoiceModal.quantityMustBeAboveZero'));
+    // APW-14: the shared invoice line rule, defined once in accounting/domain and used by every door.
+    const linePosting = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
+    const lineProblem = invoiceLineProblem(items, { posting: linePosting, headerAmounts: [invoice.amountCents, invoice.lineSumCents] });
+    if (lineProblem?.code === 'zero-quantity') {
+      showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.quantityMustBeAboveZero'));
       return;
     }
-    const negativeQuantityLine = items.findIndex(item => Number(item.quantity) < 0);
-    if (negativeQuantityLine >= 0) {
-      showFieldError(`inv-item-qty-${negativeQuantityLine}`, t('invoiceModal.negativeQuantityUseCredit'));
+    if (lineProblem?.code === 'negative-quantity') {
+      showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.negativeQuantityUseCredit'));
       return;
     }
-    // APW-04: payment, credit, write-off and reversal records own the paid/partially paid status. An edit keeps it
-    // as it was saved so a correction to a part-paid invoice is not refused as a status change.
-    const paymentManaged = Boolean(initialInvoice && ['paid', 'partially_paid'].includes(String(initialInvoice.status)));
-    const actionToSave = paymentManaged ? initialInvoice!.status! : actionStatus;
+    // APW-04: payment, credit, write-off and reversal records own the paid/partially paid/written-off status.
+    // An edit keeps a payment-managed status as it was saved so a correction to a part-paid invoice is not refused.
+    const paymentManaged = Boolean(initialInvoice && (
+      ['paid', 'partially_paid', 'written_off'].includes(String(initialInvoice.status))
+      || Number(initialInvoice.writtenOffCents) > 0
+    ));
+    const actionToSave = paymentManaged ? String(initialInvoice!.status) as Invoice['status'] : actionStatus;
     if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionToSave, saved: initialInvoice })) {
       showFieldError('inv-exchange-rate', currencyText('rateNeeded', { currency, home: workspaceCurrency }));
       return;
@@ -333,14 +379,12 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError('inv-deposit', t('invoiceModal.depositCantBeMoreThan'));
       return;
     }
-    const postingStatus = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
-    const meaningfulLine = items.some(item => Boolean(item.description.trim() || item.itemId || Number(item.rateCents) !== 0 || Number(item.amountCents) !== 0));
-    if (postingStatus && !meaningfulLine) {
-      showFieldError('inv-item-desc-0', t('invoiceModal.addLineBeforePosting'));
-      return;
-    }
     if (receipt && !paidIntoId) {
       showFieldError('inv-paid-into', t('invoiceModal.addBankAccountUndepositedFunds'));
+      return;
+    }
+    if (lineProblem?.code === 'no-lines') {
+      showFieldError(items.length ? 'inv-item-desc-0' : 'inv-items', t('invoiceModal.addLineBeforePosting'));
       return;
     }
 
@@ -363,7 +407,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           if ((e as { status?: unknown }).status !== 404) return false;
         }
       }
-      await onSave({
+      const fullPayload: Partial<Invoice> & { attachmentFiles?: File[] } = {
         ...invoice,
         number,
         status: actionToSave, ...(creditLimitOverride ? { creditLimitOverride } : {}), // EG-5: sent beside the document (postingKit)
@@ -404,11 +448,24 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         },
         // files picked for a new invoice are kept with it once it has an id (Sales.tsx)
         ...(attachments.length > 0 && !invoice.id ? { attachmentFiles: attachments } : {}),
-      });
+      };
+      await onSave(editingExisting && initialInvoice?.id
+        ? editedInvoicePayload(initialInvoice, fullPayload)
+        : fullPayload);
       draft.clear();
       setDirty(false); // the invoice is saved: nothing unsaved to protect, and no leave-site prompt after
       return true;
-    } catch (err) { console.warn('Invoice not saved (PREV-5: the save said why; the draft stays open):', err); return false; }
+    } catch (err) {
+      console.warn('Invoice not saved (PREV-5: the save said why; the draft stays open):', err);
+      // If another save took this number first, put the server's plain explanation under the field and offer the next
+      // free number in the field, so the same form can be saved again without going back to the start.
+      const nextFree = nextFreeInvoiceNumberFromRefusal(err);
+      if (nextFree) {
+        setInvoice(prev => ({ ...prev, number: nextFree }));
+        setFieldErrors(prev => ({ ...prev, 'inv-number': plainRefusalMessage(err) }));
+      }
+      return false;
+    }
     finally { submitLock.current = false; setIsSubmitting(false); }
   };
 
@@ -591,6 +648,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 </button>
               ) : undefined}
             />
+            {fieldError('inv-items')}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
