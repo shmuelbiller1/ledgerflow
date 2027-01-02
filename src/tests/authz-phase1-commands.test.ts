@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { allDeclaredActions, getDeclaredAction } from '../areas/platform/server/authz/declarations';
-import { authzCommandShadowDisagreements, checkCommandAuthz } from '../areas/platform/server/authz/commandAuthz';
+import { authzCommandShadowDisagreements, checkCommandAuthz, flushShadowDecisionRows } from '../areas/platform/server/authz/commandAuthz';
 import { authzMode } from '../areas/platform/server/authz/modes';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
@@ -154,7 +154,7 @@ describe('phase 1 command declarations and runner', () => {
     }
   });
 
-  test('shadow stores the old-refuses, new-allows disagreement in a separate observation transaction', async () => {
+  test('shadow queues the old-refuses, new-allows disagreement and the deferred flush stores it', async () => {
     const previous = process.env.AUTHZ_MODE_COMMANDS;
     delete process.env.AUTHZ_MODE_COMMANDS;
     try {
@@ -170,8 +170,12 @@ describe('phase 1 command declarations and runner', () => {
       );
       assert.equal(outcome.ok, false);
       if (!outcome.ok) assert.equal(outcome.code, 'WORKSPACE_PENDING_DELETION');
-      const row = db.entries('authzDecisions').map(entry => entry.data).find(entry => entry.action === 'vendor.update' && entry.shadow === true);
-      assert.ok(row, 'the old-refuse, new-allow disagreement is stored');
+      const decisions = () => db.entries('authzDecisions').map(entry => entry.data);
+      assert.equal(decisions().some(entry => entry.action === 'vendor.update' && entry.shadow === true), false,
+        'the refused request writes no shadow row');
+      await flushShadowDecisionRows(db as unknown as import('../server/db/firestore').Firestore);
+      const row = decisions().find(entry => entry.action === 'vendor.update' && entry.shadow === true);
+      assert.ok(row, 'the deferred flush stores the old-refuse, new-allow disagreement');
       assert.equal(row.oldAnswer, 'refuse');
       assert.equal(row.oldCode, 'WORKSPACE_PENDING_DELETION');
       assert.equal(row.newAnswer, 'allow');
