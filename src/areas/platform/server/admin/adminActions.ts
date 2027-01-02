@@ -360,13 +360,12 @@ export async function postLedgerCorrectionAction(
       createdByAdmin: true,
       reason: input.reason.trim(),
     };
-    const ref = tx.db.collection('transactions').doc(id);
     if (Array.isArray(entry.lines) && entry.lines.length > 0) {
-      await ledgerWrite(tx, ref, entry);
+      await ledgerWrite(tx, tx.db.collection('transactions').doc(id), entry);
     } else {
       // Header-only correction records (no lines) are written through the door as a draft, then posted.
-      await ledgerWrite(tx, ref, { ...entry, status: 'draft' });
-      ledgerMark(tx, ref, { status: 'posted' });
+      await ledgerWrite(tx, tx.db.collection('transactions').doc(id), { ...entry, status: 'draft' });
+      ledgerMark(tx, tx.db.collection('transactions').doc(id), { status: 'posted' });
     }
     return entry;
   });
