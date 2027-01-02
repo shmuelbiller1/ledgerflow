@@ -183,15 +183,15 @@ export const isBankDeposit = (entry: Pick<Transaction, 'metadata'> | null | unde
 const MOVED_FIELDS = new Set(['lines', 'amountCents', 'totalAmountCents', 'date', 'currency', 'exchangeRate', 'baseAmountCents', 'type', 'metadata', 'isDeleted', 'deletedAt']);
 
 /** Such an entry is not rewritten: its record would stay as it was while the books said something else. */
-export function recordEntryEditRefusal(tx: Pick<Transaction, 'metadata'> | null | undefined, _admin = false, changedKeys?: string[]): string | null {
-  if (changedKeys && !changedKeys.some(k => MOVED_FIELDS.has(k) || k.startsWith('metadata.'))) return null;
+export function recordEntryEditRefusal(tx: Pick<Transaction, 'metadata'> | null | undefined, admin = false, changedKeys?: string[]): string | null {
+  if (admin || (changedKeys && !changedKeys.some(k => MOVED_FIELDS.has(k) || k.startsWith('metadata.')))) return null;
   return recordEntry(tx)?.instead ?? null;
 }
 
 /** The refusal for reversing one that has an undo of its own. */
-export function recordEntryReverseRefusal(tx: Pick<Transaction, 'metadata'> | null | undefined, _admin = false): string | null {
+export function recordEntryReverseRefusal(tx: Pick<Transaction, 'metadata'> | null | undefined, admin = false): string | null {
   const entry = recordEntry(tx);
-  return !entry || entry.reverse ? null : entry.instead;
+  return admin || !entry || entry.reverse ? null : entry.instead;
 }
 
 /**
@@ -203,11 +203,11 @@ export function recordEntryReverseRefusal(tx: Pick<Transaction, 'metadata'> | nu
  */
 export function documentEntryRefusal(
   tx: Pick<Transaction, 'metadata'> | null | undefined,
-  _admin = false,
+  admin = false,
   changedKeys?: string[],
 ): string | null {
   const movedStock = (tx?.metadata as { type?: unknown } | undefined)?.type === 'stock-transfer';
-  if (!tx || !(movedStock || isDocumentPosting(tx))) return null;
+  if (!tx || admin || !(movedStock || isDocumentPosting(tx))) return null;
   if (changedKeys && !touchesFinancialField(changedKeys)) return null;
   // its value would go back while the units stayed where they were moved to
   if (movedStock) return 'This entry moved stock between locations. Move the stock back in Inventory instead of editing or reversing the entry.';
@@ -218,9 +218,9 @@ export function documentEntryRefusal(
 export function postedStatusRefusal(
   tx: Partial<Transaction> | null | undefined,
   nextStatus: unknown,
-  _admin = false,
+  admin = false,
 ): string | null {
-  if (!tx || typeof nextStatus !== 'string' || !UNPOSTS.has(nextStatus)) return null;
+  if (!tx || admin || typeof nextStatus !== 'string' || !UNPOSTS.has(nextStatus)) return null;
   if (!isPostedEntry(tx)) return null;
   if (tx.status === nextStatus) return null;
   return 'A posted entry is not un-posted in place. Post a reversing entry instead: the books keep both the original and the correction.';
@@ -231,8 +231,8 @@ export function postedStatusRefusal(
  * included, and nothing in the product sets it: the entry editor, the batch and the importers never send it.
  * So only a platform admin may move an entry to `certified`; anyone else asking for it is refused.
  */
-export function certifyRefusal(previousStatus: unknown, nextStatus: unknown, _admin = false): string | null {
-  if (nextStatus !== 'certified' || previousStatus === 'certified') return null;
+export function certifyRefusal(previousStatus: unknown, nextStatus: unknown, admin = false): string | null {
+  if (admin || nextStatus !== 'certified' || previousStatus === 'certified') return null;
   return 'An entry is not certified from here: certifying locks it against every later change.';
 }
 
@@ -240,9 +240,9 @@ export function certifyRefusal(previousStatus: unknown, nextStatus: unknown, _ad
 export function postedDeletionRefusal(
   tx: Partial<Transaction> | null | undefined,
   updates: Partial<Transaction> | null | undefined,
-  _admin = false,
+  admin = false,
 ): string | null {
-  if (!tx || !updates || !isPostedEntry(tx)) return null;
+  if (!tx || !updates || admin || !isPostedEntry(tx)) return null;
   if ((updates.deletedAt && updates.deletedAt !== tx.deletedAt) ||
       ((updates as Partial<Transaction> & { isDeleted?: boolean }).isDeleted === true &&
        (tx as Partial<Transaction> & { isDeleted?: boolean }).isDeleted !== true)) {
@@ -258,10 +258,10 @@ const POSTED_FINANCIAL_KEYS = ['lines', 'amountCents', 'totalAmountCents', 'date
 export function postedEntryRewriteRefusal(
   stored: Partial<Transaction> | null | undefined,
   next: Partial<Transaction> | null | undefined,
-  _admin = false,
+  admin = false,
   recordedCorrection = false,
 ): string | null {
-  if (!stored || !next || recordedCorrection || !isPostedEntry(stored)) return null;
+  if (!stored || !next || admin || recordedCorrection || !isPostedEntry(stored)) return null;
   const before = stored as Record<string, unknown>;
   const after = next as Record<string, unknown>;
   const valueOf = (entry: Record<string, unknown>, key: string): unknown => {

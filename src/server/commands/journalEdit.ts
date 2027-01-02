@@ -1,4 +1,3 @@
-import { directoryAuthorityOf } from '../../areas/platform/server/platformAdminDirectory';
 import { labelsAreText, withPartialLabels } from '../../lib/partialLabels';
 import { WRITERS } from './types';
 import { id200, optionalDict, optionalAny, optionalBool, z } from '../../lib/validation';
@@ -23,6 +22,7 @@ import { journalLineVendorRefusal } from '../../areas/accounting/server/journalL
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandDefinition } from './types';
 import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan, type ContactBalanceOverlay } from '../../areas/accounting/server/contactBalanceRefresh';
+import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const id = id200;
 const editInput = z.object({
@@ -179,8 +179,8 @@ async function correctLines(
   }
   const asked = { ...partial };
   delete asked.expectedUpdatedAt;
-  const documentProblem = documentEntryRefusal(current as Partial<Entry>, false, Object.keys(asked))
-    || recordEntryEditRefusal(current as Partial<Entry>, false, Object.keys(asked))
+  const documentProblem = documentEntryRefusal(current as Partial<Entry>, hasPlatformAdminOverride(ctx.user), Object.keys(asked))
+    || recordEntryEditRefusal(current as Partial<Entry>, hasPlatformAdminOverride(ctx.user), Object.keys(asked))
     || documentLinkEditRefusal(current as Partial<Entry>, asked);
   if (documentProblem) fail(documentProblem, 409);
   if (Array.isArray(partial.lines) && partial.lines.length < 2) fail('An entry has at least two lines');
@@ -224,7 +224,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     raw.workspaceId = ctx.workspaceId;
     const transaction = { ...stripServerOwnedEntryFields(raw), id: raw.id || input.id, uid: ctx.actor };
     const existing = (await ctx.db.collection('transactions').doc(input.id).get()).data() as Entry | undefined;
-    const docProblem = documentEntryRefusal(existing, false);
+    const docProblem = documentEntryRefusal(existing, hasPlatformAdminOverride(ctx.user));
     if (docProblem) fail(docProblem, 409);
     // TB-14 (#2086): a whole rewrite asks what journal.create asks, in the same words
     const replacedProblem = await entryProblem(ctx, transaction);
@@ -242,7 +242,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     if (current.workspaceId !== ctx.workspaceId) fail('Workspace mismatch', 403);
     checkVersion(input, current, snap.id);
     const ws = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
-    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId)) fail('Not a member', 403);
+    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId) && !hasPlatformAdminOverride(ctx.user)) fail('Not a member', 403);
     const before = auditSnapshot(current as Partial<Entry>);
     if (input.partialUpdate) {
       const partial = input.partialUpdate;
@@ -252,16 +252,16 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
         return correctLines(ctx, tx, ref, current ?? {}, snap.id, ws, partial, before);
       }
       if (current.date) assertPostingOpen(current.date, ws, ctx.actor, worldValuesOfEntry(current as never, ws));
-      if ((current.status === 'certified' || current.status === 'void')) fail(`Forbidden: Transaction status is locked (${current.status}).`, 403);
+      if ((current.status === 'certified' || current.status === 'void') && !hasPlatformAdminOverride(ctx.user)) fail(`Forbidden: Transaction status is locked (${current.status}).`, 403);
       const lockedField = Object.keys(partial).some(k => ['status', 'type', 'reversalEventId', 'isDeleted', 'deletedAt'].includes(k) || k === 'metadata' || k.startsWith('metadata.'));
       const revaluation = lockedField ? revaluationEntryLock(current) : null;
       if (revaluation) fail(revaluation);
-      const documentProblem = documentEntryRefusal(current, false, Object.keys(partial)) || recordEntryEditRefusal(current, false, Object.keys(partial))
+      const documentProblem = documentEntryRefusal(current, hasPlatformAdminOverride(ctx.user), Object.keys(partial)) || recordEntryEditRefusal(current, hasPlatformAdminOverride(ctx.user), Object.keys(partial))
         || documentLinkEditRefusal(current, partial);
       if (documentProblem) fail(documentProblem, 409);
-      const unpost = certifyRefusal(current.status, partial.status, false) || postedStatusRefusal(current as Partial<Entry>, partial.status, false) || postedDeletionRefusal(current as Partial<Entry>, partial as Partial<Entry>, false);
+      const unpost = certifyRefusal(current.status, partial.status, hasPlatformAdminOverride(ctx.user)) || postedStatusRefusal(current as Partial<Entry>, partial.status, hasPlatformAdminOverride(ctx.user)) || postedDeletionRefusal(current as Partial<Entry>, partial as Partial<Entry>, hasPlatformAdminOverride(ctx.user));
       if (unpost) fail(unpost, 409);
-      if (isPostedEntry(current as Partial<Entry>) && ['exchangeRate', 'currency', 'baseAmountCents', 'homeAmountCents'].some(key => key in partial && partial[key] !== current[key])) {
+      if (!hasPlatformAdminOverride(ctx.user) && isPostedEntry(current as Partial<Entry>) && ['exchangeRate', 'currency', 'baseAmountCents', 'homeAmountCents'].some(key => key in partial && partial[key] !== current[key])) {
         fail("A posted entry's currency and exchange rate are not changed in place. Post a reversing entry and a corrected one instead.", 409);
       }
       if (['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'date', 'uid'].some(key => partial[key] !== undefined)) fail('Restricted fields cannot be modified via partialUpdate. Use a full transaction update instead.');
@@ -310,12 +310,12 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const validated = await TransactionValidator.validateAndPrepare({ ...prepared.transaction } as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor }, wsData: ws }, current as Entry, tx);
     const missing = refusedLabels(validated, ws?.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
-    const documentProblem = documentEntryRefusal(current, false) || recordEntryEditRefusal(current, false) || documentLinkEditRefusal(current, { metadata: validated.metadata });
+    const documentProblem = documentEntryRefusal(current, hasPlatformAdminOverride(ctx.user)) || recordEntryEditRefusal(current, hasPlatformAdminOverride(ctx.user)) || documentLinkEditRefusal(current, { metadata: validated.metadata });
     if (documentProblem) fail(documentProblem, 409);
     const revaluation = revaluationEntryLock(current);
     if (revaluation) fail(revaluation);
-    if ((current.status === 'certified' || current.status === 'void' || current.isCleared === true)) fail('Cannot modify certified, cleared, or voided transactions');
-    const unpost = postedStatusRefusal(current as Partial<Entry>, validated.status, false) || postedDeletionRefusal(current as Partial<Entry>, prepared.transaction as Partial<Entry>, false);
+    if ((current.status === 'certified' || current.status === 'void' || current.isCleared === true) && !hasPlatformAdminOverride(ctx.user)) fail('Cannot modify certified, cleared, or voided transactions');
+    const unpost = postedStatusRefusal(current as Partial<Entry>, validated.status, hasPlatformAdminOverride(ctx.user)) || postedDeletionRefusal(current as Partial<Entry>, prepared.transaction as Partial<Entry>, hasPlatformAdminOverride(ctx.user));
     if (unpost) fail(unpost, 409);
     for (const date of [current.date, validated.date]) {
       const lock = date ? postingLock(date, ws, ctx.actor, [...worldValuesOfEntry(current as never, ws), ...worldValuesOfEntry(validated, ws)]) : null;
@@ -329,7 +329,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     if (unposted) fail(unposted, 409);
     // A connected app or Flo correcting an entry it recorded may adjust the posted figures under its limits.
     const recordedVia = entryOriginOf(current as { entryOrigin?: unknown })?.via;
-    const rewrite = postedEntryRewriteRefusal(current as Partial<Entry>, kept as unknown as Partial<Entry>, false, recordedVia === 'app_record' || recordedVia === 'flo_record');
+    const rewrite = postedEntryRewriteRefusal(current as Partial<Entry>, kept as unknown as Partial<Entry>, hasPlatformAdminOverride(ctx.user), recordedVia === 'app_record' || recordedVia === 'flo_record');
     if (rewrite) fail(rewrite, 409);
     const after = auditSnapshot(kept);
     const balancePlans = await journalBalancePlans(ctx, tx, ws, current, kept as unknown as Record<string, unknown>);
@@ -362,16 +362,16 @@ export const journalDeleteCommand: CommandDefinition<typeof deleteInput, DeleteR
     if (!data.workspaceId) fail('Corrupt transaction: missing workspaceId');
     if (data.workspaceId !== ctx.workspaceId) fail('Workspace mismatch: transaction belongs to a different workspace', 403);
     const ws = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
-    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId)) fail('Not a member', 403);
+    if (!isWorkspaceMemberData(ws, ctx.user, ctx.workspaceId) && !hasPlatformAdminOverride(ctx.user)) fail('Not a member', 403);
     // The legacy route's requireOpenPeriod middleware refuses every non-draft deletion, including admins.
     if (data.status && data.status !== 'draft') fail(`Forbidden: Only draft documents can be deleted. Current status: ${data.status}. Posted documents must be voided, never deleted.`, 403);
     const lock = data.date ? postingLock(data.date, ws, ctx.actor, worldValuesOfEntry(data as never, ws)) : null;
     if (lock) fail(lockMessage(data.date, lock));
     const revaluation = revaluationEntryLock(data); if (revaluation) fail(revaluation, 409);
-    if ((data.status === 'certified' || data.status === 'void' || data.isCleared === true || data.reconciled === true || data.isReconciled === true)) fail(`Forbidden: Transaction status is audited, cleared, reconciled, or locked (${data.status}). Destructive actions are restricted to administrators.`, 403);
+    if ((data.status === 'certified' || data.status === 'void' || data.isCleared === true || data.reconciled === true || data.isReconciled === true) && !hasPlatformAdminOverride(ctx.user)) fail(`Forbidden: Transaction status is audited, cleared, reconciled, or locked (${data.status}). Destructive actions are restricted to administrators.`, 403);
     const meta = (data.metadata || {}) as Record<string, unknown>;
     if (meta.invoiceId || meta.billId || meta.paymentId || meta.creditNoteId || meta.vendorCreditId) fail('Cannot delete a ledger entry posted by a source document; void or reverse the document instead.', 409);
-    if (isPostedEntry(data as Partial<Entry>)) fail('Posted ledger entries cannot be hard-deleted; post a reversing entry via POST /api/v1/transactions/:id/reverse.', 409);
+    if (isPostedEntry(data as Partial<Entry>) && !hasPlatformAdminOverride(ctx.user)) fail('Posted ledger entries cannot be hard-deleted; post a reversing entry via POST /api/v1/transactions/:id/reverse.', 409);
     const balancePlans = await journalBalancePlans(ctx, tx, ws, data, null);
     tx.delete(ref);
     stageCustomerBalanceRefresh(tx, balancePlans);

@@ -4,7 +4,7 @@ import { requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
 import { getDb, isWorkspaceMemberData } from '../db/firestore';
-import { apiKeyWorkspaceMatches, carriesPlatformAdminClaim, isApiKeyIdentity, withoutRevokedDirectoryAdmin } from '../../areas/platform/server/platformAdminDirectory';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, isApiKeyIdentity, withoutRevokedDirectoryAdmin } from '../../areas/platform/server/platformAdminDirectory';
 import { hasFreshPlatformAdminOverride } from '../services/adminStepUpService';
 import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
@@ -223,7 +223,7 @@ async function commandAccess(
       if (!isWorkspaceMemberData(data, user, workspaceId) && !platformAdminOverride) {
         // Keep the established role refusal for a stale admin claim carried by a key; either way
         // the caller is denied and no admin override can make this membership check pass.
-        const adminClaim = carriesPlatformAdminClaim(user) || (isApiKeyIdentity(user) && (user as { admin?: unknown }).admin === true);
+        const adminClaim = hasPlatformAdminOverride(user) || (isApiKeyIdentity(user) && user.admin === true);
         throw new CommandRefusal('Not a member of this workspace', 403, adminClaim ? 'ROLE_REQUIRED' : 'NOT_A_MEMBER');
       }
       const workspaceRole = roleInWorkspace(data, user.uid) as CommandRole;
@@ -324,7 +324,7 @@ export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: 
   const summaries = Array.isArray(audit) ? audit : audit ? [audit] : [];
   if (auditWriter) {
     const breakGlass = ctx.user.platformAdminDirectoryChecked === true
-      && carriesPlatformAdminClaim(ctx.user)
+      && hasPlatformAdminOverride(ctx.user)
       && !ctx.workspaceId.startsWith('person:')
       && (!isWorkspaceMemberData(ctx.workspace, ctx.user, ctx.workspaceId) || !command.roles.includes(ctx.role));
     for (const summary of summaries) {

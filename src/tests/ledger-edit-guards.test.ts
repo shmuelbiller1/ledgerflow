@@ -100,9 +100,9 @@ test('a hand entry, a bank line and an import batch are still editable', () => {
   assert.equal(documentEntryRefusal({ metadata: { adjusting: true } }), null);
 });
 
-test('a platform admin no longer overrides ledger edit guards', () => {
-  assert.match(documentEntryRefusal({ metadata: { invoiceId: 'inv1' } }, true) || '', /source document/);
-  assert.match(postedStatusRefusal({ status: 'completed' }, 'failed', true) || '', /reversing entry/);
+test('a platform admin keeps the existing override', () => {
+  assert.equal(documentEntryRefusal({ metadata: { invoiceId: 'inv1' } }, true), null);
+  assert.equal(postedStatusRefusal({ status: 'completed' }, 'failed', true), null);
 });
 
 test('a posted entry is not un-posted in place', () => {
@@ -126,13 +126,13 @@ test('a posted entry is not un-posted in place', () => {
 });
 
 
-test('posted entry cannot acquire deletion marker without reversing, even for an admin', () => {
+test('posted entry cannot acquire deletion marker without reversing; an admin retains override', () => {
   const tx = { status: 'completed' } as const;
   assert.match(postedDeletionRefusal(tx, { deletedAt: '2026-11-13T00:00:00Z' }) || '', /reversing entry/);
   assert.ok(postedDeletionRefusal(tx, { isDeleted: true } as never));
   assert.ok(postedDeletionRefusal({ status: 'reconciled' }, { deletedAt: '2026-11-13T00:00:00Z' }));
   assert.equal(postedDeletionRefusal(tx, { isFlagged: true }), null);
-  assert.match(postedDeletionRefusal(tx, { deletedAt: '2026-11-13T00:00:00Z' }, true) || '', /reversing entry/);
+  assert.equal(postedDeletionRefusal(tx, { deletedAt: '2026-11-13T00:00:00Z' }, true), null);
   assert.equal(postedDeletionRefusal({ status: 'draft' }, { deletedAt: '2026-11-13T00:00:00Z' }), null);
   for (const status of ['flagged', 'pending', 'reviewed', 'approved', 'overdue'] as const) {
     assert.ok(postedDeletionRefusal({ status }, { deletedAt: '2026-11-13T00:00:00Z' }),
@@ -215,10 +215,10 @@ test('entry routes invoke registered commands whose handlers apply the guards', 
   assert.match(editCommand, /auditSnapshot\(\{ \.\.\.current, \.\.\.safe \}/);
 });
 
-test('certifyRefusal: nobody certifies from the entry editor, including an admin', () => {
+test('certifyRefusal: only a platform admin moves an entry to certified', () => {
   assert.match(String(certifyRefusal('completed', 'certified')), /not certified/);
   assert.match(String(certifyRefusal(undefined, 'certified')), /not certified/);
-  assert.match(String(certifyRefusal('completed', 'certified', true)), /not certified/);
+  assert.equal(certifyRefusal('completed', 'certified', true), null);
   assert.equal(certifyRefusal('certified', 'certified'), null);
   assert.equal(certifyRefusal('completed', 'reviewed'), null);
 });

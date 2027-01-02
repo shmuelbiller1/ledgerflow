@@ -138,11 +138,5 @@
   "refusalCodeWords.CUSTOMER_REQUIRED.title": "This receivable needs a customer",
   "refusalCodeWords.CUSTOMER_REQUIRED.remedy": "Name the customer the entry belongs to before saving.",
   "refusalCodeWords.PARTY_NOT_FOUND.title": "That customer, vendor or account is not in these books",
-  "refusalCodeWords.PARTY_NOT_FOUND.remedy": "Choose an existing record from this company's customer, vendor or account list.",
-  "refusalCodeWords.FIELD_NOT_ALLOWED.title": "That field cannot be changed here",
-  "refusalCodeWords.FIELD_NOT_ALLOWED.remedy": "Remove or change that field, or ask an owner or admin to make the change in the right place.",
-  "refusalCodeWords.PRINCIPAL_NOT_ALLOWED.title": "This kind of caller cannot do that",
-  "refusalCodeWords.PRINCIPAL_NOT_ALLOWED.remedy": "Sign in as a person or use a credential that this action allows, then try again.",
-  "refusalCodeWords.ACTION_UNDECLARED.title": "This action is not available in these books",
-  "refusalCodeWords.ACTION_UNDECLARED.remedy": "Check that you are using the latest version of the app and try again."
+  "refusalCodeWords.PARTY_NOT_FOUND.remedy": "Choose an existing record from this company's customer, vendor or account list."
 }

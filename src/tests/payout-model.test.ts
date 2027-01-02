@@ -5,7 +5,6 @@ import {
   PAYOUT_COOLING_OFF_HOURS, PAYOUT_COOLING_OFF_MS, payoutCoolingOffRemainingMs, payoutLedgerEntry,
   payoutMayLeave, planPayouts, processorPayoutAmount, type PayoutRequest,
 } from '../areas/accounting/domain/payoutModel';
-import { modelOptions } from './helpers/longRun';
 import { toStripeAmount } from '../lib/stripeAmount';
 
 const CURRENCIES = ['USD', 'EUR', 'JPY', 'KWD', 'HUF', 'ISK', 'UGX', 'IDR', 'COP'] as const;
@@ -32,7 +31,7 @@ describe('payout model properties', () => {
       assert.equal(entry.lines.reduce((sum, line) => sum + line.amountCents, 0), 0);
       assert.equal(entry.lines.find(line => line.accountId === 'cash')?.amountCents, -request.amountMinor, 'cash is credited (negative)');
       assert.equal(entry.lines.find(line => line.accountId === 'payable')?.amountCents, request.amountMinor, 'vendor payable is debited (positive)');
-    }), modelOptions(70511, 200));
+    }), { numRuns: 200 });
   });
 
   test('worked figure: a $100 payout debits payable 10,000 and credits cash 10,000', () => {
@@ -62,7 +61,7 @@ describe('payout model properties', () => {
       if (SCALED.has(cur)) assert.equal(sent, amount * 100);
       else assert.equal(sent, amount);
       assert.throws(() => processorPayoutAmount(amount + 0.5, cur), /non-negative safe integer/);
-    }), modelOptions(70511, 200));
+    }), { numRuns: 200 });
   });
 
   test('minor-units: ISK scales by 100 and KWD refuses an amount Stripe cannot take', () => {
@@ -81,7 +80,7 @@ describe('payout model properties', () => {
       for (const id of acceptedIds) assert.equal(paid.has(id), false, 'a paid operation is never paid again');
       assert.equal(acceptedIds.length + plan.skippedPaid.length + plan.skippedDuplicate.length + plan.rejected.length, requests.length);
       assert.ok(plan.accepted.every(payout => Number.isSafeInteger(payout.amountMinor) && payout.amountMinor > 0));
-    }), modelOptions(70511, 200));
+    }), { numRuns: 200 });
   });
 
   test('cooling-off: 24 hours from the first attempt, then the payout may leave', () => {
@@ -90,7 +89,7 @@ describe('payout model properties', () => {
       const remaining = payoutCoolingOffRemainingMs(start, start + elapsed);
       assert.equal(remaining, Math.max(0, PAYOUT_COOLING_OFF_MS - elapsed));
       assert.equal(payoutMayLeave(start, start + elapsed), elapsed >= PAYOUT_COOLING_OFF_MS);
-    }), modelOptions(70511, 200));
+    }), { numRuns: 200 });
     assert.equal(payoutMayLeave(null, 1), true);
   });
 });
