@@ -97,7 +97,7 @@ function effectsRefusal(context: EffectsContext, reason: string): AuthzRefusal {
   return new AuthzRefusal(refusal(context.action, 'effects-exceeded', `effects-exceeded: ${reason}`, 500));
 }
 
-async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch, reason: string, recordDecision: boolean): Promise<void> {
+async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch, reason: string, recordDecision: boolean): Promise<boolean> {
   const at = context.now ?? systemRuntime.clock.now();
   const row = {
     kind: 'effects_exceeded',
@@ -112,7 +112,8 @@ async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch
   try {
     await context.db.collection('authorityEvents').add(row);
   } catch {
-    // A logging failure never hides the refusal or changes the handler's effects.
+    // Best-effort audit recording: a logging failure never hides the refusal or changes route effects.
+    return false;
   }
   if (recordDecision) {
     try {
@@ -123,9 +124,11 @@ async function recordEffectsExceeded(context: EffectsContext, touch: EffectTouch
         expiresAt: at + 90 * 24 * 60 * 60 * 1000,
       });
     } catch {
-      // Shadow recording is best effort, like authzDecisions logging.
+      // Best-effort shadow recording, like authzDecisions logging.
+      return true;
     }
   }
+  return true;
 }
 
 /** Money routes refuse before the first write; after it starts, an undeclared touch is recorded only. */
