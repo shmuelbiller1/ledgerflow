@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
   "comment": "Pinned permission map. A new, removed or changed action, or a door that moves between actions, fails until a reviewer accepts it by name with npm run pins -- --accept-action <id>. Regenerating never accepts.",
-  "baselineRevision": "4fd8f92a058a6ffd2b08b731fecf2ae98f39502d",
+  "baselineRevision": "df3bf4e12df09cb16b92cb9766ede02539bf8d26",
   "generatorVersion": "1.0.0",
   "counts": {
-    "route": 582,
+    "route": 583,
     "webhook": 5,
     "command": 290,
     "flo_tool": 307,
     "partner_operation": 13,
     "job": 30,
     "browser_rpc": 4,
-    "total": 1231
+    "total": 1232
   },
-  "doorsDigest": "9562a5fec6dba683498e83d21b719056596369481922c278055861ab72f0b6c8",
+  "doorsDigest": "915c24ec9298fbaa1bcbc09989e869d70dcc84f62731e53fb38ee4863f006367",
   "actions": [
     {
       "id": "account.importarchive",
@@ -1473,7 +1473,7 @@
     },
     {
       "id": "platform.db_policy.compare",
-      "declarationHash": "8839362352be6d51440d05ced8e1e90ccd945321f7469fdf749d660f7cb7d351",
+      "declarationHash": "bd60f8ed393300a4dc7f01d702dc07b3f3adb48e494ad26cc7c2eef4ba693172",
       "doorList": [],
       "status": "approved",
       "effect": "admin",

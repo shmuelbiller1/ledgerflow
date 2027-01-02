@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "generator": "scripts/permission-map/collect.ts",
   "generatorVersion": "1.0.0",
-  "revision": "4fd8f92a058a6ffd2b08b731fecf2ae98f39502d",
+  "revision": "df3bf4e12df09cb16b92cb9766ede02539bf8d26",
   "counts": {
-    "route": 582,
+    "route": 583,
     "webhook": 5,
     "command": 290,
     "flo_tool": 307,
     "partner_operation": 13,
     "job": 30,
     "browser_rpc": 4,
-    "total": 1231
+    "total": 1232
   },
   "sources": {
     "route": "live Express stack via collectRuntimeRoutes()",
@@ -18741,6 +18741,21 @@
       "kind": "route",
       "surface": "POST /api/v1/support/tickets/:id/messages",
       "actions": [],
+      "inferred": {
+        "tables": [],
+        "writes": [],
+        "fields": [],
+        "external": []
+      },
+      "details": {}
+    },
+    {
+      "id": "route:POST /api/v1/system/db-policy/compare",
+      "kind": "route",
+      "surface": "POST /api/v1/system/db-policy/compare",
+      "actions": [
+        "platform.db_policy.compare"
+      ],
       "inferred": {
         "tables": [],
         "writes": [],
