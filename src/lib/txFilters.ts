@@ -474,29 +474,81 @@ export function entryCurrencyTotal(tx: Transaction, homeCurrency: string): numbe
  * Excludes void, draft, and soft-deleted transactions via isPostable,
  * and applies multi-currency exchange rates via lineAmount.
  */
+export type JournalTotalsView = 'effective' | 'all';
+
+/**
+ * The postable entries that affect the books now: an active reversal cancels itself and its target; a reversal
+ * that is itself reversed is cancelled, so the original it undid comes back. Links only pair entries present in
+ * this set, so a reversal in another period never removes an entry from this period (and vice versa).
+ */
+export function effectiveTransactionIds(transactions: Transaction[]): Set<string> {
+  const postable = new Map<string, Transaction>();
+  for (const t of transactions) if (isPostable(t)) postable.set(t.id, t);
+  const reversalsByTarget = new Map<string, Set<string>>();
+  const targetsByReversal = new Map<string, Set<string>>();
+  const addPair = (reversalId: string, targetId: string) => {
+    if (!reversalId || !targetId || reversalId === targetId || !postable.has(reversalId) || !postable.has(targetId)) return;
+    const reversals = reversalsByTarget.get(targetId) ?? new Set<string>();
+    reversals.add(reversalId);
+    reversalsByTarget.set(targetId, reversals);
+    const targets = targetsByReversal.get(reversalId) ?? new Set<string>();
+    targets.add(targetId);
+    targetsByReversal.set(reversalId, targets);
+  };
+  for (const t of postable.values()) {
+    const meta = t.metadata as { reversesTxId?: unknown; reversedTransactionId?: unknown } | undefined;
+    if (typeof meta?.reversesTxId === 'string') addPair(t.id, meta.reversesTxId);
+    if (typeof meta?.reversedTransactionId === 'string') addPair(t.id, meta.reversedTransactionId);
+    if (typeof t.reversalEventId === 'string') addPair(t.reversalEventId, t.id);
+  }
+
+  const cancelled = new Map<string, boolean>();
+  const isCancelled = (id: string, visiting = new Set<string>()): boolean => {
+    const known = cancelled.get(id);
+    if (known !== undefined) return known;
+    if (visiting.has(id)) return false;
+    const reversals = reversalsByTarget.get(id);
+    if (!reversals?.size) {
+      cancelled.set(id, false);
+      return false;
+    }
+    visiting.add(id);
+    let result = false;
+    for (const reversalId of reversals) {
+      if (!isCancelled(reversalId, visiting)) {
+        result = true;
+        break;
+      }
+    }
+    visiting.delete(id);
+    cancelled.set(id, result);
+    return result;
+  };
+
+  const excluded = new Set<string>();
+  for (const [reversalId] of targetsByReversal) {
+    if (isCancelled(reversalId)) continue;
+    excluded.add(reversalId);
+    for (const targetId of targetsByReversal.get(reversalId) ?? []) excluded.add(targetId);
+  }
+  return new Set([...postable.keys()].filter(id => !excluded.has(id)));
+}
+
 export function calculateFilteredTotals(
   transactions: Transaction[],
   accounts: ChartAccount[] | Map<string, ChartAccount> | undefined,
   /** the books' currency (CUR-1) */
   homeCurrency: string | undefined,
-  /** `includeReversed: false` gives effective activity after corrections: a reversed entry and its
-   *  reversal are both left out (used by the Journal Entries effective view; the default is all activity). */
-  options: { includeReversed?: boolean } = {},
+  /** `view: 'effective'` or `includeReversed: false` gives effective activity after corrections: an active
+   *  reversal and its target cancel out, and an undone reversal puts the original back. Default is all activity. */
+  options: { includeReversed?: boolean; view?: JournalTotalsView } = {},
 ): { inflowCents: number; outflowCents: number; totalExposure: number; postableCount: number } {
   let inflowCents = 0;
   let outflowCents = 0;
   let totalExposure = 0;
   let postableCount = 0;
-  const includeReversed = options.includeReversed !== false;
-  const reversedIds = new Set<string>();
-  if (!includeReversed) {
-    for (const t of transactions) {
-      const meta = t.metadata as { isReversal?: unknown; reversesTxId?: unknown; reversedTransactionId?: unknown } | undefined;
-      const target = typeof meta?.reversesTxId === 'string' ? meta.reversesTxId : typeof meta?.reversedTransactionId === 'string' ? meta.reversedTransactionId : '';
-      if (target) reversedIds.add(target);
-      if (typeof t.reversalEventId === 'string' && t.reversalEventId) reversedIds.add(t.id);
-    }
-  }
+  const includeReversed = options.view ? options.view === 'all' : options.includeReversed !== false;
+  const effectiveIds = includeReversed ? null : effectiveTransactionIds(transactions);
 
   const accountMap = Array.isArray(accounts)
     ? new Map(accounts.map(a => [a.id, a]))
@@ -505,10 +557,7 @@ export function calculateFilteredTotals(
   for (let i = 0; i < transactions.length; i++) {
     const t = transactions[i];
     if (!isPostable(t)) continue;
-    if (!includeReversed) {
-      const meta = t.metadata as { isReversal?: unknown; reversesTxId?: unknown; reversedTransactionId?: unknown } | undefined;
-      if (meta?.isReversal || meta?.reversesTxId || meta?.reversedTransactionId || t.reversalEventId || reversedIds.has(t.id)) continue;
-    }
+    if (effectiveIds && !effectiveIds.has(t.id)) continue;
     postableCount++;
     totalExposure += baseAbsoluteTotal(t, homeCurrency);
 

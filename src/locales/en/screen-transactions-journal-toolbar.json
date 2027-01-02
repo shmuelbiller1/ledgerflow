@@ -33,7 +33,7 @@
   "journal.exported": "Transactions exported to CSV.",
   "journal.totalsView": "In/Out totals view",
   "journal.totalsEffective": "Effective activity",
-  "journal.totalsEffectiveHint": "After corrections: reversed entries and their reversals are left out",
+  "journal.totalsEffectiveHint": "Counts only entries that affect the books now: reversed entries and their reversals cancel out; an undone reversal puts the original back.",
   "journal.totalsAll": "All activity",
-  "journal.totalsAllHint": "Includes reversals and corrected entries"
+  "journal.totalsAllHint": "Counts every entry posted in the period, including reversed entries and their reversals."
 }

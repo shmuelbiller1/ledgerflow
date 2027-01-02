@@ -13,6 +13,7 @@ import { postCreditNoteLedger, postVendorCreditLedger } from '../../services/led
 import { deletePostings } from '../../services/ledgerPost/deletePostings';
 import { changedJournalInputs } from '../../services/ledgerPost/documentPostingInputs';
 import { isPostable } from '../../lib/txFilters';
+import { postTxsServerApi } from '../../services/ledgerPost/postingCore';
 import type { EntityMutation, LedgerPostContext } from '../../services/ledgerPost/postingCore';
 import type { Bill, ChartAccount, CreditNote, Invoice, Transaction, VendorCredit } from '../../types';
 import {
@@ -34,8 +35,12 @@ import { documentTouchesDuplicateFields, effectiveBillDay, findDocumentDuplicate
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { changedSinceOpened, documentChangedMeanwhile, samePostingValue } from './documentChangedMeanwhile';
+import { formatTzDate } from '../../lib/calendarDate';
 import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostService';
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
+import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
+import { invoiceCogsNeedsReprice, invoiceJournalUnchanged } from '../../areas/accounting/server/invoiceEditPosting';
+import { peekNextNumberInTransaction } from './numberingService';
 import {
   assertPaymentStateMutationAllowed,
   assertWorkspaceScope,
@@ -407,9 +412,20 @@ export async function prepareDocumentPost(
   try {
     if (action === 'delete') await deletePostings(docId, key as 'invoiceId', workspaceId, mutation, context);
     else if (collection === 'invoices') {
-      const posted = await postInvoiceLedger(docId, document as Partial<Invoice>, workspaceId, user.uid, mutation, context);
-      cogsPendingReason = posted.cogsPendingReason;
-      invoiceWarnings = posted.warnings ?? [];
+      const keepsPosting = Boolean(action === 'update' && existing
+        && String(document.status ?? '') === String(existing.status ?? '')
+        && invoiceJournalUnchanged(existing, { ...existing, ...sanitizedData })
+        && !(existing.metadata as { cogsPending?: unknown } | undefined)?.cogsPending
+        && !invoiceCogsNeedsReprice(docId, context));
+      if (keepsPosting) {
+        // Only non-journal details changed (for example the due date or line wording): save the record and keep
+        // the standing entries as they are, instead of reversing and reposting the same journal.
+        await postTxsServerApi([], workspaceId, mutation, context);
+      } else {
+        const posted = await postInvoiceLedger(docId, document as Partial<Invoice>, workspaceId, user.uid, mutation, context);
+        cogsPendingReason = posted.cogsPendingReason;
+        invoiceWarnings = posted.warnings ?? [];
+      }
     }
     else if (collection === 'bills') await postBillLedger(docId, document as Partial<Bill>, workspaceId, user.uid, mutation, context);
     else if (collection === 'creditNotes') await postCreditNoteLedger(docId, document as Partial<CreditNote>, workspaceId, user.uid, mutation, context);
@@ -457,6 +473,32 @@ export async function prepareDocumentPost(
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
   const beforeWrite: BeforeWrite = async (t, state) => {
+    // A new invoice may not take a numbered series label another live invoice already has. Two people who saw the same
+    // provisional number and save at once are settled here: the first saves, the second is refused with the next free
+    // number. An ad-hoc text label and a document keeping its own number keep the repeated-number warning.
+    if (collection === 'invoices' && guardAction === 'create' && !state.existingEntity && typeof document.number === 'string' && /\d/.test(document.number)) {
+      const wanted = document.number.trim();
+      const existingInvoices = (await t.get(db.collection('invoices').where('workspaceId', '==', workspaceId))).docs
+        .map(d => ({ ...(d.data() || {}), id: d.id } as Record<string, unknown>));
+      const clash = repeatedNumberWarning(wanted, existingInvoices.map(other => ({ id: String(other.id), number: other.number, status: other.status })), docId);
+      if (clash) {
+        const nextNumber = await peekNextNumberInTransaction(db, t, workspaceId, 'invoice', formatTzDate(new Date()));
+        // Only a series number (the provisional number the form shows, such as INV-2027-0001) is refused on a new
+        // invoice. An ad-hoc label keeps main's repeated-number warning, so imported books and old fixtures still save.
+        const seriesPrefix = nextNumber.replace(/\d+$/, '');
+        const seriesStyle = seriesPrefix.length > 0 && wanted.startsWith(seriesPrefix) && /^\d+$/.test(wanted.slice(seriesPrefix.length));
+        if (seriesStyle) {
+          const message = `Invoice number ${wanted} is already used by another invoice. Save this invoice with the next free number, ${nextNumber}.`;
+          throw new BulkRefusal(409, {
+            error: message,
+            code: 'NUMBER_TAKEN',
+            nextNumber,
+            documentId: clash.documentId,
+            details: { number: wanted, nextNumber, documentId: clash.documentId },
+          }, 'NUMBER_TAKEN');
+        }
+      }
+    }
     // Preparation and commit can have different effective identities. In particular, a revoked
     // platform grant must not leave an owner-only credit-limit override alive in this closure.
     const currentUser = state.user;
