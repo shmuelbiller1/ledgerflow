@@ -4,6 +4,7 @@ import { purgePendingWorkspaces } from './workspacePurgeService';
 import { cleanupSandboxes } from '../db/pg/sandboxHousekeeping';
 import { refillYearlyPlans } from './subscriptionLifecycleService';
 import { pruneReviewManifests } from '../db/pg/reviewManifestHousekeeping';
+import { flushShadowDecisionRows } from '../../areas/platform/server/authz/commandAuthz';
 
 /**
  * Daily data maintenance: expired job logs, the strategicAdvice size cap and scheduled
@@ -16,7 +17,8 @@ export type DailyMaintenanceStage =
   | 'workspace-purge'
   | 'sandbox-housekeeping'
   | 'review-manifests'
-  | 'yearly-plan-credits';
+  | 'yearly-plan-credits'
+  | 'authz-shadow-decisions';
 
 export interface DailyMaintenanceOptions {
   /** An isolated database for tests; production uses the shared database. */
@@ -109,7 +111,12 @@ export async function runDailyMaintenance(options: DailyMaintenanceOptions = {})
     if (prunedManifests > 0) logger.info("Purged expired review manifests", { count: prunedManifests });
   });
 
-  // 7. #1423 CR9: a plan paid by the year gets each month the credits a plan paid by the month gets.
+  // 7. Shadow decision rows queued by old-guard refusals are written here, outside any request.
+  await runStage('authz-shadow-decisions', 'Shadow decision flush', async () => {
+    await flushShadowDecisionRows(db);
+  });
+
+  // 8. #1423 CR9: a plan paid by the year gets each month the credits a plan paid by the month gets.
   await runStage('yearly-plan-credits', 'Monthly credits of yearly plans', async () => {
     const refilled = await refillYearlyPlans(db);
     if (refilled > 0) logger.info("Monthly credits added to yearly plans", { count: refilled });
