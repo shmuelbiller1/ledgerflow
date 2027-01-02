@@ -163,6 +163,7 @@
     "workspace.restoremaps",
     "workspace.settings",
     "workspace.setupcomplete",
+    "workspace.setupplan",
     "workspace.standardcosting"
   ]
 }

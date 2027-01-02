@@ -1,8 +1,14 @@
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { mountJourney, remountJourney, setLedgerField } from './support/journeyFixture';
-import { stockJourneyServer } from './support/stockJourneyServer';
 import { openTool } from './support/openTool';
+import {
+  addQuickEntry,
+  recordPartialPayment,
+  refresh,
+  waitResponse,
+  withFreshWorkspace,
+  type WorkspaceServer,
+} from './support/workspaceJourney';
 import { rowAction } from './support/rowActions';
 
 /**
@@ -20,40 +26,7 @@ const WORKSPACE = () => `p43-${randomUUID()}`;
 const button = (name: string | RegExp, root: Page | Locator = page) => root.getByRole('button', { name, exact: true });
 const row = (root: Locator, text: string | RegExp) => root.getByRole('row').filter({ hasText: text });
 
-async function openFreshApp(page: Page, workspaceId: string, { emptyBooks = true }: { emptyBooks?: boolean } = {}) {
-  const databaseUrl = process.env.LF_TEST_DATABASE_URL;
-  if (process.env.CI) expect(databaseUrl, 'CI must run this against the real test Postgres').toBeTruthy();
-  test.skip(!databaseUrl, 'Requires isolated test Postgres; set LF_TEST_DATABASE_URL and run db:test-setup.');
-  page.setDefaultTimeout(10_000);
-  await page.clock.setFixedTime(new Date('2026-04-15T12:00:00Z'));
-  const server = await stockJourneyServer(workspaceId, { emptyBooks });
-  await mountJourney(page, { workspaceId, ledger: await server.ledger(), mounts: [] });
-  page.on('pageerror', e => console.log('PAGEERROR', e.message));
-  await page.route('**/api/**', async route => {
-    const req = route.request();
-    const url = new URL(req.url());
-    const response = await page.request.fetch(`${server.base}${url.pathname}${url.search}`, {
-      method: req.method(),
-      headers: req.headers(),
-      data: req.postDataBuffer() ?? undefined,
-    });
-    await route.fulfill({ response });
-  });
-  await page.evaluate(async () => {
-    const { useUIStore } = await import('/src/stores/useUIStore.ts');
-    useUIStore.getState().setSidebarOpen(innerWidth >= 1024);
-    document.getElementById('root')!.classList.add('h-[100dvh]', 'w-full', 'overflow-hidden', 'flex', 'flex-col');
-  });
-  // The full app mounts the feedback widget beside the shell (App.tsx), so the same background mount is kept.
-  await remountJourney(page, [
-    { module: '/src/core/layout/RootLayout.tsx', exportName: 'RootLayout' },
-    { module: '/src/components/support/FeedbackWidget.tsx' },
-    { module: '/e2e/support/journeyRuntime.ts', exportName: 'Toaster', props: { position: 'top-right', richColors: true, closeButton: true } },
-  ]);
-  return server;
-}
-
-type Server = Awaited<ReturnType<typeof stockJourneyServer>>;
+type Server = WorkspaceServer;
 
 type JourneyContext = {
   page: Page;
@@ -66,32 +39,16 @@ type JourneyContext = {
 function journey(name: string, body: (context: JourneyContext) => Promise<void>) {
   test(name, async ({ page }, testInfo) => {
     test.setTimeout(60_000);
-    await page.setViewportSize({ width: 1280, height: 900 });
-    const server = await openFreshApp(page, WORKSPACE());
-    const main = page.locator('#main-content');
-    try {
-      await body({ page, testInfo, server, main });
-    } finally {
-      await server.close();
-    }
+    await withFreshWorkspace(
+      page,
+      WORKSPACE(),
+      async ({ server, main }) => { await body({ page, testInfo, server, main }); },
+      {
+        beforeMount: async current => { await current.clock.setFixedTime(new Date('2026-04-15T12:00:00Z')); },
+        onPageError: message => console.log('PAGEERROR', message),
+      },
+    );
   });
-}
-
-/** The store update a live subscription would deliver after the server took the change. */
-async function refresh(page: Page, server: Server) {
-  await server.refresh(page);
-  await setLedgerField(page, 'payments', await server.all('payments' as never));
-  await setLedgerField(page, 'bankLines', await server.all('bankLines'));
-}
-
-async function waitResponse(page: Page, server: Server, method: string, path: string, action: () => Promise<void>) {
-  const [reply] = await Promise.all([
-    page.waitForResponse(res => res.request().method() === method && new URL(res.url()).pathname.endsWith(path)),
-    action(),
-  ]);
-  if (reply.status() !== 200) throw new Error(`${method} ${path} answered ${reply.status()}: ${await reply.text()}`);
-  await refresh(page, server);
-  return reply;
 }
 
 async function createSentInvoice(page: Page, server: Server, { description = 'Website redesign', amount = '150' } = {}) {
@@ -125,31 +82,6 @@ async function createSentInvoice(page: Page, server: Server, { description = 'We
   await expect(dialog).toHaveCount(0);
   expect((await server.all('invoices'))[0].status).toBe('sent');
   return (await server.all('invoices'))[0];
-}
-
-async function recordPartialPayment(page: Page, server: Server, invoiceId: string, amount = '100') {
-  const main = page.locator('#main-content');
-  const paymentLabel = 'Record a payment';
-  await button(paymentLabel, main).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: paymentLabel })).toBeVisible();
-  await dialog.locator('#pay-amount').fill(amount);
-  await dialog.locator('#pay-deposit-acc').selectOption({ index: 0 });
-  await button('Apply to oldest first', dialog).click();
-  await expect(dialog.locator(`#alloc-${invoiceId}`)).toHaveValue(Number(amount).toFixed(2));
-  await waitResponse(page, server, 'POST', '/api/v1/payments', () => button('Record & Post Payment', dialog).click());
-  await expect(dialog).toHaveCount(0);
-}
-
-async function addQuickEntry(page: Page, server: Server, input: { date: string; description: string; amount: string; category?: string }) {
-  const main = page.locator('#main-content');
-  const group = main.getByRole('group', { name: 'Add an entry' });
-  await expect(group).toBeVisible();
-  await group.getByLabel('Entry date').fill(input.date);
-  await group.getByLabel('What was it').fill(input.description);
-  await group.getByLabel('Amount').fill(input.amount);
-  await group.getByLabel('Category').selectOption({ label: input.category || '6000 · Operating Expense' });
-  await waitResponse(page, server, 'POST', '/api/v1/transactions', () => button('Add the entry', group).click());
 }
 
 async function importBankLine(page: Page, server: Server, csv: string, filename = 'bank-april.csv') {
@@ -534,9 +466,9 @@ journey('Appwalk APW-04: editing a partly paid invoice is refused with the real 
   ]);
   expect(reply.status()).toBe(409);
   await expect(dialog).toBeVisible();
-  const refusal = page.locator('[data-sonner-toast]').filter({ hasText: /Cannot change the total of a paid or partially paid invoice/i });
+  const refusal = page.locator('[data-sonner-toast]').filter({ hasText: /This invoice has payments or a write-off recorded/i });
   await expect(refusal).toBeVisible();
-  await expect(refusal).toContainText(/Cannot change the total of a paid or partially paid invoice/i);
-  await expect(refusal).toContainText(/Void or unapply payments, credits, or write-offs first/i);
+  await expect(refusal).toContainText(/This invoice has payments or a write-off recorded/i);
+  await expect(refusal).toContainText(/Once money is applied, the total, deposit, lines and status stay as they are\. To change them, void or unapply the payment, credit or write-off first, then try again\./i);
   expect((await server.all('invoices'))[0]).toMatchObject({ amountCents: 30000, amountPaidCents: 10000, status: 'partially_paid' });
 });

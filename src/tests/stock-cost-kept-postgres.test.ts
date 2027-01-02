@@ -80,6 +80,9 @@ describe('an invoice saved again keeps the cost its goods left at', { skip: !pro
     };
     const costRun = async () => { await callApi(app.base, 'POST', '/api/v1/repost', { token: app.token, body: { workspaceId: c.id } }); };
     const text = (items: Row[]) => items.map(l => ({ ...l, description: `Vase, blue ${++n}` }));
+    const ledgerOf = async (invoice: string) => (await c.rows('transactions'))
+      .filter(t => t.metadata?.invoiceId === invoice)
+      .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
     test('a corrected cost stays through every saving, also when the form named the cost on the line', { timeout: 60_000 }, async () => {
       const id = await item();
@@ -116,6 +119,17 @@ describe('an invoice saved again keeps the cost its goods left at', { skip: !pro
       await buy(id, 10, 10_00, '2026-03-01');
       assert.equal((await again(invoice, text)).status, 200);
       assert.deepEqual(await state(invoice, id), [20_00, 8, 80_00]);
+    });
+    test('a posted invoice saved again keeps its stock cost and its ledger', { timeout: 60_000 }, async () => {
+      const id = await item();
+      await buy(id, 10, 10_00, '2026-03-02');
+      const invoice = await sell(id, [{ quantity: 2 }]);
+      const beforeState = await state(invoice, id);
+      assert.deepEqual(beforeState, [20_00, 8, 80_00]);
+      const beforeLedger = await ledgerOf(invoice);
+      assert.equal((await again(invoice, text)).status, 200);
+      assert.deepEqual(await state(invoice, id), beforeState, 'the recorded stock cost is unchanged');
+      assert.deepEqual(await ledgerOf(invoice), beforeLedger, 'the ledger entries are unchanged');
     });
     test('two lines under one id both keep their goods', { timeout: 60_000 }, async () => {
       const id = await item();

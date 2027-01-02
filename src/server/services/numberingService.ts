@@ -201,6 +201,19 @@ export async function planNumbersInTransaction(
   };
 }
 
+/** The next number of a series without consuming it (for a plain refusal that says which number is free). */
+export async function peekNextNumberInTransaction(
+  db: Firestore,
+  tx: Transaction,
+  workspaceId: string,
+  type: NumberedType,
+  today: string = formatTzDate(new Date()),
+  scope?: NumberingScope,
+): Promise<string> {
+  const plan = await planNumbersInTransaction(db, tx, workspaceId, type, 1, today, scope);
+  return plan.numbers[0];
+}
+
 /** The next `count` numbers of a series, taken together: a transaction cannot take them one by one, its second read would come after its first write. */
 export async function allocateSeveralInTransaction(
   db: Firestore,
