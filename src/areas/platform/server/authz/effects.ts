@@ -411,6 +411,7 @@ export function guardEffectsLlm<T extends object>(llm: T): T {
 
 /** Generic outbound HTTP: refused in enforce when the action declares no external effect. */
 export function guardEffectsHttp<T extends (...args: never[]) => unknown>(fetchImpl: T): T {
+  if (!storage.getStore() || routeEffectsMode() === 'off') return fetchImpl;
   const guarded = async (...args: Parameters<T>) => {
     await assertRouteEffect({ kind: 'external', target: 'http' });
     return await fetchImpl(...args);
