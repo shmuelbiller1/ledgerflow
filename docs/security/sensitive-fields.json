@@ -13,7 +13,7 @@
     {
       "group": "employee_bank",
       "label": "Employee bank details",
-      "paths": ["employees.bankAccount", "employees.routingNumber"],
+      "paths": ["employees.bankAccount", "employees.bankRouting", "employees.bankAccountType"],
       "writeAction": "employee.bank_details.set",
       "readAction": "employee.bank_details.read",
       "maskedRead": "masked account and routing numbers"
@@ -21,7 +21,7 @@
     {
       "group": "employee_pay_rate",
       "label": "Employee pay rates",
-      "paths": ["employees.salaryCents", "employees.hourlyRate", "employees.timeRates.*"],
+      "paths": ["employees.salaryCents", "employees.hourlyRateCents", "employees.timeRates.*"],
       "writeAction": "employee.pay_rate.set",
       "readAction": "employee.pay_rate.read",
       "maskedRead": "no pay figures in list responses"

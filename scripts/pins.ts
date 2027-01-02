@@ -137,7 +137,7 @@ async function main() {
     const pinnedMap = JSON.parse(fs.readFileSync(pinnedMapFile, 'utf8')) as {
       actions: ReturnType<typeof pinnedActionsOf>; [key: string]: unknown;
     };
-    const currentActions = pinnedActionsOf(allDeclaredActions().map(action => ({ ...action, doors: action.doors ?? [] })));
+    const currentActions = pinnedActionsOf(allDeclaredActions());
     const nextActions = nextPinnedActions(pinnedMap.actions, currentActions, acceptAction);
     write(pinnedMapFile, `${JSON.stringify({ ...pinnedMap, actions: nextActions.actions }, null, 2)}\n`);
     for (const id of nextActions.accepted) look.push(`action declaration accepted: ${id}`);
