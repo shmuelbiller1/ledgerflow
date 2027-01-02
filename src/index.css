@@ -744,8 +744,7 @@ html [data-sonner-toast][data-rich-colors='true'][data-type] [data-close-button]
    legend, tooltip and table are ordinary HTML and still follow the page. */
 .recharts-surface { direction: ltr; }
 
-/* The Ask Flo reserve keeps the area below the last control reachable when focus or scrollIntoView
-   scrolls it into view. It must not add in-flow height, or every screen would overflow its viewport
-   by the reserve and the visual baselines would grow by that blank strip. */
+/* The Ask Flo reserve keeps the last control, and any sticky bottom row, clear of the floating
+   launcher when the shared scroll content is scrolled to the end. The spacer is a real in-flow
+   strip sized by --flo-reserve; scroll-padding keeps focus and scrollIntoView clear too. */
 #main-content.has-flo-reserve { scroll-padding-bottom: var(--flo-reserve); }
-#main-content.has-flo-reserve > [data-flo-reserve] { height: 0; }

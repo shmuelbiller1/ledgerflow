@@ -78,6 +78,8 @@ test('fault 3: the shell reserves a clear strip for the floating Ask Flo button 
   assert.match(flo, /bottom-20 md:bottom-28 lg:bottom-20/, 'the launcher positions match the reserve values');
   assert.match(layout, /canUseAssistant && <div aria-hidden="true" data-flo-reserve className="h-\[var\(--flo-reserve\)\] print:hidden" \/>/,
     'the shared scroll content ends with a spacer only while Ask Flo can float');
+  assert.doesNotMatch(css, /#main-content\.has-flo-reserve\s*>\s*\[data-flo-reserve\]\s*\{[^}]*height:\s*0\b/,
+    'the shared spacer keeps its real height instead of collapsing to zero');
   const base = css.match(/:root\s*\{\s*--flo-reserve:\s*([0-9.]+)rem;/);
   const wide = css.match(/@media \(min-width: 1024px\)\s*\{\s*:root\s*\{\s*--flo-reserve:\s*([0-9.]+)rem;/);
   assert.ok(base && wide, 'the reserve is defined for small screens and desktop');
