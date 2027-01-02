@@ -17,7 +17,7 @@ returns boolean
 language sql
 immutable
 security definer
-set search_path = public, pg_temp
+set search_path = public
 as $$
   select p_workspace_id is null
       or coalesce(btrim(p_data->>'customerId'), '') = ''
@@ -34,7 +34,7 @@ returns boolean
 language sql
 immutable
 security definer
-set search_path = public, pg_temp
+set search_path = public
 as $$
   select p_workspace_id is null
       or coalesce(btrim(p_data->>'vendorId'), '') = ''
@@ -51,7 +51,7 @@ returns boolean
 language sql
 immutable
 security definer
-set search_path = public, pg_temp
+set search_path = public
 as $$
   select p_workspace_id is null
       or (
@@ -83,6 +83,10 @@ as $$
         )
       );
 $$;
+
+revoke execute on function public.lf_invoice_customer_in_workspace(text, jsonb) from public, anon, authenticated;
+revoke execute on function public.lf_bill_vendor_in_workspace(text, jsonb) from public, anon, authenticated;
+revoke execute on function public.lf_payment_invoice_in_workspace(text, jsonb) from public, anon, authenticated;
 
 alter table public.invoices
   drop constraint if exists invoices_customer_same_workspace_check;

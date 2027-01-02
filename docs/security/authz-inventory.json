@@ -16502,7 +16502,7 @@
       "kind": "command",
       "operation": "payment.apply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16529,7 +16529,7 @@
       "kind": "command",
       "operation": "payment.creditapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16556,7 +16556,7 @@
       "kind": "command",
       "operation": "payment.creditrefund",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16583,7 +16583,7 @@
       "kind": "command",
       "operation": "payment.creditsautoapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16610,7 +16610,7 @@
       "kind": "command",
       "operation": "payment.deposit",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16637,7 +16637,7 @@
       "kind": "command",
       "operation": "payment.receive",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16664,7 +16664,7 @@
       "kind": "command",
       "operation": "payment.void",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -36219,11 +36219,11 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20270101070000_tenant_closure_constraints.sql:public.lf_bill_vendor_in_workspace#1",
+      "id": "sql-function-definition:supabase/migrations/20270102010000_tenant_closure_constraints.sql:public.lf_bill_vendor_in_workspace#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20270101070000_tenant_closure_constraints.sql",
+      "source": "supabase/migrations/20270102010000_tenant_closure_constraints.sql",
       "operation": "public.lf_bill_vendor_in_workspace",
-      "fingerprint": "a2e2a49c392bc7a06630f65de4e0659e9dfd549a8dc6a3948655cd38ce0d4d85",
+      "fingerprint": "4399b98c0620b3f916f402850e410a3e8abca99f0480ee92f9096b1689de7891",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,
@@ -36232,11 +36232,11 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20270101070000_tenant_closure_constraints.sql:public.lf_invoice_customer_in_workspace#1",
+      "id": "sql-function-definition:supabase/migrations/20270102010000_tenant_closure_constraints.sql:public.lf_invoice_customer_in_workspace#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20270101070000_tenant_closure_constraints.sql",
+      "source": "supabase/migrations/20270102010000_tenant_closure_constraints.sql",
       "operation": "public.lf_invoice_customer_in_workspace",
-      "fingerprint": "dfdf52a139b8152a97afed060dc90caaa4604e29d2b8f7048b1048b6f03c1121",
+      "fingerprint": "11174c9007767ded324e3b8929435fe22981b26e48bcdad7c8ebe91467c38f03",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,
@@ -36245,11 +36245,11 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "sql-function-definition:supabase/migrations/20270101070000_tenant_closure_constraints.sql:public.lf_payment_invoice_in_workspace#1",
+      "id": "sql-function-definition:supabase/migrations/20270102010000_tenant_closure_constraints.sql:public.lf_payment_invoice_in_workspace#1",
       "kind": "sql-function-definition",
-      "source": "supabase/migrations/20270101070000_tenant_closure_constraints.sql",
+      "source": "supabase/migrations/20270102010000_tenant_closure_constraints.sql",
       "operation": "public.lf_payment_invoice_in_workspace",
-      "fingerprint": "d0050ed31e5dbe710582e16425a7fa0056545c7f5b1b689d7357466e930e6131",
+      "fingerprint": "41e16cbd30c04325705b178fc33e8fc5b54b65ac091a1b1760d4e118727e598e",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,

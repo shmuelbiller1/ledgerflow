@@ -1,7 +1,7 @@
 /**
  * Tenant closure (phase 5): a document's reference may only point to a record in its own workspace.
  * This pure helper is the code check used by tests and services; the database migration
- * 20270101070000_tenant_closure_constraints.sql adds the same rule as per-row Postgres checks.
+ * 20270102010000_tenant_closure_constraints.sql adds the same rule as per-row Postgres checks.
  */
 
 export type TenantClosureTable = 'invoices' | 'payments' | 'bills';

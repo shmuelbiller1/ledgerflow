@@ -353,8 +353,9 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
   test('a payment kept as a question shows the currency of what it pays, never a guess', async () => {
     const { token: payer } = await connect('payer-app', PARTNER_OPERATION_NAMES);
     const invoice = (id: string, workspaceId: string, currency?: string) => db.collection('invoices').doc(id).set({
-      id, workspaceId, number: id, status: 'sent', date: '2026-01-05', customerId: `${ws}_c`, amountCents: 1000, items: [], ...(currency ? { currency } : {}) });
+      id, workspaceId, number: id, status: 'sent', date: '2026-01-05', customerId: `${workspaceId}_c`, amountCents: 1000, items: [], ...(currency ? { currency } : {}) });
     await db.collection('customers').doc(`${ws}_c`).set({ id: `${ws}_c`, workspaceId: ws, name: 'Lantern Shop', status: 'active' });
+    await db.collection('customers').doc(`${otherWs}_c`).set({ id: `${otherWs}_c`, workspaceId: otherWs, name: 'Lantern Shop', status: 'active' });
     await invoice(`${ws}_yen`, ws, 'JPY');
     await invoice(`${ws}_home`, ws);
     await invoice(`${otherWs}_yen`, otherWs, 'JPY');
