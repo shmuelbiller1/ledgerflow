@@ -77,16 +77,3 @@ export async function keepOwnFiles(env: VersionFilesEnvironment): Promise<'kept'
   await Promise.all(Array.from({ length: AT_ONCE }, worker));
   return failed ? 'incomplete' : 'kept';
 }
-
-/** Starts once the first screen has had time to load. Not for people who asked their browser to save data. */
-export function keepOwnFilesSoon(delayMs = 8_000): void {
-  if (typeof caches === 'undefined' || !('serviceWorker' in navigator)) return;
-  const own = ownApp();
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (!own || connection?.saveData) return;
-  setTimeout(() => {
-    const keep = () => keepOwnFiles({ caches, fetch: (url, init) => fetch(url, init), ownApp: own });
-    // two tabs opened together read the files once
-    void (navigator.locks ? navigator.locks.request('ledgerflow-version-files', keep) : keep()).catch(error => { console.warn('The files of this version could not be kept:', error); });
-  }, delayMs);
-}

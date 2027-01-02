@@ -24,6 +24,7 @@ import { useOneAtATime } from '../../hooks/useOneAtATime';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerComputation } from '../../hooks/useLedgerComputation';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
@@ -58,6 +59,7 @@ function useTransactionGridModel() {
   const baseCurrency = useLedgerStore(s => s.baseCurrency);
   // search and date range can come from a shared link (?search=&from=&to=) and stay in the address (I-17)
   const [linkedList] = useState(() => listStateFromParams(new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)));
+  const [totalsView, setTotalsView] = useKeptState<'effective' | 'all'>('journal.totalsView', linkedList.totalsView ?? 'effective');
   const filterCriteria = useUIStore(s => s.filterCriteria);
   const { originText, label: enteredLabel } = useEntryOriginText();
   useEffect(() => {
@@ -121,10 +123,10 @@ function useTransactionGridModel() {
 
   const [searchTerm, setSearchTerm] = useState(linkedList.search);
   useEffect(() => {
-    replaceSearchParams(listStateToParams({ search: searchTerm, from: filterCriteria?.startDate, to: filterCriteria?.endDate }, new URLSearchParams(window.location.search)));
-  }, [searchTerm, filterCriteria?.startDate, filterCriteria?.endDate]);
+    replaceSearchParams(listStateToParams({ search: searchTerm, from: filterCriteria?.startDate, to: filterCriteria?.endDate, totalsView }, new URLSearchParams(window.location.search)));
+  }, [searchTerm, filterCriteria?.startDate, filterCriteria?.endDate, totalsView]);
   // leaving the list: its filters leave the address too
-  useEffect(() => () => replaceSearchParams(listStateToParams({}, new URLSearchParams(window.location.search))), []);
+  useEffect(() => () => replaceSearchParams(listStateToParams({ search: '', totalsView: undefined }, new URLSearchParams(window.location.search))), []);
   const [viewMode, setViewMode] = useState<'grid' | 'pivot'>('grid');
   const [focusedCell, setFocusedCell] = useState<{ id: string, field: string, index: number } | null>(null);
   const [editingCell, setEditingCell] = useState<{ id: string, field: string } | null>(null);
@@ -181,7 +183,6 @@ function useTransactionGridModel() {
 
   // High-performance computation offloading
   const { smartFilteredTransactions, transactionsWithBalance, stats, effectiveStats, conflicts: deterministicConflicts } = useLedgerComputation(safeTransactions, filterCriteria, searchTerm, accounts, sortConfig);
-  const [totalsView, setTotalsView] = useState<'effective' | 'all'>('effective');
 
   const anomalyMap = useMemo(() => { void words; return new Map(farFromUsual(safeTransactions, accounts, bookCurrency).map(a => [a.transactionId, a])); }, [words, safeTransactions, accounts, bookCurrency]);
 

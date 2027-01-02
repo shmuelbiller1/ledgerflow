@@ -763,6 +763,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/balances/journal-totals"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/balances/monthly-averages"
     },
     {
@@ -16972,7 +16976,7 @@
       "kind": "command",
       "operation": "record.delete",
       "source": "src/server/commands/plainRecords.ts",
-      "fingerprint": "b8ad655c87cb4c3ed0658476b04b1660a8d179906a4baa3562d4e2b235aa0c80",
+      "fingerprint": "45e7461525a6ff344b67b8351b82f004e1888476d72d3c8b24d369c4708ff0ba",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16999,7 +17003,7 @@
       "kind": "command",
       "operation": "record.save",
       "source": "src/server/commands/plainRecords.ts",
-      "fingerprint": "b8ad655c87cb4c3ed0658476b04b1660a8d179906a4baa3562d4e2b235aa0c80",
+      "fingerprint": "45e7461525a6ff344b67b8351b82f004e1888476d72d3c8b24d369c4708ff0ba",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26157,7 +26161,7 @@
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
       "operation": "balanceRouter.get '/entry-query'",
-      "fingerprint": "595d058873b9427fd3e2b6c7cf7973187a4bc942aacb47ab7345a6d978842388",
+      "fingerprint": "504a3f27ca2b3452f86a512f02022d074d78756038424788a6e9006c7e17ae4b",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26181,6 +26185,25 @@
       "details": {
         "method": "GET",
         "pathExpression": "'/entry-years'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "allowMember"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/journal-totals'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/balanceRoutes.ts",
+      "operation": "balanceRouter.get '/journal-totals'",
+      "fingerprint": "fa25a4399c50fc6e31ae80eaa9d2a408d476991922fc9949a489a332ce5caf9c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/journal-totals'",
         "middleware": [],
         "guardCallCandidates": [
           "allowMember"
@@ -33132,19 +33155,6 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/versionFiles.ts:fetch#1",
-      "kind": "outbound-call-candidate",
-      "source": "src/lib/versionFiles.ts",
-      "operation": "fetch",
-      "fingerprint": "3d398cf0137dc9966a33a7c8e45fea7024af697617c8b2aa1806d1fff4b438e4",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "url",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "outbound-call-candidate:src/lib/versionFiles.ts:fetch#2",
       "kind": "outbound-call-candidate",
       "source": "src/lib/versionFiles.ts",
       "operation": "fetch",
