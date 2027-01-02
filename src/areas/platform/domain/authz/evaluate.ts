@@ -150,9 +150,11 @@ export function evaluateAction(
       if (decidedWorkspace !== null && target.workspaceId !== decidedWorkspace) {
         return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
       }
-      if (decidedWorkspace === null && target.ownerUid) {
+      if (decidedWorkspace === null) {
         const actor = principal.actingFor ?? principal.id;
-        if (actor !== target.ownerUid) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+        if (typeof target.ownerUid !== 'string' || !target.ownerUid || actor !== target.ownerUid) {
+          return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+        }
       }
       const fact = facts.targets?.[index] ?? (index === 0 ? facts.target : undefined);
       if (fact?.exists === false) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
