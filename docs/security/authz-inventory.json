@@ -1375,6 +1375,10 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/system/db-policy/compare"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/system/recurring/process"
     },
     {
@@ -24426,6 +24430,25 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/db-policy/compare\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "operation": "app.post \"/api/v1/system/db-policy/compare\"",
+      "fingerprint": "f05e2e4ed3585727dcc093eb26b193cffc2c1c9e5afff4127a8d9432b73bbedf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/system/db-policy/compare\"",
+        "middleware": [
+          "requireSystemJobOrAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/recurring/process\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
@@ -36188,6 +36211,45 @@
       "source": "supabase/migrations/20270101040000_journal_line_vendor.sql",
       "operation": "public.lf_transactions_ledger_integrity",
       "fingerprint": "92d0148e45b1d2005abb936c2c47de47562adff4520fc596af3fe68827f08600",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101070000_tenant_closure_constraints.sql:public.lf_bill_vendor_in_workspace#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101070000_tenant_closure_constraints.sql",
+      "operation": "public.lf_bill_vendor_in_workspace",
+      "fingerprint": "a2e2a49c392bc7a06630f65de4e0659e9dfd549a8dc6a3948655cd38ce0d4d85",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101070000_tenant_closure_constraints.sql:public.lf_invoice_customer_in_workspace#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101070000_tenant_closure_constraints.sql",
+      "operation": "public.lf_invoice_customer_in_workspace",
+      "fingerprint": "dfdf52a139b8152a97afed060dc90caaa4604e29d2b8f7048b1048b6f03c1121",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20270101070000_tenant_closure_constraints.sql:public.lf_payment_invoice_in_workspace#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20270101070000_tenant_closure_constraints.sql",
+      "operation": "public.lf_payment_invoice_in_workspace",
+      "fingerprint": "d0050ed31e5dbe710582e16425a7fa0056545c7f5b1b689d7357466e930e6131",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,

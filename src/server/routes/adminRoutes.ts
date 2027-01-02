@@ -17,6 +17,8 @@ import type { Transaction } from "../db/firestore";
 import { authAdmin } from "../auth/supabaseAuth";
 import { processAllRecurring } from "../services/recurringService";
 import { processErrorDigest } from "../services/errorDigestService";
+import { readDbPolicySnapshot, reportDbPolicyComparison } from "../../areas/platform/server/admin/dbPolicyCompare";
+import path from "node:path";
 import { 
   executeIdempotent, 
   extractCanonicalOperationId, 
@@ -373,6 +375,28 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     } catch (err) {
       console.error("[System Cron] Error digest job failed:", err);
       res.status(500).json({ status: "error", message: "Error digest failed." });
+    }
+  });
+
+  // Phase 5 live-drift read-only check: system_job platform.db_policy.compare.
+  app.post("/api/v1/system/db-policy/compare", requireSystemJobOrAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const workspaceId = req.body?.workspaceId ? String(req.body.workspaceId).trim() : '';
+      if (!workspaceId) return sendError(res, 'workspaceId is required', 400);
+      await auditManualTrigger(req, 'SYSTEM_DB_POLICY_COMPARE_TRIGGERED', 'Ran the database policy comparison by hand');
+      const db = getDb();
+      const snapshotPath = path.resolve(process.cwd(), 'docs/security/db-policy.snapshot.json');
+      const result = await reportDbPolicyComparison({
+        db,
+        queryable: db.pool,
+        workspaceId,
+        expected: readDbPolicySnapshot(snapshotPath),
+        now: Date.now(),
+        snapshotSource: 'docs/security/db-policy.snapshot.json',
+      });
+      res.json({ status: 'success', data: result });
+    } catch (err) {
+      handleApiError(res, err);
     }
   });
 
