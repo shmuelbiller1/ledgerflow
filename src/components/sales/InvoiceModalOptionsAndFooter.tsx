@@ -21,6 +21,7 @@ import { salesWords } from '../../locales/areas/sales';
 import { isProvisionalInvoiceNumber } from '../../services/documentNumbers';
 import { useArea } from '../../locales/useArea';
 import { stateWord } from '../../lib/stateWord';
+import { invoiceHasRecordedMoney } from '../../areas/sales/domain/paidDocumentEditRemedy';
 
 interface InvoiceMoreOptionsSectionProps {
   initialId?: string;
@@ -111,7 +112,7 @@ export function InvoiceMoreOptionsSection({
           <label htmlFor="inv-status" className="micro-label">{words('invoiceModalOptionsAndFooter.status')}</label>
           <select id="inv-status" aria-invalid={Boolean(fieldErrors['inv-status'])} aria-describedby={fieldErrors['inv-status'] ? 'inv-status-error' : undefined}
             value={invoice.status}
-            disabled={['paid', 'partially_paid', 'written_off'].includes(String(invoice.status)) || Number(invoice.writtenOffCents) > 0}
+            disabled={invoiceHasRecordedMoney(invoice)}
             onChange={(e) => setInvoice({ ...invoice, status: e.target.value as Invoice['status'] })}
             className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           >
@@ -122,7 +123,7 @@ export function InvoiceMoreOptionsSection({
             {String(invoice.status) === 'written_off' && <option value="written_off" disabled>{stateWord('written_off')}</option>}
             <option value="overdue">{words('invoiceModalOptionsAndFooter.overdue')}</option>
           </select>{fieldError('inv-status')}
-          {!['paid', 'partially_paid', 'written_off'].includes(String(invoice.status)) && !(Number(invoice.writtenOffCents) > 0) && <p className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.recordPaymentMarkInvoicePaid')}</p>}
+          {!invoiceHasRecordedMoney(invoice) && <p className="text-xs text-[var(--muted)]">{words('invoiceModalOptionsAndFooter.recordPaymentMarkInvoicePaid')}</p>}
         </div>
       </div>
 

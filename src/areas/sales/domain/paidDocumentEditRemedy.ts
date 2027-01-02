@@ -1,6 +1,16 @@
 import { registerErrorRemedy, type DescribedError } from '../../../lib/errorRemedies';
 import { remediesRows } from '../../../locales/both/remedies';
 import type { Language } from '../../../locales/config';
+import type { Invoice } from '../../../types';
+
+/** True when payment, credit or write-off records own the invoice's settlement state and status. */
+export function invoiceHasRecordedMoney(invoice: Partial<Invoice> | undefined): boolean {
+  if (!invoice) return false;
+  return ['paid', 'partially_paid', 'written_off'].includes(String(invoice.status))
+    || Number(invoice.amountPaidCents) > 0
+    || Number(invoice.settledByRecordsCents) > 0
+    || Number(invoice.writtenOffCents) > 0;
+}
 
 /** The refusal when an edit tries to change a paid, partially paid or written-off document. */
 const paidDocumentEdit = /cannot change the (total|deposit) of a paid or partially paid|total cannot be less than the .*already paid, credited|credite?d or written off|cannot change a settled or written-off/;

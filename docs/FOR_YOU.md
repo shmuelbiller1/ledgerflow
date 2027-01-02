@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2027-01-01 (Provisional invoice number and duplicate-number refusal question added; RMA year-rollover note added).
+Last updated: 2027-01-02 (Partially paid invoice edit note added).
+
+## 2 Jan — Editing a partially paid invoice (APW-04)
+
+- [ ] **A partially paid invoice keeps its payment state and still allows ordinary corrections.** The accounting guard is unchanged: a save that changes the total or deposit of a paid, partially paid or written-off invoice is still refused. The edit form now leaves the payment-managed status to the payment, credit and write-off records, omits status and settlement amounts from the edit request, and shows the reason and next step in plain words instead of a generic save error. **Safe default used now:** allow due-date, wording and other non-money corrections while the total, deposit and payment status stay fixed; refuse a money or status change and say to void or unapply the payment, credit or write-off first. Tell me if you want a different edit rule for these invoices.
 
 ## 1 Jan — RMA number year rollover (iss143 test)
 

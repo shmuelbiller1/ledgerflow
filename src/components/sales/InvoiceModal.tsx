@@ -1,4 +1,4 @@
-import '../../areas/sales/domain/paidDocumentEditRemedy';
+import { invoiceHasRecordedMoney } from '../../areas/sales/domain/paidDocumentEditRemedy';
 import { useDocumentDefaults } from '../../hooks/useDocumentDefaults';
 import { useStartingCurrency } from '../../hooks/useStartingCurrency';
 import CurrencyDefaultNote from '../common/CurrencyDefaultNote';
@@ -88,9 +88,9 @@ const SETTLEMENT_FIELDS = [
 ] as const;
 
 /** An edit sends the full record, except its untouched status and the settlement fields. */
-function editedInvoicePayload(initial: Partial<Invoice>, full: Partial<Invoice> & { attachmentFiles?: File[] }): Partial<Invoice> & { attachmentFiles?: File[] } {
+function editedInvoicePayload(initial: Partial<Invoice>, full: Partial<Invoice> & { attachmentFiles?: File[] }, omitStatus: boolean): Partial<Invoice> & { attachmentFiles?: File[] } {
   const payload = { ...full } as Record<string, unknown>;
-  if (payload.status === initial.status) delete payload.status;
+  if (omitStatus || payload.status === initial.status) delete payload.status;
   for (const key of SETTLEMENT_FIELDS) delete payload[key];
   return payload as Partial<Invoice> & { attachmentFiles?: File[] };
 }
@@ -365,12 +365,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       return;
     }
     // APW-04: payment, credit, write-off and reversal records own the paid/partially paid/written-off status.
-    // An edit keeps a payment-managed status as it was saved so a correction to a part-paid invoice is not refused.
-    const paymentManaged = Boolean(initialInvoice && (
-      ['paid', 'partially_paid', 'written_off'].includes(String(initialInvoice.status))
-      || Number(initialInvoice.writtenOffCents) > 0
-    ));
-    const actionToSave = paymentManaged ? String(initialInvoice!.status) as Invoice['status'] : actionStatus;
+    // An edit never sends that status back, including for an old record whose status is missing or not payment-derived.
+    const paymentManaged = invoiceHasRecordedMoney(initialInvoice);
+    const actionToSave = paymentManaged && initialInvoice?.status ? initialInvoice.status : actionStatus;
     if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionToSave, saved: initialInvoice })) {
       showFieldError('inv-exchange-rate', currencyText('rateNeeded', { currency, home: workspaceCurrency }));
       return;
@@ -450,7 +447,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         ...(attachments.length > 0 && !invoice.id ? { attachmentFiles: attachments } : {}),
       };
       await onSave(editingExisting && initialInvoice?.id
-        ? editedInvoicePayload(initialInvoice, fullPayload)
+        ? editedInvoicePayload(initialInvoice, fullPayload, paymentManaged)
         : fullPayload);
       draft.clear();
       setDirty(false); // the invoice is saved: nothing unsaved to protect, and no leave-site prompt after
