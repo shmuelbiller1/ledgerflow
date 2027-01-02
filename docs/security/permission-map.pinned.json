@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "comment": "Pinned permission map. A new, removed or changed action, or a door that moves between actions, fails until a reviewer accepts it by name with npm run pins -- --accept-action <id>. Regenerating never accepts.",
-  "baselineRevision": "878eec184e0cfb3221ee64c647b8dc7644a542af",
+  "baselineRevision": "3b15042d187acba6b7185968919055128ca37fd0",
   "generatorVersion": "1.0.0",
   "counts": {
     "route": 583,

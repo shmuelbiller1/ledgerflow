@@ -9,6 +9,7 @@ import {
   getDeclaredAction, loadSensitiveFieldRegistry, resetSensitiveFieldRegistryCacheForTests,
 } from '../areas/platform/server/authz/declarations';
 import { decide, recheckInTransaction } from '../areas/platform/server/authz/decide';
+import { checkCommandAuthz } from '../areas/platform/server/authz/commandAuthz';
 import { authzCounters, resetAuthzCounters } from '../areas/platform/server/authz/audit';
 import { AuthzRefusal } from '../areas/platform/server/authz/errors';
 import type {
@@ -204,6 +205,56 @@ describe('decide()', () => {
     );
     assert.equal(noScope.allow, false);
     if (!noScope.allow) assert.equal(noScope.code, 'SCOPE_REQUIRED');
+  });
+
+  test('checkCommandAuthz reads API key scopes through the passed transaction (PG_POOL_MAX=1)', async () => {
+    const docs = new Map<string, Record<string, unknown>>([
+      ['workspaces/ws_a', { uid: 'u_owner', members: ['u_owner'], roles: { u_owner: 'owner' }, status: 'active' }],
+      ['users/u_owner', { accountStatus: 'active' }],
+      ['apiKeys/key_1', { status: 'active', scopes: ['read:transactions'] }],
+    ]);
+    let failOutsideKeyRead = true;
+    const snapshot = (path: string) => {
+      const data = docs.get(path);
+      return { exists: data !== undefined, id: path.split('/').at(-1) ?? '', data: () => data };
+    };
+    const db = {
+      collection: (name: string) => ({
+        doc: (id: string) => ({
+          id, path: `${name}/${id}`, parent: { id: name },
+          get: async () => {
+            if (name === 'apiKeys' && failOutsideKeyRead) throw new Error('connection pool exhausted');
+            return snapshot(`${name}/${id}`);
+          },
+        }),
+      }),
+    };
+    const tx = {
+      get: async (ref: { path?: string }) => {
+        const path = String(ref.path ?? '');
+        return snapshot(path);
+      },
+    };
+    const user = { uid: 'u_owner', usedApiKeyId: 'key_1', developerWorkspaceId: 'ws_a' };
+    const previous = process.env.AUTHZ_MODE_COMMANDS;
+    process.env.AUTHZ_MODE_COMMANDS = 'enforce';
+    try {
+      const viaTx = await checkCommandAuthz({ name: 'workspace.transactions.export' }, user, {
+        db: db as never, tx: tx as never, workspaceId: 'ws_a', role: 'owner', now: NOW,
+      });
+      assert.equal(viaTx.decisions.length, 1);
+      assert.equal(viaTx.decisions[0].allow, true, JSON.stringify(viaTx.decisions[0]));
+      assert.equal(failOutsideKeyRead, true, 'the key scope read did not use the pool');
+
+      failOutsideKeyRead = false;
+      const withoutTx = await checkCommandAuthz({ name: 'workspace.transactions.export' }, user, {
+        db: db as never, workspaceId: 'ws_a', role: 'owner', now: NOW,
+      });
+      assert.equal(withoutTx.decisions[0].allow, true, 'the non-transaction path still reads the key');
+    } finally {
+      if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
+      else process.env.AUTHZ_MODE_COMMANDS = previous;
+    }
   });
 
   test('refuses a workspace-bound credential on another workspace and a missing workspace', async () => {
