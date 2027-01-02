@@ -95,7 +95,6 @@ function browserRpcFunctions(): string[] {
 function routeActionFor(method: string, routePath: string): string[] {
   const upper = method.toUpperCase();
   const patterns: Array<{ method: string; path: RegExp; action: string }> = [
-    { method: 'POST', path: /^\/api\/v1\/system\/db-policy\/compare$/, action: 'platform.db_policy.compare' },
     { method: 'POST', path: /^\/api\/webhook\/stripe$/, action: 'payments.stripe_payment.record' },
     { method: 'PUT', path: /^\/api\/v1\/workspaces\/[^/]+\/branding$/, action: 'workspace.payment_instructions.set' },
     { method: 'GET', path: /^\/api\/v1\/workspaces\/[^/]+\/export$/, action: 'workspace.backup.export' },

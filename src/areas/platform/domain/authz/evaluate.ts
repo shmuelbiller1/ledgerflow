@@ -34,12 +34,6 @@ export interface EvaluationFacts {
   issuerIsOwner?: boolean;
   amountMinor?: number;
   actionFacts?: { ok: boolean; code?: RefusalCode; status?: RefusalStatus; reason?: string };
-  /** Reread platform directory grant for a platform_admin principal. */
-  adminDirectoryGrant?: boolean;
-  /** Open support session for this admin and workspace at facts.now. */
-  supportSessionOpen?: boolean;
-  /** Written reason provided with the request. */
-  reason?: string;
   /** Internal: a field-action sub-decision checks the field group without loading a target record. */
   skipTargetCheck?: boolean;
 }
@@ -60,18 +54,12 @@ export function evaluateAction(
   if (!declaration || declaration.status === 'proposed') {
     return refusal(action, 'ACTION_UNDECLARED', 'This action has no approved declaration');
   }
-  // 2. Principal kind listed. A declared refusal is refused for every caller.
-  if (declaration.refused) {
-    return refusal(action, 'PRINCIPAL_NOT_ALLOWED', 'This kind of caller may not perform this action');
-  }
+  // 2. Principal kind listed.
   const rule = declaration.principals[principal.kind as PrincipalKindKey];
   if (!rule) {
     return onlyPerson(declaration.principals)
       ? refusal(action, 'PERSON_ONLY', 'This action can be done only by a signed-in person')
       : refusal(action, 'PRINCIPAL_NOT_ALLOWED', 'This kind of caller may not perform this action');
-  }
-  if (principal.kind === 'platform_admin' && facts.adminDirectoryGrant !== true) {
-    return refusal(action, 'PRINCIPAL_NOT_ALLOWED', 'This kind of caller may not perform this action');
   }
   // 3. Credential live.
   if (facts.credential?.revoked) return refusal(action, 'CREDENTIAL_REVOKED', 'This credential is no longer active');
@@ -191,16 +179,6 @@ export function evaluateAction(
     const stepUpAt = principal.assurance.stepUpAt;
     if (typeof stepUpAt !== 'number' || facts.now - stepUpAt > assurance.adminStepUpSec * 1000) {
       return refusal(action, 'ADMIN_STEP_UP_REQUIRED', 'A fresh admin two-step check is required');
-    }
-  }
-
-  if (declaration.supportSession && facts.supportSessionOpen !== true) {
-    return refusal(action, 'PRINCIPAL_NOT_ALLOWED', 'Reading tenant books needs an open support session');
-  }
-  if (declaration.reasonMinLength) {
-    const reason = typeof facts.reason === 'string' ? facts.reason.trim() : '';
-    if (reason.length < declaration.reasonMinLength) {
-      return refusal(action, 'FIELD_NOT_ALLOWED', `A written reason of at least ${declaration.reasonMinLength} characters is required`);
     }
   }
 

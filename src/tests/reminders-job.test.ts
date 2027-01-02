@@ -31,15 +31,14 @@ describe('Daily payment reminders', { skip: !url && 'LF_TEST_DATABASE_URL not se
     await db.collection('customers').doc(id('c1')).set({ workspaceId: ws, name: 'Acme', email: 'ap@acme-rem.test' });
     await db.collection('customers').doc(id('c2')).set({ workspaceId: ws, name: 'Quiet', email: 'ap@quiet-rem.test', noReminders: true });
     await db.collection('customers').doc(id('c3')).set({ workspaceId: ws, name: 'Paper Ltd', email: 'ap@paper-rem.test', deliveryMethod: 'post' });
-    await db.collection('customers').doc(`${off}_c1`).set({ workspaceId: off, name: 'Quiet Customer', email: 'ap@quiet-off-rem.test' });
     const inv = (wsId: string, name: string, fields: Record<string, unknown>) =>
-      db.collection('invoices').doc(`${wsId}_${name}`).set({ workspaceId: wsId, customerId: `${wsId}_c1`, number: name, amountCents: 5000, status: 'sent', dueDate: '2026-09-20', ...fields });
+      db.collection('invoices').doc(`${wsId}_${name}`).set({ workspaceId: wsId, customerId: id('c1'), number: name, amountCents: 5000, status: 'sent', dueDate: '2026-09-20', ...fields });
     await inv(ws, 'late5', {});                                     // 5 days late in LA: first reminder
     await inv(ws, 'late2', { dueDate: '2026-09-23' });              // 2 days: not yet
     await inv(ws, 'quiet', { customerId: id('c2') });                // customer said no
     await inv(ws, 'paid', { status: 'paid', amountPaidCents: 5000 });
     await inv(ws, 'paper', { customerId: id('c3') });               // gets posted copies, not emails (Y-27)
-    await inv(off, 'other', {});                                      // workspace has reminders off
+    await inv(off, 'other', { customerId: id('c1') });               // workspace has reminders off
   });
 
   after(async () => {

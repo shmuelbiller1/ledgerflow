@@ -60,14 +60,8 @@ function allowedByEffects(effects: ActionEffects, touch: EffectTouch): boolean {
       return effects.writes.includes(touch.target);
     case 'ledger':
       return effects.ledger !== 'none' && effects.writes.includes(touch.target);
-    case 'external': {
-      const provider = (PORT_NAMES[touch.target] ?? touch.target) as ActionEffects['external'][number];
-      // Generic HTTP transport under a declared provider (email, Stripe, exchange rate) is covered
-      // when the action declares an external effect. A call with no declared external at all is
-      // refused in enforce.
-      if (touch.target === 'http') return effects.external.includes(provider) || effects.external.length > 0;
-      return effects.external.includes(provider);
-    }
+    case 'external':
+      return effects.external.includes((PORT_NAMES[touch.target] ?? touch.target) as ActionEffects['external'][number]);
     case 'money_out':
       return effects.moneyOut === true;
     case 'approval':
@@ -383,38 +377,4 @@ export function guardEffectsStripe<T extends object>(stripe: T): T {
 /** Mark an email delivery as an outside call. */
 export function guardEffectsEmail<T>(send: () => Promise<T>): Promise<T> {
   return assertRouteEffect({ kind: 'external', target: 'email' }).then(send);
-}
-
-/** Wrap a Plaid, LLM or HTTP client so every outside call is checked against declared external effects. */
-function guardEffectsClient<T extends object>(client: T, port: 'plaid' | 'llm'): T {
-  if (!storage.getStore() || routeEffectsMode() === 'off') return client;
-  const wrapObject = (target: object, path: string[]): object => methodProxy(target, (value, prop) => {
-    const method = [...path, prop].join('.');
-    if (method.length === 0) return undefined;
-    return async (...args: unknown[]) => {
-      await assertRouteEffect({ kind: 'external', target: port });
-      return await (value as (...a: unknown[]) => Promise<unknown>).apply(target, args);
-    };
-  }, (value, prop) => wrapObject(value, [...path, prop]));
-  return wrapObject(client, []) as T;
-}
-
-/** Plaid: every provider method needs the action to declare the plaid external effect. */
-export function guardEffectsPlaid<T extends object>(plaid: T): T {
-  return guardEffectsClient(plaid, 'plaid');
-}
-
-/** LLM clients (Gemini, OpenAI-compatible): every model call needs the llm external effect. */
-export function guardEffectsLlm<T extends object>(llm: T): T {
-  return guardEffectsClient(llm, 'llm');
-}
-
-/** Generic outbound HTTP: refused in enforce when the action declares no external effect. */
-export function guardEffectsHttp<T extends (...args: never[]) => unknown>(fetchImpl: T): T {
-  if (!storage.getStore() || routeEffectsMode() === 'off') return fetchImpl;
-  const guarded = async (...args: Parameters<T>) => {
-    await assertRouteEffect({ kind: 'external', target: 'http' });
-    return await fetchImpl(...args);
-  };
-  return guarded as unknown as T;
 }

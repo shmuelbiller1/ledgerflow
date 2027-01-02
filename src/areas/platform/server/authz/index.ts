@@ -3,8 +3,7 @@ export { requireAction, authzMiddleware, AuthzRefusal, type AuthzCarrier, type A
 export { AuthzRefusal as AuthzRefusalError, isAuthzRefusal } from './errors';
 export { door, doorHandler, installAuthzGate, findUndeclaredRoutes, AUTHZ_DOOR, type DoorSpec, type DoorMethod } from './door';
 export {
-  withRouteEffects, guardEffectsDb, guardEffectsStripe, guardEffectsEmail,
-  guardEffectsPlaid, guardEffectsLlm, guardEffectsHttp, effectExceededReason,
+  withRouteEffects, guardEffectsDb, guardEffectsStripe, guardEffectsEmail, effectExceededReason,
   routeEffectsMode, activeEffectsContext, assertRouteEffect, reportEffect,
   type EffectTouch, type EffectTouchKind,
 } from './effects';

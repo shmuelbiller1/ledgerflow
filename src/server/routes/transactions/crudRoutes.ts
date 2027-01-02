@@ -1,4 +1,3 @@
-import { directoryAuthorityOf } from '../../../areas/platform/server/platformAdminDirectory';
 import { booksCurrency } from '../../../lib/bookCurrency';
 import { isForbidden } from '../../http/serverKit';
 import express from 'express';
@@ -36,6 +35,7 @@ import { settlesUnpostedRefusal } from '../../../areas/banking/server/reconcilia
 import { duplicateMessage, findDuplicate, journalDuplicateCandidate } from '../../../areas/accounting/server/duplicateDetector';
 import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../../areas/accounting/server/contactBalanceRefresh';
 import { mayPostEntries } from '../../http/ledgerWriter';
+import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../../areas/platform/server/platformAdminDirectory';
 import { hasFreshPlatformAdminOverride } from '../../services/adminStepUpService';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
@@ -53,7 +53,7 @@ function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }
  * still a member, and every date the save touches is open for them (hard close, or the soft close for their role).
  */
 function assertStillOpen(ws: DocumentData | undefined, user: import('../../../areas/platform/server/platformAdminDirectory').DirectoryAdminUser, workspaceId: string, dates: Array<string | null | undefined>, entries: Array<Parameters<typeof worldValuesOfEntry>[0]> = []): void {
-  if (!isWorkspaceMemberData(ws, user, workspaceId)) throw new HttpError('Not a member', 403);
+  if (!isWorkspaceMemberData(ws, user, workspaceId) && !hasPlatformAdminOverride(user)) throw new HttpError('Not a member', 403);
   if (!mayPostEntries(ws, user, workspaceId)) throw new HttpError('Only owners, accountants and bookkeepers post entries', 403);
   const worlds = entries.flatMap(entry => worldValuesOfEntry(entry, ws));
   for (const date of dates) {
@@ -397,7 +397,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const db = getDb();
       const wsDoc = await t.get(db.collection('workspaces').doc(workspaceId));
       const wsData = wsDoc.data();
-      if (!wsDoc.exists || !isWorkspaceMemberData(wsData, user, workspaceId)) throw new HttpError('Not a member', 403);
+      if (!wsDoc.exists || (!isWorkspaceMemberData(wsData, user, workspaceId) && !hasPlatformAdminOverride(user))) throw new HttpError('Not a member', 403);
       if (!mayPostEntries(wsData, user, workspaceId)) throw new HttpError('Only owners, accountants and bookkeepers post entries', 403);
       const prepared: Transaction[] = [];
       const ids = new Set<string>();
