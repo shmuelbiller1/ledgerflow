@@ -12,13 +12,27 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2027-01-01 (RMA year-rollover note added).
+Last updated: 2027-01-01 (Provisional invoice number and duplicate-number refusal question added; RMA year-rollover note added).
 
 ## 1 Jan — RMA number year rollover (iss143 test)
 
 - [ ] **The RMA test now expects a 2026 number while the workspace date is 2027.** `src/tests/iss143-rma-server.test.ts` builds its expected number as `RMA-${workspaceYearMonth().year}-...`; on 1 Jan 2027 the workspace year is 2027, so the server correctly returns `RMA-2027-...` and the test fails waiting for `RMA-2026-...`. **Safe default used now:** keep the product behaviour (the RMA number uses the workspace's current calendar year and time zone), and leave the test untouched because the task says not to edit it. The test needs its expected year tied to the same date the server uses (or a fixed workspace date); tell me if you want that test updated or the RMA series to use a fiscal year instead.
 
 
+## 1 Jan — Provisional invoice numbers and a clash on save
+
+- [ ] **A new invoice number is provisional until save; a repeated number on a new invoice is refused with the next free number.** Opening the new invoice form shows `INV-…` marked "Next free number, not saved yet" and uses no number. Saving or issuing takes the next free number; closing without saving uses none. Two people who open the form at once may see the same provisional number; the first save keeps its number and the other save is refused with a plain explanation and the next free number, which it can save with. Editing an existing invoice to a repeated number keeps the old warning and still saves, because imported books can hold duplicate numbers. **Safe default used now:** provisional number, reserve on save, and refuse a duplicate on a new invoice; tell me if a repeated number on a new invoice should stay only a warning.
+
+## 1 Jan — Appwalk report: warning colour and the Flo strip
+
+- [ ] **Light-theme warning colour is darker.** "Export backup" and other warning banners now meet 4.5:1 on their own 10% tint: light `--warn` is `#5F2505` (was `#92400E`). Plain warning text on page surfaces keeps the old warm brown through `--warn-plain`. **Safe default used now:** keep the darker warning colour for tinted banners; tell me if you want another shade that still meets 4.5:1.
+- [ ] **Blank strip at the end of each screen for Ask Flo.** The shared scroll area now leaves room for the floating Ask Flo button on phones, tablets and desktop, so the last control can always scroll above it. **Safe default used now:** keep the button in the bottom corner with this clear strip; tell me if you prefer it somewhere else.
+
+
+## 1 Jan — APW-14 zero-quantity lines and corrections to zero (#2172)
+
+- [ ] **A document corrected down to zero with real lines.** Posting refuses a document with no meaningful line (a line needs a description, item or amount) and no non-zero header amount. A real line with quantity 1 at price 0, or a rounded zero amount, can post, so a correction can bring a document down to zero. A line with quantity 0 is still refused in every path. **Safe default used now:** allow zero-amount lines with real rows to post; refuse quantity 0 and fully empty or blank documents. Tell me if you want a zero-amount line handled another way.
+- [ ] **Negative lines on an ordinary invoice.** Negative lines go to a credit note and are not accepted on an invoice yet. **Safe default used now:** refuse a negative quantity on an ordinary invoice line and point to a credit note. Tell me if you want an invoice to accept negative lines later.
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
 
@@ -638,6 +652,10 @@ This change keeps the existing approval and limit settings. These decisions are 
 
 - The old `src/lib/openAmounts.ts` no longer exists on main. The current open-amounts converter is `src/server/services/openAmounts.ts:58-66`: `settlingRate` returns the document's rate (or 1 for the books' own currency), and `converter.inBooks` calls `convertMinorUnits`.
 - `src/lib/currencyMinorUnits.ts:52-60`: `roundConverted` adds `Math.max(1e-9, size * 2 ** -51)` before `Math.round`, so exact half-cent products that land just below the half round half away from zero. Test: `src/tests/block1-older-money-bugs.test.ts` — `convertMinorUnits(110750, 0.646, 'USD', 'USD') === 71545` (proof only; no code change for BUG-29).
+
+## Journal Entries totals views (AI #3)
+
+- [ ] **Cross-period reversals in Effective activity.** Should an entry in the chosen period stay out of Effective activity when its reversal is dated in another period, or cancel only when both sides are in the list? **Safe default used now:** Effective activity is the default view and pairs only entries present for the same period, so each period reconciles to its own ledger/trial balance movement. Tell me if you want cross-period reversals to remove the original from the earlier period too.
 
 ## 1 Jan — PR #2148 security remediation (owner decisions)
 
