@@ -37,7 +37,7 @@ export interface CommandShadowDisagreement {
   at: number;
 }
 
-/** One shadow row, written in its own transaction after the command commits or the request ends. */
+/** One shadow row, staged inside the command transaction when the command commits. */
 export interface ShadowDecisionRow {
   action: string;
   principalKind: string;
@@ -58,11 +58,11 @@ export interface ShadowDecisionRow {
 export const authzCommandShadowDisagreements: CommandShadowDisagreement[] = [];
 
 /**
- * Best-effort write of shadow rows after the command commits, outside the command transaction so a
- * missing authzDecisions table or a rejected row never changes the command outcome. A refused call
- * writes nothing at all and opens no transaction.
+ * Stage shadow rows in the command's existing transaction. A refused call never reaches this path,
+ * and a rolled-back command drops these rows with its other writes. No extra transaction or direct
+ * write is opened here.
  */
-export async function persistShadowDecisionRows(db: Firestore, rows: readonly ShadowDecisionRow[]): Promise<void> {
+export function stageShadowDecisionRows(tx: Transaction, db: Firestore, rows: readonly ShadowDecisionRow[]): void {
   if (rows.length === 0) return;
   const seen = new Set<string>();
   try {
@@ -70,10 +70,12 @@ export async function persistShadowDecisionRows(db: Firestore, rows: readonly Sh
       const key = [row.action, row.oldAnswer, row.oldCode ?? '', row.newAnswer, row.code ?? ''].join('|');
       if (seen.has(key)) continue;
       seen.add(key);
-      await db.collection('authzDecisions').doc().set({ ...row });
+      const ref = db.collection('authzDecisions').doc();
+      if (typeof (ref as { path?: unknown }).path !== 'string') continue;
+      tx.set(ref, { ...row });
     }
   } catch (error) {
-    // best-effort shadow logging must never fail a command or a request
+    // Shadow logging must not change the command outcome when the write fails before commit.
     console.error('[CommandAuthz] Shadow decision write failed:', error instanceof Error ? error.message : String(error));
   }
 }

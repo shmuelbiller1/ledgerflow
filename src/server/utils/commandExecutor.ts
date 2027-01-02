@@ -31,7 +31,7 @@ import {
 import { logSafeDetail } from './logSafe';
 import { pendingEntries, withMonthlyQuota } from '../quotaMeter';
 import type { ZodType } from 'zod';
-import { checkCommandAuthz, persistShadowDecisionRows, type ShadowDecisionRow } from '../../areas/platform/server/authz/commandAuthz';
+import { checkCommandAuthz, stageShadowDecisionRows, type ShadowDecisionRow } from '../../areas/platform/server/authz/commandAuthz';
 import { defaultResponse, errorOutcome, isRecord, previewErrorOutcome, withResponseRequestId } from '../../areas/platform/server/commandResponses';
 import { authzMode } from '../../areas/platform/server/authz/modes';
 
@@ -376,7 +376,6 @@ export async function runRegisteredCommand(
   if ('refusal' in access) return access.refusal;
   if ('refused' in access) return errorOutcome(access.refused, command.name);
   const { user, personScope, workspaceId, db, role, workspace, shadowRows } = access;
-  const pendingShadowRows: ShadowDecisionRow[] = [...shadowRows];
 
   if (command.risk === 'high' && !legacyRouteSkipsTwoStep(invocation, command) && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
@@ -551,6 +550,7 @@ export async function runRegisteredCommand(
     // registered by the final successful attempt are run after commit.
     afterCommitCallbacks.length = 0;
     didRunHandler = false;
+    const transactionShadowRows: ShadowDecisionRow[] = [...shadowRows];
     // Refresh even a person-scoped context: support replies and other person commands can
     // independently require the platform-admin author role.
     const committedUser = await currentAuthority(tx);
@@ -568,7 +568,7 @@ export async function runRegisteredCommand(
         const txAuthz = await (dependencies.authzCheck ?? checkCommandAuthz)(command, committedUser, {
           db, tx, workspaceId, role: context.role, input, now: Date.now(),
         });
-        pendingShadowRows.push(...txAuthz.shadowRows);
+        transactionShadowRows.push(...txAuthz.shadowRows);
       }
       context.workspace = latestWorkspace || {};
     }
@@ -596,6 +596,7 @@ export async function runRegisteredCommand(
     const result = command.capacity === 'transactions'
       ? await withMonthlyQuota(tx as never, db, workspaceId, context.workspace, pendingEntries(input), run)
       : await run();
+    stageShadowDecisionRows(tx, db, transactionShadowRows);
     didRunHandler = true;
     return result;
   };
@@ -628,10 +629,6 @@ export async function runRegisteredCommand(
       result = await db.runTransaction(handlerInTransaction, { maxAttempts: command.maxAttempts, mayTakeTurn: true });
     }
     if (didRunHandler) {
-      // Shadow rows go out after the command commits, before post-commit callbacks schedule their
-      // background work. A failed write (for example a database without 20270101060000) is caught
-      // and never changes the command result. Refused calls never reach here.
-      await persistShadowDecisionRows(db, pendingShadowRows);
       const fields = await runCommandAfterCommit(db.sandboxId ? afterCommitCallbacks : [() => evictReportCaches(workspaceId), ...afterCommitCallbacks]);
       if (Object.keys(fields).length > 0 && isRecord(result)) result = { ...result, ...fields };
     }
