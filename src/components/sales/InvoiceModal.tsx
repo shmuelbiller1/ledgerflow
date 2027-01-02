@@ -364,10 +364,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.negativeQuantityUseCredit'));
       return;
     }
-    if (lineProblem?.code === 'no-lines') {
-      showFieldError(items.length ? 'inv-item-desc-0' : 'inv-items', t('invoiceModal.addLineBeforePosting'));
-      return;
-    }
     // APW-04: payment, credit, write-off and reversal records own the paid/partially paid/written-off status.
     // An edit keeps a payment-managed status as it was saved so a correction to a part-paid invoice is not refused.
     const paymentManaged = Boolean(initialInvoice && (
@@ -385,6 +381,10 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     }
     if (receipt && !paidIntoId) {
       showFieldError('inv-paid-into', t('invoiceModal.addBankAccountUndepositedFunds'));
+      return;
+    }
+    if (lineProblem?.code === 'no-lines') {
+      showFieldError(items.length ? 'inv-item-desc-0' : 'inv-items', t('invoiceModal.addLineBeforePosting'));
       return;
     }
 

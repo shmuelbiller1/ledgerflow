@@ -743,3 +743,9 @@ html [data-sonner-toast][data-rich-colors='true'][data-type] [data-close-button]
 /* A drawn chart keeps left-to-right text anchors: on a Hebrew page the axis amounts were drawn over the bars. Its
    legend, tooltip and table are ordinary HTML and still follow the page. */
 .recharts-surface { direction: ltr; }
+
+/* The Ask Flo reserve keeps the area below the last control reachable when focus or scrollIntoView
+   scrolls it into view. It must not add in-flow height, or every screen would overflow its viewport
+   by the reserve and the visual baselines would grow by that blank strip. */
+#main-content.has-flo-reserve { scroll-padding-bottom: var(--flo-reserve); }
+#main-content.has-flo-reserve > [data-flo-reserve] { height: 0; }

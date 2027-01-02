@@ -193,22 +193,24 @@ describe('APW-14 the shared zero-quantity invoice line rule', () => {
 
   test('foreign currency rounding: JPY 0.4 × 1 rounds to 0 and can post as a correction, while quantity 0 is still refused', async () => {
     const h = await harness();
+    // On JPY books a JPY invoice is the home currency, so its rate is 1; on USD books it is foreign at 0.01.
+    const jpyRate = TEST_CURRENCY === 'JPY' ? 1 : 0.01;
     const jpyDraftId = id('inv-jpy-zero');
     h.db.seed(`invoices/${jpyDraftId}`, {
       id: jpyDraftId, workspaceId: WS, uid: OWNER, number: 'INV-JPY-ROUND', customerId: id('c1'), customerName: 'Alder Studio',
-      status: 'draft', amountCents: 0, currency: 'JPY', exchangeRate: 0.01, date: '2026-03-10', dueDate: '2026-04-10',
+      status: 'draft', amountCents: 0, currency: 'JPY', exchangeRate: jpyRate, date: '2026-03-10', dueDate: '2026-04-10',
       items: [{ description: 'Tiny rounded line', quantity: 0.4, rateCents: 1, amountCents: 0, accountId: id('sales') }],
     });
     const posted = await h.run(OWNER, 'document.post', { collection: 'invoices', docId: jpyDraftId, action: 'update', data: { status: 'pending' } });
     assert.equal(posted.status, 200, await posted.clone().text());
     const zeroInJpy = await refusal(await h.run(OWNER, 'invoice.create', {
-      invoice: invoice({ number: 'INV-JPY-ZERO', currency: 'JPY', exchangeRate: 0.01, amountCents: 0, lines: [{ description: 'Zero in yen', quantity: 0, unitPriceCents: 1, amountCents: 0, accountId: id('sales') }] }),
+      invoice: invoice({ number: 'INV-JPY-ZERO', currency: 'JPY', exchangeRate: jpyRate, amountCents: 0, lines: [{ description: 'Zero in yen', quantity: 0, unitPriceCents: 1, amountCents: 0, accountId: id('sales') }] }),
     }));
     assert.equal(zeroInJpy.status, 400, zeroInJpy.message);
     assert.match(zeroInJpy.message, /quantity greater than zero/);
 
     const jpyDraftWithHalf = await h.run(OWNER, 'invoice.create', {
-      invoice: invoice({ number: 'INV-JPY-HALF', currency: 'JPY', exchangeRate: 0.01, amountCents: 1, status: 'draft', lines: [{ description: 'Half yen', quantity: 0.5, unitPriceCents: 1, amountCents: 1, accountId: id('sales') }] }),
+      invoice: invoice({ number: 'INV-JPY-HALF', currency: 'JPY', exchangeRate: jpyRate, amountCents: 1, status: 'draft', lines: [{ description: 'Half yen', quantity: 0.5, unitPriceCents: 1, amountCents: 1, accountId: id('sales') }] }),
     });
     assert.equal(jpyDraftWithHalf.status, 200, await jpyDraftWithHalf.clone().text());
     const jpySaved = h.db.entries('invoices').find(row => (row.data as { number: string }).number === 'INV-JPY-HALF')?.data as { id: string };

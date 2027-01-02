@@ -196,7 +196,7 @@ export function RootLayout() {
         {!isFocusMode && <ModuleSubNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />}
         
         {/* Main Content Area */}
-        <div id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden relative custom-scrollbar focus:outline-none">
+        <div id="main-content" tabIndex={-1} className={`flex-1 overflow-y-auto overflow-x-hidden relative custom-scrollbar focus:outline-none${canUseAssistant ? ' has-flo-reserve' : ''}`}>
           {/* A-17: printed at the top of every page of a printout (hidden on screen) */}
           <div className="print-only-title px-2 pb-2 text-sm font-semibold border-b border-[var(--line)] mb-3" aria-hidden="true">
             {workspaces.find(w => w.id === currentWorkspaceId)?.name || `${BRAND_NAME}`} · {getLocalDateISO()}
