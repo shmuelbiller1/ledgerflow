@@ -16498,7 +16498,7 @@
       "kind": "command",
       "operation": "payment.apply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16525,7 +16525,7 @@
       "kind": "command",
       "operation": "payment.creditapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16552,7 +16552,7 @@
       "kind": "command",
       "operation": "payment.creditrefund",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16579,7 +16579,7 @@
       "kind": "command",
       "operation": "payment.creditsautoapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16606,7 +16606,7 @@
       "kind": "command",
       "operation": "payment.deposit",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16633,7 +16633,7 @@
       "kind": "command",
       "operation": "payment.receive",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16660,7 +16660,7 @@
       "kind": "command",
       "operation": "payment.void",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "f06c03218b56590617c4884f824ebf8d0d95771fa341a3a00d835e632b20d435",
+      "fingerprint": "cd21a1f67209044185a89ba0076b33b2b5b787b666a30b650b473ce039ee0da7",
       "policy": "command-workspace",
       "details": {
         "roles": [
