@@ -531,6 +531,79 @@ describe('Stage 3: Browser Bundle & PWA Safety Invariants', () => {
     // first load still fetched all 1,131 asset-list files; every lazy screen now loads on first
     // open through runtimeCaching. Keep this budget fixed; do not raise it for another lazy screen.
     const PRECACHE_ENTRY_BUDGET = 18;
+
+    // APW-15: derive what the offline shell really needs from this build, not from a written URL list.
+    // Allowed: index.html, the files it references, their static ESM import closure, manifest assets,
+    // and the public includeAssets the build config copies into the shell.
+    const root = process.cwd();
+    const distDir = path.join(root, 'dist');
+    const shellFiles = new Set<string>(['index.html']);
+    const pending: string[] = [];
+    const addShellFile = (reference: string) => {
+      const relative = reference.replace(/^\//, '').replace(/[?#].*$/, '');
+      if (!relative) return;
+      const clean = path.posix.normalize(relative);
+      if (!clean || clean === '.' || clean.startsWith('..') || /^[a-z][a-z0-9+.-]*:/i.test(clean)) return;
+      if (!fs.existsSync(path.join(distDir, clean)) || shellFiles.has(clean)) return;
+      shellFiles.add(clean);
+      pending.push(clean);
+    };
+    const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+    for (const match of html.matchAll(/\b(?:src|href|content)=["']([^"']+)["']/g)) addShellFile(match[1]);
+    const manifestPath = path.join(distDir, 'manifest.webmanifest');
+    if (fs.existsSync(manifestPath)) {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+        icons?: Array<{ src?: string }>;
+        shortcuts?: Array<{ icons?: Array<{ src?: string }> }>;
+      };
+      for (const icon of manifest.icons ?? []) if (icon.src) addShellFile(icon.src);
+      for (const shortcut of manifest.shortcuts ?? []) {
+        for (const icon of shortcut.icons ?? []) if (icon.src) addShellFile(icon.src);
+      }
+    }
+    const viteConfig = fs.readFileSync(path.join(root, 'vite.config.ts'), 'utf8');
+    const includeSource = viteConfig.match(/includeAssets:\s*\[([^\]]*)\]/);
+    const includePatterns = includeSource
+      ? [...includeSource[1].matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1])
+      : [];
+    const globToRegExp = (pattern: string) => new RegExp(`^${pattern
+      .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+      .replace(/\*\*\//g, '(?:.*/)?')
+      .replace(/\*\*/g, '.*')
+      .replace(/\*/g, '[^/]*')
+      .replace(/\?/g, '[^/]')}$`);
+    const publicDir = path.join(root, 'public');
+    const walkPublic = (dir: string, base = ''): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const rel = path.posix.join(base, entry.name);
+      return entry.isDirectory() ? walkPublic(path.join(dir, entry.name), rel) : [rel];
+    });
+    if (fs.existsSync(publicDir)) {
+      const includeMatchers = includePatterns.map(globToRegExp);
+      for (const rel of walkPublic(publicDir)) {
+        if (includeMatchers.some((matcher) => matcher.test(rel))) addShellFile(rel);
+      }
+    }
+    while (pending.length > 0) {
+      const current = pending.shift()!;
+      if (!current.endsWith('.js')) continue;
+      const code = fs.readFileSync(path.join(distDir, current), 'utf8');
+      for (const match of code.matchAll(/(?:from\s*|import\s*)["'](\.[^"']+\.(?:js|css))["']/g)) {
+        addShellFile(path.posix.join(path.posix.dirname(current), match[1]));
+      }
+    }
+    for (const rawUrl of precacheUrls) {
+      const url = rawUrl.replace(/^\//, '');
+      assert.ok(
+        shellFiles.has(url),
+        `PWA precache includes "${rawUrl}", which is not needed for the offline shell. It is not index.html, a file it references, a static import of that closure, a manifest asset, or a public includeAssets file. Screen chunks, route chunks and other lazy assets must load on first open through runtimeCaching, not during service-worker install.`
+      );
+    }
+    for (const shellFile of shellFiles) {
+      assert.ok(
+        precacheUrls.some((rawUrl) => rawUrl.replace(/^\//, '') === shellFile),
+        `Offline shell file "${shellFile}" is missing from the PWA precache; the shell must boot offline.`
+      );
+    }
     assert.ok(
       precacheUrls.length <= PRECACHE_ENTRY_BUDGET,
       `PWA precache grew to ${precacheUrls.length} entries (budget ${PRECACHE_ENTRY_BUDGET}); lazy screens must stay out`
