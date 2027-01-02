@@ -100,12 +100,16 @@ export function evaluateAction(
     }
   }
 
-  // 7. Role, capped by the credential ceiling.
+  // 7. Role, capped by the credential ceiling. An API key is still a person-backed credential and
+  // obeys the action's workspace roles: the old guard checks command.roles for API keys too.
   let effectiveRole: Role | undefined;
-  if (rule.roles && rule.roles.length > 0 && personBacked) {
+  const roleRule = rule.roles && rule.roles.length > 0
+    ? rule
+    : principal.kind === 'api_key' ? declaration.principals.person : undefined;
+  if (roleRule?.roles && roleRule.roles.length > 0 && personBacked) {
     const live = facts.workspace?.role ?? 'viewer';
     effectiveRole = lowerRole(live, principal.ceiling?.role);
-    if (!rule.roles.includes(effectiveRole)) {
+    if (!roleRule.roles.includes(effectiveRole)) {
       return refusal(action, 'ROLE_REQUIRED', 'Your role in this workspace may not perform this action');
     }
   }

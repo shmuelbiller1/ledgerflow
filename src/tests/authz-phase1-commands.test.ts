@@ -154,8 +154,15 @@ describe('phase 1 command declarations and runner', () => {
         transactions = 0;
         override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
           this.transactions += 1;
-          if (this.transactions === 2) return Promise.reject(new Error('authzDecisions table is missing'));
           return super.runTransaction(handler) as Promise<T>;
+        }
+        override collection(name: string) {
+          const base = super.collection(name);
+          if (name !== 'authzDecisions') return base;
+          return {
+            ...base,
+            doc: () => ({ set: async () => { throw new Error('authzDecisions table is missing'); } }),
+          } as unknown as typeof base;
         }
       }
       const db = new AuthzWriteFailsDb();
@@ -168,7 +175,7 @@ describe('phase 1 command declarations and runner', () => {
       );
       assert.equal(outcome.ok, true, JSON.stringify(outcome));
       assert.equal(counters.runs, 1, 'the command handler still ran');
-      assert.equal(db.transactions, 2, 'the shadow write used its own transaction after the command transaction');
+      assert.equal(db.transactions, 1, 'the shadow write opens no extra transaction');
       assert.ok(db.read('commandRecords/last'), 'the command committed before the shadow write failed');
       assert.equal(db.entries('authzDecisions').length, 0, 'the failed shadow write wrote no rows');
     });
@@ -195,27 +202,67 @@ describe('phase 1 command declarations and runner', () => {
     });
   });
 
-  test('refusal observation is written at request end without daily maintenance (AI #1 review)', async () => {
+  test('a refused call writes no shadow row, opens no transaction, and the new decision also refuses when the old guard does', async () => {
     await inCommandMode('shadow', async () => {
-      const db = books();
+      class CountingDb extends MemoryDb { transactions = 0; override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> { this.transactions += 1; return super.runTransaction(handler) as Promise<T>; } }
+      const db = new CountingDb();
+      seedWorkspace(db, workspaceId, { plan: 'growth', currency: 'USD', members: [owner.uid] });
       const workspace = db.read(`workspaces/${workspaceId}`)!;
       db.seed(`workspaces/${workspaceId}`, { ...workspace, status: 'pending_deletion' });
       db.seed('vendors/v-1', { id: 'v-1', workspaceId, name: 'Old Vendor' });
       const input = { id: 'v-1', data: { name: 'New Vendor' } };
+      let observedDecision: string | undefined;
+      const observingCheck: typeof checkCommandAuthz = async (command, user, opts) => {
+        const result = await checkCommandAuthz(command, user, opts);
+        const decision = result.decisions[0];
+        observedDecision = decision ? (decision.allow ? 'allow' : decision.code) : undefined;
+        return result;
+      };
       const outcome = await runRegisteredCommand(
         fakeRequest(owner, input),
         { definition: vendorUpdateCommand, workspaceId, input },
-        runnerDependencies(db),
+        { ...runnerDependencies(db), authzCheck: observingCheck },
       );
       assert.equal(outcome.ok, false);
       if (!outcome.ok) assert.equal(outcome.code, 'WORKSPACE_PENDING_DELETION');
-      const decisions = () => db.entries('authzDecisions').map(entry => entry.data);
-      const row = decisions().find(entry => entry.action === 'vendor.update' && entry.shadow === true);
-      assert.ok(row, 'the refusal observation is stored when the request ends');
-      assert.equal(row.oldAnswer, 'refuse');
-      assert.equal(row.oldCode, 'WORKSPACE_PENDING_DELETION');
-      assert.equal(row.newAnswer, 'allow');
-      assert.equal(row.allowed, true);
+      assert.equal(observedDecision, 'WORKSPACE_FROZEN', 'the new decision also refuses a pending-deletion workspace');
+      assert.equal(db.transactions, 0, 'a refused call opens zero transactions');
+      assert.equal(db.entries('authzDecisions').length, 0, 'a refused call writes no shadow row');
+    });
+  });
+
+  test('the refusal path carries the real workspace role for an API key, not the initial owner ceiling (AI #1 review)', async () => {
+    await inCommandMode('shadow', async () => {
+      class CountingDb extends MemoryDb { transactions = 0; override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> { this.transactions += 1; return super.runTransaction(handler) as Promise<T>; } }
+      const db = new CountingDb();
+      seedWorkspace(db, workspaceId, { plan: 'growth', currency: 'USD', members: [owner.uid, 'bk-1'], roles: { 'bk-1': 'bookkeeper' } });
+      const keyId = 'lf_id_ws_command_test_abcd1234';
+      db.seed(`apiKeys/${keyId}`, { id: keyId, workspaceId, uid: 'bk-1', scopes: ['write:ledger'], revoked: false });
+      const apiKeyUser: RequestUser = {
+        uid: 'bk-1', email: 'bookkeeper@example.test', aal: 'aal2', auth_time: Math.floor(Date.now() / 1000),
+        usedApiKeyId: keyId, developerWorkspaceId: workspaceId,
+      };
+      const command = commandRegistry.get('chartaccount.create')!;
+      let seenRole: unknown;
+      let seenDecision: string | undefined;
+      const observingCheck: typeof checkCommandAuthz = async (definition, user, opts) => {
+        const result = await checkCommandAuthz(definition, user, opts);
+        seenRole = opts.role;
+        const decision = result.decisions[0];
+        seenDecision = decision ? (decision.allow ? 'allow' : decision.code) : undefined;
+        return result;
+      };
+      const outcome = await runRegisteredCommand(
+        fakeRequest(apiKeyUser, {}),
+        { definition: command, workspaceId, input: {} },
+        { ...runnerDependencies(db), authzCheck: observingCheck },
+      );
+      assert.equal(outcome.ok, false);
+      if (!outcome.ok) assert.equal(outcome.code, 'ROLE_REQUIRED');
+      assert.equal(seenRole, 'bookkeeper', 'the decision sees the API key issuer\'s real workspace role');
+      assert.equal(seenDecision, 'ROLE_REQUIRED', 'the new decision refuses for the same reason as the old guard');
+      assert.equal(db.transactions, 0, 'the refusal opens no transaction');
+      assert.equal(db.entries('authzDecisions').length, 0, 'the refusal writes no shadow row');
     });
   });
 

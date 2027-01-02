@@ -58,25 +58,23 @@ export interface ShadowDecisionRow {
 export const authzCommandShadowDisagreements: CommandShadowDisagreement[] = [];
 
 /**
- * Best-effort write of shadow rows in their own transaction, after the command commits or at request
- * end. A missing authzDecisions table or any rejected row is caught here and never changes the
- * command outcome or the refusal response.
+ * Best-effort write of shadow rows after the command commits, outside the command transaction so a
+ * missing authzDecisions table or a rejected row never changes the command outcome. A refused call
+ * writes nothing at all and opens no transaction.
  */
 export async function persistShadowDecisionRows(db: Firestore, rows: readonly ShadowDecisionRow[]): Promise<void> {
   if (rows.length === 0) return;
+  const seen = new Set<string>();
   try {
-    const seen = new Set<string>();
-    const unique = rows.filter(row => {
+    for (const row of rows) {
       const key = [row.action, row.oldAnswer, row.oldCode ?? '', row.newAnswer, row.code ?? ''].join('|');
-      if (seen.has(key)) return false;
+      if (seen.has(key)) continue;
       seen.add(key);
-      return true;
-    });
-    await db.runTransaction(async tx => {
-      for (const row of unique) tx.set(db.collection('authzDecisions').doc(), { ...row });
-    });
-  } catch {
-    // Shadow logging must never fail a command, a refusal response, or a request.
+      await db.collection('authzDecisions').doc().set({ ...row });
+    }
+  } catch (error) {
+    // best-effort shadow logging must never fail a command or a request
+    console.error('[CommandAuthz] Shadow decision write failed:', error instanceof Error ? error.message : String(error));
   }
 }
 
@@ -247,7 +245,19 @@ export async function checkCommandAuthz(
         record: false,
       });
       decisions.push(decision);
-      if (!decision.allow) {
+      if (opts.oldRefusal) {
+        if (decision.allow && mode !== 'enforce') {
+          // Old guard refused and the new decision allows: a real disagreement worth recording.
+          shadowRows.push(shadowDecisionRow({
+            action, command: command.name,
+            principalKind: request.principal.kind, principalId: request.principal.id,
+            workspaceId: request.workspaceId, newAllowed: true,
+            oldAllowed: false, oldCode: opts.oldRefusal.code, at: opts.now,
+          }));
+        } else if (!decision.allow) {
+          authzCommandShadowDisagreements.push({ command: command.name, action, code: decision.code, at: opts.now });
+        }
+      } else if (!decision.allow) {
         if (mode === 'enforce') {
           throw Object.assign(new Error(decision.reason), {
             status: decision.status,
@@ -261,14 +271,6 @@ export async function checkCommandAuthz(
           principalKind: request.principal.kind, principalId: request.principal.id,
           workspaceId: request.workspaceId, newAllowed: false, newCode: decision.code,
           oldAllowed: true, at: opts.now,
-        }));
-      } else if (opts.oldRefusal) {
-        // Old guard refused, new decision allows: store that direction too.
-        shadowRows.push(shadowDecisionRow({
-          action, command: command.name,
-          principalKind: request.principal.kind, principalId: request.principal.id,
-          workspaceId: request.workspaceId, newAllowed: true,
-          oldAllowed: false, oldCode: opts.oldRefusal.code, at: opts.now,
         }));
       }
     } catch (error) {

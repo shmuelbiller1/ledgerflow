@@ -227,6 +227,9 @@ async function commandAccess(
       const snapshot = await db.collection('workspaces').doc(workspaceId).get();
       if (!snapshot.exists) throw new CommandRefusal('Workspace not found', 404, 'WORKSPACE_NOT_FOUND');
       const data = snapshot.data() || {};
+      // Carry the real workspace role even when the old guard refuses; do not judge an API key
+      // with the initial owner ceiling.
+      role = roleInWorkspace(data, user.uid) as CommandRole;
       const platformAdminOverride = command.allowPlatformAdmin === true && hasFreshPlatformAdminOverride(user) && !user.developerWorkspaceId;
       if (!isWorkspaceMemberData(data, user, workspaceId) && !platformAdminOverride) {
         // Keep the established role refusal for a stale admin claim carried by a key; either way
@@ -234,19 +237,18 @@ async function commandAccess(
         const adminClaim = hasPlatformAdminOverride(user) || (isApiKeyIdentity(user) && user.admin === true);
         throw new CommandRefusal('Not a member of this workspace', 403, adminClaim ? 'ROLE_REQUIRED' : 'NOT_A_MEMBER');
       }
-      const workspaceRole = roleInWorkspace(data, user.uid) as CommandRole;
-      if (!command.roles.includes(workspaceRole) && !platformAdminOverride) {
+      if (!command.roles.includes(role) && !platformAdminOverride) {
         throw new CommandRefusal(`Forbidden: command ${command.name} requires one of [${command.roles.join(', ')}]`, 403, 'ROLE_REQUIRED');
       }
       if (options.assertActive) assertWorkspaceActiveForCommand(data, command.name);
-      role = workspaceRole;
       workspace = data;
     } catch (error) {
-      // Shadow decision log: when the old guard refuses, still ask the new decision once so an
-      // "old refuses, new allows" disagreement is written with both answers.
+      // Shadow decision log: when the old guard refuses, still ask the new decision once with the
+      // real role so an "old refuses, new allows" disagreement is visible. A refused call writes
+      // nothing and opens no transaction; the old guard refusal stands.
       if (error instanceof CommandRefusal && authzMode('commands') !== 'enforce') {
         try {
-          const observed = await (dependencies.authzCheck ?? checkCommandAuthz)(command, user, {
+          await (dependencies.authzCheck ?? checkCommandAuthz)(command, user, {
             db,
             workspaceId: personScope ? null : workspaceId,
             role,
@@ -254,7 +256,6 @@ async function commandAccess(
             now: Date.now(),
             oldRefusal: { allowed: false, code: error.code ?? 'REFUSED' },
           });
-          await persistShadowDecisionRows(db, observed.shadowRows);
         } catch {
           // Best-effort shadow observation: the old guard refusal stands.
         }
@@ -627,11 +628,12 @@ export async function runRegisteredCommand(
       result = await db.runTransaction(handlerInTransaction, { maxAttempts: command.maxAttempts, mayTakeTurn: true });
     }
     if (didRunHandler) {
+      // Shadow rows go out after the command commits, before post-commit callbacks schedule their
+      // background work. A failed write (for example a database without 20270101060000) is caught
+      // and never changes the command result. Refused calls never reach here.
+      await persistShadowDecisionRows(db, pendingShadowRows);
       const fields = await runCommandAfterCommit(db.sandboxId ? afterCommitCallbacks : [() => evictReportCaches(workspaceId), ...afterCommitCallbacks]);
       if (Object.keys(fields).length > 0 && isRecord(result)) result = { ...result, ...fields };
-      // Shadow rows go out after the command commits, in their own transaction. A failed write
-      // (for example a database without 20270101060000) is caught there and never changes the result.
-      await persistShadowDecisionRows(db, pendingShadowRows);
     }
     return { ok: true, status: 200, command: command.name, data: result, replayed: Boolean(operationId && !didRunHandler) };
   } catch (error) {
