@@ -493,7 +493,7 @@ export async function journalTotalsOver(db: Firestore, workspaceId: string, from
 /**
  * L-123 step 5c: the posted entries of `from`…`to` that match the Query screen's filter (entryMatches), newest first,
  * at most ENTRY_QUERY_LIMIT of them; `total` counts every match. `journalTotals` carries both In/Out views for the
- * period from the entries this call already read, so the report/API answer agrees with the Journal Entries screen.
+ * matching entries before pagination, so the report/API answer agrees with the rows shown and is zero with no match.
  */
 export async function entryQueryOver(db: Firestore, workspaceId: string, from: string, to: string, query: Omit<EntryQuery, 'startDate' | 'endDate'>): Promise<{ entries: Transaction[]; total: number; entriesRead: number; journalTotals: JournalTotalsBoth }> {
   const { accounts, entries } = await accountsAndEntriesFrom(db, workspaceId, from, to, true);
@@ -506,8 +506,8 @@ export async function entryQueryOver(db: Firestore, workspaceId: string, from: s
     papers && { accounts, customer: namedParty('customer', papers, entries as Transaction[]), vendor: namedParty('vendor', papers, entries as Transaction[]) });
   const hits = (entries as Transaction[]).filter(matches).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (a.id || '').localeCompare(b.id || ''));
   const totalsOf = (view: JournalTotalsView): JournalTotals => ({
-    ...calculateFilteredTotals(entries as Transaction[], accounts, homeCurrency, { view }),
-    count: entries.length,
+    ...calculateFilteredTotals(hits, accounts, homeCurrency, { view }),
+    count: hits.length,
   });
   return { entries: hits.slice(0, ENTRY_QUERY_LIMIT), total: hits.length, entriesRead: entries.length,
     journalTotals: { effective: totalsOf('effective'), all: totalsOf('all') } };

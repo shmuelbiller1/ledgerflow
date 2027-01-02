@@ -415,6 +415,7 @@ export async function prepareDocumentPost(
       const keepsPosting = Boolean(action === 'update' && existing
         && String(document.status ?? '') === String(existing.status ?? '')
         && invoiceJournalUnchanged(existing, { ...existing, ...sanitizedData })
+        && !(existing.metadata as { cogsPending?: unknown } | undefined)?.cogsPending
         && !invoiceCogsNeedsReprice(docId, context));
       if (keepsPosting) {
         // Only non-journal details changed (for example the due date or line wording): save the record and keep
