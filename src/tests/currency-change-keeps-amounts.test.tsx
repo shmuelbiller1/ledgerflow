@@ -363,6 +363,20 @@ test('a free line stays free: on a copied invoice, and when 0 is typed over the 
   assert.equal(saved[1]?.amountCents, 0);
 });
 
+test('a free line stays free beside a priced line when the currency changes', async () => {
+  useLedgerStore.setState({ inventory: [DESK] });
+  invoice({ customerId: 'c-none', customerName: 'Plain Buyer' });
+  change('Item / Description', 'Desk');
+  change('Rate (USD)', '0');
+  set('inv-currency', 'EUR'); typeRate('1.25');
+  fireEvent.click(screen.getByText('Add Item'));
+  fireEvent.change(screen.getAllByLabelText('Item / Description')[1], { target: { value: 'Other work' } });
+  fireEvent.change(screen.getAllByLabelText(/^Rate/)[1], { target: { value: '10' } });
+  await press('Save & Close');
+  assert.deepEqual((saved[0]?.items as Array<{ amountCents: number }> | undefined)?.map(line => line.amountCents), [0, 1_000]);
+  assert.equal(saved[0]?.amountCents, 1_000, 'the free line stays free while the priced line carries the invoice');
+});
+
 test('an item picked before the customer takes that customer\'s own price', async () => {
   const ws = useAuthStore.getState().getCurrentWorkspace()!;
   useAuthStore.setState({ workspaces: [{ ...ws, priceLists: [{ id: 'pl_berlin1', name: 'Berlin', currency: 'CAD', customerIds: ['c-cad'], prices: { desk: 8_000 } }] } as never] });
@@ -408,6 +422,26 @@ test('a price typed on a saved draft, 0 too, is still the person\'s own when it 
     await press('Save & Close');
     assert.equal(saved[0]?.amountCents, Number(own) * 100);
   }
+});
+
+test('a zero typed on a saved draft stays free beside a priced line after a currency change', async () => {
+  useLedgerStore.setState({ inventory: [DESK] });
+  invoice({ customerId: 'c-none', customerName: 'Plain Buyer' });
+  change('Item / Description', 'Desk');
+  await press('Save Draft');
+  const draft = stored(undefined, saved[0]);
+  reopen(draft);
+  change('Rate (USD)', '0');
+  await press('Save Draft');
+  const zeroDraft = stored(draft, saved[0]);
+  reopen(zeroDraft);
+  set('inv-currency', 'EUR'); typeRate('1.25');
+  fireEvent.click(screen.getByText('Add Item'));
+  fireEvent.change(screen.getAllByLabelText('Item / Description')[1], { target: { value: 'Extra work' } });
+  fireEvent.change(screen.getAllByLabelText(/^Rate/)[1], { target: { value: '1' } });
+  await press('Save & Close');
+  assert.deepEqual((saved[0]?.items as Array<{ amountCents: number }> | undefined)?.map(line => line.amountCents), [0, 100]);
+  assert.equal(saved[0]?.amountCents, 100, 'the free line stays free while the priced line carries the invoice');
 });
 
 test('a draft that lost its rate asks for one, although the last save had a rate of 1', async () => {

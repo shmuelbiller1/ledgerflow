@@ -118,6 +118,30 @@ describe('TB-19 selling stock moves it on the invoice (PostgreSQL)', { skip: !ur
     assert.equal(revenueCents, -3_000, 'revenue was still posted');
   });
 
+  test('an invoice posted with an unknown cost posts its cost and moves stock when saved again after the cost is supplied', { timeout: 30_000 }, async t => {
+    const f = await setup(t, { itemCostCents: null });
+    const docId = f.id('invoice-cost-later');
+    const data = invoiceFor(f, docId);
+    const first = await postDocument(live, f.owner, { collection: 'invoices', docId, workspaceId: data.workspaceId, action: 'create', data });
+    assert.equal(first.cogsPendingReason, COGS_COST_UNKNOWN, 'the first posting flags the missing cost');
+    assert.equal((await live.doc(`invoices/${docId}`).get()).data()?.metadata?.cogsPending, true);
+    assert.equal((await live.doc(`inventory/${f.itemId}`).get()).data()?.quantityAtHand, 15, 'no stock moved while the cost was unknown');
+    await live.doc(`inventory/${f.itemId}`).update({ unitCostCents: 400 });
+    const saved = await postDocument(live, f.owner, { collection: 'invoices', docId, workspaceId: data.workspaceId, action: 'update', data: { notes: 'Called the customer' } });
+    assert.equal(saved.cogsPendingReason, undefined, 'the cost posted, nothing is pending');
+    const stored = (await live.doc(`invoices/${docId}`).get()).data();
+    assert.equal(stored?.notes, 'Called the customer');
+    assert.equal(stored?.metadata?.cogsPending, false, 'the invoice is no longer pending');
+    assert.equal((await live.doc(`inventory/${f.itemId}`).get()).data()?.quantityAtHand, 12, 'the retry moved the 3 sold units');
+    const txs = (await live.collection('transactions').where('workspaceId', '==', data.workspaceId).get()).docs
+      .map(doc => ({ ...doc.data(), id: doc.id }) as Transaction);
+    const cogs = txs.filter(tx => tx.metadata?.type === INVOICE_COGS_TYPE && !tx.metadata?.isReversal);
+    assert.equal(cogs.length, 1, 'one cost of goods sold entry was posted');
+    assert.equal(cogs[0].totalAmountCents, 1_200, '3 units at the supplied cost of 4.00');
+    assert.equal(cogs[0].metadata?.quantity, 3);
+    assert.equal(cogs[0].metadata?.inventoryItemId, f.itemId);
+  });
+
   test('missing Inventory and Cost of Goods Sold accounts flag the invoice for review instead of refusing it', { timeout: 30_000 }, async t => {
     const f = await setup(t, { omitCostAccounts: true });
     const docId = f.id('invoice-missing-accounts');

@@ -21,6 +21,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useServerEntryQuery } from '../hooks/useServerEntryQuery';
 import { useServerEntryYears } from '../hooks/useServerEntryYears';
 import { entryMatches, typedAmountCents, type EntryQuery } from '../lib/entryQuery';
+import { entryQueryOver } from '../server/services/balanceService';
 import type { Transaction } from '../types';
 
 const FILTER: EntryQuery = { startDate: from, endDate: to, minAmountCents: 500 };
@@ -180,6 +181,43 @@ describe('L-123 step 5c: query and years (no database)', () => {
   test('query text ignores Hebrew vowel marks (CodeRabbit on #516)', () => {
     const tx = { ...entries(ws)[0], description: 'שָׁלוֹם' } as Transaction;
     assert.ok(entryMatches(tx, { searchTerm: 'שלום' }, 'USD'));
+  });
+
+  test('entry-query totals use only the matching entries, and nothing gives zero rows and zero totals', async () => {
+    const fakeDb = {
+      collection(name: string) {
+        const docs = name === 'chartAccounts'
+          ? chart(ws).map(a => ({ id: a.id, data: () => a }))
+          : name === 'transactions'
+            ? entries(ws).map(t => ({ id: t.id, data: () => t }))
+            : [];
+        return {
+          where() { return this; },
+          async get() { return { docs }; },
+          doc() { return { async get() { return { data: () => ({ currency: 'USD' }) }; } }; },
+        };
+      },
+    };
+    const run = (query: Parameters<typeof entryQueryOver>[4]) => entryQueryOver(fakeDb as never, ws, from, to, query);
+    const min = await run({ minAmountCents: 500 });
+    assert.equal(names(min.entries), 'E5 E4 E2 E1');
+    assert.equal(min.total, 4);
+    for (const view of ['effective', 'all'] as const) {
+      const totals = min.journalTotals[view];
+      assert.deepEqual([totals.inflowCents, totals.outflowCents, totals.count], [2_300, 1_600, 4], `${view} totals use only the filtered entries`);
+    }
+    const fuel = await run({ accountIds: [`${ws}_fuel`] });
+    assert.equal(names(fuel.entries), 'E7 E6 E3');
+    assert.equal(fuel.total, 3);
+    assert.deepEqual([fuel.journalTotals.effective.inflowCents, fuel.journalTotals.effective.outflowCents, fuel.journalTotals.effective.postableCount], [0, 200, 1]);
+    assert.deepEqual([fuel.journalTotals.all.inflowCents, fuel.journalTotals.all.outflowCents, fuel.journalTotals.all.postableCount], [300, 500, 3]);
+    assert.equal(fuel.journalTotals.effective.count, 3, 'count matches the matched rows');
+    const none = await run({ minAmountCents: 1_000_000 });
+    assert.deepEqual([none.entries.length, none.total], [0, 0]);
+    for (const view of ['effective', 'all'] as const) {
+      const totals = none.journalTotals[view];
+      assert.deepEqual([totals.inflowCents, totals.outflowCents, totals.totalExposure, totals.postableCount, totals.count], [0, 0, 0, 0, 0], `${view} totals are zero when nothing matches`);
+    }
   });
 });
 

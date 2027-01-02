@@ -41,5 +41,7 @@
   "errorRemedies.doing.create": "Algo ha salido mal al guardar",
   "errorRemedies.doing.update": "Algo ha salido mal al guardar los cambios",
   "errorRemedies.doing.delete": "Algo ha salido mal al eliminar",
-  "errorRemedies.doing.list": "Algo ha salido mal al cargar"
+  "errorRemedies.doing.list": "Algo ha salido mal al cargar",
+  "errorRemediesCopy.paidDocumentEdit.title": "Esta factura tiene pagos o una baja por insolvencia registrados",
+  "errorRemediesCopy.paidDocumentEdit.remedy": "Una vez aplicado dinero, el total, el depósito, las líneas y el estado se mantienen igual. Para cambiarlos, anula o desaplica primero el pago, el crédito o la baja por insolvencia y vuelve a intentarlo."
 }
