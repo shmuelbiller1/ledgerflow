@@ -1,7 +1,7 @@
 import type { Firestore, Transaction } from '../../../../server/db/firestore';
 import type { ActionDeclaration } from '../../domain/authz/definition';
 import { evaluateAction, type EvaluationFacts, type FieldCheck } from '../../domain/authz/evaluate';
-import { fieldActionFor } from '../../domain/authz/sensitiveFields';
+import { fieldActionsFor } from '../../domain/authz/sensitiveFields';
 import type { Runtime } from '../../domain/authz/runtimePorts';
 import type { ActionId, AllowDecision, AuthzRequest, Decision, Role } from '../../domain/authz/types';
 import { refusal } from '../../domain/authz/types';
@@ -180,8 +180,9 @@ async function decideWithFacts(
     const effect = declaration.effect === 'read' ? 'read' : 'write';
     const fieldChecks: FieldCheck[] = [];
     for (const path of req.fields) {
-      const found = fieldActionFor(registry, path, effect);
-      if (found) fieldChecks.push({ path, group: found.group, action: found.action });
+      for (const found of fieldActionsFor(registry, path, effect)) {
+        fieldChecks.push({ path, group: found.group, action: found.action });
+      }
     }
     facts.fieldChecks = fieldChecks;
     const allowed = new Set<string>();
