@@ -32,7 +32,8 @@ import { logSafeDetail } from './logSafe';
 import { responseRequestId } from '../http/serverKit';
 import { pendingEntries, QuotaPolicyUnavailable, withMonthlyQuota } from '../quotaMeter';
 import { ZodError, type ZodType } from 'zod';
-import { checkCommandAuthz } from '../../areas/platform/server/authz/commandAuthz';
+import { checkCommandAuthz, type ShadowDecisionRow } from '../../areas/platform/server/authz/commandAuthz';
+import { authzMode } from '../../areas/platform/server/authz/modes';
 
 /**
  * Legacy routes can assemble command input from both the request body and URL parameters. Hash the
@@ -65,6 +66,8 @@ export interface CommandRunnerDependencies {
   auditWriter?: typeof writeServerAuditLog;
   outboxWriter?: typeof publishCommandOutbox | false;
   checkCapacity?(req: Request, workspaceId: string, resource: Parameters<typeof requirePlanCapacity>[0], db: Firestore, input: unknown): Promise<void>;
+  /** Test seam for the phase 1 shadow check (for example a decide() that throws). */
+  authzCheck?: typeof checkCommandAuthz;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -226,6 +229,7 @@ interface CommandAccess {
   db: ReturnType<typeof getDb>;
   workspace: Record<string, unknown>;
   role: CommandRole;
+  shadowRows: ShadowDecisionRow[];
 }
 
 /**
@@ -267,6 +271,7 @@ async function commandAccess(
 
   const db = (dependencies.getDb || getDb)();
   if (db.sandboxId) return { refused: new CommandRefusal('This command entry point requires the live database', 409, 'LIVE_DB_REQUIRED') };
+  const shadowRows: ShadowDecisionRow[] = [];
   // Re-read a verified directory grant before even an idempotent replay or preview can use it.
   user = await withoutRevokedDirectoryAdmin(db, user);
   let workspace: Record<string, unknown> = {};
@@ -291,21 +296,38 @@ async function commandAccess(
       role = workspaceRole;
       workspace = data;
     } catch (error) {
+      // Shadow decision log: when the old guard refuses, still ask the new decision once so an
+      // "old refuses, new allows" disagreement is written with both answers.
+      if (error instanceof CommandRefusal && authzMode('commands') !== 'enforce') {
+        try {
+          await (dependencies.authzCheck ?? checkCommandAuthz)(command, user, {
+            db,
+            workspaceId: personScope ? null : workspaceId,
+            role,
+            input: invocation.input,
+            now: Date.now(),
+            oldRefusal: { allowed: false, code: error.code ?? 'REFUSED' },
+          });
+        } catch {
+          // Best-effort shadow observation: the old guard refusal stands.
+        }
+      }
       return { refused: error };
     }
   }
   try {
-    await checkCommandAuthz(command, user, {
+    const authz = await (dependencies.authzCheck ?? checkCommandAuthz)(command, user, {
       db,
       workspaceId: personScope ? null : workspaceId,
       role,
       input: invocation.input,
       now: Date.now(),
     });
+    shadowRows.push(...authz.shadowRows);
   } catch (error) {
     return { refused: error };
   }
-  return { user, personScope, workspaceId, db, workspace, role };
+  return { user, personScope, workspaceId, db, workspace, role, shadowRows };
 }
 
 const OPERATION_ID_SHAPE = /^[A-Za-z0-9_.:-]{1,128}$/;
@@ -405,7 +427,8 @@ export async function runRegisteredCommand(
   const access = await commandAccess(req, invocation, dependencies, { assertActive: true });
   if ('refusal' in access) return access.refusal;
   if ('refused' in access) return errorOutcome(access.refused, command.name);
-  const { user, personScope, workspaceId, db, role, workspace } = access;
+  const { user, personScope, workspaceId, db, role, workspace, shadowRows } = access;
+  const pendingShadowRows: ShadowDecisionRow[] = [...shadowRows];
 
   if (command.risk === 'high' && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
@@ -590,10 +613,15 @@ export async function runRegisteredCommand(
       // The workspace can change after authentication; a verified platform grant must still exist at commit.
       context.role = assertCommandCommitAccess(command, latestWorkspace, committedUser, workspaceId, date, commandWorlds(command, input, latestWorkspace as never));
       // The permission redesign repeats the same decision inside the write transaction, with the
-      // workspace and identity read again through it; shadow mode records disagreements only.
-      await checkCommandAuthz(command, committedUser, {
-        db, tx, workspaceId, role: context.role, input, now: Date.now(),
-      });
+      // workspace and identity read again through it. In enforce mode it uses the transaction;
+      // in shadow mode the pre-transaction decision already recorded disagreements, and reading
+      // through the pool while the transaction holds its connection exhausts the pool.
+      if (authzMode('commands') === 'enforce') {
+        const txAuthz = await (dependencies.authzCheck ?? checkCommandAuthz)(command, committedUser, {
+          db, tx, workspaceId, role: context.role, input, now: Date.now(),
+        });
+        pendingShadowRows.push(...txAuthz.shadowRows);
+      }
       context.workspace = latestWorkspace || {};
     }
     if (command.authorizeInput) {
@@ -620,6 +648,19 @@ export async function runRegisteredCommand(
     const result = command.capacity === 'transactions'
       ? await withMonthlyQuota(tx as never, db, workspaceId, context.workspace, pendingEntries(input), run)
       : await run();
+    // Shadow rows are written in the command transaction, only for a command that actually runs,
+    // so a refused or rolled-back command leaves no rows and never writes outside a transaction.
+    const seen = new Set<string>();
+    for (const row of pendingShadowRows) {
+      const key = [row.action, row.oldAnswer, row.oldCode ?? '', row.newAnswer, row.code ?? ''].join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      try {
+        tx.set(db.collection('authzDecisions').doc(), { ...row });
+      } catch {
+        // Best-effort shadow decision log: a failed write never changes the command outcome.
+      }
+    }
     didRunHandler = true;
     return result;
   };
