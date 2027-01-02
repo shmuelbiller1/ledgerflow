@@ -2,7 +2,7 @@
 export { grantScopeFor, setGrantLaterBooks } from './server/grantLaterBooks';
 export * from './server/notificationDigestStore';
 export {
-  apiKeyWorkspaceMatches, assertPlatformAdminAuthority, directoryAuthorityOf, hasPlatformAdminOverride,
+  apiKeyWorkspaceMatches, assertPlatformAdminAuthority, carriesPlatformAdminClaim, directoryAuthorityOf, hasPlatformAdminOverride,
   isApiKeyIdentity, isDirectoryPlatformAdmin, refreshDirectoryAdminAuthority, withoutRevokedDirectoryAdmin,
   type DirectoryAdminUser,
 } from './server/platformAdminDirectory';

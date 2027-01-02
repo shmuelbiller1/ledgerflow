@@ -3,6 +3,7 @@ import { booksCurrency } from '../../../lib/bookCurrency';
 import { getCurrencyDivisor } from '../../../lib/moneyFormat';
 import express from 'express';
 import { getDb, isWorkspaceMemberData } from '../../../server/db/firestore';
+import { carriesPlatformAdminClaim } from '../../platform/server';
 import type { Firestore } from '../../../server/db/firestore';
 import type { Transaction } from '../../../types';
 import { parseDateInTimezone } from '../../../lib/calendarDate';
@@ -170,7 +171,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
       if (user.developerWorkspaceId && user.developerWorkspaceId !== workspaceId) return res.status(403).json({ error: `Forbidden: API key is scoped strictly to workspace ${user.developerWorkspaceId}` });
       const db = getDb();
       const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data();
-      if (!workspace || !isWorkspaceMemberData(workspace, user, workspaceId)) return res.status(403).json({ error: 'Not a member' });
+      if (!workspace || (!isWorkspaceMemberData(workspace, user, workspaceId) && !carriesPlatformAdminClaim(user))) return res.status(403).json({ error: 'Not a member' });
       return res.json({ status: 'ok', workspaceId, ...await findBankLineMatches(db, workspaceId, workspace) });
     } catch (e) {
       console.error('[Reconcile] matches could not be loaded:', e);
@@ -190,7 +191,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
 
       const db = getDb();
       const wsDoc = await db.collection('workspaces').doc(workspaceId).get();
-      if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data(), user, workspaceId)) return res.status(403).json({ error: 'Not a member' });
+      if (!wsDoc.exists || (!isWorkspaceMemberData(wsDoc.data(), user, workspaceId) && !carriesPlatformAdminClaim(user))) return res.status(403).json({ error: 'Not a member' });
 
       // Fetch transactions and count uncleared (accounting for unset / false / null isCleared)
       const snapshot = await db.collection('transactions')
@@ -227,7 +228,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
       }
       const db = getDb();
       const wsDoc = await db.collection('workspaces').doc(workspaceId).get();
-      if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data(), user, workspaceId)) return res.status(403).json({ error: 'Not a member' });
+      if (!wsDoc.exists || (!isWorkspaceMemberData(wsDoc.data(), user, workspaceId) && !carriesPlatformAdminClaim(user))) return res.status(403).json({ error: 'Not a member' });
       const wsTimezone = typeof wsDoc.data()?.timezone === 'string' ? wsDoc.data()?.timezone : undefined;
 
       // Fetch uncleared transactions for this workspace

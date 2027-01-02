@@ -12,6 +12,7 @@ import { endAuthority } from '../authz/authorityEnded';
 import { AuthzRefusal } from '../authz/errors';
 import { writeServerAuditLog } from '../../../../server/services/auditLogService';
 import { sendMail } from '../../../../server/services/mailer';
+import { ledgerMark, ledgerWrite } from '../../../../server/services/ledgerDoor';
 import { logger } from '../../../../server/utils/logger';
 import type { ActionDeclaration } from '../../domain/authz/definition';
 import type { AuthzRequest, Decision, Principal } from '../../domain/authz/types';
@@ -359,7 +360,13 @@ export async function postLedgerCorrectionAction(
       createdByAdmin: true,
       reason: input.reason.trim(),
     };
-    tx.set(tx.db.collection('transactions').doc(id), entry);
+    if (Array.isArray(entry.lines) && entry.lines.length > 0) {
+      await ledgerWrite(tx, tx.db.collection('transactions').doc(id), entry);
+    } else {
+      // Header-only correction records (no lines) are written through the door as a draft, then posted.
+      await ledgerWrite(tx, tx.db.collection('transactions').doc(id), { ...entry, status: 'draft' });
+      ledgerMark(tx, tx.db.collection('transactions').doc(id), { status: 'posted' });
+    }
     return entry;
   });
 }

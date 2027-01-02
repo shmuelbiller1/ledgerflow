@@ -11170,7 +11170,7 @@
     },
     {
       "id": "command:src/server/commands/consolidation.ts:consolidation.verify#1",
-      "fingerprint": "6bf6f27c757c663af7a944bf0a1abc2af7d50b117ddda176806cb5b9f2c81859",
+      "fingerprint": "9d24d55ab9be4a0f60f4de13fb8d108261ff6f494a9ad44748aae69d6f7b2844",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27649,7 +27649,7 @@
     },
     {
       "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.get '/reconciliation/status'#1",
-      "fingerprint": "97468e4f8419e06b7dc72996da36df8e0239d9844590d93f206c95b310ff4f05",
+      "fingerprint": "1f22c34ad573ce3b716729d3d196ae1104bb8e24bd0339eea2cae267b67637a8",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27809,7 +27809,7 @@
     },
     {
       "id": "express-route:src/areas/banking/routes/reconcileRoutes.ts:transactionRouter.post '/reconciliation/match'#1",
-      "fingerprint": "1dc2c23557b43e952e52e35fbed7b1e8d2a731da00310bc0a6ac844fa0bc9b6d",
+      "fingerprint": "36365ae62bec19b34f67306057cbf17aaf7a5139eda1e1f43b672db430bcd0fb",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
