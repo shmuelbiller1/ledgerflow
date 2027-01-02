@@ -3599,5 +3599,21 @@
   "notificationEmailService.digestReceiptDifferentDelivery": "Un id de recibo del resumen pertenece a otra entrega",
   "commandExecutor.apiKeyNotScopedToWorkspace": "Prohibido: La clave de API no está limitada a este espacio de trabajo",
   "commandExecutor.workspaceMembershipChangedBeforeReplay": "La pertenencia al espacio de trabajo cambió antes de que se reprodujera el comando",
-  "commandExecutor.workspaceRoleChangedBeforeReplay": "Tu rol en el espacio de trabajo cambió antes de que se reprodujera el comando"
+  "commandExecutor.workspaceRoleChangedBeforeReplay": "Tu rol en el espacio de trabajo cambió antes de que se reprodujera el comando",
+  "authorityEnded.revokerNeedsStableId": "Un revocador necesita un id estable",
+  "authorityEnded.revokerRegisteredMoreThanOnce": "El revocador {id} está registrado más de una vez",
+  "authorityEnded.revokerMustHandleOneChangeKind": "El revocador {id} debe manejar al menos un tipo de cambio",
+  "authorityEnded.endAuthorityRequiresTransaction": "endAuthority requiere una transacción",
+  "decide.requiresClock": "decide() requiere un reloj: pase ctx.now o ctx.runtime.clock",
+  "decide.authorizationFactsUnreadable": "No se pudieron leer los datos de autorización",
+  "decide.recheckRequiresDecision": "recheckInTransaction requiere una decisión devuelta por decide()",
+  "declarations.actionMalformed": "Una acción declarada tiene un formato incorrecto",
+  "declarations.actionDeclaredMoreThanOnce": "La acción {id} está declarada más de una vez",
+  "door.exactlyOneOfActionOrPublic": "door({method} {path}) necesita exactamente uno de action o public",
+  "door.routeHasNoDeclaredAction": "Esta ruta no tiene una acción declarada",
+  "modes.mustBeShadowOrEnforce": "{key} debe ser \"shadow\" o \"enforce\"",
+  "runtime.requiresClock": "El runtime requiere un reloj",
+  "runtime.requiresIdGenerator": "El runtime requiere un generador de id",
+  "runtime.requiresPort": "El runtime requiere el puerto {port}",
+  "systemRuntime.portNotConfigured": "El puerto {port} de Authz no está configurado"
 }

@@ -103,6 +103,8 @@ export const WORKSPACE_PURGE_ORDER: readonly string[] = [...WORKSPACE_SCOPED_COL
 export const KEPT_AFTER_WORKSPACE_PURGE: Record<string, string> = {
   workspaces: 'the workspace row itself is deleted last, after its data',
   auditLogs: 'the audit trail is kept (forensic and legal record), including the purge entry',
+  authzDecisions: 'authorization decision log; kept as a security/audit record, like auditLogs',
+  authorityEvents: 'authority change log; kept as a security/audit record, like auditLogs',
   jobRuns: 'the purge job records its own progress here',
   users: 'people, not workspace data; deleted with the account (L-09)',
   admins: 'platform administrators',

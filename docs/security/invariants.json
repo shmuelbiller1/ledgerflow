@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "comment": "Accounting and security rules that every action must list in its declared effects. The catalog states rules, not gaps.",
+  "invariants": [
+    {
+      "id": "balanced-entries",
+      "rule": "Every posted entry's signed lines sum to zero in minor units.",
+      "enforcedBy": "database trigger lf_enforce_balanced_ledger",
+      "provedBy": "property test: random entries either balance or are refused"
+    },
+    {
+      "id": "minor-units",
+      "rule": "Every amount is a whole number in its currency's minor units.",
+      "enforcedBy": "domain code and a database check on line amounts",
+      "provedBy": "property test in JPY, USD and KWD (0, 2 and 3 decimals)"
+    },
+    {
+      "id": "payment-once",
+      "rule": "One Stripe event or operation id records at most one payment.",
+      "enforcedBy": "stripeProcessedEvents and idempotency records; unique index on payments by workspace and operation id",
+      "provedBy": "model test replaying webhooks"
+    },
+    {
+      "id": "money-leaves-once",
+      "rule": "One payout operation sends money at most once.",
+      "enforcedBy": "Stripe idempotency key payout_<workspace>_<operation>",
+      "provedBy": "fault test: crash after the transfer, then retry"
+    },
+    {
+      "id": "draft-no-balance",
+      "rule": "A draft never changes an account balance.",
+      "enforcedBy": "ledger balance trigger exemption for drafts",
+      "provedBy": "property test: balances are equal before and after a draft-only run"
+    },
+    {
+      "id": "reversal-keeps-history",
+      "rule": "A reversal never edits or deletes the original posted lines.",
+      "enforcedBy": "postedEntryRewriteRefusal",
+      "provedBy": "model test"
+    },
+    {
+      "id": "sandbox-isolation",
+      "rule": "A Flo sandbox step never writes the live books until it is accepted.",
+      "enforcedBy": "sandbox overlay guards",
+      "provedBy": "model test"
+    },
+    {
+      "id": "approval-binds-operation",
+      "rule": "An approval covers one frozen operation; a changed step needs a new approval.",
+      "enforcedBy": "namedWorkspaceApproval freezes the step manifest",
+      "provedBy": "model test"
+    },
+    {
+      "id": "closed-period",
+      "rule": "No posted entry dated in a locked period changes.",
+      "enforcedBy": "postingLock",
+      "provedBy": "property test"
+    },
+    {
+      "id": "tenant-closure",
+      "rule": "Every record an entry or document points to is in the same workspace.",
+      "enforcedBy": "decide() target rule and database checks where a column exists",
+      "provedBy": "property test across workspaces A and B"
+    },
+    {
+      "id": "workspace-scope",
+      "rule": "A workspace-bound credential never acts on another workspace.",
+      "enforcedBy": "decide() tenant rule (WORKSPACE_SCOPE)",
+      "provedBy": "unit test: bound credential on workspace B is refused for workspace A"
+    }
+  ]
+}

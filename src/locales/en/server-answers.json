@@ -3599,5 +3599,21 @@
   "notificationEmailService.digestReceiptDifferentDelivery": "A digest receipt id belongs to a different delivery",
   "commandExecutor.apiKeyNotScopedToWorkspace": "Forbidden: API key is not scoped to this workspace",
   "commandExecutor.workspaceMembershipChangedBeforeReplay": "Workspace membership changed before the command replayed",
-  "commandExecutor.workspaceRoleChangedBeforeReplay": "Your workspace role changed before the command replayed"
+  "commandExecutor.workspaceRoleChangedBeforeReplay": "Your workspace role changed before the command replayed",
+  "authorityEnded.revokerNeedsStableId": "A revoker needs a stable id",
+  "authorityEnded.revokerRegisteredMoreThanOnce": "Revoker {id} is registered more than once",
+  "authorityEnded.revokerMustHandleOneChangeKind": "Revoker {id} must handle at least one change kind",
+  "authorityEnded.endAuthorityRequiresTransaction": "endAuthority requires a transaction",
+  "decide.requiresClock": "decide() requires a clock: pass ctx.now or ctx.runtime.clock",
+  "decide.authorizationFactsUnreadable": "Authorization facts could not be read",
+  "decide.recheckRequiresDecision": "recheckInTransaction requires a decision returned by decide()",
+  "declarations.actionMalformed": "A declared action is malformed",
+  "declarations.actionDeclaredMoreThanOnce": "Action {id} is declared more than once",
+  "door.exactlyOneOfActionOrPublic": "door({method} {path}) needs exactly one of action or public",
+  "door.routeHasNoDeclaredAction": "This route has no declared action",
+  "modes.mustBeShadowOrEnforce": "{key} must be \"shadow\" or \"enforce\"",
+  "runtime.requiresClock": "Runtime requires a clock",
+  "runtime.requiresIdGenerator": "Runtime requires an id generator",
+  "runtime.requiresPort": "Runtime requires the {port} port",
+  "systemRuntime.portNotConfigured": "Authz {port} port is not configured"
 }

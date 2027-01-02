@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "comment": "Sensitive-field registry pinned for the permission redesign. A reviewed change only. Every write path is its own field action; unmasked reads are their own read action.",
+  "entries": [
+    {
+      "group": "vendor_bank",
+      "label": "Vendor bank details",
+      "paths": ["vendors.bankDetails.*"],
+      "writeAction": "vendor.bank_details.set",
+      "readAction": "vendor.bank_details.read",
+      "maskedRead": "masked account and routing numbers"
+    },
+    {
+      "group": "employee_bank",
+      "label": "Employee bank details",
+      "paths": ["employees.bankAccount", "employees.bankRouting", "employees.bankAccountType"],
+      "writeAction": "employee.bank_details.set",
+      "readAction": "employee.bank_details.read",
+      "maskedRead": "masked account and routing numbers"
+    },
+    {
+      "group": "employee_pay_rate",
+      "label": "Employee pay rates",
+      "paths": ["employees.salaryCents", "employees.hourlyRateCents", "employees.timeRates.*"],
+      "writeAction": "employee.pay_rate.set",
+      "readAction": "employee.pay_rate.read",
+      "maskedRead": "no pay figures in list responses"
+    },
+    {
+      "group": "invoice_payment_instructions",
+      "label": "Invoice payment instructions",
+      "paths": ["workspaces.branding.howToPay", "workspaces.brandingProfiles.howToPay", "workspaces.branding.paymentQr", "workspaces.brandingProfiles.paymentQr"],
+      "writeAction": "workspace.payment_instructions.set",
+      "readAction": null,
+      "maskedRead": "public on the invoice it belongs to"
+    },
+    {
+      "group": "connect_destination",
+      "label": "Stripe Connect destination",
+      "paths": ["workspaces.stripeConnectAccountId", "workspaces.payoutAccount"],
+      "writeAction": "payments.connect_account.set",
+      "readAction": "payments.connect_account.read",
+      "maskedRead": "last four characters only"
+    },
+    {
+      "group": "outbound_webhook_target",
+      "label": "Outbound webhook target",
+      "paths": ["webhookSubscriptions.url", "webhookSubscriptions.secret"],
+      "writeAction": "webhooks.subscription.set",
+      "readAction": "webhooks.subscription.read",
+      "maskedRead": "secret never returned"
+    },
+    {
+      "group": "member_role",
+      "label": "Workspace member role",
+      "paths": ["workspaces.roles.*", "workspaces.members", "workspaces.admins"],
+      "writeAction": "workspace.member_role.set",
+      "readAction": null,
+      "maskedRead": "roster read only"
+    },
+    {
+      "group": "key_scope",
+      "label": "Key and grant scope",
+      "paths": ["apiKeys.scopes", "agentGrants.operations"],
+      "writeAction": "apikey.scope.set",
+      "readAction": "apikey.scope.read",
+      "maskedRead": "own key scope only"
+    }
+  ]
+}

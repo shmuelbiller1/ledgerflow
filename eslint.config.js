@@ -53,6 +53,31 @@ export default tseslint.config(
     },
   },
   {
+    // Permission redesign: the authz folders read time from the clock and call providers through ports.
+    files: ['src/areas/platform/domain/authz/**/*.{ts,tsx}', 'src/areas/platform/server/authz/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'MemberExpression[object.name="Date"][property.name="now"]',
+          message: 'Authz reads time from the Runtime clock, never Date.now().',
+        },
+        {
+          selector: 'NewExpression[callee.name="Date"][arguments.length=0]',
+          message: 'Authz reads time from the Runtime clock, never new Date().',
+        },
+        {
+          selector: 'CallExpression[callee.name="getStripe"]',
+          message: 'Authz calls providers through Runtime ports, never getStripe().',
+        },
+        {
+          selector: 'CallExpression[callee.name="fetch"]',
+          message: 'Authz calls outside services through Runtime ports, never fetch().',
+        },
+      ],
+    },
+  },
+  {
     files: ['src/server/**/*.{ts,tsx}', 'server.ts'],
     rules: {
       'no-restricted-syntax': [
