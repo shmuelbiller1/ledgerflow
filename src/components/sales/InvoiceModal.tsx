@@ -357,7 +357,11 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     const linePosting = !['draft', 'rejected', 'void', 'cancelled'].includes(String(actionStatus));
     const lineProblem = invoiceLineProblem(items, { posting: linePosting, headerAmounts: [invoice.amountCents, invoice.lineSumCents] });
     if (lineProblem?.code === 'zero-quantity') {
-      showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.quantityMustNotBeZero'));
+      showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.quantityMustBeAboveZero'));
+      return;
+    }
+    if (lineProblem?.code === 'negative-quantity') {
+      showFieldError(`inv-item-qty-${lineProblem.lineIndex}`, t('invoiceModal.negativeQuantityUseCredit'));
       return;
     }
     if (lineProblem?.code === 'no-lines') {

@@ -31,7 +31,8 @@ Last updated: 2027-01-01 (Provisional invoice number and duplicate-number refusa
 
 ## 1 Jan — APW-14 zero-quantity lines and corrections to zero (#2172)
 
-- [ ] **A document corrected down to zero with real lines.** Posting refuses only a document with no line rows at all and no non-zero header amount. A real line with quantity 1 at price 0, or a rounded zero amount, can post, so a correction can bring a document down to zero. A line with quantity 0 is still refused in every path. **Safe default used now:** allow zero-amount lines with real rows to post; refuse quantity 0 and fully empty documents. Tell me if you want a zero-amount line handled another way.
+- [ ] **A document corrected down to zero with real lines.** Posting refuses a document with no meaningful line (a line needs a description, item or amount) and no non-zero header amount. A real line with quantity 1 at price 0, or a rounded zero amount, can post, so a correction can bring a document down to zero. A line with quantity 0 is still refused in every path. **Safe default used now:** allow zero-amount lines with real rows to post; refuse quantity 0 and fully empty or blank documents. Tell me if you want a zero-amount line handled another way.
+- [ ] **Negative lines on an ordinary invoice.** Negative lines go to a credit note and are not accepted on an invoice yet. **Safe default used now:** refuse a negative quantity on an ordinary invoice line and point to a credit note. Tell me if you want an invoice to accept negative lines later.
 
 ## 31 Dec — TB-3 + TB-24: unapplied overpayments, foreign-currency statements and cash forecast credits (#2086)
 

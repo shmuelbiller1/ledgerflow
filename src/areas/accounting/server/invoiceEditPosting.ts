@@ -1,6 +1,5 @@
 import { INVOICE_COGS_TYPE } from '../../../services/invoiceCogs';
 import { unitCostMicroCentsOf } from '../../../lib/averageCost';
-import { changedJournalInputs } from '../../../services/ledgerPost/documentPostingInputs';
 import type { LedgerPostContext } from '../../../services/ledgerPost/postingCore';
 import { samePostingValue } from '../../../server/services/documentChangedMeanwhile';
 
@@ -13,12 +12,26 @@ const withoutItemWording = (items: unknown): unknown => Array.isArray(items)
   })
   : items;
 
-/** Whether an invoice update leaves every journal input as it was, except line wording. */
+/** The only invoice fields a save may change and still keep its standing ledger entries. */
+const NON_JOURNAL_FIELDS = new Set(['dueDate', 'notes', 'paymentTerms']);
+
+/**
+ * Whether an invoice update changes only non-journal fields (due date, notes, terms, line wording). Every other
+ * changed field—customer, number, deposit, marked-as-paid date, amounts, currency, schedules and so on—reverses and
+ * reposts the invoice as main does.
+ */
 export function invoiceJournalUnchanged(existing: Record<string, unknown>, merged: Record<string, unknown>): boolean {
-  const changed = changedJournalInputs(merged, existing, samePostingValue);
-  if (changed.length === 0) return true;
-  return changed.length === 1 && changed[0] === 'items'
-    && samePostingValue(withoutItemWording(merged.items), withoutItemWording(existing.items));
+  for (const key of Object.keys(merged)) {
+    if (samePostingValue(merged[key], existing[key])) continue;
+    if (NON_JOURNAL_FIELDS.has(key)) continue;
+    if ((key === 'items' || key === 'lines')
+      && samePostingValue(withoutItemWording(merged[key]), withoutItemWording(existing[key]))) continue;
+    return false;
+  }
+  for (const key of Object.keys(existing)) {
+    if (!(key in merged)) return false;
+  }
+  return true;
 }
 
 /** A sale booked before its purchase has a zero cost entry; saving it again must take the item's cost now. */

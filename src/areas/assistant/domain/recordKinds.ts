@@ -6,7 +6,7 @@
 import { addDaysYMD } from '../../../lib/calendarDate';
 import { PLAIN_RECORD_SERVER_KEYS } from '../../../lib/plainRecords';
 import { effectiveRate, type TaxComponent } from '../../tax/public';
-import { INVOICE_LINE_ZERO_MESSAGE, invoiceLineProblem } from '../../accounting/public';
+import { invoiceLineProblem } from '../../accounting/public';
 import { z } from '../../../lib/validation';
 import type { Loan } from '../../../lib/loans';
 import type { FixedAsset, PurchaseOrder, RecurringTransaction, TaxRate } from '../../../types';
@@ -121,7 +121,8 @@ function scheduleProblem(data: Data, isNew: boolean): string | undefined {
     // APW-14: recurring invoice lines follow the same shared rule as the invoice screen and server command.
     if (name === 'invoiceTemplate') {
       const problem = invoiceLineProblem((copy.items as unknown[] | undefined) ?? []);
-      if (problem?.code === 'zero-quantity') return `invoiceTemplate.items.${problem.lineIndex}.quantity: ${INVOICE_LINE_ZERO_MESSAGE}`;
+      if (problem?.code === 'zero-quantity') return `invoiceTemplate.items.${problem.lineIndex}.quantity: each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0.00 to the invoice`;
+      if (problem?.code === 'negative-quantity') return `invoiceTemplate.items.${problem.lineIndex}.quantity: an invoice line cannot have a negative quantity; a negative quantity goes to a credit note`;
     }
   }
   if (!isNew) return undefined;

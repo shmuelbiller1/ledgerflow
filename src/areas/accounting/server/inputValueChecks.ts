@@ -13,7 +13,7 @@ import {
   revenueAccountCheck, unknownCurrencyCheck, type InputProblem,
 } from '../domain/entryInputGuards';
 import {
-  INVOICE_LINE_ZERO_MESSAGE, INVOICE_POSTING_NO_LINE_MESSAGE, invoiceLineProblem,
+  INVOICE_LINE_NEGATIVE_MESSAGE, INVOICE_LINE_ZERO_MESSAGE, INVOICE_POSTING_NO_LINE_MESSAGE, invoiceLineProblem,
 } from '../domain/invoiceLineRules';
 
 export type InputValueRefusal = { code: InputProblem['code'] | 'INVALID_INPUT' | 'WRONG_WORKSPACE'; message: string; status: number; details?: Record<string, unknown> };
@@ -254,14 +254,18 @@ export async function documentInputRefusal(
   if (kind === 'invoice') {
     const invoiceRows = [...(Array.isArray(data.items) ? data.items : []), ...(Array.isArray(data.lines) ? data.lines : [])] as Array<Record<string, unknown>>;
     const posts = invoiceStatusPosts(data.status);
-    // APW-14: the shared invoice line rule. A quantity of 0 is refused; a negative quantity is a return or credit and
-    // stays allowed. A draft with no lines stays allowed; posting refuses only a document with no line rows and no
-    // header amount. A header-only legacy/imported invoice can still post with its amount in the document header.
+    // APW-14: an ordinary invoice line needs a positive quantity. Zero adds 0.00 to the invoice; a negative quantity is
+    // a return or credit and belongs on a credit note. A draft with no lines stays allowed; posting it does not.
     if (asked('lines', 'items', 'quantity') || (asked('status') && posts)) {
       const problem = invoiceLineProblem(invoiceRows);
-      if (problem?.code === 'zero-quantity') {
+      if (problem?.code === 'zero-quantity' || problem?.code === 'negative-quantity') {
         const row = invoiceRows[problem.lineIndex];
-        return { code: 'INVALID_INPUT', message: INVOICE_LINE_ZERO_MESSAGE, status: 400, details: { line: String(row?.description || '') } };
+        return {
+          code: 'INVALID_INPUT',
+          message: problem.code === 'zero-quantity' ? INVOICE_LINE_ZERO_MESSAGE : INVOICE_LINE_NEGATIVE_MESSAGE,
+          status: 400,
+          details: { line: String(row?.description || '') },
+        };
       }
     }
     if (posts && asked('lines', 'items', 'status', 'amountCents', 'lineSumCents')

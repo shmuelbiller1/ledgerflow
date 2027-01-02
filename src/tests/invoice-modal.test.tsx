@@ -115,18 +115,18 @@ describe('Invoice dialog', () => {
     type(input(/^Rate/), '10');
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     assert.equal(saved.length, 0);
-    assert.match(document.getElementById('inv-item-qty-0-error')?.textContent || '', /Each invoice line needs a quantity other than 0, because a line with quantity 0 adds 0\.00 to the invoice/);
+    assert.match(document.getElementById('inv-item-qty-0-error')?.textContent || '', /Each invoice line needs a quantity greater than zero, because a line with quantity 0 adds 0\.00 to the invoice/);
   });
 
-  test('a negative invoice quantity is allowed as a return or credit', async () => {
+  test('a negative invoice quantity is refused and points to a credit note', async () => {
     const saved = setup();
     type(input('Customer'), 'Acme Ltd');
     type(input('Item / Description'), 'Returned service');
     type(input('Qty'), '-1');
     type(input(/^Rate/), '10');
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
-    await waitFor(() => assert.equal(saved.length, 1));
-    assert.deepEqual(saved[0].items?.map(line => [line.quantity, line.rateCents, line.amountCents]), [[-1, 1000, -1000]]);
+    assert.equal(saved.length, 0);
+    assert.match(document.getElementById('inv-item-qty-0-error')?.textContent || '', /An invoice line cannot have a negative quantity\. A negative quantity goes to a credit note; enter a quantity greater than zero on this invoice\./);
   });
 
   test('editing a saved line to quantity 0 is refused and does not save', async () => {
@@ -137,7 +137,7 @@ describe('Invoice dialog', () => {
     type(input('Qty'), '0');
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     assert.equal(saved.length, 0);
-    assert.match(document.getElementById('inv-item-qty-0-error')?.textContent || '', /quantity other than 0/);
+    assert.match(document.getElementById('inv-item-qty-0-error')?.textContent || '', /quantity greater than zero/);
   });
 
   test('removing a zero line saves, and adding it back with quantity 0 is refused', async () => {
@@ -161,7 +161,7 @@ describe('Invoice dialog', () => {
     type(screen.getAllByLabelText(/^Rate/)[1], '10');
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
     assert.equal(second.length, 0);
-    assert.match(document.getElementById('inv-item-qty-1-error')?.textContent || '', /quantity other than 0/);
+    assert.match(document.getElementById('inv-item-qty-1-error')?.textContent || '', /quantity greater than zero/);
   });
 
   test('an invoice with every line removed saves as a draft, and posting it is refused', async () => {
@@ -177,7 +177,7 @@ describe('Invoice dialog', () => {
     fireEvent.click(screen.getByLabelText('Remove line 1'));
     await act(async () => { fireEvent.click(screen.getByText('Save & Close')); });
     assert.equal(posted.length, 0);
-    assert.match(document.getElementById('inv-items-error')?.textContent || '', /Add at least one line before posting this invoice/);
+    assert.match(document.getElementById('inv-items-error')?.textContent || '', /Add at least one line with a description or an amount before posting this invoice/);
   });
 
   test('a half quantity and quantity 1 at price 0 are allowed on a draft', async () => {
@@ -194,7 +194,7 @@ describe('Invoice dialog', () => {
     assert.deepEqual(saved[0].items?.map(line => [line.description, line.quantity, line.rateCents]), [['Free sample', 1, 0], ['Half hour', 0.5, 10000]]);
   });
 
-  test('an empty draft is allowed, and a zero-price line can be posted as a correction', async () => {
+  test('an empty draft is allowed, and posting it needs a meaningful line', async () => {
     const draft = setup();
     type(input('Customer'), 'Acme Ltd');
     await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
@@ -204,8 +204,8 @@ describe('Invoice dialog', () => {
     const posted = setup();
     type(input('Customer'), 'Acme Ltd');
     await act(async () => { fireEvent.click(screen.getByText('Save & Close')); });
-    await waitFor(() => assert.equal(posted.length, 1));
-    assert.deepEqual(posted[0].items?.map(line => [line.quantity, line.rateCents, line.amountCents]), [[1, 0, 0]]);
+    assert.equal(posted.length, 0);
+    assert.match(document.getElementById('inv-item-desc-0-error')?.textContent || '', /Add at least one line with a description or an amount before posting this invoice/);
   });
 
   test('a number another invoice has is pointed out, and can still be saved', async () => {
