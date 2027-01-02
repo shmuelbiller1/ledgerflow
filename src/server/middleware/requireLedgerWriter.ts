@@ -2,7 +2,6 @@ import type express from 'express';
 import { getDb, isWorkspaceMemberData } from '../db/firestore';
 import { workspaceRole as roleInWorkspace } from '../../areas/platform/domain/workspaceMembership';
 import { refreshDirectoryAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
-import { hasFreshPlatformAdminOverride } from '../services/adminStepUpService';
 import type { RequestUser } from '../auth/requestUser';
 
 /** Roles that may change the books (the database policies use the same list). */
@@ -68,9 +67,7 @@ export async function requireLedgerWriter(req: express.Request, res: express.Res
   if (hasMalformedId(body.workspaceId) || hasMalformedId(txObj.workspaceId) || hasMalformedId(req.query.workspaceId)) {
     return res.status(400).json({ status: 'error', error: 'Invalid workspaceId', message: 'Invalid workspaceId' });
   }
-  // Break-glass admin write override: current directory grant plus a fresh two-step person
-  // session. API-key scope and a failed/stale token marker never turn into an administrative bypass.
-  if (hasFreshPlatformAdminOverride(effectiveUser) && !effectiveUser.developerWorkspaceId) return next();
+  // A platform admin is not a member of any workspace and has no break-glass tenant write path.
   try {
     const workspaces = await targetWorkspaces(req);
     if (workspaces.size === 0) return res.status(400).json({ error: 'Missing workspaceId' });

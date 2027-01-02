@@ -1,3 +1,4 @@
+import { apiKeyWorkspaceMatches, refreshDirectoryAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
 import { csvMoneyIn } from '../../lib/csvExport';
 import { withPersonOrigin } from '../utils/entryOriginContext';
 import { withOrigin } from './ledgerDoor';
@@ -32,7 +33,6 @@ import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarn
 import { statementLinesHad, prepareBankRuleSuggestions } from '../../areas/banking/server/bankRuleService';
 import { linkRowRef } from './publicLinkCodes';
 import { prepareCustomerBalanceRefreshes, stageCustomerBalanceRefresh, type ContactBalancePlan } from '../../areas/accounting/server/contactBalanceRefresh';
-import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../../areas/platform/server/platformAdminDirectory';
 
 /**
  * The commit of POST /transactions/bulk, moved here unchanged (L94-STEP2) so that POST /documents/:type/:id/post, which
@@ -150,8 +150,8 @@ async function authorizeLegacyBulkReplayAccess(
   const workspaceRef = db.collection('workspaces').doc(workspaceId);
   const workspaceSnap = tx ? await tx.get(workspaceRef) : await workspaceRef.get();
   const workspace = workspaceSnap.data();
-  if (!workspaceSnap.exists || (!isWorkspaceMemberData(workspace, user, workspaceId) && !hasPlatformAdminOverride(user))
-    || (!hasPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid)))) {
+  if (!workspaceSnap.exists || (!isWorkspaceMemberData(workspace, user, workspaceId))
+    || (!LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid)))) {
     throw refusal('Not a member');
   }
   if (entityMutation?.docId) {
@@ -229,7 +229,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   if (!wsData) {
     const wsRef = db.collection('workspaces').doc(wsId);
     const wsDoc = options.transaction ? await options.transaction.get(wsRef) : await wsRef.get();
-    if (!wsDoc.exists || (!isWorkspaceMemberData(wsDoc.data(), user, wsId) && !hasPlatformAdminOverride(user))) {
+    if (!wsDoc.exists || !isWorkspaceMemberData(wsDoc.data(), user, wsId)) {
       throw new BulkRefusal(403, { error: 'Not a member' });
     }
     wsData = wsDoc.data();
@@ -363,8 +363,8 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     const wsNow = (await t.get(db.collection('workspaces').doc(wsId))).data();
     // authority at commit: the role and membership as they are now, read in this transaction, so a
     // role taken away after the first check (middleware) cannot still let this save through
-    if (!wsNow || (!isWorkspaceMemberData(wsNow, user, wsId) && !hasPlatformAdminOverride(user))
-      || (!hasPlatformAdminOverride(user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, user.uid)))) {
+    if (!wsNow || (!isWorkspaceMemberData(wsNow, user, wsId))
+      || (!LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, user.uid)))) {
       throw new LedgerPostingError(403, 'You no longer have permission to change these books');
     }
     for (const tx of validatedTransactions) {

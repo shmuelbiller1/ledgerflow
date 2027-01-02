@@ -138,5 +138,11 @@
   "refusalCodeWords.CUSTOMER_REQUIRED.title": "החוב הזה צריך לקוח",
   "refusalCodeWords.CUSTOMER_REQUIRED.remedy": "ציינו את הלקוח שהרשומה שייכת לו לפני השמירה.",
   "refusalCodeWords.PARTY_NOT_FOUND.title": "הלקוח, הספק או החשבון הזה אינם בספרים האלה",
-  "refusalCodeWords.PARTY_NOT_FOUND.remedy": "בחרו רשומה קיימת מרשימת הלקוחות, הספקים או החשבונות של החברה הזו."
+  "refusalCodeWords.PARTY_NOT_FOUND.remedy": "בחרו רשומה קיימת מרשימת הלקוחות, הספקים או החשבונות של החברה הזו.",
+  "refusalCodeWords.FIELD_NOT_ALLOWED.title": "לא ניתן לשנות את השדה הזה כאן",
+  "refusalCodeWords.FIELD_NOT_ALLOWED.remedy": "הסירו או שנו את השדה, או בקשו מבעל החשבון או ממנהל לבצע את השינוי במקום המתאים.",
+  "refusalCodeWords.PRINCIPAL_NOT_ALLOWED.title": "סוג המשתמש הזה אינו יכול לבצע את הפעולה",
+  "refusalCodeWords.PRINCIPAL_NOT_ALLOWED.remedy": "יש להתחבר כאדם או להשתמש בפרטי גישה שהפעולה הזו מרשה, ואז לנסות שוב.",
+  "refusalCodeWords.ACTION_UNDECLARED.title": "הפעולה הזו אינה זמינה בספרים האלה",
+  "refusalCodeWords.ACTION_UNDECLARED.remedy": "יש לוודא שאתם משתמשים בגרסה העדכנית של האפליקציה ולנסות שוב."
 }

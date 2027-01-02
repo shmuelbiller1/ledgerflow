@@ -7,7 +7,6 @@ import { PRIVATE_PAPER_KINDS } from '../../work/server';
 import { companyScopeFor, dealInScope, type CompanyScope, type Deal } from '../../crm/server';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import { workspaceToday as workspaceDay } from '../../../lib/approvalDelegation';
-import { hasPlatformAdminOverride } from '../../platform/server';
 
 export interface SearchHit {
   collection: string;
@@ -38,11 +37,9 @@ export interface SearchActor {
   platformAdminDirectoryChecked?: boolean;
 }
 
-function searchAdminOverride(actor: SearchActor): boolean {
-  return hasPlatformAdminOverride({
-    admin: actor.admin,
-    platformAdminDirectoryChecked: actor.platformAdminDirectoryChecked,
-  });
+function searchAdminOverride(_actor: SearchActor): boolean {
+  // A platform admin is not a workspace member and may not read tenant search results.
+  return false;
 }
 
 export class SearchUnavailableError extends Error {

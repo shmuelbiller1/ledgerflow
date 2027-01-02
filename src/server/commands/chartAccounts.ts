@@ -23,7 +23,6 @@ import { describeUsage } from '../services/contactMergeService';
 import { rowsNaming } from '../services/namedRows';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
 import type { CommandContext, CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const accountMissing = { code: 'NOT_FOUND', when: 'The account is not in the selected workspace.', next: 'Reload the chart and choose an account in this workspace.' };
 
@@ -532,7 +531,7 @@ export const chartAccountRegisterCommand: CommandDefinition<typeof chartAccountR
   roles: WRITERS,
   allowPlatformAdmin: true,
   async authorizeInput(ctx) {
-    if (!hasPlatformAdminOverride(ctx.user)) await assertDeveloperUsageQuota(ctx.db, ctx.workspaceId, ctx.workspace, ctx.transaction);
+    await assertDeveloperUsageQuota(ctx.db, ctx.workspaceId, ctx.workspace, ctx.transaction);
     // Register is meant for developer integrations; sessions need owner or accountant.
     if (!ctx.user.usedApiKeyId && !ACCOUNTANTS.some(role => role === ctx.role)) {
       throw new HttpError('Only owners and accountants can register chart accounts from the screen; use an API key for integrations.', 403);

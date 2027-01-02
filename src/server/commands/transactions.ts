@@ -90,8 +90,8 @@ export const transactionsBatchCommand: CommandDefinition<typeof transactionsBatc
   name: 'journal.batchupdate', apiKeyScope: 'write:transactions',
   input: transactionsBatchInput,
   roles: [...WRITERS],
-  // the old /batch handler let a platform admin through without a writer role (`!user.admin && …`);
-  // `batchWrites` still honours `actor.admin` for certified, void and reconciled entries
+  // The old /batch handler let a platform admin skip the writer role; no admin bypass remains.
+  // `batchWrites` receives admin false for tenant entries.
   allowPlatformAdmin: true,
   async handler(ctx, tx, input) {
     // `batchProblem` is the handler's own check, in its own words, and it narrows the list as it goes

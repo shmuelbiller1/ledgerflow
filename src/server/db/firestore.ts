@@ -3,7 +3,7 @@
 import { Firestore, FirestoreError, type DocumentData } from './pgFirestore';
 import { assertPostingOpen, type PostingWorlds } from '../../lib/periodLock';
 import { isWorkspaceMember as isStoredWorkspaceMember } from '../../areas/platform/domain/workspaceMembership';
-import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
+import { apiKeyWorkspaceMatches, carriesPlatformAdminClaim, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 import { activeEffectsContext, guardEffectsDb } from '../../areas/platform/server/authz/effects';
 
 export {
@@ -84,7 +84,7 @@ export async function validateWorkspaceMember<T extends { uid: string; admin?: b
   }
   const data: DocumentData = wsDoc.data() || {};
   if (!isWorkspaceMemberData(data, user, workspaceId)
-    && !(options?.allowPlatformAdmin === true && hasPlatformAdminOverride(user))) {
+    && !(options?.allowPlatformAdmin === true && carriesPlatformAdminClaim(user))) {
     throw new Error('Unauthorized: You are not a member of this workspace.');
   }
   return { wsDoc, data, user: effectiveUser };

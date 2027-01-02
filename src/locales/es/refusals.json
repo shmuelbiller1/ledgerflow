@@ -138,5 +138,11 @@
   "refusalCodeWords.CUSTOMER_REQUIRED.title": "Esta cuenta por cobrar necesita un cliente",
   "refusalCodeWords.CUSTOMER_REQUIRED.remedy": "Indica el cliente al que pertenece el asiento antes de guardar.",
   "refusalCodeWords.PARTY_NOT_FOUND.title": "Ese cliente, proveedor o cuenta no está en estos libros",
-  "refusalCodeWords.PARTY_NOT_FOUND.remedy": "Elige un registro existente de la lista de clientes, proveedores o cuentas de esta empresa."
+  "refusalCodeWords.PARTY_NOT_FOUND.remedy": "Elige un registro existente de la lista de clientes, proveedores o cuentas de esta empresa.",
+  "refusalCodeWords.FIELD_NOT_ALLOWED.title": "Ese campo no se puede cambiar aquí",
+  "refusalCodeWords.FIELD_NOT_ALLOWED.remedy": "Quita o cambia ese campo, o pide a un propietario o administrador que haga el cambio en el lugar correcto.",
+  "refusalCodeWords.PRINCIPAL_NOT_ALLOWED.title": "Este tipo de usuario no puede hacer eso",
+  "refusalCodeWords.PRINCIPAL_NOT_ALLOWED.remedy": "Inicia sesión como persona o usa una credencial que esta acción permita y vuelve a intentarlo.",
+  "refusalCodeWords.ACTION_UNDECLARED.title": "Esta acción no está disponible en estos libros",
+  "refusalCodeWords.ACTION_UNDECLARED.remedy": "Comprueba que usas la última versión de la aplicación y vuelve a intentarlo."
 }
