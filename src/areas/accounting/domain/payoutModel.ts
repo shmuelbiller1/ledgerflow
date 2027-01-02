@@ -2,7 +2,7 @@
  * Pure payout model (phase 1): plans vendor payouts once per operation, posts balanced minor-unit
  * entries, and sizes the processor amount from the currency's minor units. No I/O and no clock.
  */
-import { currencyDigits } from '../../../lib/currencyMinorUnits';
+import { toStripeAmount } from '../../../lib/stripeAmount';
 
 export const PAYOUT_COOLING_OFF_HOURS = 24;
 export const PAYOUT_COOLING_OFF_MS = PAYOUT_COOLING_OFF_HOURS * 60 * 60 * 1000;
@@ -89,26 +89,18 @@ export function payoutLedgerEntry(
     operationId: payout.operationId,
     currency: payout.currency,
     lines: [
-      { accountId: payableAccountId, amountCents: -payout.amountMinor },
-      { accountId: cashAccountId, amountCents: payout.amountMinor },
+      { accountId: payableAccountId, amountCents: payout.amountMinor },
+      { accountId: cashAccountId, amountCents: -payout.amountMinor },
     ],
   };
 }
 
-/**
- * Stripe's minor-unit exponent for a currency. Most currencies match the books; HUF is stored
- * whole in the books and sent in hundredths to Stripe (phase 1 policy in the payout model).
- */
-const PROCESSOR_EXTRA_DIGITS: Readonly<Record<string, number>> = Object.freeze({ HUF: 2 });
-
+/** The processor amount in Stripe minor units; refuses an amount Stripe cannot take exactly. */
 export function processorPayoutAmount(amountMinor: number, currency: string): number {
   if (!Number.isSafeInteger(amountMinor) || amountMinor < 0) throw new Error('Payout amount must be a non-negative safe integer');
-  const code = currency.trim().toUpperCase();
-  const appDigits = currencyDigits(code);
-  const processorDigits = appDigits + (PROCESSOR_EXTRA_DIGITS[code] ?? 0);
-  const scaled = amountMinor * 10 ** (processorDigits - appDigits);
-  if (!Number.isSafeInteger(scaled)) throw new Error('Processor amount exceeds safe integer minor units');
-  return scaled;
+  const sent = toStripeAmount(amountMinor, currency);
+  if (sent === null) throw new Error(`This amount cannot be sent in ${currency}`);
+  return sent;
 }
 
 /** Remaining cooling-off time before a payout may leave; 0 once the window has passed. */
