@@ -132,6 +132,17 @@ export function saveGuestNumbering(
   return readGuestSeries(workspaceId, type, clean);
 }
 
+export function peekGuestNumber(workspaceId: string, type: NumberedDocument, opt?: NumberingScopeOption) {
+  scope(workspaceId);
+  const clean = cleanScope(opt);
+  const series = readGuestSeries(workspaceId, type, clean);
+  const next = Math.max(series.nextNumber, series.highestUsed + 1);
+  if (!Number.isSafeInteger(next) || next < 1 || !Number.isSafeInteger(next + 1)) {
+    throw new Error(appHelpWords.t('guestNumbering.sampleNumberingSeriesExhaustedChoose'));
+  }
+  return previewNumber(series.prefix, next, series.padding);
+}
+
 export function allocateGuestNumber(workspaceId: string, type: NumberedDocument, opt?: NumberingScopeOption) {
   const session = scope(workspaceId);
   const clean = cleanScope(opt);

@@ -40,7 +40,8 @@ import { liveLandedCostsForBill } from '../../areas/stock/server/landedCostServi
 import { invoiceInputRefusal } from '../../areas/accounting/server/invoiceInputRefusal';
 import { repeatedNumberWarning } from '../../areas/accounting/domain/entryInputGuards';
 import { invoiceCogsNeedsReprice, invoiceJournalUnchanged } from '../../areas/accounting/server/invoiceEditPosting';
-import { peekNextNumberInTransaction } from './numberingService';
+import { planNumbersInTransaction } from './numberingService';
+import { isProvisionalInvoiceNumber } from '../../lib/provisionalInvoiceNumber';
 import {
   assertPaymentStateMutationAllowed,
   assertWorkspaceScope,
@@ -470,32 +471,53 @@ export async function prepareDocumentPost(
     budgetWarnings: plannedBudgetWarnings,
     ...(ensureAccounts.length > 0 ? { ensureAccounts } : {}),
   };
+  // Keep the number the caller sent, not one a previous transaction attempt allocated: a retried transaction
+  // must still treat a provisional request as provisional and take the then-current next free number.
+  const requestedNumber = typeof input.data.number === 'string' ? input.data.number.trim() : '';
+  const requestedProvisional = isProvisionalInvoiceNumber(requestedNumber);
   // EG-5 + A8-005/A8-007/A8-008: re-verify settlement guards, lock dates, and credit limit against fresh
   // in-transaction workspace and entity snapshots so concurrent payments/closes cannot race.
   const beforeWrite: BeforeWrite = async (t, state) => {
-    // A new invoice may not take a numbered series label another live invoice already has. Two people who saw the same
-    // provisional number and save at once are settled here: the first saves, the second is refused with the next free
-    // number. An ad-hoc text label and a document keeping its own number keep the repeated-number warning.
-    if (collection === 'invoices' && guardAction === 'create' && !state.existingEntity && typeof document.number === 'string' && /\d/.test(document.number)) {
-      const wanted = document.number.trim();
-      const existingInvoices = (await t.get(db.collection('invoices').where('workspaceId', '==', workspaceId))).docs
-        .map(d => ({ ...(d.data() || {}), id: d.id } as Record<string, unknown>));
-      const clash = repeatedNumberWarning(wanted, existingInvoices.map(other => ({ id: String(other.id), number: other.number, status: other.status })), docId);
-      if (clash) {
-        const nextNumber = await peekNextNumberInTransaction(db, t, workspaceId, 'invoice', formatTzDate(new Date()));
-        // Only a series number (the provisional number the form shows, such as INV-2027-0001) is refused on a new
-        // invoice. An ad-hoc label keeps main's repeated-number warning, so imported books and old fixtures still save.
-        const seriesPrefix = nextNumber.replace(/\d+$/, '');
-        const seriesStyle = seriesPrefix.length > 0 && wanted.startsWith(seriesPrefix) && /^\d+$/.test(wanted.slice(seriesPrefix.length));
-        if (seriesStyle) {
-          const message = `Invoice number ${wanted} is already used by another invoice. Save this invoice with the next free number, ${nextNumber}.`;
-          throw new BulkRefusal(409, {
-            error: message,
-            code: 'NUMBER_TAKEN',
-            nextNumber,
-            documentId: clash.documentId,
-            details: { number: wanted, nextNumber, documentId: clash.documentId },
-          }, 'NUMBER_TAKEN');
+    // A new invoice takes its real series number in this same save transaction: a provisional form number becomes
+    // the next free one, and a suggested series number is consumed atomically when it is still next. Two people who
+    // saw the same provisional number and save at once are settled here: the first saves, the second is refused with
+    // the next free number. A save that is refused or abandoned never advances the series. An ad-hoc text label and a
+    // document keeping its own number keep the repeated-number warning.
+    let invoiceNumberPlan: Awaited<ReturnType<typeof planNumbersInTransaction>> | undefined;
+    if (collection === 'invoices' && guardAction === 'create' && !state.existingEntity) {
+      if (requestedProvisional || /\d/.test(requestedNumber)) {
+        const plan = await planNumbersInTransaction(db, t, workspaceId, 'invoice', 1, formatTzDate(new Date()));
+        const nextNumber = plan.numbers[0];
+        if (requestedProvisional) {
+          document.number = nextNumber;
+          sanitizedData.number = nextNumber;
+          if (mutation.data) mutation.data.number = nextNumber;
+          invoiceNumberPlan = plan;
+          document.number = nextNumber;
+          sanitizedData.number = nextNumber;
+          if (mutation.data) mutation.data.number = nextNumber;
+        } else {
+          const wanted = requestedNumber;
+          // Only a series number (such as INV-2027-0001) is consumed/refused here. An ad-hoc label keeps main's
+          // repeated-number warning, so imported books and old fixtures still save.
+          const seriesPrefix = nextNumber.replace(/\d+$/, '');
+          const seriesStyle = seriesPrefix.length > 0 && wanted.startsWith(seriesPrefix) && /^\d+$/.test(wanted.slice(seriesPrefix.length));
+          if (seriesStyle) {
+            const existingInvoices = (await t.get(db.collection('invoices').where('workspaceId', '==', workspaceId))).docs
+              .map(d => ({ ...(d.data() || {}), id: d.id } as Record<string, unknown>));
+            const clash = repeatedNumberWarning(wanted, existingInvoices.map(other => ({ id: String(other.id), number: other.number, status: other.status })), docId);
+            if (clash) {
+              const message = `Invoice number ${wanted} is already used by another invoice. Save this invoice with the next free number, ${nextNumber}.`;
+              throw new BulkRefusal(409, {
+                error: message,
+                code: 'NUMBER_TAKEN',
+                nextNumber,
+                documentId: clash.documentId,
+                details: { number: wanted, nextNumber, documentId: clash.documentId },
+              }, 'NUMBER_TAKEN');
+            }
+            if (wanted === nextNumber) invoiceNumberPlan = plan;
+          }
         }
       }
     }
@@ -601,7 +623,11 @@ export async function prepareDocumentPost(
       const documentWarnings = [...(liveDuplicateWarning ? [liveDuplicateWarning] : []), ...invoiceWarnings];
       const body = { ...(documentWarnings.length > 0 ? { warnings: documentWarnings } : {}), ...(credit.body || {}) };
       const merged = Object.keys(body).length > 0 ? { ...credit, body } : credit;
-      return write ? { ...merged, write } : merged;
+      const writeNumber = invoiceNumberPlan ? () => invoiceNumberPlan!.commit(t) : undefined;
+      const combinedWrite = write || writeNumber
+        ? () => { write?.(); writeNumber?.(); }
+        : undefined;
+      return combinedWrite ? { ...merged, write: combinedWrite } : merged;
     }
     return liveDuplicateWarning ? { body: { warnings: [liveDuplicateWarning] } } : {};
   };
