@@ -1,7 +1,6 @@
 import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { createHash } from 'node:crypto';
 import Stripe from "stripe";
-import { guardEffectsStripe } from "../../areas/platform/server/authz/effects";
 
 let stripeClient: Stripe | null = null;
 
@@ -19,7 +18,7 @@ export function getStripe(): Stripe {
     if (!key) throw new Error('Payments are not set up yet (STRIPE_SECRET_KEY is missing).');
     stripeClient = new Stripe(key, { apiVersion: "2024-12-18.acacia" as Stripe.StripeConfig["apiVersion"], timeout: EXTERNAL_TIMEOUT_MS.stripe });
   }
-  return guardEffectsStripe(stripeClient);
+  return stripeClient;
 }
 
 export type { Stripe };

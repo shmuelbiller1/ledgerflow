@@ -26,7 +26,6 @@ export interface EvaluationFacts {
   resolvedWorkspaceId?: string | null;
   workspace?: { exists?: boolean; member?: boolean; role?: Role; active?: boolean; automationStop?: boolean };
   target?: { exists?: boolean; workspaceId?: string | null };
-  targets?: Array<{ exists?: boolean; workspaceId?: string | null }>;
   planAllowed?: boolean;
   /** Field actions decide() already allowed for this principal. */
   allowedFieldActions?: string[];
@@ -34,12 +33,6 @@ export interface EvaluationFacts {
   issuerIsOwner?: boolean;
   amountMinor?: number;
   actionFacts?: { ok: boolean; code?: RefusalCode; status?: RefusalStatus; reason?: string };
-  /** Reread platform directory grant for a platform_admin principal. */
-  adminDirectoryGrant?: boolean;
-  /** Open support session for this admin and workspace at facts.now. */
-  supportSessionOpen?: boolean;
-  /** Written reason provided with the request. */
-  reason?: string;
   /** Internal: a field-action sub-decision checks the field group without loading a target record. */
   skipTargetCheck?: boolean;
 }
@@ -60,18 +53,12 @@ export function evaluateAction(
   if (!declaration || declaration.status === 'proposed') {
     return refusal(action, 'ACTION_UNDECLARED', 'This action has no approved declaration');
   }
-  // 2. Principal kind listed. A declared refusal is refused for every caller.
-  if (declaration.refused) {
-    return refusal(action, 'PRINCIPAL_NOT_ALLOWED', 'This kind of caller may not perform this action');
-  }
+  // 2. Principal kind listed.
   const rule = declaration.principals[principal.kind as PrincipalKindKey];
   if (!rule) {
     return onlyPerson(declaration.principals)
       ? refusal(action, 'PERSON_ONLY', 'This action can be done only by a signed-in person')
       : refusal(action, 'PRINCIPAL_NOT_ALLOWED', 'This kind of caller may not perform this action');
-  }
-  if (principal.kind === 'platform_admin' && facts.adminDirectoryGrant !== true) {
-    return refusal(action, 'PRINCIPAL_NOT_ALLOWED', 'This kind of caller may not perform this action');
   }
   // 3. Credential live.
   if (facts.credential?.revoked) return refusal(action, 'CREDENTIAL_REVOKED', 'This credential is no longer active');
@@ -152,27 +139,23 @@ export function evaluateAction(
     }
   }
 
-  // 10. Target: every loaded target's workspace equals the decided workspace. An action whose
-  // target lives outside a workspace tenant states the owner on the record; only that person (or
-  // the principal acting for them) may use it.
+  // 10. Target: loaded target's workspace equals the decided workspace. An action whose target
+  // lives outside a workspace tenant states the owner on the record; only that person (or the
+  // principal acting for them) may use it.
   if (declaration.target && !facts.skipTargetCheck) {
-    const targets = req.targets && req.targets.length > 0 ? req.targets : req.target ? [req.target] : [];
-    if (targets.length === 0) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
-    for (const [index, target] of targets.entries()) {
-      if (decidedWorkspace !== null && target.workspaceId !== decidedWorkspace) {
+    if (!req.target) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+    if (decidedWorkspace !== null && req.target.workspaceId !== decidedWorkspace) {
+      return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+    }
+    if (decidedWorkspace === null) {
+      const actor = principal.actingFor ?? principal.id;
+      if (typeof req.target.ownerUid !== 'string' || !req.target.ownerUid || actor !== req.target.ownerUid) {
         return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
       }
-      if (decidedWorkspace === null) {
-        const actor = principal.actingFor ?? principal.id;
-        if (typeof target.ownerUid !== 'string' || !target.ownerUid || actor !== target.ownerUid) {
-          return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
-        }
-      }
-      const fact = facts.targets?.[index] ?? (index === 0 ? facts.target : undefined);
-      if (fact?.exists === false) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
-      if (fact && decidedWorkspace !== null && fact.workspaceId !== decidedWorkspace) {
-        return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
-      }
+    }
+    if (facts.target?.exists === false) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+    if (facts.target && decidedWorkspace !== null && facts.target.workspaceId !== decidedWorkspace) {
+      return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
     }
   }
 
@@ -191,16 +174,6 @@ export function evaluateAction(
     const stepUpAt = principal.assurance.stepUpAt;
     if (typeof stepUpAt !== 'number' || facts.now - stepUpAt > assurance.adminStepUpSec * 1000) {
       return refusal(action, 'ADMIN_STEP_UP_REQUIRED', 'A fresh admin two-step check is required');
-    }
-  }
-
-  if (declaration.supportSession && facts.supportSessionOpen !== true) {
-    return refusal(action, 'PRINCIPAL_NOT_ALLOWED', 'Reading tenant books needs an open support session');
-  }
-  if (declaration.reasonMinLength) {
-    const reason = typeof facts.reason === 'string' ? facts.reason.trim() : '';
-    if (reason.length < declaration.reasonMinLength) {
-      return refusal(action, 'FIELD_NOT_ALLOWED', `A written reason of at least ${declaration.reasonMinLength} characters is required`);
     }
   }
 

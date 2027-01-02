@@ -2,7 +2,6 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Firestore } from '../db/firestore';
 import { assertOutsideCommandStage, refuseCommandStage } from '../db/pg/commandStage';
 import type { NotificationType } from '../../lib/notifications';
-import { reportEffect } from '../../areas/platform/server/authz/effects';
 
 export type EffectIntent = (
   | { kind: 'notification'; action: NotificationType }
@@ -63,20 +62,7 @@ export function deferEffects<T>(db: Scope, intents: readonly EffectIntent[], aft
 /** If a command needs the provider's result, refuse instead of inventing one. */
 export function guardEffect(intent: EffectIntent, db?: Scope): void {
   if (record([intent], db)) refuseSandboxEffect(`Cannot ${intent.action} (${intent.kind}) from a sandbox`);
-  reportEffect({ kind: 'external', target: outsidePortOf(intent) });
   assertOutsideCommandStage('Outside effects must run after the command has committed');
-}
-
-function outsidePortOf(intent: EffectIntent): string {
-  if (intent.kind === 'email') return 'email';
-  if (intent.kind === 'bank') return 'plaid';
-  if (intent.kind === 'exchange-rate') return 'webhook_out';
-  if (intent.kind === 'integration') {
-    if (intent.action.startsWith('stripe.')) return 'stripe';
-    if (intent.action.startsWith('quickbooks.')) return 'quickbooks';
-    return 'composio';
-  }
-  return intent.kind;
 }
 
 export function previewEffect(intent: EffectIntent, db?: Scope): boolean {

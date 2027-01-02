@@ -17,8 +17,7 @@ export const SALES_AUTHZ_ACTIONS: readonly ActionDeclaration[] = [
     ownerNotice: 'always',
     audit: { event: 'PAYOUT_RUN' },
     effects: {
-      reads: ['workspaces', 'vendors', 'bills', 'idempotencyKeys', 'chartAccounts', 'integrationConnections', 'numberingSeries'],
-      writes: ['payments', 'bills', 'auditLogs', 'outboxEvents', 'transactions', 'idempotencyKeys', 'numberingSeries'],
+      reads: ['workspaces', 'vendors', 'bills'], writes: ['payments', 'bills', 'auditLogs', 'outboxEvents', 'transactions'],
       ledger: 'posts', external: ['stripe'], moneyOut: true, emits: ['command.committed'],
       failures: ['ROLE_REQUIRED', 'TWO_STEP_REQUIRED', 'TARGET_NOT_FOUND', 'WORKSPACE_FROZEN', 'AUTOMATION_STOPPED'],
       invariants: ['balanced-entries', 'payment-once', 'money-leaves-once', 'tenant-closure'],

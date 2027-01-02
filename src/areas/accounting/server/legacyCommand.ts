@@ -1,4 +1,3 @@
-import { carriesPlatformAdminClaim, refreshDirectoryAdminAuthority } from '../../platform/server';
 import { randomBytes } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { errorMessage, HttpError, requestUser, type RequestUser, type UserRequest } from '../../../server/auth/requestUser';
@@ -9,6 +8,7 @@ import {
 } from '../../../server/utils/idempotency';
 import { logSafe, logSafeDetail } from '../../../server/utils/logSafe';
 import { pendingEntries, quotaFailureBody, withMonthlyQuota } from '../../../server/quotaMeter';
+import { hasPlatformAdminOverride, refreshDirectoryAdminAuthority } from '../../platform/server';
 import { mayPostEntries } from '../../../server/http/ledgerWriter';
 
 interface CommandContext {
@@ -82,7 +82,7 @@ export async function executeLegacyCommand<T>(
     const latest = snap.data();
     // A workspace that is gone is refused as before (the route's own membership check: 403), never saved
     // unmetered; a present document whose policy cannot be read is refused inside withMonthlyQuota (D5BW1).
-    if (!snap.exists || (!isWorkspaceMemberData(latest, currentUser, ctx.workspaceId) && !carriesPlatformAdminClaim(currentUser))) {
+    if (!snap.exists || (!isWorkspaceMemberData(latest, currentUser, ctx.workspaceId) && !hasPlatformAdminOverride(currentUser))) {
       throw new HttpError('Not a member', 403);
     }
     return withMonthlyQuota(t as never, db, ctx.workspaceId, latest, pendingEntries(req.body), () => action(ctx, t));

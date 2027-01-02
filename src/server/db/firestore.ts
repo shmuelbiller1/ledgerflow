@@ -3,8 +3,7 @@
 import { Firestore, FirestoreError, type DocumentData } from './pgFirestore';
 import { assertPostingOpen, type PostingWorlds } from '../../lib/periodLock';
 import { isWorkspaceMember as isStoredWorkspaceMember } from '../../areas/platform/domain/workspaceMembership';
-import { apiKeyWorkspaceMatches, carriesPlatformAdminClaim, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
-import { activeEffectsContext, guardEffectsDb } from '../../areas/platform/server/authz/effects';
+import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 
 export {
   AggregateQuery, CollectionReference, DocumentReference, DocumentSnapshot, FieldPath, FieldValue,
@@ -16,12 +15,8 @@ let defaultDb: Firestore | null = null;
 
 /** A sandbox id here is a server-authorized scope, not an HTTP request parameter. */
 export const getDb = (scope?: { sandboxId: string }): Firestore => {
-  const active = activeEffectsContext();
-  if (active && !scope) return guardEffectsDb(active.db);
   if (!defaultDb) defaultDb = new Firestore();
-  const db = scope ? defaultDb.forSandbox(scope.sandboxId) : defaultDb;
-  // Inside a route door that declares effects, every table read and write is checked against them.
-  return guardEffectsDb(db);
+  return scope ? defaultDb.forSandbox(scope.sandboxId) : defaultDb;
 };
 
 /** Cross-workspace reads and scheduled senders must not treat a draft as the real books. */
@@ -84,7 +79,7 @@ export async function validateWorkspaceMember<T extends { uid: string; admin?: b
   }
   const data: DocumentData = wsDoc.data() || {};
   if (!isWorkspaceMemberData(data, user, workspaceId)
-    && !(options?.allowPlatformAdmin === true && carriesPlatformAdminClaim(user))) {
+    && !(options?.allowPlatformAdmin === true && hasPlatformAdminOverride(user))) {
     throw new Error('Unauthorized: You are not a member of this workspace.');
   }
   return { wsDoc, data, user: effectiveUser };

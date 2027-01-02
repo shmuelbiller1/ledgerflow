@@ -56,10 +56,8 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   let found = false;
   // `runLegacyCommand` is the task/time/stage compatibility adapter; its implementation delegates to
   // executeCommand. `handleCreatePayment` is the same shape in paymentRoutes.ts: the handler is exported
-  // for the two suites that call it directly, and its body is the runner invocation. `handleSaveBranding`
-  // is the same shape in brandingRoutes.ts: its body runs the registered `workspace.branding` command
-  // through executeCommand, and naming it keeps the authz door marker visible in the route registration.
-  // Naming an unconverted helper here would not help it: the ratchet can only shrink, and the file's count fell.
+  // for the two suites that call it directly, and its body is the runner invocation. Naming an
+  // unconverted helper here would not help it: the ratchet can only shrink, and the file's count fell.
   // `openSandbox`, `reviewSandbox` and `undoSandboxStep` are the SBX-1 review service (commands/sandboxReview.ts):
   // drafting writes only the sandbox overlay, never a real row; accepting replays each step through the shared
   // runner's validation, prepare, handler and audit path (`replayReviewedStep`), and undo calls
@@ -93,7 +91,7 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   // its steps write through the existing services and command doors, and its stored step/lease record
   // keeps a resumed round from repeating finished work. The screen route and connected-AI tool only start
   // or resume that same workflow; they do not write book records themselves.
-  const commandRunners = new Set(['executeCommand', 'executeLegacyCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'handleSaveBranding', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
+  const commandRunners = new Set(['executeCommand', 'executeLegacyCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
     'freezeReviewManifest', 'approveManifestGroup', 'freezeNamedWorkspaceManifests', 'approveNamedWorkspaceManifests',
     'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
     'recordConnectAiEvent', 'runRoundForWorkspace',

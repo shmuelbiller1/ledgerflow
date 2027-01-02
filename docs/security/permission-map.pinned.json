@@ -4,16 +4,16 @@
   "baselineRevision": "3b15042d187acba6b7185968919055128ca37fd0",
   "generatorVersion": "1.0.0",
   "counts": {
-    "route": 584,
+    "route": 583,
     "webhook": 5,
     "command": 290,
     "flo_tool": 307,
     "partner_operation": 13,
     "job": 30,
     "browser_rpc": 4,
-    "total": 1233
+    "total": 1232
   },
-  "doorsDigest": "ef300cffe141e8e684a4c5b4a47ba7d4f11f4fc6a47b1935dab0a08e289462f2",
+  "doorsDigest": "c7d2dbcf52c8de3e96acddd060a7119e880e96c00b7fc4d89a470de314023632",
   "actions": [
     {
       "id": "account.importarchive",
@@ -73,7 +73,7 @@
     },
     {
       "id": "apikey.provision",
-      "declarationHash": "c8f9126e372b74b40a634714bcab470b7d4d5393600abd8bcc033cd9afd29e1d",
+      "declarationHash": "f87bafb861d721ccf682de26a1a820652c742119e9633f0253c8a39ab06f5def",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -89,7 +89,7 @@
     },
     {
       "id": "apikey.revoke",
-      "declarationHash": "efc38a65dd74f6cba5818bde3db7d473ae4731ff290f2b8597f0d52ef4ebf1f2",
+      "declarationHash": "8b445867bc9d2266d1f9dbda030133d92df6ded0cae7781dedb8075ae35f8af0",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -225,7 +225,7 @@
     },
     {
       "id": "audit.deep",
-      "declarationHash": "f870645130a99b7d9e54d7cc3efc1ca28ba8a54f1f0707c3e2d7b75c67d25e07",
+      "declarationHash": "3dca9aecaf098313c2a787ac5061148363dce7c88219082fcd25945327998799",
       "doorList": [],
       "status": "approved",
       "effect": "read",
@@ -353,7 +353,7 @@
     },
     {
       "id": "billing.recordcompute",
-      "declarationHash": "0196a8105eb017562ec65b3fb468087639b26c27b35edc0971570cbe94b4e4bf",
+      "declarationHash": "b5f6192efed52bcf5ab7d32f144e9c06e85ad001c171f2f888af22d65bb59b34",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -393,7 +393,7 @@
     },
     {
       "id": "chartaccount.register",
-      "declarationHash": "70b1995abb219743ede039ace007cf01587c770b745c4bc4f8520b3b0b79cea8",
+      "declarationHash": "4abf43a61655ef9c36c723e3d37713a1e4cc1a4fc00ed85b1ac5e9beac06d5c0",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -409,7 +409,7 @@
     },
     {
       "id": "consolidation.posteliminations",
-      "declarationHash": "0219b37910bf3952653ed824636ddce442b9c55188fc096030bda2649a6193f9",
+      "declarationHash": "c9f706605dbbee7c2f80f0b8c1a654725e0c905e6cd901b8134409ea510b669d",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -417,7 +417,7 @@
     },
     {
       "id": "consolidation.postworldeliminations",
-      "declarationHash": "e72cbe53611880d2e315122b63daf148d77594da7eee4b2584d32aebbb3003e4",
+      "declarationHash": "f58e39ad4b8bcd9551106311e77e60019d7eb9dea26990d97e008fd670689bf0",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -425,7 +425,7 @@
     },
     {
       "id": "consolidation.verify",
-      "declarationHash": "fc7d48e4f0d44cb7b319c9e41e5b8582f269257c85e7530b542f2abcc566a012",
+      "declarationHash": "b97e4b24d7ef68e8105051b9ef49352bc4033fd31528511a8debb971d7791aed",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -577,7 +577,7 @@
     },
     {
       "id": "dimensions.migrate",
-      "declarationHash": "0f4d0845d1af86d1dcc8a3401820818cd917fedcd6683b99e5c1af5767da1e93",
+      "declarationHash": "d72367c57db9d81ae2afb0ea8b96251fd0ae2507326c551cc274711c03be0257",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -585,7 +585,7 @@
     },
     {
       "id": "document.post",
-      "declarationHash": "d2d6b549fc5418c2f28cd77e76237c2164bdcaa4459aa44119a39cc3cc3d879f",
+      "declarationHash": "3097b199f836a73c1bd78f669720d068e27ffae2bc60ce47a0aeb00e73abd065",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1089,7 +1089,7 @@
     },
     {
       "id": "journal.batchupdate",
-      "declarationHash": "d9df12c0ec07c315ae6b4f1aa8d8b4710ac2a2484247345b8106ced72751a25d",
+      "declarationHash": "873023bbbfad76d3a0fb4d79feca9ced9a270a1efa4da20a6d7f448ea61196e0",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1097,7 +1097,7 @@
     },
     {
       "id": "journal.bulk",
-      "declarationHash": "76399ab8c433e7382e2e9658a3f6482e40ad4e72080015f73947524ea6374d1b",
+      "declarationHash": "d016f0e4192b2f728d68d00cd7e1d34b8e1913bb23318a3b8064770e3a4025fc",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1113,7 +1113,7 @@
     },
     {
       "id": "journal.delete",
-      "declarationHash": "2c2d7ace4b55a463b0c4eb2a6f0fecf955d2becec87e2a0a1af9b9a937ab2214",
+      "declarationHash": "526ed14a1917223dcc1a8fb32a682d7754c205d24b8e1c0c2b9469f780cdedf8",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1121,7 +1121,7 @@
     },
     {
       "id": "journal.edit",
-      "declarationHash": "b6a1204d5cca5e8aee95261f3e7973ea323967676f4d04d1a1bebd890ad77916",
+      "declarationHash": "15e823d65d1c45d22929fbe46f83a0cab3288dfb4f88010401e915ba8b1837d5",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1129,7 +1129,7 @@
     },
     {
       "id": "journal.intercompany",
-      "declarationHash": "a845cc92ae907e1565a6f4fd754046ec46e849c5eb3ff8a88d4847293dbff90a",
+      "declarationHash": "974f78feae129df9290802645d08eb2e9aa99a21e2f405da557fabb819c91049",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1153,7 +1153,7 @@
     },
     {
       "id": "journal.reverse",
-      "declarationHash": "dd58f36e0cf5bd9e73d17e530fcda9fe672da95beb1f085ce719f61068351051",
+      "declarationHash": "70111e03a72d53fc9700a0db9721fcbb8f2c8e5b5190c4ad1ff2e65ae90a7808",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1177,7 +1177,7 @@
     },
     {
       "id": "lease.capitalize",
-      "declarationHash": "e9bbdbc83eef6dd84e98a8f10566e36ab38fbf79d725a63ac705c73e19af2797",
+      "declarationHash": "cebf37664396a4f72ee080be3ee38c930d8d0f14bd4ba97327aa4de12f805765",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1257,7 +1257,7 @@
     },
     {
       "id": "payment.receive",
-      "declarationHash": "f55eea76dfc80cb03efdea61392eb29217083c271f0e8f2fc0f896ab471fa277",
+      "declarationHash": "1e6d39ff2de39926e5764d781aaaf408290943c261542a451437c35f38da4994",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1289,7 +1289,7 @@
     },
     {
       "id": "payments.payout.run",
-      "declarationHash": "fc6670995b85f3df44c3494a7ae2fa5ab814e22f69585ed3bef78741c60abb63",
+      "declarationHash": "00501a9f575fd332a4e049117c7dc1d05cd6e71fccab96ed63f1226a5eefc76b",
       "doorList": [],
       "status": "approved",
       "effect": "money_out",
@@ -1369,7 +1369,7 @@
     },
     {
       "id": "period.balancesrebuild",
-      "declarationHash": "6b8cc1b86c41bb3f3b75c83e8708c934fe2285a1b15bc53b58d89744251b5db4",
+      "declarationHash": "8f8b8c47f968edcf3e0f3c457a1123fb2f9ded2db5eb97db20a7a36b7fa5f8ab",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1449,95 +1449,15 @@
     },
     {
       "id": "period.yearclose",
-      "declarationHash": "9630a6c9edde729469a43405be0d351bd9629aefb387aa2cc2d39e6dc746a427",
+      "declarationHash": "253b164fb00bae6d3520e37f3d4d133aa570984dc4fad1c749f82702ead3f20c",
       "doorList": [],
       "status": "approved",
       "effect": "write",
       "recheckInTransaction": true
     },
     {
-      "id": "platform.apikey.create",
-      "declarationHash": "fbab434174c43d8537e9624ef904b30162797a49aac05d7dddc49d2976c1650c",
-      "doorList": [],
-      "status": "approved",
-      "effect": "credential",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.apikey.revoke",
-      "declarationHash": "3d7ccc8dd9bfee576918b7903dcb0c2875af6ee68a41603a92f6eab15d254226",
-      "doorList": [],
-      "status": "approved",
-      "effect": "credential",
-      "recheckInTransaction": true
-    },
-    {
       "id": "platform.db_policy.compare",
-      "declarationHash": "bd60f8ed393300a4dc7f01d702dc07b3f3adb48e494ad26cc7c2eef4ba693172",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.directory.global_config.set",
-      "declarationHash": "815e22bad3881bd021d37725255417a0a3ab5cbaf830c59e3fc8383986c424c6",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.directory.grant.create",
-      "declarationHash": "21114f91bcf6a92a065b9bbc3c3a4a746217eed8e79398403d04af1ff48507bd",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.directory.grant.extend",
-      "declarationHash": "91eeb0c7c040f84d61949bc1a456fe9c34970dade12361d3869d62b7453a7775",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.directory.grant.revoke",
-      "declarationHash": "11295a95dbbbbcbc9302e9c22383a7ffda143e1a3316c0673a925f868ee83ee0",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.directory.plan_override.set",
-      "declarationHash": "8c1c696fcaf0ea3febeb22218c9e98f6cb6e4a221f779d413f438c63b63a0997",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.ledger.correction.post",
-      "declarationHash": "a91ad689e44e931c67100df3d6995cf4edaaffc315d581231a16002a31df746f",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.ledger.unpost",
-      "declarationHash": "bb8477ec0062766754a0d41341e4d2d587c52ae3ec31d213a35592fe2a050811",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.person.reactivate",
-      "declarationHash": "eac1eeeb16b9821255fa9e145a754f2be38a66d7ed3c45dd7b4061b89ea301ed",
+      "declarationHash": "8839362352be6d51440d05ced8e1e90ccd945321f7469fdf749d660f7cb7d351",
       "doorList": [],
       "status": "approved",
       "effect": "admin",
@@ -1545,31 +1465,7 @@
     },
     {
       "id": "platform.person.suspend",
-      "declarationHash": "c6115e1588048d2c695281e6d81e7d614082bd0aac9064edfa5dda48975988a6",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.support_session.open",
-      "declarationHash": "2a3a332a465f5b50d71f2fd8d73244f713559840891b49486cb77f41040dfce7",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.workspace.freeze",
-      "declarationHash": "e9b3c78a79ef049dc2195a7701ca583adb152575e66bc607b3e0b6024da26768",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.workspace.owner.restore",
-      "declarationHash": "f2ec5ab9cada80c6b7aef7dd47350a8dfd29007fefd57cd9cdba5b713270f1f8",
+      "declarationHash": "cf13c1fab70adab604b9be2969229d1b698a6c755f158c4813e6cd17c81abac2",
       "doorList": [],
       "status": "approved",
       "effect": "admin",
@@ -1577,23 +1473,7 @@
     },
     {
       "id": "platform.workspace.read_books",
-      "declarationHash": "7dfc13776ccee557e446d24e5386508dd0f68e4ae1f14ca371d4799809e49f02",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.workspace.security.set",
-      "declarationHash": "2af14f5b71fa142626a831d95764179cdb452c37e62845bf20e95e7c5b0e3a69",
-      "doorList": [],
-      "status": "approved",
-      "effect": "admin",
-      "recheckInTransaction": true
-    },
-    {
-      "id": "platform.workspace.unfreeze",
-      "declarationHash": "f5022538b960a48d8c1dc16081c053de48801bf6b98ec04d195c6f3ff4d9e0c2",
+      "declarationHash": "a1b272dea7d1ad63cd1792ede4fa002ac4e0a111866ac142d2ca327040b0753e",
       "doorList": [],
       "status": "approved",
       "effect": "admin",
@@ -1633,7 +1513,7 @@
     },
     {
       "id": "project.create",
-      "declarationHash": "986c51e8589df3cbc7968963ec1fa372b31fb652e6f1dcc9f1d49a3570c28e77",
+      "declarationHash": "23c0545d05756b006ae76579932ef7e84a9a077294874d1f3e5b0545782111bd",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1697,7 +1577,7 @@
     },
     {
       "id": "reconciliations.bankline",
-      "declarationHash": "18aa69e0b431da628aa8cdf6263ffcc910e84edf53f55f97834116397ea88291",
+      "declarationHash": "276405a1c729e465a6f6162ead0dc3650c088572d1dcbe0cfe872bd902a4d51b",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1737,7 +1617,7 @@
     },
     {
       "id": "reconciliations.clear",
-      "declarationHash": "9c78564a3c96e9974a1c199916eb884665fdcae7da2a82ffdc326a9a8cafc5f6",
+      "declarationHash": "b1b9e0a5d3cd521231cd3220818ce676696e12423147430a6ff1351f86f6ab73",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1745,7 +1625,7 @@
     },
     {
       "id": "reconciliations.complete",
-      "declarationHash": "4eb6cd46b38727f391313e69e7c740f491c4e7d3597f4f8704b87983d5fc42f8",
+      "declarationHash": "5ce629ddc597ab1b72789f3d85c51ec161eb95b9c58b30e97bd19fc190308843",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1753,7 +1633,7 @@
     },
     {
       "id": "reconciliations.reconcile",
-      "declarationHash": "fdd642e2483395a0de8de2faa7d31ceb55e1c4452ed372422dc52252cbf9f5ad",
+      "declarationHash": "b965a5b0045895220a82c75559b162a43e6716d95b5955e7bf25aabd2413ccb0",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1801,7 +1681,7 @@
     },
     {
       "id": "revenue.recognize",
-      "declarationHash": "b7c7009b22dee508e75bdda87ec6f8135b569169153f9b6ddfee79f38436a4f3",
+      "declarationHash": "57d1992666c0b8e98aac474969dec1cfb111c3a0486560069e344dcd71252d7c",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1905,7 +1785,7 @@
     },
     {
       "id": "security.twoperson",
-      "declarationHash": "a7f649faa9200d5d6b113816a5b9920b1355aa607dd08a2461301de367b572b9",
+      "declarationHash": "01dbc940383592b3cecf32a1c0e143d969ce9548124f3319c0add9678537616e",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1913,7 +1793,7 @@
     },
     {
       "id": "security.twostep",
-      "declarationHash": "3eaf7f6aad1aa72f8eaf45f4e6e28b21987ba9087e3507424b03da5f1d5cb66e",
+      "declarationHash": "cba0184fa4513410bc852392da6513959e2e3719c3c69505a17c2b99efa091ba",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -2113,7 +1993,7 @@
     },
     {
       "id": "transaction.reset",
-      "declarationHash": "c2c1fabab75033989bc4d46e13f3b4ca27f0d5c2b8e49276bebf957cdc24c746",
+      "declarationHash": "9ffa4f905b3c932005e8f88a05aa92ba833e67f0f8c732b7168704f7eb0d0658",
       "doorList": [],
       "status": "approved",
       "effect": "write",

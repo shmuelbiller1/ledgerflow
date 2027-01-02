@@ -8,7 +8,6 @@ import { compactBranding } from '../services/brandingService';
 import { brandingProfilesSaveCommand, brandingSaveCommand } from '../commands/workspaceHousekeeping';
 import { executeCommand } from '../utils/commandExecutor';
 import { legacyAnswer, workspaceInvocation } from '../utils/legacyCommandRoute';
-import { doorHandler } from '../../areas/platform/server/authz/door';
 
 /**
  * Document branding (Y-12…Y-14, Y-33, Y-34), mounted at /api/v1/workspaces/:workspaceId/branding
@@ -21,7 +20,7 @@ export const brandingRouter = express.Router({ mergeParams: true });
 
 const workspaceIdOf = (req: express.Request) => String((req.params as Record<string, string>).workspaceId);
 
-const handleSaveBranding: express.RequestHandler = async (req, res) => {
+brandingRouter.put('/', async (req, res) => {
   // the handler answered a malformed body with the first issue's own sentence and every issue as details
   const body = (req.body || {}) as { branding?: unknown };
   await executeCommand(req, res, {
@@ -37,12 +36,7 @@ const handleSaveBranding: express.RequestHandler = async (req, res) => {
       return legacyAnswer({ badBody: 'Check the branding fields', failed: 'The branding could not be saved' })(outcome);
     },
   });
-};
-
-brandingRouter.put('/', doorHandler(
-  { action: 'workspace.payment_instructions.set' },
-  (req, res, next) => handleSaveBranding(req, res, next),
-));
+});
 
 brandingRouter.post('/preview', async (req, res) => {
   const parsed = BrandingSchema.safeParse(req.body?.branding);

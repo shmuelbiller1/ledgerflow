@@ -239,18 +239,6 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
     en: { title: refusalsRows['refusalCodeWords.ADMIN_STEP_UP_REQUIRED.title'].en, remedy: refusalsRows['refusalCodeWords.ADMIN_STEP_UP_REQUIRED.remedy'].en },
     he: { title: refusalsRows['refusalCodeWords.ADMIN_STEP_UP_REQUIRED.title'].he, remedy: refusalsRows['refusalCodeWords.ADMIN_STEP_UP_REQUIRED.remedy'].he },
     es: { title: refusalsRows['refusalCodeWords.ADMIN_STEP_UP_REQUIRED.title'].es, remedy: refusalsRows['refusalCodeWords.ADMIN_STEP_UP_REQUIRED.remedy'].es } },
-  FIELD_NOT_ALLOWED: {
-    en: { title: refusalsRows['refusalCodeWords.FIELD_NOT_ALLOWED.title'].en, remedy: refusalsRows['refusalCodeWords.FIELD_NOT_ALLOWED.remedy'].en },
-    he: { title: refusalsRows['refusalCodeWords.FIELD_NOT_ALLOWED.title'].he, remedy: refusalsRows['refusalCodeWords.FIELD_NOT_ALLOWED.remedy'].he },
-    es: { title: refusalsRows['refusalCodeWords.FIELD_NOT_ALLOWED.title'].es, remedy: refusalsRows['refusalCodeWords.FIELD_NOT_ALLOWED.remedy'].es } },
-  PRINCIPAL_NOT_ALLOWED: {
-    en: { title: refusalsRows['refusalCodeWords.PRINCIPAL_NOT_ALLOWED.title'].en, remedy: refusalsRows['refusalCodeWords.PRINCIPAL_NOT_ALLOWED.remedy'].en },
-    he: { title: refusalsRows['refusalCodeWords.PRINCIPAL_NOT_ALLOWED.title'].he, remedy: refusalsRows['refusalCodeWords.PRINCIPAL_NOT_ALLOWED.remedy'].he },
-    es: { title: refusalsRows['refusalCodeWords.PRINCIPAL_NOT_ALLOWED.title'].es, remedy: refusalsRows['refusalCodeWords.PRINCIPAL_NOT_ALLOWED.remedy'].es } },
-  ACTION_UNDECLARED: {
-    en: { title: refusalsRows['refusalCodeWords.ACTION_UNDECLARED.title'].en, remedy: refusalsRows['refusalCodeWords.ACTION_UNDECLARED.remedy'].en },
-    he: { title: refusalsRows['refusalCodeWords.ACTION_UNDECLARED.title'].he, remedy: refusalsRows['refusalCodeWords.ACTION_UNDECLARED.remedy'].he },
-    es: { title: refusalsRows['refusalCodeWords.ACTION_UNDECLARED.title'].es, remedy: refusalsRows['refusalCodeWords.ACTION_UNDECLARED.remedy'].es } },
   // RCC-1: a report filter that cannot be honoured is refused rather than ignored; the server's sentence names which one
   LABEL_UNSUPPORTED: { keepsServerWords: true,
     en: { title: refusalsRows['refusalCodeWords.LABEL_UNSUPPORTED.title'].en, remedy: refusalsRows['refusalCodeWords.LABEL_UNSUPPORTED.remedy'].en },

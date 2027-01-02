@@ -28,7 +28,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "account.setnotificationemail": {"scope":"person","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "account.userecoverycode": {"scope":"person","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "alerts.update": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"normal"},
-  "apikey.provision": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","recentSignInSec":1800,"peopleOnly":true},
+  "apikey.provision": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","recentSignInSec":1800,"peopleOnly":true,"allowPlatformAdmin":true},
   "apikey.rename": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
   "apikey.revoke": {"scope":"workspace","roles":["owner"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true,"allowPlatformAdmin":true},
   "apikey.revokepersonal": {"scope":"person","roles":["owner","accountant","bookkeeper","viewer"],"apiKeyScope":"write:workspaces","risk":"normal","peopleOnly":true},
