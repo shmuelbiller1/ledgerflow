@@ -261,7 +261,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       if (documentProblem) fail(documentProblem, 409);
       const unpost = certifyRefusal(current.status, partial.status, false) || postedStatusRefusal(current as Partial<Entry>, partial.status, false) || postedDeletionRefusal(current as Partial<Entry>, partial as Partial<Entry>, false);
       if (unpost) fail(unpost, 409);
-      if (!false && isPostedEntry(current as Partial<Entry>) && ['exchangeRate', 'currency', 'baseAmountCents', 'homeAmountCents'].some(key => key in partial && partial[key] !== current[key])) {
+      if (isPostedEntry(current as Partial<Entry>) && ['exchangeRate', 'currency', 'baseAmountCents', 'homeAmountCents'].some(key => key in partial && partial[key] !== current[key])) {
         fail("A posted entry's currency and exchange rate are not changed in place. Post a reversing entry and a corrected one instead.", 409);
       }
       if (['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'date', 'uid'].some(key => partial[key] !== undefined)) fail('Restricted fields cannot be modified via partialUpdate. Use a full transaction update instead.');

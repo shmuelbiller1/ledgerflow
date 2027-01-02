@@ -11,4 +11,6 @@ export * from './server/admin/adminActions';
 export * from './domain/authz/index';
 export * from './domain/admin/supportSession';
 export * from './domain/admin/adminPolicy';
+export * from './domain/lifecycles';
+export * from './server/lifecycles/lifecycleRunner';
 export { createSystemRuntime, systemRuntime } from './server/systemRuntime';

@@ -80,7 +80,7 @@ export function newOwnerRestoreRequest(input: {
   const problem = adminReasonProblem(input.reason);
   if (problem) {
     throw Object.assign(new Error(problem === 'missing'
-      ? 'Enter a written reason of at least 10 characters'
+      ? 'Enter a written reason'
       : 'Enter a written reason of at least 10 characters'), { status: 400, code: 'REASON_REQUIRED' });
   }
   return {
