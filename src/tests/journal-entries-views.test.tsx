@@ -7,7 +7,7 @@ import './helpers/dom';
 import test, { after, afterEach, before, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, within } from '@testing-library/react';
 import TransactionGrid from '../components/ledger/TransactionGrid';
 import { calculateFilteredTotals, effectiveTransactionIds, type JournalTotalsView } from '../lib/txFilters';
 import { listStateFromParams, listStateToParams } from '../lib/listPermalink';
@@ -16,6 +16,11 @@ import { forgetKeptLists } from '../lib/keptLists';
 import { balanceRouteHarness } from './helpers/balanceRouteHarness';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount, makeTransaction } from './fixtures';
+import type { AnyCommandDefinition } from '../server/commands/types';
+import { journalCreateCommand } from '../server/commands/ledger';
+import { journalDeleteCommand, journalEditCommand } from '../server/commands/journalEdit';
+import { journalReverseCommand } from '../server/commands/journalReverse';
+import { commandHarness, MemoryDb } from './helpers/commandTestUtils';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import type { ChartAccount, Transaction } from '../types';
@@ -56,6 +61,54 @@ const allExpected = { inflowCents: 18000 + 450000 + 9000, outflowCents: 450000 +
 const effectiveExpected = { inflowCents: 18000, outflowCents: 9000 };
 
 const totalsOf = (transactions: Transaction[], view: JournalTotalsView) => calculateFilteredTotals(transactions, accounts, EUR, { view });
+
+test('API create, edit, remove and reverse keep both totals from the stored entries', async () => {
+  const OWNER = 'owner-1';
+  const WS = 'ws-journal-views-flow';
+  const id = (name: string) => `${WS}_${name}`;
+  const flowAccounts: ChartAccount[] = [
+    makeChartAccount({ id: id('bank'), code: '1000', name: 'Checking', type: 'asset', category: 'Cash' }),
+    makeChartAccount({ id: id('sales'), code: '4000', name: 'Sales', type: 'income', category: 'Revenue' }),
+    makeChartAccount({ id: id('rent'), code: '6000', name: 'Rent', type: 'expense', category: 'Expense' }),
+  ];
+  const commands: AnyCommandDefinition[] = [journalCreateCommand, journalEditCommand, journalDeleteCommand, journalReverseCommand];
+  const h = await commandHarness({
+    commands, workspaceId: WS,
+    seed(db: MemoryDb) {
+      db.seed(`workspaces/${WS}`, { uid: OWNER, name: 'Fictional euro books', currency: EUR, members: [OWNER], roles: { [OWNER]: 'owner' } });
+      for (const account of flowAccounts) db.seed(`chartAccounts/${account.id}`, { ...account, workspaceId: WS, uid: OWNER });
+    },
+  });
+  const totals = (view: JournalTotalsView) => calculateFilteredTotals(
+    h.db.entries('transactions').map(row => ({ ...row.data, id: row.id } as Transaction)), flowAccounts, EUR, { view },
+  );
+  const run = async (name: string, input: Record<string, unknown>) => {
+    const answer = await h.run(OWNER, name, input);
+    assert.equal(answer.status, 200, await answer.clone().text());
+    return await answer.json() as { data: { transaction?: { id: string }; reversal?: { id: string } } };
+  };
+  const journal = (extra: Record<string, unknown> = {}) => ({ transaction: {
+    workspaceId: WS, date: '2026-04-10', description: 'Foreign sale', currency: 'USD', exchangeRate: 0.9,
+    totalAmountCents: 20000, status: 'completed', type: 'income',
+    lines: [{ accountId: id('bank'), amountCents: 20000 }, { accountId: id('sales'), amountCents: -20000 }], ...extra,
+  } });
+
+  const created = await run('journal.create', journal());
+  const originalId = created.data.transaction!.id;
+  assert.deepEqual([totals('effective').inflowCents, totals('effective').outflowCents], [18000, 0], 'the foreign sale converts at 0.9');
+
+  const draft = await run('journal.create', journal({ status: 'draft', description: 'Draft', date: '2026-04-11', totalAmountCents: 5000, lines: [{ accountId: id('rent'), amountCents: 5000 }, { accountId: id('bank'), amountCents: -5000 }] }));
+  const draftId = draft.data.transaction!.id;
+  assert.deepEqual([totals('effective').inflowCents, totals('effective').outflowCents], [18000, 0], 'a draft adds nothing');
+  await run('journal.edit', { id: draftId, transaction: { date: '2026-04-11', description: 'Edited draft', status: 'draft', type: 'expense', currency: 'USD', exchangeRate: 0.9, totalAmountCents: 10000, lines: [{ accountId: id('rent'), amountCents: 10000 }, { accountId: id('bank'), amountCents: -10000 }] } });
+  await run('journal.delete', { id: draftId });
+  assert.deepEqual([totals('effective').inflowCents, totals('effective').outflowCents], [18000, 0], 'editing and removing a draft leaves the totals');
+
+  const reversed = await run('journal.reverse', { id: originalId, reversalDate: '2026-04-12', reason: 'Correction' });
+  assert.ok(reversed.data.reversal!.id);
+  assert.deepEqual([totals('effective').inflowCents, totals('effective').outflowCents, totals('effective').postableCount], [0, 0, 0]);
+  assert.deepEqual([totals('all').inflowCents, totals('all').outflowCents, totals('all').postableCount], [18000, 18000, 2]);
+});
 
 test('one rule for both views: active reversals cancel, an undone reversal restores the original, and periods stay separate', () => {
   assert.deepEqual([...effectiveTransactionIds(aprilEntries)].sort(), ['plain-sale', 'undone-expense']);
@@ -118,6 +171,37 @@ describe('Journal Entries screen totals', () => {
     assert.equal(within(barAgain).getByRole('radio', { name: 'All activity' }).getAttribute('aria-checked'), 'true');
     assert.ok((barAgain.querySelector('[data-testid="filtered-inflow"]')!.textContent || '').includes(formatCurrency(allExpected.inflowCents, EUR)));
     assert.ok((barAgain.querySelector('[data-testid="filtered-outflow"]')!.textContent || '').includes(formatCurrency(allExpected.outflowCents, EUR)));
+  });
+
+  test('screen totals follow create, edit, reverse, undo and remove', () => {
+    useLedgerStore.setState({ transactions: [], accounts });
+    markComponentCollectionsLoaded('accounts', 'transactions');
+    const view = render(<TransactionGrid />);
+    const bar = () => view.getByTestId('filtered-totals-bar');
+    const inflow = () => bar().querySelector('[data-testid="filtered-inflow"]')!.textContent || '';
+    const outflow = () => bar().querySelector('[data-testid="filtered-outflow"]')!.textContent || '';
+    const shows = (cents: number) => formatCurrency(cents, EUR).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const expectTotals = (inCents: number, outCents: number) => {
+      assert.match(inflow(), new RegExp(shows(inCents)), `in ${inCents}`);
+      assert.match(outflow(), new RegExp(shows(outCents)), `out ${outCents}`);
+    };
+    const sale = entry('live-sale', '2026-04-10', [['bank', 20000], ['sales', -20000]], { exchangeRate: 0.9 });
+    const reversal = entry('live-reversal', '2026-04-11', [['bank', -20000], ['sales', 20000]], { exchangeRate: 0.9, type: 'reversal', metadata: { isReversal: true, reversesTxId: 'live-sale' } });
+    const undo = entry('live-undo', '2026-04-12', [['bank', 20000], ['sales', -20000]], { exchangeRate: 0.9, type: 'reversal', metadata: { isReversal: true, reversesTxId: 'live-reversal' } });
+    expectTotals(0, 0);
+    act(() => useLedgerStore.setState({ transactions: [sale] }));
+    expectTotals(18000, 0);
+    const edited = entry('live-sale', '2026-04-10', [['bank', 30000], ['sales', -30000]], { exchangeRate: 0.9 });
+    act(() => useLedgerStore.setState({ transactions: [edited] }));
+    expectTotals(27000, 0);
+    act(() => useLedgerStore.setState({ transactions: [{ ...edited, reversalEventId: 'live-reversal' }, reversal] }));
+    expectTotals(0, 0);
+    act(() => useLedgerStore.setState({ transactions: [{ ...edited, reversalEventId: 'live-reversal' }, { ...reversal, reversalEventId: 'live-undo' }, undo] }));
+    expectTotals(27000, 0);
+    act(() => useLedgerStore.setState({ transactions: [{ ...edited, reversalEventId: 'live-reversal' }, reversal] }));
+    expectTotals(0, 0);
+    act(() => useLedgerStore.setState({ transactions: [] }));
+    expectTotals(0, 0);
   });
 
   test('a period with no entries shows zero, not blank, and a shared link keeps the chosen view', () => {

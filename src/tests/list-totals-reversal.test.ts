@@ -50,3 +50,32 @@ test('effective activity leaves out a reversal that names its original only by i
   assert.deepEqual([all.inflowCents, all.outflowCents], [200, 200]);
   assert.deepEqual([effective.inflowCents, effective.outflowCents], [0, 0]);
 });
+
+test('old reversed records cancel with the older link fields too', () => {
+  const cases: Array<[Transaction, Transaction]> = [
+    [
+      tx('old-meta-orig', [['rent', 300], ['bank', -300]], 'expense', { metadata: { reversalEventId: 'old-meta-rev' } }),
+      tx('old-meta-rev', [['rent', -300], ['bank', 300]], 'reversal'),
+    ],
+    [
+      tx('old-top-orig', [['rent', 400], ['bank', -400]], 'expense', { reversedBy: 'old-top-rev' } as never),
+      tx('old-top-rev', [['rent', -400], ['bank', 400]], 'reversal'),
+    ],
+    [
+      tx('old-parent-orig', [['rent', 500], ['bank', -500]], 'expense'),
+      tx('old-parent-rev', [['rent', -500], ['bank', 500]], 'reversal', { metadata: { isReversal: true }, parentEventId: 'old-parent-orig' } as never),
+    ],
+    [
+      tx('old-reversal-of-orig', [['rent', 600], ['bank', -600]], 'expense'),
+      tx('old-reversal-of-rev', [['rent', -600], ['bank', 600]], 'reversal', { metadata: { isReversal: true, reversalOf: 'old-reversal-of-orig' } }),
+    ],
+  ];
+  for (const [original, reversal] of cases) {
+    const effective = calculateFilteredTotals([original, reversal], accounts, 'USD', { includeReversed: false });
+    assert.deepEqual([effective.inflowCents, effective.outflowCents, effective.postableCount], [0, 0, 0], `${original.id} and ${reversal.id} cancel`);
+  }
+  const original = tx('correction-orig', [['rent', 700], ['bank', -700]], 'expense');
+  const correction = tx('correction-new', [['rent', 800], ['bank', -800]], 'expense', { metadata: { isCorrection: true }, parentEventId: 'correction-orig' } as never);
+  const effective = calculateFilteredTotals([original, correction], accounts, 'USD', { includeReversed: false });
+  assert.deepEqual([effective.inflowCents, effective.outflowCents, effective.postableCount], [0, 1500, 2], 'a correction is not a reversal and both entries stay');
+});

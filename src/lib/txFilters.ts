@@ -496,10 +496,20 @@ export function effectiveTransactionIds(transactions: Transaction[]): Set<string
     targetsByReversal.set(reversalId, targets);
   };
   for (const t of postable.values()) {
-    const meta = t.metadata as { reversesTxId?: unknown; reversedTransactionId?: unknown } | undefined;
+    const legacy = t as Transaction & { reversedBy?: unknown; reversalOf?: unknown; parentEventId?: unknown };
+    const meta = t.metadata as {
+      reversesTxId?: unknown; reversedTransactionId?: unknown; reversalOf?: unknown;
+      reversalEventId?: unknown; isReversal?: unknown;
+    } | undefined;
     if (typeof meta?.reversesTxId === 'string') addPair(t.id, meta.reversesTxId);
     if (typeof meta?.reversedTransactionId === 'string') addPair(t.id, meta.reversedTransactionId);
+    if (typeof meta?.reversalOf === 'string') addPair(t.id, meta.reversalOf);
+    if (typeof meta?.reversalEventId === 'string') addPair(meta.reversalEventId, t.id);
     if (typeof t.reversalEventId === 'string') addPair(t.reversalEventId, t.id);
+    // Older rows may carry the link on the row itself, without a metadata pointer.
+    if (typeof legacy.reversedBy === 'string') addPair(legacy.reversedBy, t.id);
+    if (typeof legacy.reversalOf === 'string') addPair(t.id, legacy.reversalOf);
+    if (typeof legacy.parentEventId === 'string' && (t.type === 'reversal' || meta?.isReversal === true)) addPair(t.id, legacy.parentEventId);
   }
 
   const cancelled = new Map<string, boolean>();
