@@ -60,6 +60,11 @@ export function hasPlatformAdminOverride(user: Pick<DirectoryAdminUser, 'admin' 
   return user.admin === true || user.role === 'admin';
 }
 
+/** True when the identity carries an admin claim (fresh or stale); used only to pick the established refusal code. */
+export function carriesPlatformAdminClaim(user: Parameters<typeof hasPlatformAdminOverride>[0]): boolean {
+  return hasPlatformAdminOverride(user);
+}
+
 /**
  * Project the current directory grant onto an external request identity. Both directions matter:
  * revocation removes a stale override, and a newly recorded grant can take effect without waiting

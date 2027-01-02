@@ -4,7 +4,8 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
 import { getDb, isWorkspaceMemberData } from '../db/firestore';
-import { apiKeyWorkspaceMatches, isApiKeyIdentity, withoutRevokedDirectoryAdmin } from '../../areas/platform/server/platformAdminDirectory';
+import { apiKeyWorkspaceMatches, carriesPlatformAdminClaim, isApiKeyIdentity, withoutRevokedDirectoryAdmin } from '../../areas/platform/server/platformAdminDirectory';
+import { hasFreshPlatformAdminOverride } from '../services/adminStepUpService';
 import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
@@ -31,7 +32,7 @@ import { logSafeDetail } from './logSafe';
 import { responseRequestId } from '../http/serverKit';
 import { pendingEntries, QuotaPolicyUnavailable, withMonthlyQuota } from '../quotaMeter';
 import { ZodError, type ZodType } from 'zod';
-import { checkCommandAuthz } from '../../areas/platform/server/authz/commandAuthz';
+import { checkCommandAuthz, type ShadowDecisionRow } from '../../areas/platform/server/authz/commandAuthz';
 import { authzMode } from '../../areas/platform/server/authz/modes';
 
 /**
@@ -280,12 +281,15 @@ async function commandAccess(
       const snapshot = await db.collection('workspaces').doc(workspaceId).get();
       if (!snapshot.exists) throw new CommandRefusal('Workspace not found', 404, 'WORKSPACE_NOT_FOUND');
       const data = snapshot.data() || {};
-      // A platform admin is not a member of any workspace. No admin override skips membership or role.
-      if (!isWorkspaceMemberData(data, user, workspaceId)) {
-        throw new CommandRefusal('Not a member of this workspace', 403, 'NOT_A_MEMBER');
+      const platformAdminOverride = command.allowPlatformAdmin === true && hasFreshPlatformAdminOverride(user) && !user.developerWorkspaceId;
+      if (!isWorkspaceMemberData(data, user, workspaceId) && !platformAdminOverride) {
+        // Keep the established role refusal for a stale admin claim carried by a key; either way
+        // the caller is denied and no admin override can make this membership check pass.
+        const adminClaim = carriesPlatformAdminClaim(user) || (isApiKeyIdentity(user) && (user as { admin?: unknown }).admin === true);
+        throw new CommandRefusal('Not a member of this workspace', 403, adminClaim ? 'ROLE_REQUIRED' : 'NOT_A_MEMBER');
       }
       const workspaceRole = roleInWorkspace(data, user.uid) as CommandRole;
-      if (!command.roles.includes(workspaceRole)) {
+      if (!command.roles.includes(workspaceRole) && !platformAdminOverride) {
         throw new CommandRefusal(`Forbidden: command ${command.name} requires one of [${command.roles.join(', ')}]`, 403, 'ROLE_REQUIRED');
       }
       if (options.assertActive) assertWorkspaceActiveForCommand(data, command.name);
@@ -343,11 +347,12 @@ function safeDerivedOperationId(derived: string | undefined): string | undefined
 /** Shared commit policy for a direct command and for each explicitly accepted draft step. */
 export function assertCommandCommitAccess(command: AnyCommandDefinition, workspace: Record<string, unknown> | undefined,
   user: RegisteredContext['user'], workspaceId: string, date?: string, worlds: PostingWorlds = WORLDS_UNKNOWN): CommandRole {
-  if (!workspace || !isWorkspaceMemberData(workspace, user, workspaceId)) {
+  const platformAdminOverride = command.allowPlatformAdmin === true && hasFreshPlatformAdminOverride(user) && !user.developerWorkspaceId;
+  if (!workspace || (!isWorkspaceMemberData(workspace, user, workspaceId) && !platformAdminOverride)) {
     throw new CommandRefusal('Workspace membership changed before the command committed', 403, 'NOT_A_MEMBER');
   }
   const role = workspace ? roleInWorkspace(workspace, user.uid) as CommandRole : 'viewer';
-  if (!command.roles.includes(role)) {
+  if (!command.roles.includes(role) && !platformAdminOverride) {
     throw new CommandRefusal('Your workspace role changed before the command committed', 403, 'ROLE_REQUIRED');
   }
   assertWorkspaceActiveForCommand(workspace, command.name);
@@ -379,8 +384,10 @@ export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: 
   const audit = command.audit(input, result);
   const summaries = Array.isArray(audit) ? audit : audit ? [audit] : [];
   if (auditWriter) {
-    // Platform admin actions are audited by their own platform.* declaration, not as a member command.
-    const breakGlass = false;
+    const breakGlass = ctx.user.platformAdminDirectoryChecked === true
+      && carriesPlatformAdminClaim(ctx.user)
+      && !ctx.workspaceId.startsWith('person:')
+      && (!isWorkspaceMemberData(ctx.workspace, ctx.user, ctx.workspaceId) || !command.roles.includes(ctx.role));
     for (const summary of summaries) {
       await auditWriter({
         workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
@@ -520,11 +527,12 @@ export async function runRegisteredCommand(
         ? await tx.get(db.collection('workspaces').doc(workspaceId))
         : await db.collection('workspaces').doc(workspaceId).get();
       currentWorkspace = latest.data() || {};
-      if (!isWorkspaceMemberData(currentWorkspace, currentUser, workspaceId)) {
+      const platformAdminOverride = command.allowPlatformAdmin === true && hasFreshPlatformAdminOverride(currentUser) && !currentUser.developerWorkspaceId;
+      if (!isWorkspaceMemberData(currentWorkspace, currentUser, workspaceId) && !platformAdminOverride) {
         throw new CommandRefusal('Workspace membership changed before the command replayed', 403, 'NOT_A_MEMBER');
       }
       currentRole = roleInWorkspace(currentWorkspace, currentUser.uid) as CommandRole;
-      if (!command.roles.includes(currentRole)) {
+      if (!command.roles.includes(currentRole) && !platformAdminOverride) {
         throw new CommandRefusal('Your workspace role changed before the command replayed', 403, 'ROLE_REQUIRED');
       }
     }
