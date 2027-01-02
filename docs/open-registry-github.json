@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T22:24:52.552Z",
+  "generatedAt": "2027-01-02T18:30:27.596Z",
   "issues": [
     {
       "number": 150,
@@ -4938,6 +4938,10 @@
     "2148": {
       "type": "pr",
       "state": "merged"
+    },
+    "2172": {
+      "type": "pr",
+      "state": "open"
     }
   },
   "stale": []
