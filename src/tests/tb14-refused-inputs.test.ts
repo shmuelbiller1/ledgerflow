@@ -3,7 +3,7 @@
  *
  *   1. a date that is not a day on the calendar ("2026-02-31");
  *   2. a currency that is not a currency ("XYZ");
- *   3. an invoice number already used by a live invoice — a warning, so the save goes on;
+ *   3. an invoice number already used by a live invoice — refused on a new invoice with the next free number (an edit still warns);
  *   4. an invoice due before it was issued;
  *   5. invoice revenue on a bank account (the posting used to move it to Sales without saying so);
  *   6. an entry of nothing (every line zero);

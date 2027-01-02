@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "generator": "scripts/permission-map/collect.ts",
   "generatorVersion": "1.0.0",
-  "revision": "4fd8f92a058a6ffd2b08b731fecf2ae98f39502d",
+  "revision": "878eec184e0cfb3221ee64c647b8dc7644a542af",
   "counts": {
-    "route": 582,
+    "route": 583,
     "webhook": 5,
     "command": 290,
     "flo_tool": 307,
     "partner_operation": 13,
     "job": 30,
     "browser_rpc": 4,
-    "total": 1231
+    "total": 1232
   },
   "sources": {
     "route": "live Express stack via collectRuntimeRoutes()",
@@ -14929,6 +14929,19 @@
       "id": "route:GET /api/v1/balances/item-group-margin",
       "kind": "route",
       "surface": "GET /api/v1/balances/item-group-margin",
+      "actions": [],
+      "inferred": {
+        "tables": [],
+        "writes": [],
+        "fields": [],
+        "external": []
+      },
+      "details": {}
+    },
+    {
+      "id": "route:GET /api/v1/balances/journal-totals",
+      "kind": "route",
+      "surface": "GET /api/v1/balances/journal-totals",
       "actions": [],
       "inferred": {
         "tables": [],

@@ -101,7 +101,8 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | GET `/customer-lifetime-value` | `from`, `to`, `lifespan` | period | accrual | documents | n/a | ⛔ refused |  |
 | GET `/transactions-by-reference` | `from`, `to` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/general-ledger` | `from`, `to` | period | accrual | activity-and-balance | included | ⛔ refused |  |
-| GET `/entry-query` | `from`, `to`, `q`, `min`, `max`, `accounts` | period | accrual | activity | n/a | ⛔ refused |  |
+| GET `/entry-query` | `from`, `to`, `q`, `min`, `max`, `accounts`, `view` | period | accrual | activity | n/a | ⛔ refused |  |
+| GET `/journal-totals` | `from`, `to`, `view` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/older-entries` | `through`, `kind`, `id` | none | accrual | activity | n/a | ⛔ refused |  |
 | GET `/entry-years` | — | none | accrual | activity | n/a | ⛔ refused |  |
 

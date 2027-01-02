@@ -517,6 +517,30 @@ describe('Stage 3: Browser Bundle & PWA Safety Invariants', () => {
     }
   });
 
+  it('keeps the PWA precache inside its measured first-load shell budget', () => {
+    const swPath = path.join(process.cwd(), 'dist/sw.js');
+    if (!fs.existsSync(swPath)) {
+      assert.notEqual(process.env.LF_REQUIRE_BUILT_DIST, '1', 'build dist before this bundle test');
+      return;
+    }
+    const sw = fs.readFileSync(swPath, 'utf8');
+    const precacheUrls = [...sw.matchAll(/url:\s*"([^"]+)"/g)].map((m) => m[1]);
+    // Budget: 18 entries — measured 2027-01-01 from the production build after APW-15: 10 asset files
+    // (app entry, its static imports, index.css) + 8 includeAssets/manifest files (including index.html). The old
+    // app+RootLayout shell closure precached 114 entries (2,588.54 KiB raw, 771.99 KiB gzip) and
+    // first load still fetched all 1,131 asset-list files; every lazy screen now loads on first
+    // open through runtimeCaching. Keep this budget fixed; do not raise it for another lazy screen.
+    const PRECACHE_ENTRY_BUDGET = 18;
+    assert.ok(
+      precacheUrls.length <= PRECACHE_ENTRY_BUDGET,
+      `PWA precache grew to ${precacheUrls.length} entries (budget ${PRECACHE_ENTRY_BUDGET}); lazy screens must stay out`
+    );
+    assert.ok(
+      !precacheUrls.some((u) => /RootLayout-|Dashboard-/.test(u)),
+      'RootLayout and screen chunks must load on first open, not during service-worker install'
+    );
+  });
+
   it('contains lazy overlay import failures without unmounting sibling workspace drafts and retries cleanly', async () => {
     let shouldFail = true;
     let loadAttempts = 0;
