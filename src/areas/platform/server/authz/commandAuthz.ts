@@ -57,6 +57,26 @@ export interface ShadowDecisionRow {
 /** Process-local list of shadow disagreements; phase 1 never lets shadow refuse a command. */
 export const authzCommandShadowDisagreements: CommandShadowDisagreement[] = [];
 
+/** Rows from an old-guard refusal, held until a deferred flush writes them outside the request. */
+const pendingShadowDecisionRows: ShadowDecisionRow[] = [];
+
+export function queueShadowDecisionRows(rows: readonly ShadowDecisionRow[]): void {
+  pendingShadowDecisionRows.push(...rows);
+}
+
+/** Background pick-up: write queued refusal rows in its own transaction and keep them on failure. */
+export async function flushShadowDecisionRows(db: Firestore): Promise<void> {
+  if (pendingShadowDecisionRows.length === 0) return;
+  const rows = pendingShadowDecisionRows.splice(0);
+  try {
+    await db.runTransaction(async tx => {
+      for (const row of rows) tx.set(db.collection('authzDecisions').doc(), { ...row });
+    });
+  } catch {
+    pendingShadowDecisionRows.unshift(...rows);
+  }
+}
+
 const SHADOW_DECISION_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** Build one shadow disagreement row with both the old guard answer and the new decision answer. */
