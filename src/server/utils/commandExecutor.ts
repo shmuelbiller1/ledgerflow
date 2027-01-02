@@ -613,11 +613,15 @@ export async function runRegisteredCommand(
       // The workspace can change after authentication; a verified platform grant must still exist at commit.
       context.role = assertCommandCommitAccess(command, latestWorkspace, committedUser, workspaceId, date, commandWorlds(command, input, latestWorkspace as never));
       // The permission redesign repeats the same decision inside the write transaction, with the
-      // workspace and identity read again through it; shadow mode records disagreements only.
-      const txAuthz = await (dependencies.authzCheck ?? checkCommandAuthz)(command, committedUser, {
-        db, tx, workspaceId, role: context.role, input, now: Date.now(),
-      });
-      pendingShadowRows.push(...txAuthz.shadowRows);
+      // workspace and identity read again through it. In enforce mode it uses the transaction;
+      // in shadow mode the pre-transaction decision already recorded disagreements, and reading
+      // through the pool while the transaction holds its connection exhausts the pool.
+      if (authzMode('commands') === 'enforce') {
+        const txAuthz = await (dependencies.authzCheck ?? checkCommandAuthz)(command, committedUser, {
+          db, tx, workspaceId, role: context.role, input, now: Date.now(),
+        });
+        pendingShadowRows.push(...txAuthz.shadowRows);
+      }
       context.workspace = latestWorkspace || {};
     }
     if (command.authorizeInput) {
