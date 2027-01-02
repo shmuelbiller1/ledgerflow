@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { allDeclaredActions, getDeclaredAction } from '../areas/platform/server/authz/declarations';
-import { authzCommandShadowDisagreements, checkCommandAuthz, flushShadowDecisionRows } from '../areas/platform/server/authz/commandAuthz';
+import { authzCommandShadowDisagreements, checkCommandAuthz, commandSensitiveFields } from '../areas/platform/server/authz/commandAuthz';
 import { authzMode } from '../areas/platform/server/authz/modes';
 import { commandRegistry } from '../server/commands/defaultRegistry';
-import { runRegisteredCommand } from '../server/utils/commandExecutor';
-import { workspaceRestoreBackupCommand } from '../server/commands/workspaceApi';
+import { previewCommand, runRegisteredCommand } from '../server/utils/commandExecutor';
 import { workspaceMemberAddCommand } from '../server/commands/workspaceApi';
+import { apiKeyProvisionCommand } from '../server/commands/apiKeys';
 import { vendorUpdateCommand } from '../server/commands/vendors';
 import {
   fakeRequest, MemoryDb, owner, recordingCommand, runnerDependencies, seedWorkspace, workspaceId,
@@ -18,6 +18,18 @@ function books(): MemoryDb {
   const db = new MemoryDb();
   seedWorkspace(db, workspaceId, { plan: 'growth', currency: 'USD', members: [owner.uid, 'bk-1'], roles: { 'bk-1': 'bookkeeper' } });
   return db;
+}
+
+async function inCommandMode<T>(mode: 'shadow' | 'enforce', run: () => Promise<T>): Promise<T> {
+  const previous = process.env.AUTHZ_MODE_COMMANDS;
+  if (mode === 'shadow') delete process.env.AUTHZ_MODE_COMMANDS;
+  else process.env.AUTHZ_MODE_COMMANDS = mode;
+  try {
+    return await run();
+  } finally {
+    if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
+    else process.env.AUTHZ_MODE_COMMANDS = previous;
+  }
 }
 
 describe('phase 1 command declarations and runner', () => {
@@ -37,9 +49,7 @@ describe('phase 1 command declarations and runner', () => {
   });
 
   test('shadow is the default for commands; shadow records disagreements without refusing', async () => {
-    const previous = process.env.AUTHZ_MODE_COMMANDS;
-    delete process.env.AUTHZ_MODE_COMMANDS;
-    try {
+    await inCommandMode('shadow', async () => {
       assert.equal(authzMode('commands', {}), 'shadow');
       const db = books();
       const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
@@ -51,29 +61,46 @@ describe('phase 1 command declarations and runner', () => {
       );
       assert.equal(outcome.ok, true, 'shadow mode lets the old guard decide');
       assert.ok(authzCommandShadowDisagreements.some(item => item.command === 'demo.record' && item.code === 'ACTION_UNDECLARED'));
-    } finally {
-      if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
-      else process.env.AUTHZ_MODE_COMMANDS = previous;
-    }
+    });
   });
 
-  test('legacyRoute no longer skips the high-risk two-step gate', async () => {
-    const db = books();
+  test('legacyRoute keeps the old two-step skip in shadow and refuses without two-step in enforce (AI #1 review)', async () => {
     const stale: RequestUser = { uid: owner.uid, email: owner.email, aal: 'aal1', auth_time: Math.floor(Date.now() / 1000) };
-    const input = { workspaceId, backup: { schemaVersion: 1, workspaceId, collections: {} } };
-    const outcome = await runRegisteredCommand(
-      fakeRequest(stale, input),
-      { definition: workspaceRestoreBackupCommand, workspaceId, input, legacyRoute: true },
-      runnerDependencies(db),
-    );
-    assert.equal(outcome.ok, false);
-    if (!outcome.ok) assert.equal(outcome.code, 'TWO_STEP_REQUIRED');
+    await inCommandMode('shadow', async () => {
+      const db = books();
+      const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
+      const highRisk = recordingCommand(counters, 'demo.secure', 'high');
+      const outcome = await runRegisteredCommand(
+        fakeRequest(stale, { workspaceId, input: { workspaceId, value: 'legacy' } }),
+        { definition: highRisk, workspaceId, input: { workspaceId, value: 'legacy' }, legacyRoute: true },
+        runnerDependencies(db),
+      );
+      assert.equal(outcome.ok, true, `shadow keeps old legacy-route behaviour: ${JSON.stringify(outcome)}`);
+      assert.equal(counters.runs, 1);
+    });
+    await inCommandMode('enforce', async () => {
+      const db = books();
+      const definition = commandRegistry.get('security.twostep')!;
+      const input = { required: true };
+      const outcome = await runRegisteredCommand(
+        fakeRequest(stale, { workspaceId, input }),
+        { definition, workspaceId, input, legacyRoute: true },
+        runnerDependencies(db),
+      );
+      assert.equal(outcome.ok, false);
+      if (!outcome.ok) assert.equal(outcome.code, 'TWO_STEP_REQUIRED');
+      const preview = await previewCommand(
+        fakeRequest(stale, { workspaceId, input }),
+        { definition, workspaceId, input, legacyRoute: true },
+        runnerDependencies(db),
+      );
+      assert.equal(preview.ok, false);
+      if (!preview.ok) assert.equal(preview.code, 'TWO_STEP_REQUIRED');
+    });
   });
 
   test('enforce mode allows a declared owner command and refuses bank fields for a bookkeeper (Q7)', async () => {
-    const previous = process.env.AUTHZ_MODE_COMMANDS;
-    process.env.AUTHZ_MODE_COMMANDS = 'enforce';
-    try {
+    await inCommandMode('enforce', async () => {
       const db = books();
       const added = await runRegisteredCommand(
         fakeRequest(owner, { memberUid: 'new-user' }),
@@ -97,16 +124,11 @@ describe('phase 1 command declarations and runner', () => {
         runnerDependencies(db),
       );
       assert.equal(bank.ok, false, 'bookkeeper may not change vendor bank details');
-    } finally {
-      if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
-      else process.env.AUTHZ_MODE_COMMANDS = previous;
-    }
+    });
   });
 
-  test('shadow writes each disagreement to authzDecisions with both the old and the new answer (AI #1 review)', async () => {
-    const previous = process.env.AUTHZ_MODE_COMMANDS;
-    delete process.env.AUTHZ_MODE_COMMANDS;
-    try {
+  test('shadow writes each disagreement after the command commits with both old and new answer (AI #1 review)', async () => {
+    await inCommandMode('shadow', async () => {
       const db = books();
       const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
       authzCommandShadowDisagreements.length = 0;
@@ -122,16 +144,38 @@ describe('phase 1 command declarations and runner', () => {
       assert.equal(row.oldAnswer, 'allow');
       assert.equal(row.newAnswer, 'refuse');
       assert.equal(row.code, 'ACTION_UNDECLARED');
-    } finally {
-      if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
-      else process.env.AUTHZ_MODE_COMMANDS = previous;
-    }
+      assert.ok(db.read('commandRecords/last'), 'the command write committed before the shadow row was stored');
+    });
+  });
+
+  test('shadow authz write failure after commit leaves the command successful (AI #1 review)', async () => {
+    await inCommandMode('shadow', async () => {
+      class AuthzWriteFailsDb extends MemoryDb {
+        transactions = 0;
+        override runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
+          this.transactions += 1;
+          if (this.transactions === 2) return Promise.reject(new Error('authzDecisions table is missing'));
+          return super.runTransaction(handler) as Promise<T>;
+        }
+      }
+      const db = new AuthzWriteFailsDb();
+      seedWorkspace(db, workspaceId, { plan: 'growth', currency: 'USD', members: [owner.uid] });
+      const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
+      const outcome = await runRegisteredCommand(
+        fakeRequest(owner, { workspaceId, input: { workspaceId, value: 'x' } }),
+        { definition: recordingCommand(counters), workspaceId, input: { workspaceId, value: 'x' } },
+        runnerDependencies(db),
+      );
+      assert.equal(outcome.ok, true, JSON.stringify(outcome));
+      assert.equal(counters.runs, 1, 'the command handler still ran');
+      assert.equal(db.transactions, 2, 'the shadow write used its own transaction after the command transaction');
+      assert.ok(db.read('commandRecords/last'), 'the command committed before the shadow write failed');
+      assert.equal(db.entries('authzDecisions').length, 0, 'the failed shadow write wrote no rows');
+    });
   });
 
   test('shadow catches a decide() that throws: the command still succeeds and the fault is recorded (AI #1 review)', async () => {
-    const previous = process.env.AUTHZ_MODE_COMMANDS;
-    delete process.env.AUTHZ_MODE_COMMANDS;
-    try {
+    await inCommandMode('shadow', async () => {
       const db = books();
       const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
       authzCommandShadowDisagreements.length = 0;
@@ -148,16 +192,11 @@ describe('phase 1 command declarations and runner', () => {
       assert.equal(counters.runs, 1, 'the command handler still ran');
       const rows = db.entries('authzDecisions').map(entry => entry.data);
       assert.ok(rows.some(row => row.code === 'AUTHZ_UNAVAILABLE' && row.shadow === true && row.oldAnswer === 'allow'), 'the thrown decision is recorded');
-    } finally {
-      if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
-      else process.env.AUTHZ_MODE_COMMANDS = previous;
-    }
+    });
   });
 
-  test('shadow queues the old-refuses, new-allows disagreement and the deferred flush stores it', async () => {
-    const previous = process.env.AUTHZ_MODE_COMMANDS;
-    delete process.env.AUTHZ_MODE_COMMANDS;
-    try {
+  test('refusal observation is written at request end without daily maintenance (AI #1 review)', async () => {
+    await inCommandMode('shadow', async () => {
       const db = books();
       const workspace = db.read(`workspaces/${workspaceId}`)!;
       db.seed(`workspaces/${workspaceId}`, { ...workspace, status: 'pending_deletion' });
@@ -171,19 +210,35 @@ describe('phase 1 command declarations and runner', () => {
       assert.equal(outcome.ok, false);
       if (!outcome.ok) assert.equal(outcome.code, 'WORKSPACE_PENDING_DELETION');
       const decisions = () => db.entries('authzDecisions').map(entry => entry.data);
-      assert.equal(decisions().some(entry => entry.action === 'vendor.update' && entry.shadow === true), false,
-        'the refused request writes no shadow row');
-      await flushShadowDecisionRows(db as unknown as import('../server/db/firestore').Firestore);
       const row = decisions().find(entry => entry.action === 'vendor.update' && entry.shadow === true);
-      assert.ok(row, 'the deferred flush stores the old-refuse, new-allow disagreement');
+      assert.ok(row, 'the refusal observation is stored when the request ends');
       assert.equal(row.oldAnswer, 'refuse');
       assert.equal(row.oldCode, 'WORKSPACE_PENDING_DELETION');
       assert.equal(row.newAnswer, 'allow');
       assert.equal(row.allowed, true);
-    } finally {
-      if (previous === undefined) delete process.env.AUTHZ_MODE_COMMANDS;
-      else process.env.AUTHZ_MODE_COMMANDS = previous;
-    }
+    });
+  });
+
+  test('refusal observation write failure keeps the old-guard refusal unchanged', async () => {
+    await inCommandMode('shadow', async () => {
+      class AuthzWriteFailsDb extends MemoryDb {
+        override async runTransaction<T>(_handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
+          throw new Error('authzDecisions table is missing');
+        }
+      }
+      const db = new AuthzWriteFailsDb();
+      seedWorkspace(db, workspaceId, { plan: 'growth', currency: 'USD', members: [owner.uid], status: 'pending_deletion' });
+      db.seed('vendors/v-1', { id: 'v-1', workspaceId, name: 'Old Vendor' });
+      const input = { id: 'v-1', data: { name: 'New Vendor' } };
+      const outcome = await runRegisteredCommand(
+        fakeRequest(owner, input),
+        { definition: vendorUpdateCommand, workspaceId, input },
+        runnerDependencies(db),
+      );
+      assert.equal(outcome.ok, false);
+      if (!outcome.ok) assert.equal(outcome.code, 'WORKSPACE_PENDING_DELETION');
+      assert.equal(db.entries('authzDecisions').length, 0);
+    });
   });
 
   test('shadow never hands its transaction to the decision read (AI #1 review)', async () => {
@@ -208,25 +263,88 @@ describe('phase 1 command declarations and runner', () => {
     assert.ok(authzCommandShadowDisagreements.some(item => item.code === 'AUTHZ_UNAVAILABLE'));
   });
 
-  test('every high-risk registered command refuses a legacyRoute call without two-step sign-in (AI #1 review)', async () => {
-    const db = books();
-    const stale: RequestUser = { uid: owner.uid, email: owner.email, aal: 'aal1', auth_time: Math.floor(Date.now() / 1000) };
-    let checked = 0;
-    for (const command of commandRegistry.list()) {
-      if (command.risk !== 'high' || command.scope === 'person') continue;
-      const outcome = await runRegisteredCommand(
-        fakeRequest(stale, {}),
-        { definition: command, workspaceId, input: {}, legacyRoute: true },
-        runnerDependencies(db),
-      );
-      assert.equal(outcome.ok, false, `${command.name} must not run without two-step`);
-      if (!outcome.ok) assert.equal(outcome.code, 'TWO_STEP_REQUIRED', command.name);
-      checked += 1;
+  test('commandSensitiveFields uses the current employee field paths (AI #1 review)', () => {
+    const fields = commandSensitiveFields('employee.update', {
+      bankRouting: '021000021',
+      bankAccount: '000123456789',
+      bankAccountType: 'checking',
+      hourlyRateCents: 2500,
+      salaryCents: 100,
+      timeRates: { hourly: 2500 },
+    });
+    for (const expected of [
+      'employees.bankRouting', 'employees.bankAccount', 'employees.bankAccountType',
+      'employees.hourlyRateCents', 'employees.salaryCents', 'employees.timeRates.*',
+    ]) {
+      assert.ok(fields.includes(expected), `expected ${expected} in ${fields.join(', ')}`);
     }
-    assert.ok(checked > 0, 'there is at least one high-risk workspace command');
+    assert.equal(fields.includes('employees.routingNumber'), false);
+    assert.equal(fields.includes('employees.hourlyRate'), false);
+
+    const restored = commandSensitiveFields('workspace.restorebackup', null);
+    for (const expected of ['employees.bankRouting', 'employees.bankAccountType', 'employees.hourlyRateCents']) {
+      assert.ok(restored.includes(expected), `restore backup should name ${expected}`);
+    }
+    assert.equal(restored.includes('employees.routingNumber'), false);
+    assert.equal(restored.includes('employees.hourlyRate'), false);
   });
 
-  test('payment-once migration is after 20270101040000 and adds a unique workspace/operation index', async () => {
+  test('shadow keeps never-expiring keys and enforce applies the 365-day maximum (Q4, AI #1 review)', async () => {
+    const provisionExpiry = async (): Promise<string> => {
+      const db = books();
+      const input = { workspaceId, name: 'Reporting', scopes: ['read:transactions'] };
+      const outcome = await runRegisteredCommand(
+        fakeRequest(owner, input),
+        { definition: apiKeyProvisionCommand, workspaceId, input },
+        runnerDependencies(db),
+      );
+      assert.equal(outcome.ok, true, JSON.stringify(outcome));
+      return (outcome.data as { key: { expiresAt: string } }).key.expiresAt;
+    };
+    await inCommandMode('shadow', async () => {
+      assert.equal(await provisionExpiry(), 'never');
+    });
+    await inCommandMode('enforce', async () => {
+      const before = Date.now();
+      const expiresAt = await provisionExpiry();
+      assert.notEqual(expiresAt, 'never');
+      const expiry = Date.parse(expiresAt);
+      assert.ok(Number.isFinite(expiry), `expected an ISO expiry, got ${expiresAt}`);
+      assert.ok(expiry >= before + 364 * 86_400_000, `expected about 365 days, got ${expiresAt}`);
+      assert.ok(expiry <= before + 366 * 86_400_000, `expected at most 365 days, got ${expiresAt}`);
+    });
+  });
+
+  test('every high-risk registered command refuses a legacyRoute call without two-step sign-in in enforce (AI #1 review)', async () => {
+    await inCommandMode('enforce', async () => {
+      const db = books();
+      const stale: RequestUser = { uid: owner.uid, email: owner.email, aal: 'aal1', auth_time: Math.floor(Date.now() / 1000) };
+      let checked = 0;
+      for (const command of commandRegistry.list()) {
+        if (command.risk !== 'high' || command.scope === 'person') continue;
+        const outcome = await runRegisteredCommand(
+          fakeRequest(stale, {}),
+          { definition: command, workspaceId, input: {}, legacyRoute: true },
+          runnerDependencies(db),
+        );
+        assert.equal(outcome.ok, false, `${command.name} must not run without two-step`);
+        if (!outcome.ok) {
+          const declaration = getDeclaredAction(command.name);
+          const expected = declaration && !declaration.fields && !declaration.target
+            ? ['TWO_STEP_REQUIRED']
+            : ['TWO_STEP_REQUIRED', 'FIELD_NOT_ALLOWED', 'TARGET_NOT_FOUND'];
+          assert.ok(
+            expected.includes(outcome.code ?? ''),
+            `${command.name} must be refused by the two-step, field, or target gate, got ${outcome.code}`,
+          );
+        }
+        checked += 1;
+      }
+      assert.ok(checked > 0, 'there is at least one high-risk workspace command');
+    });
+  });
+
+  test('payment-once migration is after 20270101040000 and adds a unique workspace/operation index with a read-only duplicate check', async () => {
     const fs = await import('node:fs');
     const file = 'supabase/migrations/20270101050000_payment_once_unique.sql';
     assert.ok(fs.existsSync(file));
@@ -235,6 +353,16 @@ describe('phase 1 command declarations and runner', () => {
     assert.match(sql, /create unique index if not exists/i);
     assert.match(sql, /on public\.payments/i);
     assert.match(sql, /payoutTransfer/i);
+    const checkFile = 'scripts/check-payment-once-duplicates.sql';
+    assert.ok(fs.existsSync(checkFile), 'read-only duplicate check script exists');
+    const checkSql = fs.readFileSync(checkFile, 'utf8');
+    assert.match(checkSql, /psql "\$DATABASE_URL"/);
+    assert.match(checkSql, /\(0 rows\)/);
+    assert.match(checkSql, /with duplicate_keys as/i);
+    assert.match(checkSql, /group by workspace_id/i);
+    assert.match(checkSql, /having count\(\*\) > 1/i);
+    const queryOnly = checkSql.split('\n').filter(line => !line.trim().startsWith('--')).join('\n');
+    assert.doesNotMatch(queryOnly, /\b(insert|update|delete|create|drop|alter|truncate)\b/i, 'duplicate check is read-only');
     const manifest = JSON.parse(fs.readFileSync('supabase/migration-checksums.json', 'utf8')) as { migrations: Record<string, string>; order: string[] };
     assert.ok(manifest.migrations['20270101050000_payment_once_unique.sql']);
     assert.ok(manifest.order.includes('20270101050000_payment_once_unique.sql'));

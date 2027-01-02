@@ -31,7 +31,7 @@ import {
 import { logSafeDetail } from './logSafe';
 import { pendingEntries, withMonthlyQuota } from '../quotaMeter';
 import type { ZodType } from 'zod';
-import { checkCommandAuthz, queueShadowDecisionRows, type ShadowDecisionRow } from '../../areas/platform/server/authz/commandAuthz';
+import { checkCommandAuthz, persistShadowDecisionRows, type ShadowDecisionRow } from '../../areas/platform/server/authz/commandAuthz';
 import { defaultResponse, errorOutcome, isRecord, previewErrorOutcome, withResponseRequestId } from '../../areas/platform/server/commandResponses';
 import { authzMode } from '../../areas/platform/server/authz/modes';
 
@@ -77,6 +77,14 @@ function valueAtPath(value: unknown, path: string): unknown {
 /** #941: a sign-in time (seconds) no older than `windowSec`; a missing time is never recent. */
 export function signedInWithin(authTime: number | undefined, windowSec: number, nowMs = Date.now()): boolean {
   return typeof authTime === 'number' && authTime > 0 && nowMs / 1000 - authTime <= windowSec;
+}
+
+/** Shadow keeps the old legacy-route two-step skip; enforce applies the new gate on every route. */
+function legacyRouteSkipsTwoStep(invocation: Pick<CommandInvocation, 'legacyRoute'>, command: { name: string }): boolean {
+  return invocation.legacyRoute === true
+    && authzMode('commands') !== 'enforce'
+    && command.name !== 'account.merge' && command.name !== 'account.mergepreview' && command.name !== 'contact.merge'
+    && command.name !== 'security.twostep' && command.name !== 'security.twoperson';
 }
 
 export class CommandRefusal extends Error {
@@ -246,7 +254,7 @@ async function commandAccess(
             now: Date.now(),
             oldRefusal: { allowed: false, code: error.code ?? 'REFUSED' },
           });
-          queueShadowDecisionRows(observed.shadowRows);
+          await persistShadowDecisionRows(db, observed.shadowRows);
         } catch {
           // Best-effort shadow observation: the old guard refusal stands.
         }
@@ -369,7 +377,7 @@ export async function runRegisteredCommand(
   const { user, personScope, workspaceId, db, role, workspace, shadowRows } = access;
   const pendingShadowRows: ShadowDecisionRow[] = [...shadowRows];
 
-  if (command.risk === 'high' && (user.developerWorkspaceId || user.aal !== 'aal2')) {
+  if (command.risk === 'high' && !legacyRouteSkipsTwoStep(invocation, command) && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
   }
   if (command.recentSignInSec && !signedInWithin(user.auth_time, command.recentSignInSec)) {
@@ -587,19 +595,6 @@ export async function runRegisteredCommand(
     const result = command.capacity === 'transactions'
       ? await withMonthlyQuota(tx as never, db, workspaceId, context.workspace, pendingEntries(input), run)
       : await run();
-    // Shadow rows are written in the command transaction, only for a command that actually runs,
-    // so a refused or rolled-back command leaves no rows and never writes outside a transaction.
-    const seen = new Set<string>();
-    for (const row of pendingShadowRows) {
-      const key = [row.action, row.oldAnswer, row.oldCode ?? '', row.newAnswer, row.code ?? ''].join('|');
-      if (seen.has(key)) continue;
-      seen.add(key);
-      try {
-        tx.set(db.collection('authzDecisions').doc(), { ...row });
-      } catch {
-        // Best-effort shadow decision log: a failed write never changes the command outcome.
-      }
-    }
     didRunHandler = true;
     return result;
   };
@@ -634,6 +629,9 @@ export async function runRegisteredCommand(
     if (didRunHandler) {
       const fields = await runCommandAfterCommit(db.sandboxId ? afterCommitCallbacks : [() => evictReportCaches(workspaceId), ...afterCommitCallbacks]);
       if (Object.keys(fields).length > 0 && isRecord(result)) result = { ...result, ...fields };
+      // Shadow rows go out after the command commits, in their own transaction. A failed write
+      // (for example a database without 20270101060000) is caught there and never changes the result.
+      await persistShadowDecisionRows(db, pendingShadowRows);
     }
     return { ok: true, status: 200, command: command.name, data: result, replayed: Boolean(operationId && !didRunHandler) };
   } catch (error) {
@@ -667,7 +665,7 @@ export async function previewCommand(
   if ('refused' in access) return previewErrorOutcome(access.refused, command.name);
   const { user, workspaceId, db, role, workspace } = access;
 
-  if (command.risk === 'high' && (user.developerWorkspaceId || user.aal !== 'aal2')) {
+  if (command.risk === 'high' && !legacyRouteSkipsTwoStep(invocation, command) && (user.developerWorkspaceId || user.aal !== 'aal2')) {
     return { ok: false, status: 403, command: command.name, message: 'High-risk commands require a person signed in with two-step verification; API keys cannot confirm this step.', code: 'TWO_STEP_REQUIRED' };
   }
 

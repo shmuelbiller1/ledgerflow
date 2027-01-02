@@ -20,6 +20,7 @@ import { apiKeyLimit } from '../middleware/rateLimiters';
 import { FieldValue } from '../db/firestore';
 import { SecurityService } from '../../services/securityService';
 import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
+import { authzMode } from '../../areas/platform/server/authz/modes';
 
 const keyMissing = { code: 'NOT_FOUND', when: 'No such key, or it belongs to another workspace.', next: 'Check the key id in Settings → API keys.' };
 
@@ -40,6 +41,17 @@ export interface ProvisionedApiKey {
 // Q4 default: a key lives at most 365 days; a request for no expiry uses that 365-day life.
 const API_KEY_MAX_LIFE_DAYS = 365;
 const expiryFor = (expiration: unknown): string => {
+  if (authzMode('commands') !== 'enforce') {
+    // Shadow keeps the old key life until the owner approves Q4; the new path runs in enforce.
+    if (!expiration || expiration === 'never') return 'never';
+    const at = new Date();
+    if (expiration === '1h') at.setHours(at.getHours() + 1);
+    else if (expiration === '24h') at.setHours(at.getHours() + 24);
+    else if (expiration === '30d') at.setDate(at.getDate() + 30);
+    else if (expiration === '90d') at.setDate(at.getDate() + 90);
+    else return 'never';
+    return at.toISOString();
+  }
   const at = new Date();
   if (expiration === '1h') at.setHours(at.getHours() + 1);
   else if (expiration === '24h') at.setHours(at.getHours() + 24);
@@ -127,7 +139,7 @@ export const apiKeyProvisionCommand: CommandDefinition<typeof apiKeyProvisionInp
       lines: [
         `Named "${input.name || 'Production Integration Key'}"`,
         `Scopes: ${input.scopes.join(', ')}`,
-        `Expires: ${expiryFor(input.expiration) === 'never' ? 'never' : expiryFor(input.expiration)}`,
+        `Expires: ${expiryFor(input.expiration)}`,
         'The secret is shown once',
       ],
     };

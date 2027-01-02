@@ -10086,7 +10086,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:apikey.provision#1",
-      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10114,7 +10114,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:apikey.rename#1",
-      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10143,7 +10143,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:apikey.revoke#1",
-      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10172,7 +10172,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:apikey.revokepersonal#1",
-      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -10204,7 +10204,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:user.aikeyremove#1",
-      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -10236,7 +10236,7 @@
     },
     {
       "id": "command:src/server/commands/apiKeys.ts:user.aikeyset#1",
-      "fingerprint": "17d19877d267bcbf2edd6328af4aa5a13041d32e6a6a6190a9206bc8017b38dc",
+      "fingerprint": "4c471e2f5f9057a704921b0ba4eee35b354eb1facbbfe15d236446fea77da313",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -13661,7 +13661,7 @@
     },
     {
       "id": "command:src/server/commands/invites.ts:invite.accept#1",
-      "fingerprint": "de944dcbc7dbfdce45c2ce38a65d3b5c8f070954f9c7d1f5a665ca4b8975898a",
+      "fingerprint": "44ff9f2a95e6ba6968251b6ce8e2c72040753c39e8594cefb33e519be216d928",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -23556,13 +23556,14 @@
     },
     {
       "id": "express-route:src/server/routes/invitePublicRoutes.ts:invitePublicRouter.post '/:token/accept'#1",
-      "fingerprint": "8cb7f90d46ae840e35cb3de50d4003d5bc75261dc800e4cffaa9bd2bf74797bf",
+      "fingerprint": "9a14beb0123e9d133fee4c29ff0d393e95f287311846cfd4456138f8c499da64",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:token/accept'",
         "middleware": [],
         "guardCallCandidates": [
+          "authzMode",
           "executeCommand",
           "inviteTokenParamsSchema.safeParse"
         ],
@@ -23571,11 +23572,12 @@
       },
       "tests": [
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/validation-guard.test.ts"
       ],
-      "assertions": "SEC-13(f): public/token-scoped endpoint enforces strict input/token validation, rate limiting, and non-enumerating 400/404 refusals without exposing cross-workspace records.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "b821cb67d901b255e8e403f5b008a72e3968fa67ecaaa9f37bb94dcb1c26fee3",
+      "assertions": "SEC-13(f): public/token-scoped endpoint enforces strict input/token validation, rate limiting, and non-enumerating 400/404 refusals without exposing cross-workspace records. The early unverified-email refusal before the invite read is gated by authzMode('commands') === 'enforce'; shadow keeps the previous behaviour and the command-level refusal remains.",
+      "reviewedAtRevision": "34bf640b6420bb7b338f9a993bbc7170d46694b7",
+      "reviewedFingerprint": "9a14beb0123e9d133fee4c29ff0d393e95f287311846cfd4456138f8c499da64",
       "reviewedPolicy": "route-unreviewed"
     },
     {

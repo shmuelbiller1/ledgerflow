@@ -17,7 +17,7 @@
   "actions": [
     {
       "id": "account.importarchive",
-      "declarationHash": "9c58ada33405905b6683d35a747fe81bffc751be1da9c4be4a6fc2b3e121ab78",
+      "declarationHash": "4f592af896512f18fdc2c5862d55e14e081097a020a1555f6280682a153570b9",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -625,7 +625,7 @@
     },
     {
       "id": "employee.create",
-      "declarationHash": "dcb543f2cad3ac6d73706a98fb9bdd34b30adb8f00b3dbace9630fd206fe647b",
+      "declarationHash": "9d14cf90dc48951e3edb71a3ec43161af149e9509e6a2a6a9160155b961b7d69",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -649,7 +649,7 @@
     },
     {
       "id": "employee.update",
-      "declarationHash": "18c3f07b9c140ddbf84dc79e0c1d0a7c57aa517af9a42a42c01a91809aa53ee8",
+      "declarationHash": "ded7092dab0f3e90441972dcce64ba0e360d9964095e433d1591cd45e715a691",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -1329,7 +1329,7 @@
     },
     {
       "id": "payroll.import",
-      "declarationHash": "a4781ae45253bbf941f0941348105597e931cad403b4ae4dcabcc9e27ef10991",
+      "declarationHash": "6d93d301c3dff7febf7ef387e6fe208004e1babc7975678d47af520fac0d2429",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -2353,7 +2353,7 @@
     },
     {
       "id": "workspace.importrecords",
-      "declarationHash": "34faa310a3c7c89f4e00f059d000315e2d55c75d19346b21493d988e5c7ff55c",
+      "declarationHash": "67b1da9437fd8af961d8597c32ae38be20814cb3714fa7e4b390c308afa89340",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -2441,7 +2441,7 @@
     },
     {
       "id": "workspace.restorebackup",
-      "declarationHash": "6b631b3f243d4c71a348ed5ecc4f1d2284ef690ac5e243501035c9f0bed6a411",
+      "declarationHash": "1a15cc5d6d1deccdad74ef8cbe97219b5d18f73489ebf000041122a516e12d05",
       "doorList": [],
       "status": "approved",
       "effect": "write",
@@ -2545,7 +2545,7 @@
     },
     {
       "id": "workspace.undoimport",
-      "declarationHash": "d756c15e77e9830a0998a893d9f2c708a573d72e60361972b8a01a65b7062fcc",
+      "declarationHash": "9c6f2a4b8d10102b7d5227444ce7a79b9b93fbf470acc981ba2cbd4088acf581",
       "doorList": [],
       "status": "approved",
       "effect": "write",

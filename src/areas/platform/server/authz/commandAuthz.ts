@@ -37,7 +37,7 @@ export interface CommandShadowDisagreement {
   at: number;
 }
 
-/** One pending shadow row, written inside the command transaction only when the command runs. */
+/** One shadow row, written in its own transaction after the command commits or the request ends. */
 export interface ShadowDecisionRow {
   action: string;
   principalKind: string;
@@ -57,23 +57,26 @@ export interface ShadowDecisionRow {
 /** Process-local list of shadow disagreements; phase 1 never lets shadow refuse a command. */
 export const authzCommandShadowDisagreements: CommandShadowDisagreement[] = [];
 
-/** Rows from an old-guard refusal, held until a deferred flush writes them outside the request. */
-const pendingShadowDecisionRows: ShadowDecisionRow[] = [];
-
-export function queueShadowDecisionRows(rows: readonly ShadowDecisionRow[]): void {
-  pendingShadowDecisionRows.push(...rows);
-}
-
-/** Background pick-up: write queued refusal rows in its own transaction and keep them on failure. */
-export async function flushShadowDecisionRows(db: Firestore): Promise<void> {
-  if (pendingShadowDecisionRows.length === 0) return;
-  const rows = pendingShadowDecisionRows.splice(0);
+/**
+ * Best-effort write of shadow rows in their own transaction, after the command commits or at request
+ * end. A missing authzDecisions table or any rejected row is caught here and never changes the
+ * command outcome or the refusal response.
+ */
+export async function persistShadowDecisionRows(db: Firestore, rows: readonly ShadowDecisionRow[]): Promise<void> {
+  if (rows.length === 0) return;
   try {
+    const seen = new Set<string>();
+    const unique = rows.filter(row => {
+      const key = [row.action, row.oldAnswer, row.oldCode ?? '', row.newAnswer, row.code ?? ''].join('|');
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
     await db.runTransaction(async tx => {
-      for (const row of rows) tx.set(db.collection('authzDecisions').doc(), { ...row });
+      for (const row of unique) tx.set(db.collection('authzDecisions').doc(), { ...row });
     });
   } catch {
-    pendingShadowDecisionRows.unshift(...rows);
+    // Shadow logging must never fail a command, a refusal response, or a request.
   }
 }
 
@@ -102,8 +105,8 @@ function shadowDecisionRow(row: {
 }
 
 const ALL_REGISTRY_PATHS = [
-  'vendors.bankDetails.accountNumber', 'employees.bankAccount', 'employees.routingNumber',
-  'employees.salaryCents', 'employees.hourlyRate', 'employees.timeRates.hourly',
+  'vendors.bankDetails.accountNumber', 'employees.bankAccount', 'employees.bankRouting', 'employees.bankAccountType',
+  'employees.salaryCents', 'employees.hourlyRateCents', 'employees.timeRates.*',
   'workspaces.branding.howToPay', 'workspaces.brandingProfiles.howToPay',
   'workspaces.branding.paymentQr', 'workspaces.brandingProfiles.paymentQr',
   'workspaces.stripeConnectAccountId', 'workspaces.payoutAccount',
@@ -135,13 +138,11 @@ export function commandSensitiveFields(commandName: string, input: unknown): str
         found.add('vendors.bankDetails.routingNumber');
       }
       if (/^(bankRouting|bankAccount|bankAccountType)$/.test(key)) {
-        found.add('employees.bankAccount');
-        found.add('employees.routingNumber');
+        found.add(`employees.${key}`);
       }
-      if (/^(salaryCents|hourlyRateCents|hourlyRate)$/.test(key)) {
-        found.add('employees.salaryCents');
-        found.add('employees.hourlyRate');
-      }
+      if (key === 'salaryCents') found.add('employees.salaryCents');
+      if (/^(hourlyRateCents|hourlyRate)$/.test(key)) found.add('employees.hourlyRateCents');
+      if (key === 'timeRates') found.add('employees.timeRates.*');
       if (/^(howToPay|paymentQr)$/.test(key)) {
         found.add(`workspaces.branding.${key}`);
         found.add(`workspaces.brandingProfiles.${key}`);
