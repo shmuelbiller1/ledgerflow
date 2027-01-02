@@ -1,3 +1,4 @@
+import type { DirectoryAdminUser } from '../../platform/server';
 import { workspaceIn } from '../../../server/db/oneSaving';
 import { booksCurrency } from '../../../lib/bookCurrency';
 import { nonempty, unknownDict, z } from '../../../lib/validation';
@@ -14,7 +15,6 @@ import type { ChartAccount, Transaction } from '../../../types';
 import { resolveAccountRole } from '../../../lib/accountUtils';
 import { statementBefore } from '../domain/bankAgreement';
 import { currencyRefusal, readMovementOwners, statementsInTransaction, takenMovementRefusal } from './bankLineOwners';
-import { hasPlatformAdminOverride, type DirectoryAdminUser } from '../../platform/server';
 import {
   cashMovementRefusal,
   unpostedEntryRefusal,
@@ -33,8 +33,7 @@ type FirebaseTx = Parameters<Parameters<Firestore['runTransaction']>[0]>[0];
 type SessionActor = DirectoryAdminUser & { email?: string; developerWorkspaceId?: string };
 
 function sessionWriterAllowed(workspace: DocumentData | undefined, actor: SessionActor, workspaceId: string): boolean {
-  return Boolean(workspace) && (hasPlatformAdminOverride(actor)
-    || (isWorkspaceMemberData(workspace, actor, workspaceId) && LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, actor.uid))));
+  return Boolean(workspace) && isWorkspaceMemberData(workspace, actor, workspaceId) && LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, actor.uid));
 }
 
 export async function prepareClearEntries(
@@ -53,7 +52,7 @@ export async function prepareClearEntries(
     throw new ClearEntriesError(403, 'Not a member or no longer allowed to mark entries cleared');
   }
   const role = roleInWorkspace(wsDoc.data(), input.uid);
-  if (!hasPlatformAdminOverride(input) && !LEDGER_WRITER_ROLES.includes(role)) {
+  if (!LEDGER_WRITER_ROLES.includes(role)) {
     throw new ClearEntriesError(403, 'Only owners, accountants and bookkeepers mark entries cleared');
   }
   if (clearanceDate !== undefined && (typeof clearanceDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(clearanceDate))) {
@@ -125,7 +124,7 @@ export async function prepareUpdateBankLine(
   if (!wsDoc.exists || !sessionWriterAllowed(wsDoc.data(), input, workspaceId)) {
     throw new UpdateBankLineError(403, 'Not a member or no longer allowed to change bank lines');
   }
-  if (!hasPlatformAdminOverride(input) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsDoc.data(), uid))) {
+  if (!LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsDoc.data(), uid))) {
     throw new UpdateBankLineError(403, 'Only owners, accountants and bookkeepers change bank lines');
   }
   const lineSnap = await db.collection('bankLines').doc(id).get();
@@ -211,7 +210,7 @@ export async function prepareCompleteReconciliation(
   if (!wsDoc.exists || !sessionWriterAllowed(wsDoc.data(), input, input.workspaceId)) {
     throw new CompleteReconciliationError(403, 'Not a member or no longer allowed to complete reconciliations');
   }
-  if (!hasPlatformAdminOverride(input) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsDoc.data(), input.uid))) {
+  if (!LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsDoc.data(), input.uid))) {
     throw new CompleteReconciliationError(403, 'Only owners, accountants and bookkeepers complete reconciliations');
   }
   try {

@@ -3,7 +3,7 @@
 import { Firestore, FirestoreError, type DocumentData } from './pgFirestore';
 import { assertPostingOpen, type PostingWorlds } from '../../lib/periodLock';
 import { isWorkspaceMember as isStoredWorkspaceMember } from '../../areas/platform/domain/workspaceMembership';
-import { apiKeyWorkspaceMatches, hasPlatformAdminOverride, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
+import { apiKeyWorkspaceMatches, refreshDirectoryAdminAuthority, type DirectoryAdminUser } from '../../areas/platform/server/platformAdminDirectory';
 import { activeEffectsContext, guardEffectsDb } from '../../areas/platform/server/authz/effects';
 
 export {
@@ -63,7 +63,7 @@ export async function validateWorkspaceMember<T extends { uid: string; admin?: b
   db: Firestore,
   workspaceId: string,
   user: T,
-  options?: { allowPlatformAdmin?: boolean },
+  _options?: { allowPlatformAdmin?: boolean },
 ) {
   if (!workspaceId) throw new Error('Workspace ID is required.');
   const effectiveUser = await refreshDirectoryAdminAuthority(db, user);
@@ -83,8 +83,8 @@ export async function validateWorkspaceMember<T extends { uid: string; admin?: b
     throw new Error('Workspace not found.');
   }
   const data: DocumentData = wsDoc.data() || {};
-  if (!isWorkspaceMemberData(data, user, workspaceId)
-    && !(options?.allowPlatformAdmin === true && hasPlatformAdminOverride(user))) {
+  // A platform admin is not a member of any workspace. No admin flag grants tenant access.
+  if (!isWorkspaceMemberData(data, user, workspaceId)) {
     throw new Error('Unauthorized: You are not a member of this workspace.');
   }
   return { wsDoc, data, user: effectiveUser };

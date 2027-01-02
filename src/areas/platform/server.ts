@@ -7,5 +7,8 @@ export {
   type DirectoryAdminUser,
 } from './server/platformAdminDirectory';
 export * from './server/authz/index';
+export * from './server/admin/adminActions';
 export * from './domain/authz/index';
+export * from './domain/admin/supportSession';
+export * from './domain/admin/adminPolicy';
 export { createSystemRuntime, systemRuntime } from './server/systemRuntime';

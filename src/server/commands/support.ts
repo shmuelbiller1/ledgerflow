@@ -1,7 +1,6 @@
 import { trimmedText, optionalDict, recordId, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 import type { CommandContext, CommandDefinition } from './types';
 
 const ticketNotInBook = { code: 'NOT_FOUND', when: 'The ticket is not in the selected workspace.', next: 'Reload support and choose a ticket in this workspace.' };
@@ -150,19 +149,19 @@ export const supportMessageCommand: CommandDefinition<typeof supportMessageInput
       throw Object.assign(new HttpError('This ticket is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
     const authorRole = input.authorRole || 'user';
-    if (authorRole === 'admin' && !hasPlatformAdminOverride(ctx.user)) {
+    if (authorRole === 'admin') {
       throw Object.assign(new HttpError('Only a platform admin can reply as support.', 403), { code: 'ROLE_REQUIRED' });
     }
     const now = new Date().toISOString();
     const messageId = `${input.ticketId}-${now}-${Math.random().toString(36).slice(2, 8)}`;
     tx.set(ctx.db.collection('supportMessages').doc(messageId), messageRow(input.ticketId, ctx.workspaceId, ctx.actor, input.body, authorRole, now));
-    const status = authorRole === 'admin' ? 'pending_user' : 'pending_support';
+    const status = 'pending_support';
     tx.update(ticketRef, {
       lastMessageAt: now,
       lastMessageBy: ctx.actor,
       updatedAt: now,
-      unreadForUser: authorRole === 'admin',
-      unreadForAdmin: authorRole === 'user',
+      unreadForUser: false,
+      unreadForAdmin: true,
       status,
     });
     return { ticketId: input.ticketId, messageId, status };

@@ -11,7 +11,6 @@ import { postingLock, lockMessage, worldValuesOfEntry } from '../../lib/periodLo
 import { lookupFreeFxRate } from '../services/freeFxRates';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 function isRealIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -50,10 +49,10 @@ function assertEntityAccess(user: CommandContext['user'], id: string, data: Reco
     throw new CommandRefusal(`Forbidden: API key is scoped strictly to workspace ${user.developerWorkspaceId}`, 403, 'WORKSPACE_SCOPE');
   }
   if (!data) throw new CommandRefusal('Workspace not found.', 404, 'WORKSPACE_NOT_FOUND');
-  if (!isWorkspaceMemberData(data, user, id) && !hasPlatformAdminOverride(user)) {
+  if (!isWorkspaceMemberData(data, user, id)) {
     throw new CommandRefusal('Unauthorized: You are not a member of this workspace.', 403, 'NOT_A_MEMBER');
   }
-  if (!hasPlatformAdminOverride(user) && !roles.some(role => role === roleInWorkspace(data, user.uid))) {
+  if (!roles.some(role => role === roleInWorkspace(data, user.uid))) {
     throw new CommandRefusal(consolidationRoleError, 403, 'ROLE_REQUIRED');
   }
 }

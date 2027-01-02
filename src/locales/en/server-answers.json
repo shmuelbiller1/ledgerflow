@@ -3621,5 +3621,22 @@
   "runtime.requiresPort": "Runtime requires the {port} port",
   "systemRuntime.portNotConfigured": "Authz {port} port is not configured",
   "lifecycle.outboxEventNotFound": "Outbox event {eventId} not found",
-  "lifecycle.outboxEventHasNoData": "Outbox event {eventId} has no data"
+  "lifecycle.outboxEventHasNoData": "Outbox event {eventId} has no data",
+  "phase4.adminAction.0": "Expected a refusal",
+  "phase4.adminAction.1": "Enter a written reason of at least {reasonMinLength} characters",
+  "phase4.adminAction.2": "This action has no approved declaration",
+  "phase4.adminAction.3": "This kind of caller may not perform this action",
+  "phase4.adminAction.4": "Platform admin {uid} did {id}: {auditReason}",
+  "phase4.adminAction.5": "Turning a protection off is the owner's action: {disabled}",
+  "phase4.adminAction.6": "This workspace still has an active owner",
+  "phase4.adminAction.7": "Choose the person to restore as owner",
+  "phase4.adminAction.8": "Platform admin {uid} requested owner restore for {restoreUid}: {reason}",
+  "phase4.adminAction.9": "Owner restore request not found",
+  "phase4.adminAction.10": "This owner restore was already approved",
+  "phase4.adminAction.11": "Another platform admin must approve this owner restore",
+  "phase4.adminAction.12": "Person not found",
+  "phase4.adminAction.13": "A correction must be a reversing or adjusting entry",
+  "phase4.adminAction.14": "A correction never edits an entry in place",
+  "phase4.adminAction.15": "Reading tenant books needs an open support session",
+  "phase4.adminAction.16": "A written reason of at least {reasonMinLength} characters is required"
 }

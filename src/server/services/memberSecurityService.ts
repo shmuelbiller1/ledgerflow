@@ -5,7 +5,6 @@ import { accessPeople } from '../../lib/accessReview';
 import { HttpError, type RequestUser } from '../auth/requestUser';
 import { isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ACCESS_ROLES = new Set(['owner', 'accountant']);
@@ -65,7 +64,7 @@ export async function getWorkspaceMemberSecurity(
   if (!wsSnap.exists) throw new HttpError('Workspace not found', 404);
   const wsData = wsSnap.data() || {};
   if (!isWorkspaceMemberData(wsData, caller, wsId)) throw new HttpError('Forbidden', 403);
-  if (!hasPlatformAdminOverride(caller) && !ACCESS_ROLES.has(roleInWorkspace(wsData, caller.uid))) {
+  if (!ACCESS_ROLES.has(roleInWorkspace(wsData, caller.uid))) {
     throw new HttpError('Only owners and accountants may inspect workspace member security', 403);
   }
 

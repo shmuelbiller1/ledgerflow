@@ -5,7 +5,6 @@ import { requireLiveDb } from '../db/firestore';
 import { processDeepAuditInBackground } from '../services/deepAuditWorker';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
 import type { CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const inputSchema = z.object({ payload: optionalDict }).strict();
 
@@ -16,7 +15,7 @@ export const deepAuditCommand: CommandDefinition<typeof inputSchema, { jobId: st
   allowPlatformAdmin: true,
   apiKeyScope: 'write:transactions',
   async authorizeInput(ctx) {
-    if (!hasPlatformAdminOverride(ctx.user)) await assertDeveloperUsageQuota(ctx.db, ctx.workspaceId, ctx.workspace, ctx.transaction);
+    await assertDeveloperUsageQuota(ctx.db, ctx.workspaceId, ctx.workspace, ctx.transaction);
   },
   async handler(ctx, tx, { payload }) {
     requireLiveDb(ctx.db, 'Queue a deep audit');

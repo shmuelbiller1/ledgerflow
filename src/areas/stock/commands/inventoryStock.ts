@@ -1,3 +1,4 @@
+import { directoryAuthorityOf } from '../../platform/server';
 import { exactUnitCostCents } from '../../../lib/averageCost';
 import { revaluationValueCents } from '../domain/inventoryAccounts';
 import { minorToMajor, currencyDigits } from '../../../lib/currencyMinorUnits';
@@ -10,7 +11,6 @@ import { cogsInTransaction, prepareCogs, type CogsAccounts, type CogsResult } fr
 import { adjustStockInTransaction, prepareAdjustStock, type StockAdjustmentAccounts } from '../server/stockAdjustmentService';
 import { prepareRevalueStock, revalueStockInTransaction, type StockRevaluationResult, type StockRevaluationSetup } from '../server/stockRevaluationService';
 import type { CommandContext, CommandDefinition } from '../../../server/commands/types';
-import { directoryAuthorityOf, hasPlatformAdminOverride } from '../../platform/server';
 
 /**
  * The stock writes that move a quantity with their entry (K-13 BA-04, W-04 W-05, ISS-130):
@@ -42,7 +42,7 @@ const cogsFor = (ctx: Pick<CommandContext, 'workspaceId' | 'actor' | 'email' | '
   workspaceId: ctx.workspaceId,
   uid: ctx.actor,
   email: ctx.email,
-  admin: hasPlatformAdminOverride(ctx.user),
+  admin: false,
   user: { ...directoryAuthorityOf(ctx.user), uid: ctx.actor },
   wsData: ctx.workspace,
   itemId: input.itemId,

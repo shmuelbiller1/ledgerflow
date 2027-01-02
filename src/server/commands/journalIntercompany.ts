@@ -11,7 +11,6 @@ import { ledgerCreate } from '../services/ledgerDoor';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { formatTzDate } from '../utils/formatTzDate';
 import type { CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 
 const bookLabels = z.record(z.string().min(1).max(64), trimmedNonempty)
   .refine(labels => Object.keys(labels).length <= 50, 'At most 50 dimension labels are supported')
@@ -34,7 +33,7 @@ async function authorizeTarget(ctx: Parameters<NonNullable<CommandDefinition<typ
   const target = await (ctx.transaction ? ctx.transaction.get(ref) : ref.get());
   if (!target.exists) throw new HttpError('Workspace not found', 404);
   const data = target.data() || {};
-  if ((!isWorkspaceMemberData(data, ctx.user, targetId) && !hasPlatformAdminOverride(ctx.user)) || (!hasPlatformAdminOverride(ctx.user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(data, ctx.actor)))) throw new HttpError('Forbidden: changing the books requires the owner, accountant or bookkeeper role', 403);
+  if (!isWorkspaceMemberData(data, ctx.user, targetId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(data, ctx.actor))) throw new HttpError('Forbidden: changing the books requires the owner, accountant or bookkeeper role', 403);
   return data;
 }
 
@@ -268,7 +267,7 @@ export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyIn
   async handler(ctx, tx, input) {
     const p = ctx.prepared as IntercompanyPrepared;
     const targetWs = (await tx.get(ctx.db.collection('workspaces').doc(input.targetWorkspaceId))).data();
-    if (!targetWs || (!isWorkspaceMemberData(targetWs, ctx.user, input.targetWorkspaceId) && !hasPlatformAdminOverride(ctx.user)) || (!hasPlatformAdminOverride(ctx.user) && !LEDGER_WRITER_ROLES.includes(roleInWorkspace(targetWs, ctx.actor)))) throw new HttpError('Forbidden: changing the books requires the owner, accountant or bookkeeper role', 403);
+    if (!targetWs || !isWorkspaceMemberData(targetWs, ctx.user, input.targetWorkspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(targetWs, ctx.actor))) throw new HttpError('Forbidden: changing the books requires the owner, accountant or bookkeeper role', 403);
     // Validate the exact chart used for preparation again inside the serializable commit. A clearing
     // account or posting account changed while the entries were prepared must not slip past validation.
     const [sourceChart, targetChart] = await Promise.all([

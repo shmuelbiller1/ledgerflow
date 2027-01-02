@@ -6,7 +6,6 @@ import type { Transaction } from '../../types';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
-import { hasPlatformAdminOverride } from '../../areas/platform/server/platformAdminDirectory';
 import { assertStorableUpload, storedFileMarks, StoredFileRefused, type StoredFileCheckResult } from '../services/storedFileCheck';
 import { assertStorageCapacity, storedFileBytes, writeStorageBytesCache } from '../services/planLimitEnforcement';
 import { VENDOR_UPLOADS } from '../services/vendorPortalService';
@@ -118,7 +117,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const linkTarget = typeof fields.linkedTransactionId === 'string' ? fields.linkedTransactionId.trim() : '';
     const existingLink = typeof existingDoc?.linkedTransactionId === 'string' ? existingDoc.linkedTransactionId.trim() : '';
     const linkSent = fields.linkedTransactionId !== undefined;
-    if (linkSent && linkTarget !== existingLink && !EVIDENCE_ACTORS.includes(ctx.role as (typeof EVIDENCE_ACTORS)[number]) && !hasPlatformAdminOverride(ctx.user)) {
+    if (linkSent && linkTarget !== existingLink && !EVIDENCE_ACTORS.includes(ctx.role as (typeof EVIDENCE_ACTORS)[number])) {
       throw Object.assign(new HttpError('Only an owner or accountant can link accounting evidence to a journal entry.', 403), { code: 'ROLE_REQUIRED' });
     }
     if (linkTarget) {
