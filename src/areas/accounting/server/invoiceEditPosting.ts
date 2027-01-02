@@ -14,6 +14,8 @@ const withoutItemWording = (items: unknown): unknown => Array.isArray(items)
 
 /** The only invoice fields a save may change and still keep its standing ledger entries. */
 const NON_JOURNAL_FIELDS = new Set(['dueDate', 'notes', 'paymentTerms']);
+/** Document identity, set by the save itself and never part of the journal. */
+const IDENTITY_FIELDS = new Set(['id', 'workspaceId']);
 
 /**
  * Whether an invoice update changes only non-journal fields (due date, notes, terms, line wording). Every other
@@ -22,6 +24,7 @@ const NON_JOURNAL_FIELDS = new Set(['dueDate', 'notes', 'paymentTerms']);
  */
 export function invoiceJournalUnchanged(existing: Record<string, unknown>, merged: Record<string, unknown>): boolean {
   for (const key of Object.keys(merged)) {
+    if (IDENTITY_FIELDS.has(key)) continue;
     if (samePostingValue(merged[key], existing[key])) continue;
     if (NON_JOURNAL_FIELDS.has(key)) continue;
     if ((key === 'items' || key === 'lines')
@@ -29,6 +32,7 @@ export function invoiceJournalUnchanged(existing: Record<string, unknown>, merge
     return false;
   }
   for (const key of Object.keys(existing)) {
+    if (IDENTITY_FIELDS.has(key)) continue;
     if (!(key in merged)) return false;
   }
   return true;

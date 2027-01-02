@@ -10,7 +10,6 @@ import { startCompanies, type Companies, type Company, type Row } from './helper
 describe('AI #3: invoice edits that change the journal repost the ledger', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs LF_TEST_DATABASE_URL' }, () => {
   let app: Companies;
   let c: Company;
-  let alphaId = '';
   let betaId = '';
   let arId = '';
   let revenueId = '';
@@ -47,7 +46,6 @@ describe('AI #3: invoice edits that change the journal repost the ledger', { ski
     app = await startCompanies('ai3-invoice-edit-ledger');
     c = await app.company({ name: 'Alder & Quill', kinds: ['service'], currency: 'USD', timezone: 'UTC', labels: {} });
     await c.importRows('customers', [{ name: 'Alpha' }, { name: 'Beta' }]);
-    alphaId = await c.idOf('customers', 'Alpha');
     betaId = await c.idOf('customers', 'Beta');
     await c.addAccount('2300', 'Customer Deposits', 'liability', 'Customer Deposits');
     arId = c.account(c.codeOf('Receivables'));
