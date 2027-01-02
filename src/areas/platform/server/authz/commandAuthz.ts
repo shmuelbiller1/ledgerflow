@@ -75,7 +75,7 @@ export function stageShadowDecisionRows(tx: Transaction, db: Firestore, rows: re
       tx.set(ref, { ...row });
     }
   } catch (error) {
-    // Shadow logging must not change the command outcome when the write fails before commit.
+    // Intentional best-effort shadow logging: ignore a write failure so it never changes the command outcome.
     console.error('[CommandAuthz] Shadow decision write failed:', error instanceof Error ? error.message : String(error));
   }
 }
