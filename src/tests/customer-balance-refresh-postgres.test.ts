@@ -159,6 +159,34 @@ describe('stored customer balance after money moves', { skip: !process.env.LF_TE
     assert.equal(await storedBalance(c), 800, 'JPY 800 remains after reversing the payment; the credit stays');
   }));
 
+  test('through the API: a foreign payment with unapplied cash uses the payment day rate, and undo restores the invoice', { timeout: 120_000 }, () => withApp('customer-balance-fx-unapplied', async app => {
+    const c = await app.company({ name: 'Day Rate Books', kinds: ['multi_brand_ecommerce'], currency: 'USD', timezone: 'UTC', labels: {} });
+    await c.importRows('customers', [{ name: 'Euro Co' }]);
+    const customerId = await c.idOf('customers', 'Euro Co');
+    if (!(await c.rows('chartAccounts')).some(a => /exchange|rounding/i.test(`${a.name} ${a.category}`))) {
+      await c.addAccount('7990', 'Exchange Gain/Loss', 'income', 'Rounding Differences');
+    }
+    const salesCode = String((await c.rows('chartAccounts')).find(a => a.type === 'income' && a.code !== '7990')!.code);
+    const invoiceId = await c.invoice('FX-1', 'Euro Co', '2024-06-01', '2024-07-01', [[salesCode, 10_000]], { currency: 'EUR', exchangeRate: 1.25 });
+    await expectSaved(c, customerId, 12_500, 'the old EUR 100.00 invoice is saved at 125.00');
+
+    const received = await api(app, 'POST', '/api/v1/payments', {
+      workspaceId: c.id, amountCents: 15_000, paymentDate: '2026-12-20', paymentExchangeRate: 1.12, paymentRateSource: 'typed',
+      cashAccountId: c.account('1010'), paymentMethod: 'bank_transfer', customerId, entityName: 'Euro Co',
+      allocations: [{ documentId: invoiceId, documentType: 'invoice', amountCents: 10_000 }],
+    });
+    const paymentId = String(received.data?.paymentId ?? received.paymentId ?? '');
+    assert.ok(paymentId, `payment answer names it: ${JSON.stringify(received)}`);
+
+    // EUR 100.00 cleared at the invoice rate 1.25 = 125.00; EUR 50.00 unapplied at the day rate 1.12 = 56.00.
+    await expectSaved(c, customerId, -5_600, 'the unapplied part uses the payment day rate in the saved balance and ledger');
+    const statement = await c.get('/api/v1/reports/statement', { type: 'customer', contactId: customerId, startDate: '2024-01-01', endDate: '2026-12-31' });
+    assert.equal(statement.endingBalanceCents, -5_600, 'the customer statement agrees with the saved balance');
+
+    await api(app, 'POST', `/api/v1/payments/${paymentId}/void`, { workspaceId: c.id, date: '2026-12-21', reason: 'Undo the foreign payment' });
+    await expectSaved(c, customerId, 12_500, 'undoing the payment restores the old foreign invoice');
+  }));
+
   test('two payments for one customer at once leave the newest total saved', { timeout: 120_000 }, () => withApp('customer-balance-concurrent', async app => {
     const c = await app.company({ name: 'Twin Payments Books', kinds: ['multi_brand_ecommerce'], currency: 'USD', timezone: 'UTC', labels: {} });
     await c.importRows('customers', [{ name: 'Twin Pines Co' }]);

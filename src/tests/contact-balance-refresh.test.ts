@@ -5,10 +5,15 @@ import {
   paymentCreditApplyCommand,
   paymentCreditRefundCommand,
   paymentCreditsAutoApplyCommand,
+  paymentReceiveCommand,
+  paymentReceiveInput,
+  paymentVoidCommand,
 } from '../server/commands/payments';
 import { journalEditCommand } from '../server/commands/journalEdit';
-import { journalReverseCommand } from '../server/commands/journalReverse';
+import { journalReverseCommand as reverseJournalCommand } from '../server/commands/journalReverse';
+import { computeCustomerBalanceSummary } from '../server/reports/partyReports';
 import type { AnyCommandDefinition } from '../server/commands/types';
+import { prepareCustomerBalanceRefresh } from '../areas/accounting/server/contactBalanceRefresh';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { setCredit } from './helpers/creditFixtures';
 import {
@@ -128,6 +133,58 @@ test('a partial journal edit moving metadata.customerId moves the stored balance
   assert.equal(db.read(`customers/${otherId}`)?.balanceCents, 3000, 'the new customer carries the journal');
 });
 
+test('a foreign payment with part unapplied values the unapplied part at the payment day rate in the stored balance and summary', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  db.seed(`customers/${customerId}`, { id: customerId, workspaceId, name: 'Bright Side Co', balanceCents: 0 });
+  db.seed(`chartAccounts/${workspaceId}_fx`, {
+    id: `${workspaceId}_fx`, workspaceId, uid: owner.uid, name: 'Exchange Gain/Loss', type: 'income', category: 'Rounding Differences', code: '7990', balanceCents: 0,
+  });
+  db.seed('invoices/inv-eur', {
+    id: 'inv-eur', workspaceId, customerId, customerName: 'Bright Side Co', number: 'EUR-1',
+    date: '2024-06-01', dueDate: '2024-07-01', status: 'sent', currency: 'EUR', exchangeRate: 1.25,
+    amountCents: 10000, totalAmountCents: 10000, amountPaidCents: 0,
+    items: [{ id: 'inv-eur-line', description: 'Old work', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: `${workspaceId}_sales` }],
+    createdAt: '2024-06-01T10:00:00.000Z',
+  });
+  db.seed('transactions/tx-inv-eur', {
+    id: 'tx-inv-eur', workspaceId, uid: owner.uid, date: '2024-06-01', status: 'completed', currency: 'EUR', exchangeRate: 1.25,
+    metadata: { invoiceId: 'inv-eur', type: 'invoice-accrual' },
+    lines: [{ accountId: `${workspaceId}_ar`, amountCents: 12500, baseAmountCents: 12500 }, { accountId: `${workspaceId}_sales`, amountCents: -12500, baseAmountCents: -12500 }],
+  });
+
+  const input = paymentReceiveInput.parse({
+    amountCents: 15000, paymentDate: '2026-11-15', paymentExchangeRate: 1.12, paymentRateSource: 'typed',
+    cashAccountId: `${workspaceId}_cash`, paymentMethod: 'bank_transfer',
+    customerId, entityName: 'Bright Side Co',
+    allocations: [{ documentId: 'inv-eur', documentType: 'invoice', amountCents: 10000 }],
+  });
+  const outcome = await run(db, paymentReceiveCommand, input);
+  assert.equal(outcome.ok, true, JSON.stringify(outcome));
+
+  // EUR 100.00 cleared at the invoice rate 1.25 = 125.00; EUR 50.00 unapplied at the day rate 1.12 = 56.00.
+  const customers = db.entries('customers').map(e => ({ ...e.data, id: e.id })) as Array<{ id: string; name: string }>;
+  const invoices = db.entries('invoices').map(e => ({ ...e.data, id: e.id })) as never[];
+  const payments = db.entries('payments').map(e => ({ ...e.data, id: e.id })) as never[];
+  const [summary] = computeCustomerBalanceSummary(customers as never, invoices, payments, [], 'USD', '2026-12-31');
+  const ledgerAr = db.entries('transactions')
+    .filter(e => e.data.status === 'completed' && e.data.workspaceId === workspaceId)
+    .flatMap(e => Array.isArray(e.data.lines) ? e.data.lines as Array<{ accountId?: string; amountCents?: number; baseAmountCents?: number }> : [])
+    .filter(line => line.accountId === `${workspaceId}_ar`)
+    .reduce((sum, line) => sum + (Number(line.baseAmountCents ?? line.amountCents) || 0), 0);
+  let stored = 0;
+  await db.runTransaction(async tx => {
+    stored = (await prepareCustomerBalanceRefresh(db as never, tx as never, workspaceId, customerId))?.balanceCents ?? 0;
+  });
+  assert.deepEqual({ stored, summary: summary.balanceCents, ledgerAr }, { stored: -5600, summary: -5600, ledgerAr: -5600 });
+
+  const paymentId = String((outcome as unknown as { data?: { paymentId?: string } }).data?.paymentId ?? '');
+  assert.ok(paymentId, JSON.stringify(outcome));
+  const voided = await run(db, paymentVoidCommand, { paymentId, date: '2026-11-16', reason: 'Undo the payment' });
+  assert.equal(voided.ok, true, JSON.stringify(voided));
+  assert.equal(db.read(`customers/${customerId}`)?.balanceCents, 12500, 'undoing the payment restores the old foreign invoice');
+});
+
 test('reversing a credit refund restores the credit overlay and the stored customer balance', async () => {
   const db = new MemoryDb();
   seedBooks(db, workspaceId);
@@ -143,7 +200,7 @@ test('reversing a credit refund restores the credit overlay and the stored custo
 
   const transactionId = String((refund as unknown as { data?: { transactionId?: string } }).data?.transactionId ?? '');
   assert.ok(transactionId, JSON.stringify(refund));
-  const reversed = await run(db, journalReverseCommand, { id: transactionId, reversalDate: '2026-11-21' });
+  const reversed = await run(db, reverseJournalCommand, { id: transactionId, reversalDate: '2026-11-21' });
   assert.equal(reversed.ok, true, JSON.stringify(reversed));
   assert.equal(db.read(`customers/${customerId}`)?.balanceCents, 6000, 'the credit is open for its full amount again');
 });

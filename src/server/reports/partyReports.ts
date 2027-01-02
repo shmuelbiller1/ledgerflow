@@ -2,7 +2,7 @@ import type { Invoice, Bill, Payment, CreditNote, VendorCredit, Customer, Vendor
 import { getDateInTimezoneISO, getLocalDateISO } from "../../lib/calendarDate";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
 import { calculateAmountDue, depositAppliedCents, documentPaidCents, documentSettledByRecordsCents, writtenOffBaseCents, writtenOffFoldedIntoPaid } from "../../lib/documentMath";
-import { creditsTaken, paymentCounted, paymentsTaken, type PartySettlements } from "../../lib/partySettlements";
+import { creditsTaken, paymentCounted, paymentsTaken, type PartySettlements, type SettledPaymentRow } from "../../lib/partySettlements";
 import { partyTitles } from '../../areas/reports/domain/partyOfEntry';
 
 /** Invoice statuses treated as issued for customer balance and party statement reporting. */
@@ -14,6 +14,44 @@ export const INVOICE_IS_ISSUED = new Set<Invoice['status']>([
 export const BILL_IS_ISSUED = new Set<Bill['status']>([
   'pending', 'approved', 'unpaid', 'overdue', 'partially_paid', 'paid'
 ]);
+
+/**
+ * What one payment took off what is owed, in the books' currency. A payment in another currency clears what its
+ * allocations settled at each document's rate, and counts the rest (unapplied cash) at the payment day's rate or
+ * its stored base figure. This is the same split the customer statement and the ledger use (TB-24), so the stored
+ * customer balance and the balance report do not drift a cent or more when the day rate differs from the invoice rate.
+ */
+type PaymentForBalance = Payment & {
+  paymentExchangeRate?: number;
+  unappliedCents?: number;
+  unappliedBaseCents?: number;
+  allocations?: Array<{ amountCents?: number }>;
+};
+
+function paymentTakenInBooks(payment: PaymentForBalance, own: readonly SettledPaymentRow[] | undefined, base: string): number {
+  const amount = payment.amountCents || 0;
+  const bookedRate = typeof payment.exchangeRate === 'number' && payment.exchangeRate > 0 ? payment.exchangeRate : 1;
+  const dayRate = typeof payment.paymentExchangeRate === 'number' && payment.paymentExchangeRate > 0 ? payment.paymentExchangeRate : bookedRate;
+  if (own && own.length > 0) {
+    const settledCents = own.reduce((sum, row) => sum + row.cents, 0);
+    const clearedCents = own.reduce((sum, row) => sum + row.cleared, 0);
+    return clearedCents + toBaseCents(Math.max(0, amount - settledCents), dayRate, payment.currency, base);
+  }
+  const allocations = Array.isArray(payment.allocations) ? payment.allocations : [];
+  const allocationCents = allocations.reduce((sum, part) => sum + Math.max(0, Number(part?.amountCents) || 0), 0);
+  const statedUnapplied = typeof payment.unappliedCents === 'number' && Number.isFinite(payment.unappliedCents)
+    ? Math.max(0, Math.min(amount, Math.trunc(payment.unappliedCents))) : undefined;
+  const clearedCents = allocations.length > 0
+    ? Math.min(amount, allocationCents)
+    : Math.max(0, amount - (statedUnapplied ?? 0));
+  const unappliedCents = Math.max(0, amount - clearedCents);
+  const storedUnapplied = typeof payment.unappliedBaseCents === 'number' && Number.isSafeInteger(payment.unappliedBaseCents) && payment.unappliedBaseCents >= 0
+    ? payment.unappliedBaseCents : undefined;
+  const unappliedBase = storedUnapplied !== undefined && (statedUnapplied ?? unappliedCents) === unappliedCents
+    ? storedUnapplied
+    : toBaseCents(unappliedCents, dayRate, payment.currency, base);
+  return toBaseCents(clearedCents, bookedRate, payment.currency, base) + unappliedBase;
+}
 
 /** The currency a party report is stated in. Required: a report must not assume the book keeps dollars. */
 export function requireBaseCurrency(baseCurrency?: string | null): string {
@@ -144,7 +182,7 @@ export function computeCustomerBalanceSummary(
       return paymentCounted(p, end);
     });
 
-    const totalPaidCents = paymentsTaken(custPayments, end, inBooks, settled);
+    const totalPaidCents = paymentsTaken(custPayments, end, inBooks, settled, (payment, own) => paymentTakenInBooks(payment as PaymentForBalance, own, base));
 
     const openInvoicesCount = custInvoices.filter(inv => inv.status !== 'paid').length;
     // A written-off invoice is no longer owed, as the ledger already says.
@@ -230,7 +268,7 @@ export function computeVendorBalanceSummary(
       return paymentCounted(p, end);
     });
 
-    const totalPaidCents = paymentsTaken(vendorPayments, end, inBooks, settled);
+    const totalPaidCents = paymentsTaken(vendorPayments, end, inBooks, settled, (payment, own) => paymentTakenInBooks(payment as PaymentForBalance, own, base));
 
     const openBillsCount = vendorBills.filter(b => b.status !== 'paid').length;
     const balanceCents = totalBilledCents - totalVendorCreditsCents - totalPaidCents;

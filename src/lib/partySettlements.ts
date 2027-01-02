@@ -35,12 +35,23 @@ export function creditsTaken<T extends SettledCredit>(credits: readonly T[], end
   });
 }
 
+export interface SettledPaymentRow { sourceId: string; date: string; cents: number; cleared: number }
+
 /** What payments took off what is owed up to a day: what they cleared, and the rest of each at its own rate. */
-export function paymentsTaken<T extends SettledPayment>(payments: readonly T[], end: string, inBooks: InBooks<T>, settled?: PartySettlements): number {
+export function paymentsTaken<T extends SettledPayment>(
+  payments: readonly T[],
+  end: string,
+  inBooks: InBooks<T>,
+  settled?: PartySettlements,
+  /** a caller that knows a payment's day rate can value what remains unapplied without losing the settled parts */
+  valuePayment?: (payment: T, own: readonly SettledPaymentRow[] | undefined) => number,
+): number {
   const parts = upTo(settled?.payments, end);
   return total(payments, payment => {
     const own = parts.get(payment.id);
-    return inBooks((payment.amountCents || 0) - total(own, p => p.cents), payment) + total(own, p => p.cleared);
+    return valuePayment
+      ? valuePayment(payment, own)
+      : inBooks((payment.amountCents || 0) - total(own, p => p.cents), payment) + total(own, p => p.cleared);
   });
 }
 
