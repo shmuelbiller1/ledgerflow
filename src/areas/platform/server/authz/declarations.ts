@@ -46,3 +46,9 @@ export function loadSensitiveFieldRegistry(): SensitiveFieldRegistry {
   }
   return cachedSensitiveFields;
 }
+
+/** Test-only: drop the cache so a test can prove a broken registry throws. */
+export function resetSensitiveFieldRegistryCacheForTests(): void {
+  if (process.env.NODE_ENV !== 'test') throw new Error('resetSensitiveFieldRegistryCacheForTests is for tests only');
+  cachedSensitiveFields = undefined;
+}
