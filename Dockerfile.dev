@@ -1,5 +1,5 @@
 # Local development image (docker-compose.yml). Not used for production deploys.
-FROM node:22-alpine
+FROM node:24-alpine
 WORKDIR /app
 COPY --chown=node:node package*.json ./
 # No lifecycle scripts: the only one is the Husky git-hook installer, which a container does not need.

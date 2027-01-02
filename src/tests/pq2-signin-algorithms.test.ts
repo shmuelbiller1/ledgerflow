@@ -6,7 +6,7 @@
 import test, { after, afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type JWTPayload, type KeyLike } from 'jose';
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type JWTPayload } from 'jose';
 import { AuthError, setSigningKeysForTests, verifyIdToken } from '../server/auth/supabaseAuth';
 import { SIGNIN_TOKEN_ALGORITHMS } from '../server/auth/signingPolicy';
 
@@ -24,7 +24,7 @@ async function keyPair(alg: string, kid: string) {
 }
 
 const createdSubs: string[] = [];
-async function signed(alg: string, kid: string, privateKey: KeyLike, claims: JWTPayload = { sub: crypto.randomUUID(), role: 'authenticated' }) {
+async function signed(alg: string, kid: string, privateKey: CryptoKey, claims: JWTPayload = { sub: crypto.randomUUID(), role: 'authenticated' }) {
   if (dbUrl && typeof claims.sub === 'string') {
     const { getDb } = await import('../server/db/firestore');
     await getDb().pool.query("insert into auth.users (id, email, email_confirmed_at) values ($1::uuid, $2, now()) on conflict (id) do nothing", [claims.sub, `${claims.sub}@example.test`]);
