@@ -83,9 +83,12 @@ function clockOf(ctx: DecideContext): number {
 export async function decide(req: AuthzRequest, ctx: DecideContext): Promise<Decision> {
   const now = clockOf(ctx);
   const declaration = getDeclaredAction(req.action);
+  // Load the pinned registry before the fail-closed catch: a broken registry is a programming
+  // error and must not be reported as AUTHZ_UNAVAILABLE.
+  const registry = loadSensitiveFieldRegistry();
   let decision: Decision;
   try {
-    decision = await decideWithFacts(req, ctx, declaration, now);
+    decision = await decideWithFacts(req, ctx, declaration, now, registry);
   } catch {
     decision = refusal(req.action, 'AUTHZ_UNAVAILABLE', 'Authorization facts could not be read');
   }
@@ -101,6 +104,7 @@ async function decideWithFacts(
   ctx: DecideContext,
   declaration: ActionDeclaration | undefined,
   now: number,
+  registry: ReturnType<typeof loadSensitiveFieldRegistry>,
 ): Promise<Decision> {
   // A missing or proposed action is refused before any database read.
   if (!declaration || declaration.status === 'proposed') {
@@ -162,7 +166,9 @@ async function decideWithFacts(
       const targetData = dataOf(await readDoc(ctx, declaration.target.table, target.id));
       targetFacts.push({
         exists: Boolean(targetData),
-        workspaceId: typeof targetData?.workspaceId === 'string' ? targetData.workspaceId : target.workspaceId,
+        // A stored record with no workspace is refused (TARGET_NOT_FOUND); never fall back to the
+        // caller-supplied TargetRef.workspaceId.
+        workspaceId: typeof targetData?.workspaceId === 'string' ? targetData.workspaceId : null,
       });
     }
     facts.targets = targetFacts;
@@ -171,7 +177,6 @@ async function decideWithFacts(
 
   // Field checks: sensitive paths in input need their own field action allowed.
   if (req.fields && req.fields.length > 0) {
-    const registry = loadSensitiveFieldRegistry();
     const effect = declaration.effect === 'read' ? 'read' : 'write';
     const fieldChecks: FieldCheck[] = [];
     for (const path of req.fields) {

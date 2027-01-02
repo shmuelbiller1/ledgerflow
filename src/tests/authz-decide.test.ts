@@ -405,6 +405,36 @@ describe('decide()', () => {
     );
   });
 
+  test('a target record with no workspace is refused even when the caller names one (AI #1 review)', async () => {
+    const db = seedEnvironment();
+    db.seed('vendors', 'v_nows', { name: 'No workspace vendor' });
+    const decision = await decide(
+      req('vendor.update', person('u_owner', 'owner'), 'ws_a', { target: { table: 'vendors', id: 'v_nows', workspaceId: 'ws_a' } }),
+      ctx(db),
+    );
+    assert.equal(decision.allow, false);
+    if (!decision.allow) assert.equal(decision.code, 'TARGET_NOT_FOUND');
+  });
+
+  test('an action target outside a workspace tenant is usable only by the owner stated on the record (AI #1 review)', () => {
+    const declaration = {
+      id: 'note.read', summary: 'Read a personal note.', effect: 'read', sensitivity: 'low',
+      principals: { person: {} }, tenant: 'person', target: { table: 'notes', mustMatchWorkspace: true, loadedBy: 'caller' },
+      recheckInTransaction: false, audit: { event: 'note.read' }, status: 'active',
+    } as never;
+    const facts = { now: NOW } as EvaluationFacts;
+    const ownerReq = req('note.read', person('u_owner', 'owner'), null, {
+      target: { table: 'notes', id: 'n1', workspaceId: null, ownerUid: 'u_owner' },
+    });
+    assert.equal(evaluateAction(declaration, ownerReq, facts).allow, true);
+    const otherReq = req('note.read', person('u_other', 'owner'), null, {
+      target: { table: 'notes', id: 'n1', workspaceId: null, ownerUid: 'u_owner' },
+    });
+    const refused = evaluateAction(declaration, otherReq, facts);
+    assert.equal(refused.allow, false);
+    if (!refused.allow) assert.equal(refused.code, 'TARGET_NOT_FOUND');
+  });
+
   test('decide() with its facts in hand has p99 under 1 ms', () => {
     const declaration = getDeclaredAction('vendor.update')!;
     const request = req('vendor.update', person('u_owner', 'owner'), 'ws_a', { target: { table: 'vendors', id: 'v_a', workspaceId: 'ws_a' } });

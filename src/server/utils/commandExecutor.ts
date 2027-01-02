@@ -33,6 +33,7 @@ import { responseRequestId } from '../http/serverKit';
 import { pendingEntries, QuotaPolicyUnavailable, withMonthlyQuota } from '../quotaMeter';
 import { ZodError, type ZodType } from 'zod';
 import { checkCommandAuthz } from '../../areas/platform/server/authz/commandAuthz';
+import { authzMode } from '../../areas/platform/server/authz/modes';
 
 /**
  * Legacy routes can assemble command input from both the request body and URL parameters. Hash the
@@ -65,6 +66,8 @@ export interface CommandRunnerDependencies {
   auditWriter?: typeof writeServerAuditLog;
   outboxWriter?: typeof publishCommandOutbox | false;
   checkCapacity?(req: Request, workspaceId: string, resource: Parameters<typeof requirePlanCapacity>[0], db: Firestore, input: unknown): Promise<void>;
+  /** Test seam for the phase 1 shadow check (for example a decide() that throws). */
+  authzCheck?: typeof checkCommandAuthz;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -291,11 +294,27 @@ async function commandAccess(
       role = workspaceRole;
       workspace = data;
     } catch (error) {
+      // Shadow decision log: when the old guard refuses, still ask the new decision once so an
+      // "old refuses, new allows" disagreement is written with both answers.
+      if (error instanceof CommandRefusal && authzMode('commands') !== 'enforce') {
+        try {
+          await (dependencies.authzCheck ?? checkCommandAuthz)(command, user, {
+            db,
+            workspaceId: personScope ? null : workspaceId,
+            role,
+            input: invocation.input,
+            now: Date.now(),
+            oldRefusal: { allowed: false, code: error.code ?? 'REFUSED' },
+          });
+        } catch {
+          // Best-effort shadow observation: the old guard refusal stands.
+        }
+      }
       return { refused: error };
     }
   }
   try {
-    await checkCommandAuthz(command, user, {
+    await (dependencies.authzCheck ?? checkCommandAuthz)(command, user, {
       db,
       workspaceId: personScope ? null : workspaceId,
       role,
@@ -591,7 +610,7 @@ export async function runRegisteredCommand(
       context.role = assertCommandCommitAccess(command, latestWorkspace, committedUser, workspaceId, date, commandWorlds(command, input, latestWorkspace as never));
       // The permission redesign repeats the same decision inside the write transaction, with the
       // workspace and identity read again through it; shadow mode records disagreements only.
-      await checkCommandAuthz(command, committedUser, {
+      await (dependencies.authzCheck ?? checkCommandAuthz)(command, committedUser, {
         db, tx, workspaceId, role: context.role, input, now: Date.now(),
       });
       context.workspace = latestWorkspace || {};

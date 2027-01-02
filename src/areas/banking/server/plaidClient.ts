@@ -2,6 +2,7 @@ import { Configuration, PlaidApi, PlaidEnvironments } from "plaid";
 import { SecurityService } from '../../../services/securityService';
 import type { Firestore } from '../../../server/db/firestore';
 import { guardEffect } from '../../../server/services/sandboxEffects';
+import { guardEffectsPlaid } from '../../platform/server';
 import { EXTERNAL_TIMEOUT_MS } from '../../../server/utils/externalTimeouts';
 
 /** Shared provider connection. Tests replace this client without loading any provider credentials. */
@@ -25,7 +26,7 @@ export function setPlaidClientForTests(client: PlaidClientLike) {
 
 /** The current Plaid client (provider services, routes and webhook share it). */
 export function getPlaidClient(): PlaidClientLike {
-  return plaidClient;
+  return guardEffectsPlaid(plaidClient);
 }
 
 export function plaidErrorCode(err: unknown): string | undefined {

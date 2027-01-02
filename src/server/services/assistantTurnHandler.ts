@@ -123,7 +123,8 @@ async function geminiClient(): Promise<ModelClient | null> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
   const { GoogleGenAI } = await import('@google/genai');
-  return new GoogleGenAI({ apiKey, httpOptions: { timeout: EXTERNAL_TIMEOUT_MS.ai } }) as unknown as ModelClient;
+  const { guardEffectsLlm } = await import('../../areas/platform/server');
+  return guardEffectsLlm(new GoogleGenAI({ apiKey, httpOptions: { timeout: EXTERNAL_TIMEOUT_MS.ai } })) as unknown as ModelClient;
 }
 
 class ModelNotAllowed extends Error {}

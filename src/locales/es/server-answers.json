@@ -3619,5 +3619,7 @@
   "runtime.requiresClock": "El runtime requiere un reloj",
   "runtime.requiresIdGenerator": "El runtime requiere un generador de id",
   "runtime.requiresPort": "El runtime requiere el puerto {port}",
-  "systemRuntime.portNotConfigured": "El puerto {port} de Authz no está configurado"
+  "systemRuntime.portNotConfigured": "El puerto {port} de Authz no está configurado",
+  "lifecycle.outboxEventNotFound": "No se encontró el evento de Outbox {eventId}",
+  "lifecycle.outboxEventHasNoData": "El evento de Outbox {eventId} no tiene datos"
 }

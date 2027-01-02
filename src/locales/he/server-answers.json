@@ -3619,5 +3619,7 @@
   "runtime.requiresClock": "Runtime דורש שעון",
   "runtime.requiresIdGenerator": "Runtime דורש מחולל מזהים",
   "runtime.requiresPort": "Runtime דורש את הפורט {port}",
-  "systemRuntime.portNotConfigured": "פורט {port} של Authz אינו מוגדר"
+  "systemRuntime.portNotConfigured": "פורט {port} של Authz אינו מוגדר",
+  "lifecycle.outboxEventNotFound": "אירוע Outbox {eventId} לא נמצא",
+  "lifecycle.outboxEventHasNoData": "לאירוע Outbox {eventId} אין נתונים"
 }

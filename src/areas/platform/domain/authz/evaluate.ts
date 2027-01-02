@@ -140,13 +140,19 @@ export function evaluateAction(
     }
   }
 
-  // 10. Target: every loaded target's workspace equals the decided workspace.
+  // 10. Target: every loaded target's workspace equals the decided workspace. An action whose
+  // target lives outside a workspace tenant states the owner on the record; only that person (or
+  // the principal acting for them) may use it.
   if (declaration.target && !facts.skipTargetCheck) {
     const targets = req.targets && req.targets.length > 0 ? req.targets : req.target ? [req.target] : [];
     if (targets.length === 0) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
     for (const [index, target] of targets.entries()) {
       if (decidedWorkspace !== null && target.workspaceId !== decidedWorkspace) {
         return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
+      }
+      if (decidedWorkspace === null && target.ownerUid) {
+        const actor = principal.actingFor ?? principal.id;
+        if (actor !== target.ownerUid) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');
       }
       const fact = facts.targets?.[index] ?? (index === 0 ? facts.target : undefined);
       if (fact?.exists === false) return refusal(action, 'TARGET_NOT_FOUND', 'Target record not found');

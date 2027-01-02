@@ -8,6 +8,7 @@
  * configured host, so `apiKey` is only a placeholder the endpoint never sees from this code.
  */
 import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
+import { guardEffectsHttp } from '../../areas/platform/server';
 import type { Content, FunctionDeclaration } from '@google/genai';
 import type { ModelClient } from './assistantTurn';
 
@@ -100,7 +101,7 @@ export type ModelEndpointError = Error & { providerCostCents?: number; status?: 
 const shortHeader = (value: string | null | undefined) => (value && /^[\w.-]{1,80}$/.test(value) ? value : undefined);
 
 export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: string; fetchImpl?: typeof fetch; timeoutMs?: number }): ModelClient {
-  const doFetch = options.fetchImpl ?? fetch;
+  const doFetch = guardEffectsHttp(options.fetchImpl ?? fetch);
   return { models: { async generateContent(req) {
     const config = (req.config ?? {}) as { systemInstruction?: string; maxOutputTokens?: number; reasoningEffort?: string; tools?: Array<{ functionDeclarations?: FunctionDeclaration[] }>; responseMimeType?: string; responseJsonSchema?: unknown; abortSignal?: AbortSignal; toolConfig?: { functionCallingConfig?: { mode?: string } } };
     const declarations = (config.tools ?? []).flatMap(t => t.functionDeclarations ?? []);

@@ -3,6 +3,7 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { SecurityService } from "../../services/securityService";
 import { AutoRuleSchema } from "../../schemas";
 import { tracedClient, withModelRetry, type AiCallTrace } from "./aiGateway";
+import { guardEffectsLlm } from "../../areas/platform/server";
 import { legacyCents, readDocumentDraft } from "./receiptOcr";
 import { routedOcrModelClient } from "./assistantModels";
 import { EXTERNAL_TIMEOUT_MS } from "../utils/externalTimeouts";
@@ -12,7 +13,7 @@ export class AIBackendService {
   private static getAiClient() {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return null;
-    return new GoogleGenAI({
+    return guardEffectsLlm(new GoogleGenAI({
       apiKey,
       httpOptions: {
         timeout: EXTERNAL_TIMEOUT_MS.ai,
@@ -20,7 +21,7 @@ export class AIBackendService {
           'User-Agent': 'aistudio-build'
         }
       }
-    });
+    }));
   }
 
   /** `traces` collects each model call (src/server/services/aiGateway.ts); the route stores them. */
